@@ -29,10 +29,10 @@ import {
 } from '@/components/builder/similar-presets';
 import { filterSimilarExercises, pickPresetForCycle } from '@/components/builder/similar-exercises';
 import { GameButton } from '@/components/ui/GameButton';
-import { showGameToast } from '@/components/ui/GameToast';
+import { showGameToast } from '@/lib/game-toast';
 import { GamePageHeader } from '@/components/ui/GamePageHeader';
 import { useApp } from '@/hooks/useApp';
-import { useAuth } from '@/context/AuthContext';
+import { useAuth } from '@/hooks/useAuth';
 import { useUserPreferences } from '@/hooks/useUserPreferences';
 import { getPresets, getRecommendWorkout, updateMe } from '@/lib/api';
 import { getErrorMessage } from '@/lib/api-errors';
@@ -65,7 +65,7 @@ import {
   toSavedPresetId,
 } from '@/types';
 
-export function BuilderPage() {
+export function TrainingPage() {
   const {
     exercises,
     customWorkout,
@@ -97,7 +97,7 @@ export function BuilderPage() {
   // Atividades enfileiradas no Início entram na sequência depois do treino.
   const atividadesNaFila = resolveFila(authUser?.preferencias, getTodaySaoPaulo()).length;
 
-  /** Tira as atividades da fila de hoje sem sair do Construtor — o treino segue só. */
+  /** Tira as atividades da fila de hoje sem interromper a configuração do treino. */
   const handleRemoverAtividadesDaFila = async () => {
     if (!authUser) return;
     try {
@@ -527,7 +527,7 @@ export function BuilderPage() {
         setActiveTab('train');
         scrollToSection('builder-queue-preview');
       } catch {
-        showGameToast('Não foi possível carregar essa missão.', { variant: 'warn' });
+        showGameToast('Não foi possível carregar esse treino.', { variant: 'warn' });
       }
     },
     [scrollToSection],
@@ -810,7 +810,7 @@ export function BuilderPage() {
         setPlanOverride(treino);
         setDraftQueue(null);
         setCustomizedIndices(new Set());
-        showGameToast('Nova variação da missão sorteada.', { variant: 'success' });
+        showGameToast('Nova variação do treino selecionada.', { variant: 'success' });
       } catch {
         showGameToast('Não foi possível sortear outra variação.', { variant: 'warn' });
       }
@@ -864,11 +864,11 @@ export function BuilderPage() {
 
   return (
     <div className="builder-page flex flex-col gap-5 pb-44 md:pb-8">
-      <GamePageHeader eyebrow="Sua sessão recomendada" title="Missão de hoje">
+      <GamePageHeader eyebrow="Sua sessão recomendada" title="Treino de hoje">
         <div
           className="builder-header__actions flex gap-2"
           role="group"
-          aria-label="Atalhos da missão"
+          aria-label="Atalhos do treino"
         >
           <Link
             to="/biblioteca"
