@@ -6,6 +6,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { successHaptic } from '@/lib/platform/native-runtime';
 import { showGameToast } from '@/lib/game-toast';
 import { emitXpEarned } from '@/lib/xp-orbs';
+import { emitProgressionFeedback } from '@/lib/progression-feedback';
 import { GameButton } from '@/components/ui/GameButton';
 
 type FeaturedQuest = Pick<
@@ -74,6 +75,7 @@ export function HomeQuestTeaser({
       const res = await claimQuest(quest.id);
       applyUser(res.user);
       if (res.xp_ganho > 0) emitXpEarned(res.xp_ganho, origin);
+      emitProgressionFeedback({ level_up: res.level_up });
       void successHaptic();
       showGameToast(`+${res.xp_ganho} XP pela missão "${quest.title}"!`, { variant: 'success' });
       setLocal({ ...quest, claimed: true, progress: quest.goal });

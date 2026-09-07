@@ -14,7 +14,9 @@ import { successHaptic } from '@/lib/platform/native-runtime';
 import { useAuth } from '@/hooks/useAuth';
 import { useApp } from '@/hooks/useApp';
 import { COSMETIC_BY_ID } from '@/lib/cosmetics-meta';
+import { emitProgressionFeedback } from '@/lib/progression-feedback';
 import type { DailyGiftRewardPayload } from '@shared/economy/daily-gift';
+import type { LevelUpCelebration } from '@/types';
 
 type Phase = 'closed' | 'box' | 'glow' | 'burst' | 'reveal';
 
@@ -59,6 +61,7 @@ export function DailyGiftOverlay() {
   const busyRef = useRef(false);
   const timers = useRef<number[]>([]);
   const fxDone = useRef(false);
+  const pendingLevelUp = useRef<LevelUpCelebration | null>(null);
 
   const clearTimers = useCallback(() => {
     for (const id of timers.current) window.clearTimeout(id);
@@ -66,12 +69,21 @@ export function DailyGiftOverlay() {
   }, []);
 
   const close = useCallback(() => {
+    const levelUp = pendingLevelUp.current;
+    pendingLevelUp.current = null;
     clearTimers();
     busyRef.current = false;
     setPhase('closed');
     setReward(null);
     setClaiming(false);
     fxDone.current = false;
+    if (levelUp) {
+      timers.current.push(
+        window.setTimeout(() => {
+          emitProgressionFeedback({ level_up: levelUp });
+        }, 120),
+      );
+    }
   }, [clearTimers]);
 
   const applyRewardFx = useCallback((payload: DailyGiftRewardPayload) => {
@@ -122,6 +134,7 @@ export function DailyGiftOverlay() {
     setPhase(reduceMotion ? 'reveal' : 'box');
     try {
       const result = await claimDailyGift();
+      pendingLevelUp.current = result.level_up;
       applyUser(result.user);
       window.dispatchEvent(new Event('evolyn:daily-gift-claimed'));
       void refresh();

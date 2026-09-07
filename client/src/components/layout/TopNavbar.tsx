@@ -1,6 +1,7 @@
 ﻿import type { ReactNode } from 'react';
 import { useEffect, useRef } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { Gift } from 'lucide-react';
 import { GameLeafIcon, GoldenLeafIcon } from '@/components/ui/CurrencyIcon';
 import {
   registerXpBarTarget,
@@ -12,6 +13,8 @@ export interface TopNavbarProps {
   userLevel: number;
   userXp: number;
   xpMax: number;
+  isMaxLevel?: boolean;
+  unclaimedLevelRewards?: number;
   doriasAmount: number;
   /** Folhas douradas na UI; o contrato interno permanece `gemsAmount` por compatibilidade. */
   gemsAmount?: number;
@@ -92,6 +95,8 @@ export function TopNavbar({
   userLevel,
   userXp,
   xpMax,
+  isMaxLevel = false,
+  unclaimedLevelRewards = 0,
   doriasAmount,
   gemsAmount = 0,
   avatarUrl,
@@ -102,7 +107,7 @@ export function TopNavbar({
   onProfileClick,
   actions,
 }: TopNavbarProps) {
-  const xpPct = xpMax > 0 ? Math.min(100, (userXp / xpMax) * 100) : 0;
+  const xpPct = isMaxLevel ? 100 : xpMax > 0 ? Math.min(100, (userXp / xpMax) * 100) : 0;
   const reduceMotion = Boolean(useReducedMotion());
   const xpTrackRef = useRef<HTMLDivElement>(null);
 
@@ -130,13 +135,22 @@ export function TopNavbar({
           type="button"
           className="top-navbar__profile flex min-w-0 flex-1 items-center gap-2.5 text-left sm:gap-3"
           onClick={onProfileClick}
-          aria-label="Ver perfil"
+          aria-label={
+            unclaimedLevelRewards > 0
+              ? `Ver perfil. ${unclaimedLevelRewards} recompensas de nível disponíveis.`
+              : 'Ver perfil'
+          }
         >
           <div className="top-navbar__avatar-wrap shrink-0">
             <div className="top-navbar__avatar">{avatarNode}</div>
             <span className="top-navbar__level-badge" aria-label={`Nível ${userLevel}`}>
               {userLevel}
             </span>
+            {unclaimedLevelRewards > 0 && (
+              <span className="top-navbar__level-reward" aria-hidden>
+                <Gift size={10} strokeWidth={2.8} aria-hidden />
+              </span>
+            )}
           </div>
 
           <div className="top-navbar__identity min-w-0 flex-1">
@@ -149,8 +163,8 @@ export function TopNavbar({
               role="progressbar"
               aria-valuenow={userXp}
               aria-valuemin={0}
-              aria-valuemax={xpMax}
-              aria-label={`XP ${userXp} de ${xpMax}`}
+              aria-valuemax={isMaxLevel ? undefined : xpMax}
+              aria-label={isMaxLevel ? `Nível ${userLevel}, máximo` : `XP ${userXp} de ${xpMax}`}
             >
               <div className="top-navbar__xp-fill" style={{ width: `${xpPct}%` }} />
             </div>

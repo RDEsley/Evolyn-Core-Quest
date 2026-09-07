@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Dumbbell, Flame, Sparkles, Timer, Trophy } from 'lucide-react';
+import { ChevronRight, Dumbbell, Flame, Gift, Sparkles, Timer, Trophy } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { STREAK_RECORD_MATCH_COST } from '@shared/streak/recovery';
 import { LevelXpSection } from '@/components/gamification/LevelXpSection';
 import { StatTile } from '@/components/ui/StatTile';
@@ -12,6 +13,7 @@ import { useApp } from '@/hooks/useApp';
 import { formatTrainingDuration } from '@/lib/utils';
 import {
   CURRENCY_NAME,
+  MAX_ACCOUNT_LEVEL,
   XP_DAILY_MIN_EXERCISES,
   XP_DAILY_PER_EXERCISE,
   dailyFullExercisesForCap,
@@ -30,7 +32,7 @@ export function ProfileProgressPanel({ stats }: Props) {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  const { level, xpInLevel, xpToNext } = xpProgressFromTotal(stats.nivel_xp);
+  const { level, xpInLevel, xpToNext, isMaxLevel } = xpProgressFromTotal(stats.nivel_xp);
   const xpParaLevelUp = Math.max(0, xpToNext - xpInLevel);
   const unlockedAchievements = stats.conquistas.filter((c) => c.desbloqueada).length;
   const achievementsPct =
@@ -116,9 +118,19 @@ export function ProfileProgressPanel({ stats }: Props) {
           icon={<Sparkles className="text-cyan-600" size={20} />}
           title="Nível"
           value={String(level)}
-          hint={`${xpInLevel}/${xpToNext} XP para o próximo`}
+          hint={isMaxLevel ? `Nível ${MAX_ACCOUNT_LEVEL} · Máximo` : `${xpInLevel}/${xpToNext} XP para o próximo`}
         />
       </div>
+
+      <Link to="/progresso/niveis" className="level-path-entry-card">
+        <span className="level-path-entry-card__icon"><Gift size={21} aria-hidden /></span>
+        <span className="level-path-entry-card__copy">
+          <strong>Caminho de Evolução</strong>
+          <span>Nível {level}{isMaxLevel ? ' · Máximo' : ` · Próxima recompensa no nível ${level + 1}`}</span>
+          {stats.unclaimed_level_rewards > 0 && <em>{stats.unclaimed_level_rewards} recompensa{stats.unclaimed_level_rewards === 1 ? '' : 's'} disponíve{stats.unclaimed_level_rewards === 1 ? 'l' : 'is'}</em>}
+        </span>
+        <span className="level-path-entry-card__cta">Ver caminho <ChevronRight size={16} /></span>
+      </Link>
 
       <LevelXpSection
         stats={stats}
