@@ -19,11 +19,12 @@ import { ACHIEVEMENT_BY_ID } from '../data/achievements.js';
 import { awardMoedaFromXpProgress, syncShopUnlocks } from '../services/shop.js';
 import {
   ACTIVITY_DAILY_XP_CAP,
-  awardWorkoutDailyXp,
   getDailyXpCapBreakdownForUser,
   readMoedaBalance,
-  WORKOUT_DAILY_XP,
+  WORKOUT_DAILY_XP_MAX,
+  WORKOUT_DAILY_XP_MIN,
 } from '../services/economy.js';
+import { awardFirstWorkoutXpOfDay } from '../services/daily-workout-reward.js';
 import {
   getSuggestedWorkout,
   getRecommendationAlerts,
@@ -383,11 +384,16 @@ workoutsRouter.post('/complete', async (req: AuthRequest, res) => {
     if (completion_id) {
       const existing = await WorkoutHistory.findByCompletionId(user.id, String(completion_id));
       if (existing) {
+        const rewardedToday = Boolean(user.xp_diario?.workout_awarded_today);
+        const firstToday = rewardedToday && Number(existing.xp_ganho) > 0;
         res.json({
           history: existing,
           user: sanitizeUser(user),
           xp_ganho: existing.xp_ganho,
           abdoria_ganha: 0,
+          moedas_ganhas: 0,
+          first_workout_today: firstToday,
+          workout_daily_xp: firstToday ? Number(existing.xp_ganho) : 0,
           streak_celebration: null,
           level_up: null,
         });
@@ -484,12 +490,16 @@ workoutsRouter.post('/complete', async (req: AuthRequest, res) => {
     });
     const history = completion.history;
     if (!completion.created) {
+      const rewardedToday = Boolean(user.xp_diario?.workout_awarded_today);
+      const firstToday = rewardedToday && Number(history.xp_ganho) > 0;
       res.json({
         history,
         user: sanitizeUser(user),
         xp_ganho: history.xp_ganho,
         abdoria_ganha: 0,
         moedas_ganhas: 0,
+        first_workout_today: firstToday,
+        workout_daily_xp: firstToday ? Number(history.xp_ganho) : 0,
         streak_celebration: null,
         level_up: null,
       });
@@ -513,12 +523,14 @@ workoutsRouter.post('/complete', async (req: AuthRequest, res) => {
     const newAchievements = updatedUser.gamificacao.conquistas.filter(
       (a) => !prevAchievements.has(a),
     );
-    // Economy 2.0: primeiro treino do dia = WORKOUT_DAILY_XP fixo (fora do pool 250).
-    // Segundo+ no mesmo dia = 0 recompensa diária. Missões/presente ficam fora.
-    const alreadyAwardedWorkout = Boolean(updatedUser.xp_diario?.workout_awarded_today);
-    const first_workout_today = !alreadyAwardedWorkout;
+    // Economy 2.0: primeiro treino do dia = XP uniforme 100–150 (fora do pool 250).
+    // Claim atômico em daily_workout_rewards; segundo+ = 0. Missões/presente fora.
     const levelBefore = xpLevelFromTotal(updatedUser.gamificacao.nivel_xp);
-    const xpAwarded = first_workout_today ? awardWorkoutDailyXp(updatedUser) : 0;
+    const workoutReward = await awardFirstWorkoutXpOfDay(updatedUser, {
+      historyId: history.id,
+    });
+    const first_workout_today = workoutReward.first_workout_today;
+    const xpAwarded = workoutReward.xp;
     const levelAfter = xpLevelFromTotal(updatedUser.gamificacao.nivel_xp);
     const levelUp =
       levelAfter > levelBefore ? { level_anterior: levelBefore, level_novo: levelAfter } : null;
@@ -538,7 +550,8 @@ workoutsRouter.post('/complete', async (req: AuthRequest, res) => {
       abdoria_ganha: abdoriaGanha,
       moedas_ganhas: abdoriaGanha,
       first_workout_today,
-      workout_daily_xp: first_workout_today ? WORKOUT_DAILY_XP : 0,
+      workout_daily_xp: xpAwarded,
+      workout_xp_range: { min: WORKOUT_DAILY_XP_MIN, max: WORKOUT_DAILY_XP_MAX },
       streak_celebration: streakExtended
         ? { streak_atual: streakAfter, streak_anterior: streakBefore }
         : null,

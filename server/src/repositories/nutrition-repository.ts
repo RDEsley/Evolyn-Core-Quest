@@ -5,6 +5,7 @@ import {
   resolveServingMultiplier,
   scaleMacros,
   sumMacros,
+  resolveFoodEmoji,
   type DayNutritionSummary,
   type FoodLogRecord,
   type FoodRecord,
@@ -30,11 +31,15 @@ function num(value: unknown, fallback = 0): number {
 }
 
 function rowToFood(row: Record<string, unknown>, favorited = false): FoodRecord {
+  const name = String(row.name);
+  const name_fold = String(row.name_fold ?? foldFoodName(name));
+  const storedEmoji = row.emoji != null ? String(row.emoji).trim() : '';
   return {
     id: String(row.id),
     owner_user_id: row.owner_user_id ? String(row.owner_user_id) : null,
     source: row.source === 'global' ? 'global' : 'user',
-    name: String(row.name),
+    name,
+    emoji: resolveFoodEmoji({ emoji: storedEmoji || null, name, name_fold }),
     brand: row.brand ? String(row.brand) : null,
     serving_description: String(row.serving_description ?? 'porção'),
     serving_grams: row.serving_grams != null ? num(row.serving_grams) : null,
@@ -44,7 +49,7 @@ function rowToFood(row: Record<string, unknown>, favorited = false): FoodRecord 
     fat_g: num(row.fat_g),
     fiber_g: row.fiber_g != null ? num(row.fiber_g) : null,
     sodium_mg: row.sodium_mg != null ? num(row.sodium_mg) : null,
-    name_fold: String(row.name_fold ?? foldFoodName(String(row.name))),
+    name_fold,
     verified: Boolean(row.verified),
     archived_at: row.archived_at ? String(row.archived_at) : null,
     created_at: String(row.created_at),
@@ -252,12 +257,18 @@ export const Foods = {
     input: Omit<FoodRecord, 'id' | 'owner_user_id' | 'source' | 'name_fold' | 'verified' | 'archived_at' | 'created_at' | 'updated_at' | 'favorited'>,
   ): Promise<FoodRecord> {
     const sb = getSupabase();
+    const name = input.name.trim();
+    const name_fold = foldFoodName(name);
+    const emoji =
+      (input.emoji && String(input.emoji).trim()) ||
+      resolveFoodEmoji({ name, name_fold });
     const { data, error } = await sb
       .from('foods')
       .insert({
         owner_user_id: userId,
         source: 'user',
-        name: input.name.trim(),
+        name,
+        emoji: emoji === '🍽️' ? null : emoji,
         brand: input.brand,
         serving_description: input.serving_description,
         serving_grams: input.serving_grams,
@@ -267,7 +278,7 @@ export const Foods = {
         fat_g: input.fat_g,
         fiber_g: input.fiber_g,
         sodium_mg: input.sodium_mg,
-        name_fold: foldFoodName(input.name),
+        name_fold,
         verified: false,
       })
       .select('*')

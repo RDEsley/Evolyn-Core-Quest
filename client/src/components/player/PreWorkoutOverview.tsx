@@ -94,6 +94,10 @@ export function PreWorkoutOverview({ workout, intensityLabel, onStart, onBack }:
           {intensityLabel ? ` · ${intensityLabel}` : ''}
         </p>
 
+        <p className="text-center text-xs font-semibold text-emerald-800/80">
+          Recompensa do dia: 100–150 XP
+        </p>
+
         <ul className="preworkout__queue">
           {workout.queue.slice(0, 8).map((item, index) => (
             <li key={`${item.slug}-${index}`}>

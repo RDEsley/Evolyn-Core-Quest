@@ -11,6 +11,7 @@ import {
   resolveMealTimelineStatus,
   type MealTimelineStatus,
 } from './nutrition-utils';
+import { FoodEmojiMark } from './FoodEmojiMark';
 
 const STATUS_LABEL: Record<MealTimelineStatus, string> = {
   registered: 'Registrada',
@@ -87,10 +88,16 @@ export function NutritionMealTimeline({
               </button>
               {hasLogs && (
                 <ul className="nutrition-timeline__logs">
-                  {block!.logs.map((log) => (
+                  {block!.logs.slice(0, 5).map((log) => (
                     <li key={log.id}>
                       <div>
-                        <strong>{log.food_name_snapshot}</strong>
+                        <strong>
+                          <FoodEmojiMark
+                            className="nutrition-food-row__emoji nutrition-food-row__emoji--inline"
+                            name={log.food_name_snapshot}
+                          />{' '}
+                          {log.food_name_snapshot}
+                        </strong>
                         <small>
                           {log.quantity}× · {Math.round(log.calories)} kcal
                         </small>
@@ -100,6 +107,11 @@ export function NutritionMealTimeline({
                       </button>
                     </li>
                   ))}
+                  {block!.logs.length > 5 && (
+                    <li className="nutrition-timeline__more">
+                      +{block!.logs.length - 5} itens
+                    </li>
+                  )}
                 </ul>
               )}
             </li>
