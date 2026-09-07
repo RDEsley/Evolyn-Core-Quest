@@ -29,7 +29,6 @@ import { GameLeafIcon } from '@/components/ui/CurrencyIcon';
 
 const DAY_LABELS = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'];
 const CONFETTI_LOTTIE_URL = '/assets/Confetti.json';
-const SUCESSO_LOTTIE_URL = '/assets/Sucesso.json';
 
 function todayLabel(): string {
   return new Date().toLocaleDateString('pt-BR', {
@@ -47,17 +46,6 @@ function VictoryConfetti() {
   if (reduceMotion) return null;
   return (
     <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden" aria-hidden>
-      <LottieView data={data} loop={false} />
-    </div>
-  );
-}
-
-/** Selo de check animado — cai pro ✓ estático se a animação não carregar. */
-function VictoryCheck() {
-  const data = useLottieAsset(SUCESSO_LOTTIE_URL);
-  if (!data) return <div className="game-level-badge mx-auto mb-4">✓</div>;
-  return (
-    <div className="game-victory__check mx-auto mb-4" aria-hidden>
       <LottieView data={data} loop={false} />
     </div>
   );
@@ -86,11 +74,17 @@ interface Props {
   onRodadaSwap: () => void;
   /** Nota pequena abaixo das recompensas (ex.: lembrete de calendário). */
   footnote?: ReactNode;
+  /**
+   * Primeiro treino válido do dia (servidor: `first_workout_today`).
+   * Default `true` por segurança até a API expor o flag — evita UI compacta
+   * prematura que esconderia streak/rewards.
+   */
+  firstWorkoutToday?: boolean;
 }
 
 /**
- * Tela de treino concluído: semana com indicadores de streak, XP ganho e
- * compartilhamento. Só sai daqui quando o jogador toca em Continuar.
+ * Tela de treino concluído. Victory expandida no 1º treino do dia;
+ * compacta nos extras (sem XP/Folhas/streak week vazios).
  */
 export function WorkoutVictoryScreen({
   workoutName,
@@ -113,9 +107,11 @@ export function WorkoutVictoryScreen({
   onRodadaKeep,
   onRodadaSwap,
   footnote,
+  firstWorkoutToday = true,
 }: Props) {
   const { history, stats, user } = useApp();
   const [showBreakdown, setShowBreakdown] = useState(false);
+  const compact = saved && !firstWorkoutToday;
 
   const week = useMemo(() => {
     const todayKey = toLocalDateKey(new Date());
@@ -138,17 +134,12 @@ export function WorkoutVictoryScreen({
   }, [history, saved, user?.gamificacao?.streak_congelamentos]);
 
   const streakShown = streakCelebration ?? stats?.streak_atual ?? 0;
-  const completedChallengeDays = useMemo(() => {
-    const days = new Set(history.map((entry) => toLocalDateKey(entry.concluido_em)));
-    if (saved) days.add(toLocalDateKey(new Date()));
-    return Math.min(days.size, 30);
-  }, [history, saved]);
 
   return (
     <div className="game-app fixed inset-0 z-50 flex flex-col items-center justify-center p-6">
-      <AnimatedBackground variant="player" />
-      {saved && <CompletionCelebration effectId={equippedEffectId} />}
-      {saved && (
+      <AnimatedBackground variant="app" />
+      {saved && firstWorkoutToday && <CompletionCelebration effectId={equippedEffectId} />}
+      {saved && firstWorkoutToday && (
         <MiniErrorBoundary>
           <VictoryConfetti />
         </MiniErrorBoundary>
@@ -156,11 +147,8 @@ export function WorkoutVictoryScreen({
       <motion.div
         initial={{ scale: 0.8, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
-        className="game-victory relative z-10"
+        className={`game-victory relative z-10${compact ? ' game-victory--compact' : ''}`}
       >
-        <MiniErrorBoundary fallback={<div className="game-level-badge mx-auto mb-4">✓</div>}>
-          <VictoryCheck />
-        </MiniErrorBoundary>
         <h2 className="game-victory__title">TREINO CONCLUÍDO!</h2>
         <p className="mt-2 text-sm font-bold text-stone-600">{workoutName}</p>
 
@@ -192,7 +180,7 @@ export function WorkoutVictoryScreen({
           />
         )}
 
-        {saved && (
+        {saved && firstWorkoutToday && (
           <div className="game-victory-week">
             <p className="game-victory-week__streak">
               <Flame size={14} aria-hidden />
@@ -237,31 +225,7 @@ export function WorkoutVictoryScreen({
           </div>
         )}
 
-        {saved && exerciseCount != null && (
-          <div className="game-victory-challenge">
-            <div className="game-victory-challenge__header">
-              <div>
-                <small>Jornada abdominal</small>
-                <strong>Dia {Math.max(completedChallengeDays, 1)} de 30</strong>
-              </div>
-              <span>{Math.round((completedChallengeDays / 30) * 100)}%</span>
-            </div>
-            <div
-              className="game-victory-challenge__grid"
-              role="img"
-              aria-label={`${completedChallengeDays} de 30 dias concluídos`}
-            >
-              {Array.from({ length: 30 }, (_, index) => (
-                <span
-                  key={index}
-                  className={`${index < completedChallengeDays ? 'is-complete' : ''}${index === completedChallengeDays - 1 ? ' is-current' : ''}`}
-                />
-              ))}
-            </div>
-          </div>
-        )}
-
-        {saved && (
+        {saved && firstWorkoutToday && (xpGained > 0 || abdoriaGained > 0 || atividadesConcluidas) && (
           <div className="game-victory__rewards">
             <div className="game-victory__xp-wrap">
               <button
@@ -310,6 +274,12 @@ export function WorkoutVictoryScreen({
           </div>
         )}
 
+        {compact && (
+          <p className="mt-3 text-center text-xs font-bold text-stone-500">
+            Treino extra do dia · progresso pessoal registrado
+          </p>
+        )}
+
         {saved && footnote && <p className="game-victory__footnote">{footnote}</p>}
 
         {!saved ? (
@@ -318,20 +288,22 @@ export function WorkoutVictoryScreen({
           </GameButton>
         ) : (
           <>
-            <ShareCardTrigger
-              className="mt-5 w-full"
-              data={{
-                kind: 'workout',
-                workoutName,
-                dateLabel: todayLabel(),
-                xpGained,
-                streakAtual: streakShown || undefined,
-              }}
-            />
+            {firstWorkoutToday && (
+              <ShareCardTrigger
+                className="mt-5 w-full"
+                data={{
+                  kind: 'workout',
+                  workoutName,
+                  dateLabel: todayLabel(),
+                  xpGained,
+                  streakAtual: streakShown || undefined,
+                }}
+              />
+            )}
             <GameButton
               onClick={onContinue}
               size="lg"
-              className="mt-2 flex w-full items-center justify-center gap-2"
+              className={`${firstWorkoutToday ? 'mt-2' : 'mt-5'} flex w-full items-center justify-center gap-2`}
             >
               Continuar <ChevronRight size={18} />
             </GameButton>
@@ -359,11 +331,11 @@ export function WorkoutVictoryScreen({
             Você completou todos os ciclos ativos. Quer um novo set de treinos?
           </p>
           <div className="mt-5 flex flex-col gap-2">
-            <GameButton variant="secondary" size="lg" className="w-full" onClick={onRodadaKeep}>
-              Manter sugestão atual
+            <GameButton onClick={onRodadaKeep} disabled={rodadaBusy}>
+              Manter
             </GameButton>
-            <GameButton size="lg" className="w-full" disabled={rodadaBusy} onClick={onRodadaSwap}>
-              {rodadaBusy ? 'Sorteando...' : 'Trocar por novo set'}
+            <GameButton variant="secondary" onClick={onRodadaSwap} disabled={rodadaBusy}>
+              {rodadaBusy ? 'Trocando…' : 'Trocar treinos'}
             </GameButton>
           </div>
         </motion.div>

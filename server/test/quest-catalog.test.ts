@@ -50,6 +50,7 @@ function ctx(partial: Partial<QuestContext> = {}): QuestContext {
     nutritionDaysThisWeek: 0,
     nutritionDaysThisMonth: 0,
     recipesLoggedThisWeek: 0,
+    recipesLoggedThisMonth: 0,
     ...partial,
   };
 }
@@ -67,8 +68,44 @@ describe('quest selection', () => {
       QUEST_WEEKLY_XP_BUDGET,
     );
     expect(selected.filter((q) => q.scope === 'monthly').reduce((s, q) => s + q.xp, 0)).toBeLessThanOrEqual(
-      QUEST_MONTHLY_XP_BUDGET,
+      QUEST_MONTHLY_XP_BUDGET * QUEST_MONTHLY_COUNT,
     );
+  });
+
+  it('with nutrition setup picks one nutrition and one non-nutrition monthly', () => {
+    const now = new Date('2026-09-04T15:00:00-03:00');
+    const selected = selectQuestsForUser(
+      'nutrition-monthly-user',
+      ctx({
+        nutritionSetup: true,
+        nutritionDaysThisMonth: 2,
+        daysRemainingInMonth: 26,
+        dayOfMonth: 4,
+      }),
+      now,
+    ).filter((q) => q.scope === 'monthly');
+    expect(selected).toHaveLength(2);
+    const domains = selected.map(
+      (q) => QUEST_TEMPLATE_POOL.find((t) => t.id === q.id)?.domain ?? 'general',
+    );
+    expect(domains.filter((d) => d === 'nutrition')).toHaveLength(1);
+    expect(domains.filter((d) => d !== 'nutrition')).toHaveLength(1);
+  });
+
+  it('without nutrition setup avoids nutrition monthlies', () => {
+    const now = new Date('2026-09-04T15:00:00-03:00');
+    const selected = selectQuestsForUser(
+      'no-nutrition-monthly',
+      ctx({ nutritionSetup: false }),
+      now,
+    ).filter((q) => q.scope === 'monthly');
+    expect(selected).toHaveLength(2);
+    expect(
+      selected.every((q) => {
+        const domain = QUEST_TEMPLATE_POOL.find((t) => t.id === q.id)?.domain;
+        return domain !== 'nutrition';
+      }),
+    ).toBe(true);
   });
 
   it('keeps the same missions for the same user and day', () => {

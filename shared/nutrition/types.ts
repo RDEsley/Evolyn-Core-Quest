@@ -65,6 +65,9 @@ export interface NutritionPreferences {
   lactose_free?: boolean;
   avoid_foods?: string[];
   meal_reminders?: NutritionMealReminder[];
+  /** Presets selecionáveis (Lactose, Amendoim, …); sem migration — jsonb. */
+  allergies?: string[];
+  /** Texto livre quando o usuário marca “Outro”. */
   allergies_note?: string;
 }
 

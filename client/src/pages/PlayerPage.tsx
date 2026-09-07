@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { QuitWorkoutModal } from '@/components/player/QuitWorkoutModal';
 import { PlayerPauseOverlay } from '@/components/player/PlayerPauseOverlay';
+import { PreWorkoutOverview } from '@/components/player/PreWorkoutOverview';
 import { WorkoutTimerRing } from '@/components/player/WorkoutTimerRing';
 import { WorkoutVictoryScreen } from '@/components/player/WorkoutVictoryScreen';
 import { WorkoutRecoveryModal } from '@/components/player/WorkoutRecoveryModal';
@@ -60,6 +61,10 @@ import type { ActiveWorkout, WorkoutQueueItem, XpBreakdown } from '@/types';
 import { readWorkoutOrLegacy, webWorkoutSessionStorage } from '@/lib/workout-session-storage';
 import { keepScreenAwake } from '@/lib/platform/screen-awake';
 import { actionHaptic } from '@/lib/platform/native-runtime';
+import {
+  AB_INTENSITY_LABELS,
+  isCustomAbTrainingProfile,
+} from '@shared/ab-training-profile';
 
 const REST_ADJUST_STEP_SEC = 5;
 
@@ -93,8 +98,21 @@ export function PlayerPage() {
       ? (initialSnapshot.timerTotalSeconds ?? initialSnapshot.secondsLeft)
       : 0,
   );
+  // Pause congela o timer na recovery, mas a overlay só monta depois do gate
+  // `pauseUiReady` — evita flash de 1 frame no cold start / overview.
   const [paused, setPaused] = useState(isRecoveryStart || (initialSnapshot?.paused ?? false));
   const [recoveringWorkout, setRecoveringWorkout] = useState(isRecoveryStart);
+  const [showOverview, setShowOverview] = useState(
+    () =>
+      Boolean(initialSnapshot?.workout) &&
+      !isRecoveryStart &&
+      !resumeRequested &&
+      !(initialSnapshot?.startedAt),
+  );
+  /** Overlay de pause só após sessão viva (working/resting) — nunca no prestart. */
+  const [pauseUiReady, setPauseUiReady] = useState(
+    () => Boolean(resumeRequested && initialSnapshot?.paused && initialSnapshot.startedAt),
+  );
   const [saving, setSaving] = useState(false);
   const [xpGained, setXpGained] = useState(0);
   const [coinsGained, setCoinsGained] = useState(0);
@@ -102,6 +120,7 @@ export function PlayerPage() {
   const [xpBreakdown, setXpBreakdown] = useState<XpBreakdown | null>(null);
   const [streakCelebration, setStreakCelebration] = useState<number | null>(null);
   const [levelUpCelebration, setLevelUpCelebration] = useState<LevelUpData | null>(null);
+  const [firstWorkoutToday, setFirstWorkoutToday] = useState(true);
   const [showQuitModal, setShowQuitModal] = useState(false);
   const [showExerciseGuide, setShowExerciseGuide] = useState(false);
   const [showRodadaModal, setShowRodadaModal] = useState(false);
@@ -464,6 +483,7 @@ export function PlayerPage() {
       const next = !value;
       if (next) {
         pauseStartedRef.current = Date.now();
+        setPauseUiReady(true);
       } else if (pauseStartedRef.current) {
         pausedMsRef.current += Date.now() - pauseStartedRef.current;
         pauseStartedRef.current = null;
@@ -478,6 +498,7 @@ export function PlayerPage() {
     if (shouldPause) {
       pauseStartedRef.current = Date.now();
       setPaused(true);
+      setPauseUiReady(true);
     }
     setShowExerciseGuide(true);
   };
@@ -496,6 +517,8 @@ export function PlayerPage() {
     }
     setRecoveringWorkout(false);
     setPaused(false);
+    setPauseUiReady(false);
+    setShowOverview(false);
     void actionHaptic();
   };
 
@@ -543,6 +566,7 @@ export function PlayerPage() {
       setXpGained(result.xp_ganho ?? 0);
       setCoinsGained(result.abdoria_ganha ?? 0);
       setXpBreakdown(result.xp_breakdown ?? null);
+      setFirstWorkoutToday(result.first_workout_today ?? true);
       if (result.streak_celebration) {
         setStreakCelebration(result.streak_celebration.streak_atual);
         queueStreakUpCelebration(result.streak_celebration, authUser?.id);
@@ -607,6 +631,28 @@ export function PlayerPage() {
 
   if (!workout || !current) return null;
 
+  if (showOverview) {
+    const profile = authUser?.ab_training_profile_v2;
+    const intensityLabel = profile
+      ? isCustomAbTrainingProfile(profile)
+        ? 'Personalizado'
+        : AB_INTENSITY_LABELS[profile.intensity]
+      : null;
+    return (
+      <PreWorkoutOverview
+        workout={workout}
+        intensityLabel={intensityLabel}
+        onStart={() => {
+          setShowOverview(false);
+          setPaused(false);
+          setPauseUiReady(false);
+          void actionHaptic();
+        }}
+        onBack={quitWorkout}
+      />
+    );
+  }
+
   if (phase === 'done') {
     return (
       <WorkoutVictoryScreen
@@ -622,6 +668,7 @@ export function PlayerPage() {
         equippedEffectId={equippedEffectId}
         saving={saving}
         saved={saved}
+        firstWorkoutToday={firstWorkoutToday}
         onFinish={() => void handleFinish()}
         onContinue={continueAfterWorkout}
         showRodadaModal={showRodadaModal}
@@ -1063,10 +1110,12 @@ export function PlayerPage() {
         )}
 
         {paused &&
+          pauseUiReady &&
           canTogglePause &&
           !showExerciseGuide &&
           !recoveringWorkout &&
           !showQuitModal &&
+          !showOverview &&
           currentExerciseDefinition && (
             <PlayerPauseOverlay
               exercise={currentExerciseDefinition}

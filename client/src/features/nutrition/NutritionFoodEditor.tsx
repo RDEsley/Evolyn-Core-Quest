@@ -57,7 +57,12 @@ export function NutritionFoodEditor({
   };
 
   return (
-    <Modal open={open} onClose={onClose} labelledBy="nutrition-food-editor-title">
+    <Modal
+      open={open}
+      onClose={onClose}
+      labelledBy="nutrition-food-editor-title"
+      autoFocus={false}
+    >
       <h2 id="nutrition-food-editor-title" className="text-base font-extrabold text-stone-800">
         Novo alimento
       </h2>

@@ -4,12 +4,14 @@ import {
   ChevronRight,
   ClipboardList,
   Dumbbell,
+  Gift,
   Moon,
   NotebookPen,
   Sparkles,
   type LucideIcon,
 } from 'lucide-react';
 import type { DayGuideEntry, DaySnapshot } from '@/lib/api/day';
+import { requestDailyGiftOpen } from '@/lib/daily-gift-ui';
 
 const KIND_ICON: Record<DayGuideEntry['kind'], LucideIcon> = {
   workout: Dumbbell,
@@ -47,16 +49,47 @@ function GuideCard({ item, compact }: { item: DayGuideEntry; compact?: boolean }
   );
 }
 
-export function NextUp({ items }: { items: DaySnapshot['next_up'] }) {
+function GiftReadyCard() {
+  return (
+    <button
+      type="button"
+      className="next-up-card next-up-card--gift next-up-gift"
+      onClick={() => requestDailyGiftOpen()}
+    >
+      <span className="next-up-card__icon" aria-hidden>
+        <Gift size={18} />
+      </span>
+      <div className="next-up-card__body">
+        <small className="next-up-card__eyebrow">Presente diário</small>
+        <strong className="next-up-card__title">Seu presente do dia está pronto</strong>
+        <span className="next-up-card__subtitle">Meta de atividades completa</span>
+      </div>
+      <span className="next-up-card__cta">
+        Abrir
+        <ChevronRight size={14} aria-hidden />
+      </span>
+    </button>
+  );
+}
+
+export function NextUp({
+  items,
+  giftReady = false,
+}: {
+  items: DaySnapshot['next_up'];
+  /** Quando true, mostra card opcional do Presente Diário (não é barra permanente de XP). */
+  giftReady?: boolean;
+}) {
   const [primary, secondary] = items;
-  if (!primary) {
+  if (!primary && !giftReady) {
     return <p className="text-sm font-bold text-stone-500">Nada pendente — o dia está em ordem.</p>;
   }
   return (
     <section className="flex flex-col gap-2">
       <h3 className="game-section-title">A seguir</h3>
-      <GuideCard item={primary} />
-      {secondary && <GuideCard item={secondary} compact />}
+      {giftReady ? <GiftReadyCard /> : null}
+      {primary ? <GuideCard item={primary} /> : null}
+      {secondary ? <GuideCard item={secondary} compact /> : null}
     </section>
   );
 }

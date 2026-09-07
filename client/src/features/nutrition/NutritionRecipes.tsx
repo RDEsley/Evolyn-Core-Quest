@@ -230,6 +230,7 @@ export function NutritionRecipes({
         onClose={() => setCreateOpen(false)}
         labelledBy="nutrition-create-recipe-title"
         variant="wide"
+        autoFocus={false}
       >
         <h2 id="nutrition-create-recipe-title" className="text-base font-extrabold text-stone-800">
           Nova receita

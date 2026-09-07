@@ -35,6 +35,74 @@ export const AB_CUSTOM_REPS_MAX = 20;
 export const AB_CUSTOM_REST_MIN = 15;
 export const AB_CUSTOM_REST_MAX = 90;
 
+/** Controles da tela Personalizada do Plano de Core. */
+export type AbCustomControlKey = 'exercises' | 'series' | 'reps' | 'rest';
+
+/**
+ * Intensidade semântica do valor — usada na cor do slider, não o % bruto do range.
+ * Descanso é invertido: menos descanso = mais intenso.
+ */
+export type AbCustomControlIntensity =
+  | 'light'
+  | 'moderate'
+  | 'transition'
+  | 'high'
+  | 'max';
+
+const CUSTOM_CONTROL_BOUNDS: Record<
+  AbCustomControlKey,
+  { min: number; max: number; inverted: boolean }
+> = {
+  exercises: { min: AB_CUSTOM_EXERCISE_MIN, max: AB_CUSTOM_EXERCISE_MAX, inverted: false },
+  series: { min: AB_CUSTOM_SERIES_MIN, max: AB_CUSTOM_SERIES_MAX, inverted: false },
+  reps: { min: AB_CUSTOM_REPS_MIN, max: AB_CUSTOM_REPS_MAX, inverted: false },
+  rest: { min: AB_CUSTOM_REST_MIN, max: AB_CUSTOM_REST_MAX, inverted: true },
+};
+
+/**
+ * Resolve a intensidade visual/semântica de um controle personalizado.
+ * `max` = ponto de maior intensidade (ex.: descanso no MÍNIMO numérico).
+ */
+export function resolveCustomControlIntensity(
+  control: AbCustomControlKey,
+  value: number,
+): AbCustomControlIntensity {
+  const bounds = CUSTOM_CONTROL_BOUNDS[control];
+  if (!bounds || !Number.isFinite(value) || bounds.max <= bounds.min) return 'moderate';
+  const clamped = Math.min(bounds.max, Math.max(bounds.min, value));
+  const ratio = bounds.inverted
+    ? (bounds.max - clamped) / (bounds.max - bounds.min)
+    : (clamped - bounds.min) / (bounds.max - bounds.min);
+
+  if (ratio >= 0.999) return 'max';
+  if (ratio >= 0.75) return 'high';
+  if (ratio >= 0.5) return 'transition';
+  if (ratio >= 0.25) return 'moderate';
+  return 'light';
+}
+
+export function isCustomControlAtMaxIntensity(
+  control: AbCustomControlKey,
+  value: number,
+): boolean {
+  return resolveCustomControlIntensity(control, value) === 'max';
+}
+
+/** “Evolyn MAX” global só quando os 4 controles estão no pico de intensidade. */
+export function isAllCustomControlsMaxIntensity(values: {
+  exercises: number;
+  series: number;
+  reps: number;
+  rest: number;
+}): boolean {
+  return (
+    isCustomControlAtMaxIntensity('exercises', values.exercises) &&
+    isCustomControlAtMaxIntensity('series', values.series) &&
+    isCustomControlAtMaxIntensity('reps', values.reps) &&
+    isCustomControlAtMaxIntensity('rest', values.rest)
+  );
+}
+
 const EXERCISE_COUNTS: Record<AbTrainingIntensity, Record<AbTrainingVolume, number>> = {
   leve: { curto: 4, equilibrado: 5, completo: 5 },
   moderado: { curto: 6, equilibrado: 6, completo: 7 },

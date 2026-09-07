@@ -68,15 +68,18 @@ export interface QuestContext {
   nutritionDaysThisMonth: number;
   /** Eventos de receita logados nesta semana (note recipe:<id>). */
   recipesLoggedThisWeek: number;
+  /** Eventos de receita logados neste mês. */
+  recipesLoggedThisMonth: number;
 }
 
 export const QUEST_DAILY_XP_BUDGET = 30;
 export const QUEST_WEEKLY_XP_BUDGET = 60;
+/** Por missão mensal. Com QUEST_MONTHLY_COUNT=2 o orçamento total mensal é 160 XP. */
 export const QUEST_MONTHLY_XP_BUDGET = 80;
 
 export const QUEST_DAILY_COUNT = 3;
 export const QUEST_WEEKLY_COUNT = 2;
-export const QUEST_MONTHLY_COUNT = 1;
+export const QUEST_MONTHLY_COUNT = 2;
 
 /** Pool completo — a seleção escolhe um subconjunto elegível e estável. */
 export const QUEST_TEMPLATE_POOL: readonly QuestDefinition[] = [
@@ -423,6 +426,43 @@ export const QUEST_TEMPLATE_POOL: readonly QuestDefinition[] = [
       ctx.nutritionSetup && ctx.daysRemainingInMonth + ctx.nutritionDaysThisMonth >= 10,
     progress: (ctx) => Math.min(ctx.nutritionDaysThisMonth, 10),
   },
+  {
+    id: 'monthly_nutrition_7_days',
+    scope: 'monthly',
+    domain: 'nutrition',
+    title: 'Semana após semana',
+    description: 'Registre alimentação em 7 dias neste mês',
+    goal: 7,
+    xp: 80,
+    eligible: (ctx) =>
+      ctx.nutritionSetup && ctx.daysRemainingInMonth + ctx.nutritionDaysThisMonth >= 7,
+    progress: (ctx) => Math.min(ctx.nutritionDaysThisMonth, 7),
+  },
+  {
+    id: 'monthly_nutrition_14_days',
+    scope: 'monthly',
+    domain: 'nutrition',
+    title: 'Meio mês à mesa',
+    description: 'Registre alimentação em 14 dias neste mês',
+    goal: 14,
+    xp: 80,
+    eligible: (ctx) =>
+      ctx.nutritionSetup &&
+      ctx.daysRemainingInMonth + ctx.nutritionDaysThisMonth >= 14 &&
+      ctx.dayOfMonth <= 18,
+    progress: (ctx) => Math.min(ctx.nutritionDaysThisMonth, 14),
+  },
+  {
+    id: 'monthly_nutrition_recipes_3',
+    scope: 'monthly',
+    domain: 'nutrition',
+    title: 'Cozinha do mês',
+    description: 'Registre 3 refeições a partir de receitas Evolyn',
+    goal: 3,
+    xp: 80,
+    eligible: (ctx) => ctx.nutritionSetup && ctx.daysRemainingInMonth + ctx.dayOfMonth >= 10,
+    progress: (ctx) => Math.min(ctx.recipesLoggedThisMonth, 3),
+  },
 ] as const;
 
 /** @deprecated use QUEST_TEMPLATE_POOL — mantido para testes de orçamento por template. */
@@ -631,10 +671,29 @@ export function selectQuestsForUser(
   const monthlyEligible = QUEST_TEMPLATE_POOL.filter(
     (q) => q.scope === 'monthly' && (q.eligible?.(ctx) ?? true),
   );
-  let monthly = stablePick(monthlyEligible, `${userId}:${monthlyKey}`, QUEST_MONTHLY_COUNT).map(
-    (q) => materializeQuest(q, ctx),
-  );
+
+  let monthly: QuestDefinition[] = [];
+  if (ctx.nutritionSetup) {
+    const nutritionPool = monthlyEligible.filter((q) => q.domain === 'nutrition');
+    const otherPool = monthlyEligible.filter((q) => q.domain !== 'nutrition');
+    const nutritionPick = stablePick(nutritionPool, `${userId}:${monthlyKey}:nutrition`, 1);
+    const otherPick = stablePick(otherPool, `${userId}:${monthlyKey}:other`, 1);
+    monthly = [...nutritionPick, ...otherPick].map((q) => materializeQuest(q, ctx));
+  } else {
+    const nonNutrition = monthlyEligible.filter((q) => q.domain !== 'nutrition');
+    monthly = stablePick(
+      nonNutrition.length > 0 ? nonNutrition : monthlyEligible,
+      `${userId}:${monthlyKey}`,
+      QUEST_MONTHLY_COUNT,
+    ).map((q) => materializeQuest(q, ctx));
+  }
   if (monthly.length === 0) monthly = [fallbackMonthly(ctx)];
+  while (monthly.length < QUEST_MONTHLY_COUNT) {
+    const soft = fallbackMonthly(ctx);
+    if (monthly.some((q) => q.id === soft.id)) break;
+    monthly.push(soft);
+  }
+  monthly = monthly.slice(0, QUEST_MONTHLY_COUNT);
 
   return [...daily, ...weekly, ...monthly];
 }

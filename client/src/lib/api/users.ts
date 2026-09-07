@@ -68,8 +68,14 @@ export function deleteAccount(): Promise<{ ok: boolean }> {
   return fetchJson('/users/me', { method: 'DELETE' });
 }
 
-export function grantLembreteXp(): Promise<{ user: IUserDocument; xp_ganho: number }> {
-  return fetchJson('/users/me/lembrete-xp', { method: 'POST' });
+export function grantLembreteXp(
+  itemId: string,
+  dayKey: string,
+): Promise<{ user: IUserDocument; xp_ganho: number }> {
+  return fetchJson('/users/me/lembrete-xp', {
+    method: 'POST',
+    body: JSON.stringify({ item_id: itemId, day_key: dayKey }),
+  });
 }
 
 export function getMolduraStatus(): Promise<MolduraStatusResponse> {

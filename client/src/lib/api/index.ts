@@ -10,3 +10,4 @@ export * from './activities';
 export * from './day';
 export * from './quests';
 export * from './nutrition';
+export * from './daily-gift';
