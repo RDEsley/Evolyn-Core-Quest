@@ -1079,3 +1079,204 @@
     clip: rect(0, 0, 0, 0);
   }
 }
+
+/* Pré-treino overview */
+.preworkout__ambient {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 80% 50% at 50% 0%, rgb(167 243 208 / 45%), transparent 55%),
+    linear-gradient(180deg, #f0fdf4 0%, #f4faf7 48%, #ecfdf5 100%);
+}
+
+.preworkout__lottie {
+  width: min(9.5rem, 42vw);
+  height: min(9.5rem, 42vw);
+}
+
+.preworkout__lottie--still {
+  border-radius: 50%;
+  background: linear-gradient(145deg, #a7f3d0, #059669);
+  opacity: 0.55;
+}
+
+.preworkout__stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+
+.preworkout__stats > span {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+  padding: 0.7rem 0.8rem;
+  border-radius: 1rem;
+  background: rgb(255 255 255 / 0.88);
+  border: 1px solid rgb(16 185 129 / 18%);
+  color: #065f46;
+}
+
+.preworkout__stats strong {
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: #134e4a;
+}
+
+.preworkout__stats small {
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #5b716c;
+}
+
+.preworkout__queue {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.preworkout__queue li {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 2.6rem;
+  padding: 0.45rem 0.65rem;
+  border-radius: 0.85rem;
+  background: rgb(255 255 255 / 0.9);
+  border: 1px solid rgb(28 25 23 / 8%);
+  font-size: 0.82rem;
+}
+
+.preworkout__queue-idx {
+  display: grid;
+  place-items: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  border-radius: 999px;
+  background: #ecfdf5;
+  color: #047857;
+  font-size: 0.68rem;
+  font-weight: 800;
+}
+
+/* Jornada de Core (Treino) */
+.core-journey {
+  padding: 0.9rem 1rem;
+  border-radius: 1.15rem;
+  border: 1px solid rgb(16 185 129 / 22%);
+  background: linear-gradient(145deg, #ecfdf5, #fff);
+  box-shadow: 0 8px 20px rgb(5 150 105 / 0.05);
+}
+
+.core-journey__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.7rem;
+}
+
+.core-journey__header small {
+  display: block;
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #047857;
+}
+
+.core-journey__header strong {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: #134e4a;
+}
+
+.core-journey__header span {
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: #059669;
+}
+
+.core-journey__grid {
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 0.28rem;
+}
+
+.core-journey__grid > span {
+  aspect-ratio: 1;
+  border-radius: 0.35rem;
+  background: rgb(226 232 240 / 0.9);
+}
+
+.core-journey__grid > span.is-complete {
+  background: linear-gradient(145deg, #34d399, #059669);
+}
+
+.core-journey__grid > span.is-current {
+  box-shadow: 0 0 0 2px rgb(16 185 129 / 45%);
+}
+
+.core-journey__hint {
+  margin: 0.65rem 0 0;
+  font-size: 0.72rem;
+  font-weight: 650;
+  color: #5b716c;
+}
+
+/* Transient XP HUD (rotas sem TopNavbar) */
+.transient-reward-hud {
+  position: fixed;
+  top: calc(0.55rem + env(safe-area-inset-top, 0px));
+  left: 50%;
+  z-index: 70;
+  width: min(18rem, calc(100vw - 2rem));
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.transient-reward-hud__inner {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.94);
+  border: 1px solid rgb(16 185 129 / 28%);
+  box-shadow: 0 10px 28px rgb(15 23 42 / 0.12);
+}
+
+.transient-reward-hud__label {
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #047857;
+}
+
+.transient-reward-hud__track {
+  flex: 1;
+  height: 0.35rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e7e5e4;
+}
+
+.transient-reward-hud__fill {
+  height: 100%;
+  border-radius: inherit;
+  background: #10b981;
+  transition: width 0.28s ease;
+}
+
+.transient-reward-hud__value {
+  font-size: 0.78rem;
+  font-weight: 800;
+  color: #134e4a;
+}

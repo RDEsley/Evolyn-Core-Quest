@@ -203,11 +203,23 @@ export function resetXpDiarioIfNeeded(user: UserRecord): boolean {
     user.xp_diario = {
       ganho_hoje: 0,
       data_reset: today,
+      activity_ganho_hoje: 0,
+      workout_awarded_today: false,
+      note_rewarded_ids: [],
     };
     return true;
   }
   if (typeof user.xp_diario.ganho_hoje !== 'number') {
     user.xp_diario.ganho_hoje = 0;
+  }
+  if (typeof user.xp_diario.activity_ganho_hoje !== 'number') {
+    user.xp_diario.activity_ganho_hoje = 0;
+  }
+  if (typeof user.xp_diario.workout_awarded_today !== 'boolean') {
+    user.xp_diario.workout_awarded_today = false;
+  }
+  if (!Array.isArray(user.xp_diario.note_rewarded_ids)) {
+    user.xp_diario.note_rewarded_ids = [];
   }
   return false;
 }

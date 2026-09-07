@@ -731,6 +731,92 @@
   min-width: 0;
 }
 
+.nutrition-setup-pending {
+  margin: 0;
+  padding: 0 0.15rem;
+  color: #78716c;
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.nutrition-status-chip {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  min-height: 1.45rem;
+  padding: 0.12rem 0.5rem;
+  border-radius: 999px;
+  background: #f5f5f4;
+  color: #57534e;
+  font-size: 0.65rem;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.nutrition-status-chip.is-done {
+  background: #ecfdf5;
+  color: #047857;
+}
+
+.nutrition-status-chip.is-soon {
+  background: #fff7ed;
+  color: #c2410c;
+}
+
+.nutrition-status-chip.is-missed {
+  background: #f5f5f4;
+  color: #78716c;
+}
+
+.nutrition-status-chip.is-ref {
+  background: #ecfdf5;
+  color: #0f766e;
+}
+
+.nutrition-summary__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.nutrition-progress__latest {
+  display: grid;
+  gap: 0.15rem;
+  margin: 0.35rem 0 0.65rem;
+}
+
+.nutrition-progress__latest small {
+  color: #78716c;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.nutrition-progress__latest strong {
+  color: #1c1917;
+  font-size: 1.15rem;
+  font-weight: 850;
+}
+
+.nutrition-consistency strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.nutrition-tips h3 {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.nutrition-section-head h3 {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
 .nutrition-tabs,
 .nutrition-day-nav,
 .nutrition-filter-row,
@@ -840,7 +926,13 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+
+.nutrition-next-meal__row > div:first-child {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .nutrition-next-meal__row strong {
@@ -866,11 +958,11 @@
 }
 
 .nutrition-timeline__main {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   width: 100%;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
+  gap: 0.45rem;
   padding: 0.7rem 0;
   border: 0;
   background: transparent;
@@ -1001,18 +1093,24 @@
 }
 
 .nutrition-recipe-suggest {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   width: 100%;
   align-items: center;
-  justify-content: space-between;
   gap: 0.75rem;
   text-align: left;
   color: inherit;
 }
 
-.nutrition-recipe-suggest strong,
-.nutrition-consistency strong {
+.nutrition-recipe-suggest strong {
   display: block;
+  font-size: 0.88rem;
+}
+
+.nutrition-consistency strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
   font-size: 0.88rem;
 }
 
@@ -1067,6 +1165,13 @@
   font-size: 0.78rem;
 }
 
+.nutrition-tips__detail,
+.nutrition-tips__recipe {
+  color: #78716c;
+  font-size: 0.74rem;
+  font-weight: 600;
+}
+
 .nutrition-skeleton {
   display: grid;
   gap: 0.75rem;
@@ -1109,17 +1214,29 @@
   }
 }
 
+/* Wizard na área central: HUD em cima, bottom nav utilizável embaixo (como Plano de Core). */
 .nutrition-wizard-overlay {
+  top: var(--top-navbar-height, 4.4rem);
+  bottom: calc(4.85rem + env(safe-area-inset-bottom, 0px));
+  z-index: 45;
   align-items: stretch;
   justify-content: stretch;
-  padding: 0;
+  padding: 0.55rem 0.55rem 0.35rem;
+  background: rgb(15 23 42 / 28%);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.nutrition-wizard-overlay .nutrition-wizard {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
 }
 
 .nutrition-wizard {
   display: flex;
-  width: min(100%, 28rem);
-  max-height: min(100dvh, 44rem);
-  margin: auto;
   flex-direction: column;
   overflow: hidden;
   border-radius: 1.35rem;
@@ -1132,9 +1249,12 @@
 .nutrition-wizard-intro {
   position: relative;
   display: flex;
+  flex: 1;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 0.75rem;
+  min-height: 0;
   padding: 1.5rem 1.25rem 1.35rem;
   text-align: center;
 }
@@ -1179,12 +1299,12 @@
   margin-top: 0.5rem;
 }
 
-.nutrition-wizard__header,
-.nutrition-wizard__footer {
+.nutrition-wizard__header {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 0.75rem;
+  flex: none;
   padding: 1rem 1rem 0.35rem;
 }
 
@@ -1198,6 +1318,7 @@
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   gap: 0.35rem;
+  flex: none;
   padding: 0 1rem;
 }
 
@@ -1212,13 +1333,53 @@
 }
 
 .nutrition-wizard__content {
-  flex: 1;
-  overflow: auto;
-  padding: 0.85rem 1rem 0.35rem;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  padding: 0.85rem 1rem 0.5rem;
+  scrollbar-width: none;
+}
+
+.nutrition-wizard__content::-webkit-scrollbar {
+  display: none;
 }
 
 .nutrition-wizard__footer {
-  padding: 0.65rem 1rem 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex: none;
+  padding: 0.65rem 1rem max(0.85rem, env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid rgb(231 229 228 / 0.9);
+  background: rgb(255 255 255 / 0.92);
+}
+
+.nutrition-wizard__footer .game-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 2.85rem;
+  white-space: nowrap;
+  flex-wrap: nowrap;
+}
+
+.nutrition-wizard__back {
+  flex: 0 0 32%;
+  max-width: 8.5rem;
+  min-width: 0;
+}
+
+.nutrition-wizard__next {
+  flex: 1 1 68%;
+  min-width: 0;
+}
+
+.nutrition-wizard__footer.is-next-only .nutrition-wizard__next {
+  flex: 1 1 100%;
+  max-width: none;
 }
 
 .nutrition-choice-grid {
@@ -1276,38 +1437,413 @@
   font-weight: 650;
 }
 
+.nutrition-field-label {
+  margin: 0 0 0.45rem;
+  color: #44403c;
+  font-size: 0.78rem;
+  font-weight: 750;
+}
+
+.nutrition-field-block {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.nutrition-body-step,
+.nutrition-prefs-step {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.nutrition-stepper-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+
+.nutrition-stepper-grid .nutrition-stepper:last-child {
+  grid-column: 1 / -1;
+}
+
+.nutrition-stepper {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.65rem 0.7rem;
+  border: 1px solid rgb(28 25 23 / 0.08);
+  border-radius: 1rem;
+  background: #fff;
+}
+
+.nutrition-stepper__label {
+  color: #78716c;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.nutrition-stepper__controls {
+  display: grid;
+  grid-template-columns: 2.4rem minmax(0, 1fr) 2.4rem;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.nutrition-stepper__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  border: 1px solid rgb(16 185 129 / 0.28);
+  border-radius: 0.85rem;
+  background: #ecfdf5;
+  color: #047857;
+}
+
+.nutrition-stepper__value,
+.nutrition-stepper__input {
+  display: grid;
+  justify-items: center;
+  gap: 0.05rem;
+  min-width: 0;
+  padding: 0.15rem;
+  border: 0;
+  background: transparent;
+  text-align: center;
+}
+
+.nutrition-stepper__value strong,
+.nutrition-stepper__input {
+  color: #1c1917;
+  font-size: 1.15rem;
+  font-weight: 850;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.nutrition-stepper__input {
+  width: 100%;
+  outline: none;
+}
+
+.nutrition-stepper__value small {
+  color: #78716c;
+  font-size: 0.65rem;
+  font-weight: 650;
+}
+
+.nutrition-sex-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+}
+
+.nutrition-sex-row button {
+  min-height: 2.75rem;
+  border: 1px solid rgb(28 25 23 / 0.1);
+  border-radius: 0.95rem;
+  background: #fff;
+  color: #44403c;
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.nutrition-sex-row button.is-on {
+  border-color: rgb(16 185 129 / 0.45);
+  background: #ecfdf5;
+  color: #047857;
+  box-shadow: inset 0 0 0 1px rgb(16 185 129 / 0.18);
+}
+
+.nutrition-chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.nutrition-chip-row > button,
+.nutrition-chip-row > span {
+  min-height: 2rem;
+  padding: 0.3rem 0.7rem;
+  border: 1px solid rgb(28 25 23 / 0.1);
+  border-radius: 999px;
+  background: #fff;
+  color: #57534e;
+  font-size: 0.74rem;
+  font-weight: 650;
+}
+
+.nutrition-chip-row > button.is-on,
+.nutrition-chip-row > span.is-on {
+  border-color: rgb(16 185 129 / 0.4);
+  background: #ecfdf5;
+  color: #047857;
+}
+
+.nutrition-chip-row--static > span {
+  cursor: default;
+}
+
 .nutrition-meal-routine {
   display: grid;
-  gap: 0.65rem;
+  gap: 0.55rem;
 }
 
 .nutrition-meal-routine__row {
   display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 0.65rem;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.55rem;
   align-items: center;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid rgb(28 25 23 / 0.08);
+  border-radius: 1rem;
+  background: #fff;
+}
+
+.nutrition-meal-routine__row.is-on {
+  border-color: rgb(16 185 129 / 0.35);
+  background: #f0fdf8;
 }
 
 .nutrition-meal-routine__toggle {
   display: flex;
   align-items: center;
   gap: 0.55rem;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
   font-size: 0.86rem;
-  font-weight: 650;
+  font-weight: 700;
   color: #292524;
+}
+
+.nutrition-meal-routine__check {
+  flex: none;
+  width: 1.15rem;
+  height: 1.15rem;
+  border: 1.5px solid #a8a29e;
+  border-radius: 0.35rem;
+  background: #fff;
+}
+
+.nutrition-meal-routine__row.is-on .nutrition-meal-routine__check {
+  border-color: #0a9875;
+  background:
+    linear-gradient(#0a9875, #0a9875) center / 0.55rem 0.55rem no-repeat,
+    #ecfdf5;
+}
+
+.nutrition-meal-routine__time {
+  width: 7.25rem;
+  min-height: 2.4rem;
 }
 
 .nutrition-review {
   display: grid;
   gap: 0.55rem;
-  padding: 0.85rem;
-  border-radius: 1rem;
-  background: #fff;
-  border: 1px solid rgb(231 229 228 / 0.95);
 }
 
-.nutrition-review p {
+.nutrition-review__tile {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.7rem;
+  align-items: start;
+  padding: 0.8rem 0.85rem;
+  border: 1px solid rgb(231 229 228 / 0.95);
+  border-radius: 1rem;
+  background: #fff;
+  color: #0f766e;
+}
+
+.nutrition-review__tile small {
+  display: block;
+  color: #78716c;
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.nutrition-review__tile strong {
+  display: block;
+  margin-top: 0.15rem;
+  color: #1c1917;
+  font-size: 0.92rem;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.nutrition-review__tile span {
+  display: block;
+  margin-top: 0.15rem;
+  color: #57534e;
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.nutrition-review__tile--prefs .nutrition-chip-row {
+  margin-top: 0.35rem;
+}
+
+@media (max-width: 350px) {
+  .nutrition-wizard__header h2 {
+    font-size: 1.12rem;
+  }
+
+  .nutrition-wizard__back {
+    flex-basis: 30%;
+    max-width: 6.75rem;
+  }
+
+  .nutrition-wizard__footer .game-btn {
+    font-size: 0.82rem;
+    gap: 0.25rem;
+    padding-inline: 0.55rem;
+  }
+
+  .nutrition-stepper__value strong,
+  .nutrition-stepper__input {
+    font-size: 1.02rem;
+  }
+
+  .nutrition-meal-routine__time {
+    width: 6.5rem;
+  }
+}
+
+/* —— HomeQuestTeaser (missão em destaque, sem layout shift) —— */
+
+.home-quest-teaser {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 4.25rem;
+  padding: 0.85rem 0.95rem;
+  border-radius: 1.05rem;
+  border: 1.5px solid rgb(6 182 212 / 22%);
+  background: linear-gradient(135deg, #ecfeff 0%, #f0fdfa 55%, #fff 100%);
+  box-shadow: 0 6px 16px rgb(8 145 178 / 0.06);
+}
+
+.home-quest-teaser__icon {
+  flex-shrink: 0;
+  color: #0891b2;
+}
+
+.home-quest-teaser__copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.home-quest-teaser__kicker {
   margin: 0;
-  color: #44403c;
-  font-size: 0.84rem;
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #0e7490;
+}
+
+.home-quest-teaser__title {
+  margin: 0.1rem 0 0;
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: #1c1917;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.home-quest-teaser__bar {
+  margin-top: 0.35rem;
+  height: 0.28rem;
+  border-radius: 999px;
+  background: rgb(28 25 23 / 8%);
+  overflow: hidden;
+}
+
+.home-quest-teaser__bar-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #22d3ee, #10b981);
+}
+
+.home-quest-teaser__meta {
+  margin: 0.2rem 0 0;
+  font-size: 0.65rem;
+  font-weight: 700;
+  color: #78716c;
+}
+
+.home-quest-teaser__actions {
+  flex-shrink: 0;
+}
+
+.home-quest-teaser__link {
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #0e7490;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.home-quest-teaser__link:hover {
+  text-decoration: underline;
+}
+
+.home-quest-teaser--empty {
+  border-color: rgb(28 25 23 / 10%);
+  background: linear-gradient(145deg, #fafaf9, #fff);
+}
+
+.home-quest-teaser--empty .home-quest-teaser__icon {
+  color: #a8a29e;
+}
+
+.home-quest-teaser--skeleton {
+  pointer-events: none;
+}
+
+.home-quest-teaser__skel-icon {
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 0.35rem;
+  background: rgb(28 25 23 / 8%);
+}
+
+.home-quest-teaser__skel-copy {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.home-quest-teaser__skel-line {
+  height: 0.55rem;
+  border-radius: 999px;
+  background: rgb(28 25 23 / 8%);
+  width: 72%;
+}
+
+.home-quest-teaser__skel-line--short {
+  width: 42%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .home-quest-teaser--skeleton .home-quest-teaser__skel-icon,
+  .home-quest-teaser--skeleton .home-quest-teaser__skel-line {
+    animation: home-quest-skel 1.2s ease-in-out infinite;
+  }
+}
+
+@keyframes home-quest-skel {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
 }

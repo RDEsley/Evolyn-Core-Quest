@@ -87,6 +87,8 @@ export function useActivitiesData() {
         suppressHaptic?: boolean;
         /** Quando true, o caller já aplicou UI otimista (ex.: swipe). */
         optimisticUi?: boolean;
+        /** Origem visual das XP orbs (check/card). */
+        originEl?: Element | null;
       },
     ) => {
       if (inFlightRef.current.has(activity.id)) return null;
@@ -157,7 +159,7 @@ export function useActivitiesData() {
           void successHaptic();
         }
         if (feedback.emitXpSoundToast) {
-          emitXpEarned(result.xp_ganho);
+          emitXpEarned(result.xp_ganho, options?.originEl);
           playCompleteSet();
           const ganho = result.xp_ganho > 0 ? `+${result.xp_ganho} XP` : 'Registrado';
           showGameToast(`${activity.name}: ${ganho}`, { variant: 'success' });

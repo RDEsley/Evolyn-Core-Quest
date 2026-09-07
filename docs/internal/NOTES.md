@@ -111,6 +111,17 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
   - Reminders derivados (`routine-item:`) já ignoram Activity ausente/arquivada.
   - Archive de Activity/rotina é soft; sem hard delete automático de rotinas arquivadas.
 
+## Economy 2.0 / Presente Diário
+
+- **Pool de Atividades/Checks**: `ACTIVITY_DAILY_XP_CAP = 250` (`shared/economy/activity-xp.ts`). XP full = 25, mínimo = 10. `ACTIVITY_XP_DISTINCT_CAP` está deprecado (não limita mais).
+- Persistência no JSON `xp_diario` (sem migration de coluna): `activity_ganho_hoje`, `workout_awarded_today`, `note_rewarded_ids`. `ganho_hoje` continua como total de display do dia.
+- **Treino**: primeiro do dia = `WORKOUT_DAILY_XP` (100) + Folhas via fórmula XP→moedas; segundo+ = 0. Fora do pool 250. Flag `first_workout_today` na resposta de complete.
+- **Lembretes**: `NOTA_XP_POR_CHECK = 1`; `POST /users/me/lembrete-xp` exige `item_id` + `day_key`; ids em `note_rewarded_ids` (anti-farm de toggle). Consome o pool de atividades.
+- **Missões / Presente**: fora dos pools (`awardQuestXp` / `awardGiftXp`).
+- **Presente Diário**: unlock quando `activity_ganho_hoje >= 250`; tabela `daily_reward_claims` (migration `20260907120000_daily_reward_claims.sql`); `GET/POST /api/daily-gift/status|claim`. RNG server-side (55/36/5/2/1/0.9/0.1%); retry idempotente. Secret pool nunca inclui `borda_admin`. Fallbacks: secret vazio → 100 Folhas douradas; mythic titles vazios → 1000 Folhas.
+- UI: `DailyXpMetaCard` (Atividades) + `DailyGiftOverlay`; Home NextUp mostra card opcional se `daily_gift_ready`. `/workouts/stats` e `/day` expõem `activity_xp_hoje` / cap. Cosméticos novos do gift vão em `preferencias.unseen_cosmetic_ids` (badge no Perfil).
+- Cosméticos (ondas de raridade): `borda_prata` unobtainable; esmeralda/ametista/imparável → lendária; fogo/lendária → mítica; `titulo_mestre`/`titulo_fenix` → mítico; `titulo_dono_do_jogo` → secreto.
+
 ## Ranking
 
 - Ranking é **somente global** (XP / Folhas / Streak recorde). Semanal removido da UI e da API de listagem.
@@ -137,9 +148,13 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
 
 ## Missões
 
-- Seleção determinística em `shared/quests/catalog.ts` (`selectQuestsForUser`): 3 daily / 2 weekly / 1 monthly por `userId + periodKey` (fuso SP). Sem LLM.
+- Seleção determinística em `shared/quests/catalog.ts` (`selectQuestsForUser`): 3 daily / 2 weekly / **2 monthly** por `userId + periodKey` (fuso SP). Sem LLM.
+- Com setup de Alimentação: exatamente 1 mensal `nutrition` + 1 não-nutrition. Sem setup: 2 não-nutrition.
+- Orçamento XP mensal total = `2 × QUEST_MONTHLY_XP_BUDGET` (80 → 160 XP/mês no pool de missões).
 - Period keys: diário `YYYY-MM-DD`, semanal `WYYYY-MM-DD` (segunda SP), mensal `MYYYY-MM`. Sem migration — `quest_claims` já chaveia por `quest_id + period_key`.
-- Elegibilidade por contexto (rotinas, treino do dia, categorias, dias restantes no mês, etc.). XP via `awardQuestXp` fora do teto diário; budgets ~30/60/80.
+- Elegibilidade por contexto (rotinas, treino do dia, categorias, dias restantes no mês, etc.). XP via `awardQuestXp` fora do teto diário de atividades; budgets ~30/60/80 por missão.
+- UI filtros: **Diárias / Semanais / Mensais**; painéis internos podem dizer Hoje / Esta semana / Este mês.
+- Home: `featured_quest` no DaySnapshot + `HomeQuestTeaser` (sem fetch próprio / sem layout shift).
 - Aba Atividades: Missões (alias `?tab=insights`). Insights de consistência ficam secundários em “Seu ritmo”.
 
 ## Home / Guia do dia

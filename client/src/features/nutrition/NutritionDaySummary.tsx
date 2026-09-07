@@ -59,12 +59,17 @@ export function NutritionDaySummary({ day }: { day: DayPayload | null }) {
   return (
     <section className="nutrition-summary">
       <div className="nutrition-summary__calories">
-        <strong>{calories}</strong>
+        <div className="nutrition-summary__head">
+          <strong>{calories}</strong>
+          {hasTargets && (
+            <span className="nutrition-status-chip is-ref">
+              {targets?.target_mode === 'estimated' ? 'Estimada' : 'Manual'}
+            </span>
+          )}
+        </div>
         <span>
           {hasTargets && calorieTarget != null
-            ? `de ${calorieTarget} kcal · referência ${
-                targets?.target_mode === 'estimated' ? 'estimada' : 'manual'
-              }`
+            ? `de ${calorieTarget} kcal · referência do plano`
             : 'kcal hoje'}
         </span>
         {caloriePct != null && (

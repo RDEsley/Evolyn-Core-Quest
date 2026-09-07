@@ -122,11 +122,17 @@ export function NutritionPage() {
     return (
       <div className="nutrition-page flex flex-col gap-4 pb-24">
         <GamePageHeader title="Alimentação" />
+        <p className="nutrition-setup-pending">
+          Monte seu plano alimentar quando quiser — a navegação continua livre.
+        </p>
         <NutritionSetupWizard
           open
           mode="first"
           profile={profile}
-          onClose={() => navigate('/')}
+          onClose={() => {
+            // Fecha sem completar: setup permanece incompleto; voltar a /alimentacao reabre.
+            navigate('/');
+          }}
           onCompleted={(next) => {
             setProfile(next);
             setWizardMode(null);

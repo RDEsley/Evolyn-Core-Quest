@@ -596,6 +596,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         streak_celebration: result.streak_celebration ?? null,
         level_up: result.level_up ?? null,
         rodada_completa: result.rodada_completa ?? false,
+        first_workout_today: result.first_workout_today,
       };
     },
     [applyUser, commitStats, hydrateAccountData],

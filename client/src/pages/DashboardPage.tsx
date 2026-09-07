@@ -27,9 +27,10 @@ import { NextUp } from '@/features/home/NextUp';
 import { InsightCard } from '@/features/home/InsightCard';
 import { WeekStrip } from '@/features/home/WeekStrip';
 import { MomentumBar } from '@/components/dashboard/MomentumBar';
-import { QuestCard } from '@/components/quests/QuestCard';
+import { HomeQuestTeaser } from '@/features/home/HomeQuestTeaser';
 import { HomeCelebrationHost } from '@/components/dashboard/HomeCelebrationHost';
 import { WeekRetroCard } from '@/components/dashboard/WeekRetroCard';
+import { HomeInboxNudge } from '@/components/notifications/NotificationsBell';
 import { useMidnightRefresh } from '@/context/MidnightRefreshContext';
 
 const container = { hidden: {}, show: { transition: { staggerChildren: 0.08 } } };
@@ -108,6 +109,8 @@ export function DashboardPage() {
         />
       </motion.div>
 
+      <HomeInboxNudge />
+
       <motion.div variants={item}>
         <DaySummary
           diaAtivo={Boolean(diaAtivo)}
@@ -139,11 +142,11 @@ export function DashboardPage() {
       )}
 
       <motion.div variants={item}>
-        <QuestCard compact />
+        <HomeQuestTeaser featured={day?.featured_quest} ready={Boolean(day)} />
       </motion.div>
 
       <motion.div variants={item}>
-        <NextUp items={day?.next_up ?? []} />
+        <NextUp items={day?.next_up ?? []} giftReady={Boolean(day?.daily_gift_ready)} />
       </motion.div>
 
       {day?.week && (

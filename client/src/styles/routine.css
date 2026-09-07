@@ -64,6 +64,38 @@
   border-radius: 0.85rem;
   background: rgb(236 253 245);
   color: rgb(6 95 70);
+  transition:
+    transform 0.22s ease,
+    background 0.22s ease,
+    box-shadow 0.22s ease;
+}
+
+.activity-quick-card__check--done {
+  background: rgb(16 185 129);
+  color: #fff;
+  box-shadow: 0 0 0 4px rgb(167 243 208 / 55%);
+}
+
+.activity-quick-card--burst .activity-quick-card__check--done {
+  animation: activity-check-burst 0.42s ease-out;
+}
+
+@keyframes activity-check-burst {
+  0% {
+    transform: scale(0.82);
+  }
+  45% {
+    transform: scale(1.14);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .activity-quick-card--burst .activity-quick-card__check--done {
+    animation: none;
+  }
 }
 
 .activity-quick-card__body {
@@ -269,6 +301,66 @@
   font-size: 0.7rem;
   font-weight: 600;
   color: rgb(120 113 108);
+}
+
+/* Checklist de seleção no editor de rotina (passo 1). */
+.routine-activity-check {
+  display: flex;
+  width: 100%;
+  min-height: 3rem;
+  align-items: center;
+  gap: 0.75rem;
+  border-radius: 0.95rem;
+  border: 1.5px solid rgb(231 229 228);
+  background: rgb(255 255 255 / 0.92);
+  padding: 0.65rem 0.75rem;
+  text-align: left;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+
+.routine-activity-check__body {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.12rem;
+}
+
+.routine-activity-check__body strong {
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: rgb(41 37 36);
+  line-height: 1.2;
+}
+
+.routine-activity-check__body small {
+  font-size: 0.68rem;
+  font-weight: 650;
+  color: rgb(120 113 108);
+}
+
+.routine-activity-check__mark {
+  display: grid;
+  width: 1.35rem;
+  height: 1.35rem;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 999px;
+  border: 2px solid rgb(214 211 209);
+  background: rgb(250 250 249);
+  color: white;
+}
+
+.routine-activity-check.is-on {
+  border-color: rgb(16 185 129 / 0.55);
+  background: linear-gradient(145deg, rgb(236 253 245), rgb(255 255 255));
+}
+
+.routine-activity-check.is-on .routine-activity-check__mark {
+  border-color: rgb(5 150 105);
+  background: rgb(5 150 105);
 }
 
 .home-week-day {
@@ -788,4 +880,102 @@
 
 .routine-complete__cta {
   width: min(100%, 14rem);
+}
+
+/* Routine Runner 2.0 � mint ambient Evolyn */
+.routine-runner {
+  background: #f4faf7;
+}
+
+.routine-runner__ambient {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 90% 55% at 20% -10%, rgb(167 243 208 / 40%), transparent 55%),
+    radial-gradient(ellipse 70% 45% at 95% 20%, rgb(110 231 183 / 22%), transparent 50%),
+    linear-gradient(180deg, #f0fdf4 0%, #f4faf7 55%, #ecfdf5 100%);
+}
+
+.routine-runner__header {
+  padding: 0.75rem 1rem 0.55rem;
+  background: rgb(255 255 255 / 0.72);
+  border-bottom: 1px solid rgb(16 185 129 / 14%);
+  backdrop-filter: blur(10px);
+}
+
+.routine-runner__progress {
+  margin-top: 0.55rem;
+  height: 0.35rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgb(209 250 229 / 0.85);
+}
+
+.routine-runner__progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #34d399, #059669);
+  transition: width 0.35s ease;
+}
+
+.routine-runner__item {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3.35rem;
+  padding: 0.7rem 0.85rem;
+  border-radius: 1.05rem;
+  border: 1px solid rgb(28 25 23 / 8%);
+  background: rgb(255 255 255 / 0.92);
+  color: #292524;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    opacity 0.2s ease,
+    transform 0.15s ease,
+    background 0.2s ease;
+}
+
+.routine-runner__item:disabled {
+  cursor: default;
+}
+
+.routine-runner__item--done {
+  opacity: 0.72;
+  background: rgb(236 253 245 / 0.75);
+}
+
+.routine-runner__item--done strong {
+  text-decoration: line-through;
+  text-decoration-color: rgb(16 185 129 / 45%);
+}
+
+.routine-runner__item--pending {
+  opacity: 0.85;
+}
+
+.routine-runner__check {
+  display: grid;
+  place-items: center;
+  width: 2.15rem;
+  height: 2.15rem;
+  flex: none;
+  border-radius: 0.75rem;
+  background: #ecfdf5;
+  color: #047857;
+  border: 1.5px solid rgb(16 185 129 / 35%);
+}
+
+.routine-runner__item--done .routine-runner__check {
+  background: #10b981;
+  color: #fff;
+  border-color: #059669;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .routine-runner__progress-fill {
+    transition: none;
+  }
 }

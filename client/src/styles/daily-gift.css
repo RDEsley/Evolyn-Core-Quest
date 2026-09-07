@@ -1,0 +1,368 @@
+/* Meta diária (Atividades) + Presente Diário */
+
+.daily-xp-meta__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.65rem;
+}
+
+.daily-xp-meta__title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: #1c1917;
+}
+
+.daily-xp-meta__sub {
+  margin: 0.15rem 0 0;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #78716c;
+  line-height: 1.35;
+}
+
+.daily-xp-meta__info {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 999px;
+  border: 1px solid rgb(214 211 209);
+  background: #fff;
+  color: #78716c;
+}
+
+.daily-xp-meta__info:hover,
+.daily-xp-meta__info[aria-expanded='true'] {
+  color: #0f766e;
+  border-color: rgb(153 246 228);
+  background: rgb(240 253 250);
+}
+
+.daily-xp-meta__tip {
+  margin: 0 0 0.75rem;
+  padding: 0.55rem 0.7rem;
+  border-radius: 0.75rem;
+  background: rgb(240 253 250);
+  border: 1px solid rgb(167 243 208 / 70%);
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: #115e59;
+}
+
+.daily-xp-meta__cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
+/* Home NextUp — card opcional quando o presente está pronto */
+.next-up-card--gift {
+  border-color: rgb(217 119 6 / 35%);
+  background: linear-gradient(135deg, rgb(255 251 235 / 96%), rgb(255 255 255 / 96%));
+}
+
+.next-up-card--gift .next-up-card__icon {
+  background: rgb(254 243 199);
+  color: #b45309;
+}
+
+.next-up-gift {
+  border: none;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+}
+
+/* Overlay celebração */
+.daily-gift-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+  background: rgb(15 23 42 / 55%);
+  backdrop-filter: blur(6px);
+}
+
+.daily-gift-overlay__stage {
+  position: relative;
+  width: min(100%, 20rem);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+}
+
+.daily-gift-overlay__status {
+  margin: 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: rgb(255 255 255 / 88%);
+}
+
+.daily-gift-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 6.5rem;
+  height: 6.5rem;
+  border-radius: 1.35rem;
+  background: linear-gradient(145deg, #fff7ed, #fdba74);
+  color: #9a3412;
+  box-shadow:
+    0 8px 0 rgb(154 52 18 / 22%),
+    0 18px 40px rgb(0 0 0 / 25%);
+}
+
+.daily-gift-box--box {
+  animation: daily-gift-shake 0.55s ease-in-out infinite;
+}
+
+.daily-gift-box--glow {
+  animation: daily-gift-glow-pulse 0.9s ease-in-out infinite;
+}
+
+.daily-gift-box--burst {
+  animation: daily-gift-pop 0.45s ease-out forwards;
+}
+
+.daily-gift-box__glow {
+  position: absolute;
+  inset: -18%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(251 191 36 / 55%) 0%, transparent 70%);
+  pointer-events: none;
+  animation: daily-gift-glow-ring 1s ease-out infinite;
+}
+
+.daily-gift-box__burst {
+  position: absolute;
+  inset: -40%;
+  border-radius: 50%;
+  border: 3px solid rgb(253 224 71 / 80%);
+  pointer-events: none;
+  animation: daily-gift-burst-ring 0.7s ease-out forwards;
+}
+
+.daily-gift-reveal {
+  width: 100%;
+  padding: 1.25rem 1.15rem 1rem;
+  border-radius: 1.35rem;
+  background: linear-gradient(165deg, #fff, #fffbeb);
+  border: 2.5px solid rgb(22 51 46 / 18%);
+  box-shadow:
+    0 4px 0 rgb(22 51 46 / 12%),
+    0 20px 48px rgb(0 0 0 / 22%);
+  text-align: center;
+  animation: daily-gift-reveal-in 0.45s ease-out;
+}
+
+.daily-gift-reveal__eyebrow {
+  margin: 0;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #b45309;
+}
+
+.daily-gift-reveal__title {
+  margin: 0.35rem 0 0.9rem;
+  font-size: 1.35rem;
+  font-weight: 900;
+  color: #1c1917;
+}
+
+.daily-gift-reveal__reward {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  padding: 0.85rem 1rem;
+  border-radius: 1rem;
+  background: rgb(255 251 235);
+  border: 1px solid rgb(253 230 138);
+}
+
+.daily-gift-reveal__reward strong {
+  font-size: 1.05rem;
+  font-weight: 900;
+  color: #1c1917;
+}
+
+.daily-gift-reveal__icon {
+  display: inline-flex;
+  color: #b45309;
+}
+
+.daily-gift-reveal__hint {
+  margin: 0.65rem 0 0;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: #a8a29e;
+}
+
+@keyframes daily-gift-shake {
+  0%,
+  100% {
+    transform: rotate(0deg) translateX(0);
+  }
+  20% {
+    transform: rotate(-6deg) translateX(-3px);
+  }
+  40% {
+    transform: rotate(6deg) translateX(3px);
+  }
+  60% {
+    transform: rotate(-4deg) translateX(-2px);
+  }
+  80% {
+    transform: rotate(4deg) translateX(2px);
+  }
+}
+
+@keyframes daily-gift-glow-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    filter: brightness(1);
+  }
+  50% {
+    transform: scale(1.06);
+    filter: brightness(1.12);
+  }
+}
+
+@keyframes daily-gift-glow-ring {
+  0% {
+    opacity: 0.35;
+    transform: scale(0.85);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.25);
+  }
+}
+
+@keyframes daily-gift-pop {
+  0% {
+    transform: scale(1);
+  }
+  55% {
+    transform: scale(1.18);
+  }
+  100% {
+    transform: scale(0.2);
+    opacity: 0;
+  }
+}
+
+@keyframes daily-gift-burst-ring {
+  0% {
+    opacity: 1;
+    transform: scale(0.4);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.4);
+  }
+}
+
+@keyframes daily-gift-reveal-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .daily-gift-box--box,
+  .daily-gift-box--glow,
+  .daily-gift-box--burst,
+  .daily-gift-box__glow,
+  .daily-gift-box__burst,
+  .daily-gift-reveal {
+    animation: none;
+  }
+}
+
+/* Pulso na pill de Folhas quando data-leaf-target recebe reward */
+.top-navbar__pill--leaf-hit {
+  animation: leaf-pill-pulse 0.7s ease-out;
+}
+
+@keyframes leaf-pill-pulse {
+  0% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgb(16 185 129 / 0%);
+  }
+  40% {
+    transform: scale(1.08);
+    box-shadow: 0 0 0 6px rgb(16 185 129 / 22%);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgb(16 185 129 / 0%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .top-navbar__pill--leaf-hit {
+    animation: none;
+  }
+}
+
+/* Badge de edição sempre visível no avatar do perfil */
+.game-profile-hero__avatar-edit-badge {
+  position: absolute;
+  right: -0.15rem;
+  bottom: -0.1rem;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.55rem;
+  height: 1.55rem;
+  border-radius: 999px;
+  border: 2px solid #fff;
+  background: #0f766e;
+  color: #fff;
+  box-shadow: 0 2px 8px rgb(15 118 110 / 35%);
+  pointer-events: none;
+}
+
+.game-profile-hero__unseen-dot {
+  position: absolute;
+  top: -0.1rem;
+  right: -0.15rem;
+  z-index: 5;
+  min-width: 1.1rem;
+  height: 1.1rem;
+  padding: 0 0.28rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  border: 2px solid #fff;
+  background: #dc2626;
+  color: #fff;
+  font-size: 0.62rem;
+  font-weight: 900;
+  line-height: 1;
+  pointer-events: none;
+}

@@ -7,9 +7,12 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  Cloud,
+  Cog,
   Flame,
   Gauge,
   Info,
+  Leaf,
   LoaderCircle,
   Lock,
   Music2,
@@ -37,7 +40,11 @@ import {
   effortFromTargetReps,
   estimateSessionMinutesForProfile,
   exerciseCountForProfile,
+  isAllCustomControlsMaxIntensity,
   normalizeAbTrainingCustom,
+  resolveCustomControlIntensity,
+  type AbCustomControlIntensity,
+  type AbCustomControlKey,
 } from '@shared/ab-training-profile';
 import type {
   AbTrainingIntensity,
@@ -61,8 +68,7 @@ import { useLottieAsset } from '@/hooks/useLottieAsset';
 import { BrandMark } from '@/components/brand/BrandMark';
 import { getSfxPack, previewSfxPack, restoreSfxPack, setSfxPack } from '@/lib/sounds';
 
-type FieldTipKey = 'exercises' | 'series' | 'reps' | 'rest';
-type RangeBand = 'neutral' | 'green' | 'yellow' | 'orange' | 'max';
+type FieldTipKey = AbCustomControlKey;
 
 const FIELD_TIPS: Record<FieldTipKey, { title: string; body: string }> = {
   exercises: {
@@ -79,7 +85,7 @@ const FIELD_TIPS: Record<FieldTipKey, { title: string; body: string }> = {
   },
   rest: {
     title: 'Descanso',
-    body: 'Pausa entre uma série e a próxima.',
+    body: 'Pausa entre uma série e a próxima. Menos descanso = mais intensidade.',
   },
 };
 
@@ -88,13 +94,12 @@ function rangePercent(value: number, min: number, max: number): number {
   return Math.round(((value - min) / (max - min)) * 100);
 }
 
-function rangeBand(percent: number): RangeBand {
-  if (percent >= 100) return 'max';
-  if (percent >= 80) return 'orange';
-  if (percent >= 60) return 'yellow';
-  if (percent >= 35) return 'green';
-  return 'neutral';
-}
+const INTENSITY_AMBIENT = {
+  leve: Cloud,
+  moderado: Leaf,
+  evolyn: Flame,
+  custom: Cog,
+} as const;
 
 interface Props {
   open: boolean;
@@ -228,6 +233,7 @@ export function AbTrainingProfileWizard({
   const [fieldTip, setFieldTip] = useState<FieldTipKey | null>(null);
   const lastSliderValue = useRef<Partial<Record<FieldTipKey, number>>>({});
   const maxHapticOnce = useRef<Partial<Record<FieldTipKey, boolean>>>({});
+  const lastHapticAt = useRef(0);
   const finalStep = step === TOTAL_STEPS - 1;
   const showIntro = open && phase === 'intro';
   const confetti = useLottieAsset('/assets/Confetti.json', open && finalStep);
@@ -235,6 +241,14 @@ export function AbTrainingProfileWizard({
   const weekPlan = useLottieAsset('/assets/monte-sua-semana.json', open && step === 1);
   const ritmoIntro = useLottieAsset('/assets/monte-seu-ritmo.json', showIntro);
   const customScreen = draft.mode === 'custom' && step === 0;
+  const evolynMaxAll =
+    customScreen &&
+    isAllCustomControlsMaxIntensity({
+      exercises: draft.customCount,
+      series: draft.customSeries,
+      reps: draft.customReps,
+      rest: draft.customRest,
+    });
 
   useEffect(() => {
     if (!open) return;
@@ -286,19 +300,21 @@ export function AbTrainingProfileWizard({
     maxHapticOnce.current[key] = false;
   };
 
-  const setCustomRange = (
-    key: FieldTipKey,
-    nextValue: number,
-    max: number,
-    update: Partial<WizardDraft>,
-  ) => {
+  const setCustomRange = (key: FieldTipKey, nextValue: number, update: Partial<WizardDraft>) => {
     const previous = lastSliderValue.current[key];
     if (previous !== nextValue) {
       lastSliderValue.current[key] = nextValue;
-      if (nextValue >= max && !maxHapticOnce.current[key]) {
+      const intensity = resolveCustomControlIntensity(key, nextValue);
+      // Throttle wall-clock is intentional for haptic spacing during drag.
+      // eslint-disable-next-line react-hooks/purity -- haptic throttle, not render input
+      const now = Date.now();
+      const throttled = now - lastHapticAt.current < 48;
+      if (intensity === 'max' && !maxHapticOnce.current[key]) {
         maxHapticOnce.current[key] = true;
+        lastHapticAt.current = now;
         void actionHaptic();
-      } else {
+      } else if (!throttled) {
+        lastHapticAt.current = now;
         void selectionHaptic();
       }
     }
@@ -468,6 +484,7 @@ export function AbTrainingProfileWizard({
                 <div className="ab-plan-options" role="radiogroup" aria-label="Intensidade">
                   {(['leve', 'moderado', 'evolyn'] as AbTrainingIntensity[]).map((intensity) => {
                     const Icon = INTENSITY_ICONS[intensity];
+                    const Ambient = INTENSITY_AMBIENT[intensity];
                     const selected = draft.mode === 'preset' && draft.intensity === intensity;
                     return (
                       <motion.button
@@ -479,7 +496,11 @@ export function AbTrainingProfileWizard({
                         whileTap={reduceMotion ? undefined : { scale: 0.985 }}
                         onClick={() => choose({ mode: 'preset', intensity })}
                       >
-                        <span>
+                        <span className="ab-plan-option__ambient" aria-hidden>
+                          <Ambient size={72} strokeWidth={1.15} />
+                          <Ambient size={44} strokeWidth={1.2} className="ab-plan-option__ambient-soft" />
+                        </span>
+                        <span className="ab-plan-option__icon">
                           <Icon size={22} aria-hidden />
                         </span>
                         <strong>{AB_INTENSITY_LABELS[intensity]}</strong>
@@ -502,7 +523,11 @@ export function AbTrainingProfileWizard({
                     whileTap={reduceMotion ? undefined : { scale: 0.985 }}
                     onClick={() => choose({ mode: 'custom', intensity: null })}
                   >
-                    <span>
+                    <span className="ab-plan-option__ambient" aria-hidden>
+                      <Cog size={72} strokeWidth={1.15} />
+                      <Cog size={44} strokeWidth={1.2} className="ab-plan-option__ambient-soft" />
+                    </span>
+                    <span className="ab-plan-option__icon">
                       <SlidersHorizontal size={22} aria-hidden />
                     </span>
                     <strong>Personalizada</strong>
@@ -520,6 +545,11 @@ export function AbTrainingProfileWizard({
                   >
                     <ChevronLeft size={16} aria-hidden /> Voltar
                   </button>
+                  {evolynMaxAll ? (
+                    <p className="ab-plan-custom-screen__max-banner" role="status">
+                      <Flame size={15} aria-hidden /> Evolyn MAX
+                    </p>
+                  ) : null}
                   {(
                     [
                       {
@@ -558,10 +588,17 @@ export function AbTrainingProfileWizard({
                     ] as const
                   ).map((control) => {
                     const percent = rangePercent(control.value, control.min, control.max);
-                    const band = rangeBand(percent);
-                    const atMax = band === 'max';
+                    const intensity: AbCustomControlIntensity = resolveCustomControlIntensity(
+                      control.key,
+                      control.value,
+                    );
+                    const atMax = intensity === 'max';
+                    const showFlame = intensity === 'high' || intensity === 'max';
                     return (
-                      <div key={control.key} className="ab-plan-custom-control">
+                      <div
+                        key={control.key}
+                        className={`ab-plan-custom-control is-${intensity}`}
+                      >
                         <div className="ab-plan-custom-control__label">
                           <span>{control.label}</span>
                           <button
@@ -573,17 +610,12 @@ export function AbTrainingProfileWizard({
                             <Info size={14} aria-hidden />
                           </button>
                         </div>
-                        <strong className={`ab-plan-custom-control__value is-${band}`}>
-                          {atMax ? (
-                            <>
-                              <Flame size={14} aria-hidden /> MAX
-                            </>
-                          ) : (
-                            control.display
-                          )}
+                        <strong className={`ab-plan-custom-control__value is-${intensity}`}>
+                          {showFlame ? <Flame size={14} aria-hidden /> : null}
+                          {atMax ? 'MAX' : control.display}
                         </strong>
                         <div
-                          className={`ab-plan-custom-slider is-${band}${reduceMotion ? ' is-static' : ''}`}
+                          className={`ab-plan-custom-slider is-${intensity}${reduceMotion ? ' is-static' : ''}`}
                           style={{ '--range-pct': `${percent}%` } as CSSProperties}
                         >
                           <input
@@ -605,7 +637,7 @@ export function AbTrainingProfileWizard({
                                     : control.key === 'reps'
                                       ? { customReps: nextValue }
                                       : { customRest: nextValue };
-                              setCustomRange(control.key, nextValue, control.max, patch);
+                              setCustomRange(control.key, nextValue, patch);
                             }}
                           />
                         </div>

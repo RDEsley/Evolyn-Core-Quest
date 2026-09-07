@@ -25,6 +25,7 @@ import { ProfileEditModal } from '@/components/profile/ProfileEditModal';
 import { PersonalRecordsPanel } from '@/components/profile/PersonalRecordsPanel';
 import { EvolutionSparkline } from '@/components/profile/EvolutionSparkline';
 import { ProfileProgressPanel } from '@/components/profile/ProfileProgressPanel';
+import { NotificationsBell } from '@/components/notifications/NotificationsBell';
 import { GameButton } from '@/components/ui/GameButton';
 import { GamePageHeader } from '@/components/ui/GamePageHeader';
 import { PageLoader } from '@/components/ui/PageLoader';
@@ -63,7 +64,7 @@ type Tab = (typeof PROFILE_TABS)[number];
 
 export function ProfilePage() {
   const { user: appUser, stats, refresh, loading: appLoading } = useApp();
-  const { user } = useAuth();
+  const { user, applyUser } = useAuth();
   const copy = useCopy();
   const { install: installPwa, installed: pwaInstalled } = usePwaInstall();
   const profile = user ?? appUser;
@@ -181,6 +182,20 @@ export function ProfilePage() {
         ? `game-profile-hero-shell game-profile-hero-shell--skinned-light game-card-banner--${fundoKey}`
         : `game-profile-hero-shell game-profile-hero-shell--skinned game-card-banner--${fundoKey}`;
   const xpLevel = xpProgressFromTotal(profile.gamificacao.nivel_xp).level;
+  const unseenCosmeticCount = profile.preferencias?.unseen_cosmetic_ids?.length ?? 0;
+
+  const openProfileEdit = () => {
+    setShowEdit(true);
+    const unseen = profile.preferencias?.unseen_cosmetic_ids ?? [];
+    if (unseen.length === 0) return;
+    void updateMe({ preferencias: { unseen_cosmetic_ids: [] } })
+      .then((next) => {
+        applyUser(next);
+      })
+      .catch(() => {
+        /* badge some na próxima sync */
+      });
+  };
 
   const handleRefresh = async () => {
     await refresh();
@@ -232,6 +247,7 @@ export function ProfilePage() {
           className="profile-page__toolbar relative flex shrink-0 gap-2"
           aria-label="Ações do perfil"
         >
+          <NotificationsBell />
           <button
             type="button"
             className="game-icon-btn"
@@ -322,7 +338,7 @@ export function ProfilePage() {
             type="button"
             className="game-profile-hero__avatar-wrap game-profile-hero__avatar-btn"
             aria-label="Editar perfil (foto, nome, moldura, título)"
-            onClick={() => setShowEdit(true)}
+            onClick={openProfileEdit}
           >
             <UserAvatar
               nome={profile.nome}
@@ -334,9 +350,17 @@ export function ProfilePage() {
             <span className="game-profile-hero__level-badge" aria-label={`Nível ${xpLevel}`}>
               {xpLevel}
             </span>
-            <span className="game-profile-hero__avatar-overlay" aria-hidden>
-              <Pencil size={20} aria-hidden />
+            <span className="game-profile-hero__avatar-edit-badge" aria-hidden>
+              <Pencil size={12} strokeWidth={2.5} />
             </span>
+            {unseenCosmeticCount > 0 ? (
+              <span
+                className="game-profile-hero__unseen-dot"
+                aria-label={`${unseenCosmeticCount} cosmético${unseenCosmeticCount === 1 ? '' : 's'} novo${unseenCosmeticCount === 1 ? '' : 's'}`}
+              >
+                {unseenCosmeticCount > 9 ? '9+' : unseenCosmeticCount}
+              </span>
+            ) : null}
           </button>
           <div className="game-profile-hero__meta min-w-0">
             <p className="game-profile-hero__name-row">

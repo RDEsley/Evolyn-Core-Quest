@@ -35,20 +35,20 @@ const SCOPE_META: Record<
 > = {
   daily: {
     label: 'Hoje',
-    short: 'Dia',
+    short: 'Diárias',
     hint: '3 missões do dia · renovam à meia-noite',
     Icon: Sun,
   },
   weekly: {
     label: 'Esta semana',
-    short: 'Semana',
+    short: 'Semanais',
     hint: 'Metas da semana · Seg → Dom',
     Icon: CalendarDays,
   },
   monthly: {
     label: 'Este mês',
-    short: 'Mês',
-    hint: 'Desafio do mês · recompensa maior',
+    short: 'Mensais',
+    hint: '2 desafios do mês · recompensa maior',
     Icon: CalendarRange,
   },
 };

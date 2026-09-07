@@ -28,10 +28,11 @@ export const COSMETICS: CosmeticDefinition[] = [
     id: 'borda_prata',
     kind: 'moldura_loja',
     nome: 'Prata',
-    descricao: 'Brilho prateado ao atingir o nível 10.',
+    descricao: 'Brilho prateado — fora de circulação (Economy 2.0).',
     icon: 'star',
     raridade: 'raro',
-    unlock: { tipo: 'nivel', nivel_min: 10 },
+    /** Unobtainable: não há mais auto-unlock por nível. */
+    unlock: { tipo: 'codigo' },
   },
   {
     id: 'borda_esmeralda',
@@ -39,7 +40,7 @@ export const COSMETICS: CosmeticDefinition[] = [
     nome: 'Esmeralda',
     descricao: 'Um mês inteiro de chama acesa: 30 dias de streak.',
     icon: 'golden-leaf',
-    raridade: 'raro',
+    raridade: 'lendario',
     unlock: { tipo: 'conquista', conquista_id: 'streak_30' },
   },
   {
@@ -48,7 +49,7 @@ export const COSMETICS: CosmeticDefinition[] = [
     nome: 'Ametista',
     descricao: 'Reservada a quem possui qualquer item Mítico.',
     icon: 'moon',
-    raridade: 'epico',
+    raridade: 'lendario',
     unlock: { tipo: 'item_mitico' },
   },
   {
@@ -57,7 +58,7 @@ export const COSMETICS: CosmeticDefinition[] = [
     nome: 'Fogo',
     descricao: 'Reúna o trio Flamejante: Magia de Fogo, Arco Flamejante e Espada Flamejante.',
     icon: 'flame',
-    raridade: 'epico',
+    raridade: 'mitico',
     unlock: { tipo: 'conjunto_flamejante' },
   },
   {
@@ -75,7 +76,7 @@ export const COSMETICS: CosmeticDefinition[] = [
     nome: 'Lendária',
     descricao: '360 dias de streak — um ano de lenda.',
     icon: 'golden-leaf',
-    raridade: 'lendario',
+    raridade: 'mitico',
     unlock: { tipo: 'streak', streak_dias: 360 },
   },
 
@@ -140,7 +141,7 @@ export const COSMETICS: CosmeticDefinition[] = [
     nome: 'Mestre do abdômen',
     descricao: 'Nível 15 — referência na arena.',
     icon: 'crown',
-    raridade: 'lendario',
+    raridade: 'mitico',
     unlock: { tipo: 'nivel', nivel_min: 15 },
   },
   {
@@ -167,7 +168,7 @@ export const COSMETICS: CosmeticDefinition[] = [
     nome: 'Fênix',
     descricao: '60 dias de streak — renasce das cinzas.',
     icon: 'flame',
-    raridade: 'lendario',
+    raridade: 'mitico',
     unlock: { tipo: 'conquista', conquista_id: 'streak_60' },
   },
   {
@@ -423,9 +424,9 @@ export const COSMETICS: CosmeticDefinition[] = [
     id: 'titulo_dono_do_jogo',
     kind: 'titulo',
     nome: 'Dono do Jogo',
-    descricao: 'Título lendário raríssimo — brilha em cores fortes.',
+    descricao: 'Título raríssimo — brilha em cores fortes.',
     icon: 'crown',
-    raridade: 'lendario',
+    raridade: 'secreto',
     unlock: { tipo: 'codigo' },
   },
 

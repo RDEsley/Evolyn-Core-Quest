@@ -6,6 +6,19 @@ O Git continua sendo a fonte de verdade do histórico detalhado.
 
 ---
 
+## 2026-09-07
+
+### Economy 2.0 + Daily Gift + polish (rodada grande)
+
+- Pool atividades/checks = 250 XP/dia (full 25, mínimo 10, check nota 1); treino 100 XP 1×/dia fora do pool; quests/gift fora do pool.
+- Presente Diário: `daily_reward_claims`, claim idempotente, RNG server-only; UI `DailyXpMetaCard` + `DailyGiftOverlay`.
+- Missões: 2 mensais (1 nutrition se setup); filtros Diárias/Semanais/Mensais; `HomeQuestTeaser` via `featured_quest` no `/day`.
+- Core: cards intensidade ambient; sliders por intensidade real (descanso invertido); Jornada de Core; pre-workout; victory compacta.
+- Nutrition wizard/nav/recomendações determinísticas; foods polish migration.
+- Inbox no Perfil; TransientRewardHud; streak ~5s; RoutineRunner mint; borda Equilíbrio neutra.
+
+Adiados / futuro: partículas Folhas voando até pill; ciclo pós-30 da Jornada; achievement de consistência gift (não RNG).
+
 ## 2026-09-04
 
 ### Alimentação 2.0 + Core polish + plataforma

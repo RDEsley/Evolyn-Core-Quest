@@ -1,0 +1,55 @@
+/**
+ * Economy 2.0 — Presente Diário (RNG server-side).
+ * Desbloqueia quando activity_ganho_hoje >= ACTIVITY_DAILY_XP_CAP.
+ * Probabilidades em basis points (1 bp = 0.01%); somam 10_000 (= 100%).
+ */
+
+export const DAILY_GIFT_XP_AMOUNTS = [25, 35, 50] as const;
+export const DAILY_GIFT_LEAVES_MIN = 10;
+export const DAILY_GIFT_LEAVES_MAX = 30;
+export const DAILY_GIFT_GOLDEN_MIN = 1;
+export const DAILY_GIFT_GOLDEN_MAX = 3;
+export const DAILY_GIFT_FROZEN_COUNT = 1;
+/** Fallback quando o pool secreto está vazio (tudo já possuído). */
+export const DAILY_GIFT_SECRET_FALLBACK_GOLDEN = 100;
+/** Fallback quando o pool mítico de títulos está vazio. */
+export const DAILY_GIFT_MYTHIC_FALLBACK_LEAVES = 1000;
+
+export type DailyGiftRewardType =
+  | 'xp'
+  | 'leaves'
+  | 'frozen'
+  | 'golden'
+  | 'legendary_border'
+  | 'mythic_title'
+  | 'secret';
+
+/** Faixas cumulativas em basis points [0, 10000). */
+export const DAILY_GIFT_BANDS: ReadonlyArray<{ type: DailyGiftRewardType; endBp: number }> = [
+  { type: 'xp', endBp: 5500 }, // 55%
+  { type: 'leaves', endBp: 9100 }, // +36%
+  { type: 'frozen', endBp: 9600 }, // +5%
+  { type: 'golden', endBp: 9800 }, // +2%
+  { type: 'legendary_border', endBp: 9900 }, // +1%
+  { type: 'mythic_title', endBp: 9990 }, // +0.9%
+  { type: 'secret', endBp: 10_000 }, // +0.1%
+];
+
+export interface DailyGiftRewardPayload {
+  type: DailyGiftRewardType;
+  xp?: number;
+  leaves?: number;
+  golden?: number;
+  frozen?: number;
+  cosmetic_id?: string;
+  /** Indica fallback quando o pool cosmético estava vazio. */
+  fallback?: boolean;
+}
+
+export function dailyGiftTypeFromRoll(rollBp: number): DailyGiftRewardType {
+  const safe = Math.max(0, Math.min(9999, Math.floor(rollBp)));
+  for (const band of DAILY_GIFT_BANDS) {
+    if (safe < band.endBp) return band.type;
+  }
+  return 'secret';
+}
