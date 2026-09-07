@@ -14,7 +14,10 @@ import {
 import {
   ACTIVITY_DAILY_XP_CAP,
   WORKOUT_DAILY_XP,
+  WORKOUT_DAILY_XP_MAX,
+  WORKOUT_DAILY_XP_MIN,
 } from '../../../shared/economy/activity-xp.js';
+import { isValidDailyWorkoutXp } from '../../../shared/economy/workout-xp.js';
 import { NOTA_XP_POR_CHECK } from '../../../shared/bloco-notas.js';
 import { resetXpDiarioIfNeeded } from './gamification.js';
 import { addWeeklyMoedas, addWeeklyXp } from './weekly-stats.js';
@@ -87,6 +90,12 @@ function ensureActivityPoolFields(user: UserRecord): void {
   if (typeof user.xp_diario.workout_awarded_today !== 'boolean') {
     user.xp_diario.workout_awarded_today = false;
   }
+  if (
+    user.xp_diario.workout_reward_xp != null &&
+    !isValidDailyWorkoutXp(Number(user.xp_diario.workout_reward_xp))
+  ) {
+    user.xp_diario.workout_reward_xp = undefined;
+  }
   if (!Array.isArray(user.xp_diario.note_rewarded_ids)) {
     user.xp_diario.note_rewarded_ids = [];
   }
@@ -98,6 +107,26 @@ function creditXp(user: UserRecord, amount: number): number {
   user.gamificacao.nivel_xp += amount;
   addWeeklyXp(user, amount);
   return amount;
+}
+
+/** Crédito de XP de treino (fora do pool 250). Exportado p/ claim diário. */
+export function creditXpForWorkout(user: UserRecord, amount: number): number {
+  ensureActivityPoolFields(user);
+  return creditXp(user, amount);
+}
+
+export function readWorkoutRewardXp(user: UserRecord): number | null {
+  ensureActivityPoolFields(user);
+  const value = user.xp_diario.workout_reward_xp;
+  return value != null && isValidDailyWorkoutXp(Number(value)) ? Number(value) : null;
+}
+
+export function markWorkoutAwardedToday(user: UserRecord, xp: number): void {
+  ensureActivityPoolFields(user);
+  user.xp_diario.workout_awarded_today = true;
+  if (isValidDailyWorkoutXp(xp)) {
+    user.xp_diario.workout_reward_xp = xp;
+  }
 }
 
 /**
@@ -144,14 +173,18 @@ export function activityPoolRemaining(user: UserRecord): number {
 }
 
 /**
- * Economy 2.0 — recompensa fixa do primeiro treino do dia (fora do pool 250).
- * Segundo+ treino no mesmo dia: 0 XP diário.
+ * Economy 2.0 — helper síncrono (testes / fallback). Preferir
+ * `awardFirstWorkoutXpOfDay` no complete de treino (claim atômico + RNG).
  */
-export function awardWorkoutDailyXp(user: UserRecord): number {
+export function awardWorkoutDailyXp(user: UserRecord, xpAmount?: number): number {
   ensureActivityPoolFields(user);
   if (user.xp_diario.workout_awarded_today) return 0;
-  user.xp_diario.workout_awarded_today = true;
-  return creditXp(user, WORKOUT_DAILY_XP);
+  const xp =
+    xpAmount != null && isValidDailyWorkoutXp(xpAmount)
+      ? xpAmount
+      : readWorkoutRewardXp(user) ?? WORKOUT_DAILY_XP_MIN;
+  markWorkoutAwardedToday(user, xp);
+  return creditXp(user, xp);
 }
 
 /**
@@ -276,4 +309,4 @@ export function awardGiftXp(user: UserRecord, amount: number): number {
   return creditXp(user, amount);
 }
 
-export { ACTIVITY_DAILY_XP_CAP, WORKOUT_DAILY_XP };
+export { ACTIVITY_DAILY_XP_CAP, WORKOUT_DAILY_XP, WORKOUT_DAILY_XP_MIN, WORKOUT_DAILY_XP_MAX };

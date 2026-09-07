@@ -205,6 +205,7 @@ export function resetXpDiarioIfNeeded(user: UserRecord): boolean {
       data_reset: today,
       activity_ganho_hoje: 0,
       workout_awarded_today: false,
+      workout_reward_xp: undefined,
       note_rewarded_ids: [],
     };
     return true;

@@ -50,3 +50,8 @@ export {
   type NutritionRecommendation,
   type RecommendationInput,
 } from './recommendations.js';
+export {
+  FOOD_EMOJI_BY_FOLD,
+  FOOD_EMOJI_FALLBACK,
+  resolveFoodEmoji,
+} from './food-emoji.js';

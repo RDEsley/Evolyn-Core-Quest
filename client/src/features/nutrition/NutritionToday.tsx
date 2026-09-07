@@ -2,6 +2,7 @@ import { ChefHat, Lightbulb, Plus, Scale } from 'lucide-react';
 import { GameButton } from '@/components/ui/GameButton';
 import {
   MEAL_TYPE_LABELS,
+  resolveFoodEmoji,
   type DayNutritionSummary,
   type MealType,
   type NutritionProfile,
@@ -38,7 +39,12 @@ export function NutritionToday({
   const nextMeal = findNextMeal(enabledMealReminders(profile));
   const tip = day?.suggestions?.[0] ?? null;
   const foodLine = tip?.foodHints?.length
-    ? tip.foodHints.join(' · ')
+    ? tip.foodHints
+        .map((hint) => {
+          const emoji = resolveFoodEmoji({ name: hint });
+          return emoji !== '🍽️' ? `${emoji} ${hint}` : hint;
+        })
+        .join(' · ')
     : tip?.hint
       ? tip.hint
       : null;
