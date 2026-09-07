@@ -1065,7 +1065,18 @@
   overflow: auto;
 }
 
-.nutrition-food-row,
+.nutrition-food-row {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.55rem 0.2rem;
+  border: 0;
+  border-bottom: 1px solid rgb(231 229 228 / 0.85);
+  background: transparent;
+  text-align: left;
+}
+
 .nutrition-recipe-card {
   display: flex;
   width: 100%;
@@ -1079,6 +1090,34 @@
   text-align: left;
 }
 
+.food-emoji,
+.nutrition-food-row__emoji {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 1.85rem;
+  height: 1.85rem;
+  border-radius: 0.55rem;
+  background: rgb(240 253 244 / 0.9);
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.nutrition-food-row__emoji--inline {
+  display: inline-flex;
+  width: 1.35rem;
+  height: 1.35rem;
+  margin-right: 0.15rem;
+  vertical-align: -0.2em;
+  font-size: 0.9rem;
+}
+
+.nutrition-food-row__copy {
+  min-width: 0;
+  flex: 1;
+}
+
 .nutrition-food-row strong,
 .nutrition-recipe-card strong {
   display: block;
@@ -1090,6 +1129,13 @@
 .nutrition-empty-inline {
   color: #78716c;
   font-size: 0.7rem;
+}
+
+.nutrition-timeline__more {
+  color: #78716c;
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.25rem 0;
 }
 
 .nutrition-recipe-suggest {

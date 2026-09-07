@@ -13,5 +13,10 @@ export const ACTIVITY_XP_FULL = 25;
  */
 export const ACTIVITY_XP_MINIMUM = 10;
 
-/** XP do primeiro treino do dia (fora do pool de atividades). */
-export const WORKOUT_DAILY_XP = 100;
+export {
+  WORKOUT_DAILY_XP,
+  WORKOUT_DAILY_XP_MIN,
+  WORKOUT_DAILY_XP_MAX,
+  rollDailyWorkoutXp,
+  isValidDailyWorkoutXp,
+} from './workout-xp.js';

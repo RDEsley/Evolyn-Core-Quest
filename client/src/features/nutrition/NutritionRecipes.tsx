@@ -270,9 +270,14 @@ export function NutritionRecipes({
                   setFoodResults([]);
                 }}
               >
-                <span>
-                  <strong>{food.name}</strong>
-                  <small>{Math.round(food.calories)} kcal</small>
+                <span className="nutrition-food-row__copy" style={{ display: 'flex', gap: '0.45rem', alignItems: 'center' }}>
+                  <span className="food-emoji nutrition-food-row__emoji" aria-hidden>
+                    {food.emoji ?? '🍽️'}
+                  </span>
+                  <span>
+                    <strong>{food.name}</strong>
+                    <small>{Math.round(food.calories)} kcal</small>
+                  </span>
                 </span>
               </button>
             ))}

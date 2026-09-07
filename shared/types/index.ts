@@ -433,8 +433,10 @@ export interface XpDiario {
    * Treino / Missões / Presente Diário não consomem este campo.
    */
   activity_ganho_hoje?: number;
-  /** Economy 2.0 — primeiro treino do dia já recebeu a recompensa diária fixa. */
+  /** Economy 2.0 — primeiro treino do dia já recebeu a recompensa diária. */
   workout_awarded_today?: boolean;
+  /** XP sorteado (100–150) do primeiro treino do dia — estável p/ retry. */
+  workout_reward_xp?: number;
   /** Economy 2.0 — ids de Lembretes que já ganharam XP hoje (anti-farm de toggle). */
   note_rewarded_ids?: string[];
 }

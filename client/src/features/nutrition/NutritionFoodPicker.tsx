@@ -18,6 +18,7 @@ import {
   type MealType,
 } from '@shared/nutrition';
 import { NutritionFoodEditor } from './NutritionFoodEditor';
+import { FoodEmojiMark } from './FoodEmojiMark';
 
 export function NutritionFoodPicker({
   open,
@@ -143,7 +144,13 @@ export function NutritionFoodPicker({
                   className="nutrition-food-row"
                   onClick={() => setSelected(food)}
                 >
-                  <span>
+                  <FoodEmojiMark
+                    className="nutrition-food-row__emoji"
+                    emoji={food.emoji}
+                    name={food.name}
+                    name_fold={food.name_fold}
+                  />
+                  <span className="nutrition-food-row__copy">
                     <strong>{food.name}</strong>
                     <small>
                       {food.serving_description} · {Math.round(food.calories)} kcal · P
@@ -179,7 +186,15 @@ export function NutritionFoodPicker({
           </>
         ) : (
           <div className="mt-3 flex flex-col gap-3">
-            <p className="text-sm font-semibold text-stone-700">{selected.name}</p>
+            <p className="text-sm font-semibold text-stone-700">
+              <FoodEmojiMark
+                className="nutrition-food-row__emoji nutrition-food-row__emoji--inline"
+                emoji={selected.emoji}
+                name={selected.name}
+                name_fold={selected.name_fold}
+              />{' '}
+              {selected.name}
+            </p>
             <label className="text-sm">
               Refeição
               <select
