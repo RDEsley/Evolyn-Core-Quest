@@ -495,6 +495,7 @@ export type CosmeticKind = 'moldura_loja' | 'titulo' | 'som' | 'efeito' | 'banne
 export type CosmeticUnlockType =
   | 'gratis'
   | 'nivel'
+  | 'level_track'
   | 'conquista'
   | 'moedas'
   | 'codigo'
@@ -1097,6 +1098,8 @@ export interface DashboardStats {
   streak_atual: number;
   streak_maior: number;
   nivel_xp: number;
+  /** Recompensas alcançadas e ainda não coletadas no Caminho de Evolução. */
+  unclaimed_level_rewards: number;
   xp_hoje: number;
   /** Economy 2.0 — XP do pool de atividades/checks hoje (teto activity_xp_limite). */
   activity_xp_hoje?: number;
@@ -1847,10 +1850,15 @@ export function getExerciseParamsForNivel(
 
 export { EXERCISE_NOME_PT, formatExerciseName, resolveExerciseNomePt } from './exercise-display.js';
 export {
+  MAX_ACCOUNT_LEVEL,
+  xpFloorForLevel,
   xpFloorForCurrentLevel,
   spendableXpForShop,
   xpLevelFromTotal,
   xpProgressFromTotal,
   xpRequiredForNextLevel,
+  xpStepForLevel,
   type XpLevelProgress,
 } from './xp-level.js';
+export * from '../progression/level-reward-types.js';
+export * from '../progression/level-celebration.js';

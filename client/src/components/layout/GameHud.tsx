@@ -82,7 +82,7 @@ export function GameHud() {
   }, []);
 
   const xpTotal = (stats?.nivel_xp ?? user?.gamificacao.nivel_xp ?? 0) + xpDisplayOffset;
-  const { level, xpInLevel, xpToNext } = xpProgressFromTotal(xpTotal);
+  const { level, xpInLevel, xpToNext, isMaxLevel } = xpProgressFromTotal(xpTotal);
   const firstName = user?.nome?.split(' ')[0] ?? 'Atleta';
   const cosmeticos = resolveCosmeticos(user?.cosmeticos, user?.gamificacao.nivel_xp);
   const identityBorder = resolveIdentityBorder(cosmeticos);
@@ -94,6 +94,8 @@ export function GameHud() {
       userLevel={level}
       userXp={xpInLevel}
       xpMax={xpToNext}
+      isMaxLevel={isMaxLevel}
+      unclaimedLevelRewards={stats?.unclaimed_level_rewards ?? 0}
       doriasAmount={cosmeticos.moedas}
       gemsAmount={user?.gems ?? 0}
       avatar={

@@ -186,3 +186,14 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
 - Conta visitante foi removida da API (`POST /auth/guest`) e da UI. `is_guest` permanece no banco para linhas antigas e filtros de ranking.
 - Animação da Welcome é local (`evolyn:welcome-animation-seen`); não vai para o perfil.
 - Verificação de ownership de e-mail: adiada (ver seção Autenticação / e-mail acima).
+
+## Level Progression 2.0
+
+- A curva de Level permanece **v1**: `xpStepForLevel` e `xpRequiredForNextLevel` não foram rebalanceadas.
+- `MAX_ACCOUNT_LEVEL = 250`; o Level visual é limitado, mas `gamificacao.nivel_xp` continua sendo XP vitalício e pode crescer acima do piso do nível 250.
+- Todo Level de 1 a 250 possui reward fixa, sem XP como reward, resolvida exclusivamente no servidor pelo track imutável `LEVEL_REWARD_TRACK_VERSION = 1`.
+- O Caminho de Evolução revela apenas os próximos 10 rewards; detalhes além dessa fronteira não são enviados pela API.
+- Claims individuais e em lote são server-authoritative, atômicos e idempotentes por `(user_id, level, track_version)`.
+- Contas existentes recebem rewards retroativas: todos os níveis já alcançados começam como claimable e podem ser coletados em uma única operação.
+- Frozen Streak respeita o cap do inventário e converte o excedente em Folhas; cosmético já possuído também recebe fallback explícito.
+- Celebrações de Level usam tiers progressivos e uma única animação para saltos de múltiplos níveis, adotando o maior checkpoint cruzado.

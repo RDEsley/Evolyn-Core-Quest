@@ -3,7 +3,7 @@ import { getSupabase } from '../db.js';
 import { User, sanitizeUser, type UserRecord } from '../domain/User.js';
 import type { UserMutable } from '../repositories/user-repository.js';
 import { COSMETICS, COSMETIC_BY_ID } from '../../../shared/cosmetics.js';
-import { ADMIN_MOLDURA_ID, FROZEN_STREAK_ITEM_ID } from '../types/index.js';
+import { ADMIN_MOLDURA_ID, FROZEN_STREAK_ITEM_ID, xpLevelFromTotal } from '../types/index.js';
 import { ACTIVITY_DAILY_XP_CAP } from '../../../shared/economy/activity-xp.js';
 import {
   DAILY_GIFT_FROZEN_COUNT,
@@ -63,6 +63,7 @@ export function legendaryBorderPool(owned: Set<string>): string[] {
     (c) =>
       c.kind === 'moldura_loja' &&
       c.raridade === 'lendario' &&
+      c.unlock.tipo !== 'level_track' &&
       c.id !== ADMIN_MOLDURA_ID &&
       !owned.has(c.id),
   ).map((c) => c.id);
@@ -71,14 +72,22 @@ export function legendaryBorderPool(owned: Set<string>): string[] {
 /** Títulos míticos ainda não possuídos. */
 export function mythicTitlePool(owned: Set<string>): string[] {
   return COSMETICS.filter(
-    (c) => c.kind === 'titulo' && c.raridade === 'mitico' && !owned.has(c.id),
+    (c) =>
+      c.kind === 'titulo' &&
+      c.raridade === 'mitico' &&
+      c.unlock.tipo !== 'level_track' &&
+      !owned.has(c.id),
   ).map((c) => c.id);
 }
 
 /** Cosméticos secretos — exclui moldura admin. */
 export function secretCosmeticPool(owned: Set<string>): string[] {
   return COSMETICS.filter(
-    (c) => c.raridade === 'secreto' && c.id !== ADMIN_MOLDURA_ID && !owned.has(c.id),
+    (c) =>
+      c.raridade === 'secreto' &&
+      c.unlock.tipo !== 'level_track' &&
+      c.id !== ADMIN_MOLDURA_ID &&
+      !owned.has(c.id),
   ).map((c) => c.id);
 }
 
@@ -262,12 +271,14 @@ export async function claimDailyGift(userId: string): Promise<{
   reward: DailyGiftRewardPayload;
   user: ReturnType<typeof sanitizeUser>;
   status: DailyGiftStatus;
+  level_up: { level_anterior: number; level_novo: number } | null;
 }> {
   const user = await User.findById(userId);
   if (!user) throw Object.assign(new Error('Usuário não encontrado.'), { status: 404 });
 
   const dayKey = getTodaySaoPaulo();
   const activityXp = readActivityXpToday(user);
+  const levelBefore = xpLevelFromTotal(user.gamificacao.nivel_xp);
   if (activityXp < ACTIVITY_DAILY_XP_CAP) {
     throw Object.assign(new Error('Presente ainda bloqueado — complete o pool de atividades.'), {
       status: 400,
@@ -288,6 +299,7 @@ export async function claimDailyGift(userId: string): Promise<{
       reward: claim.reward_payload,
       user: sanitizeUser(user),
       status: await getDailyGiftStatus(userId),
+      level_up: null,
     };
   }
 
@@ -318,6 +330,7 @@ export async function claimDailyGift(userId: string): Promise<{
         reward: existing.reward_payload,
         user: sanitizeUser(user),
         status: await getDailyGiftStatus(userId),
+        level_up: null,
       };
     }
     throw Object.assign(new Error('Falha ao resgatar o presente.'), { status: 500 });
@@ -331,6 +344,7 @@ export async function claimDailyGift(userId: string): Promise<{
   if (user.gems !== undefined) saveCols.push('gems');
   if (reward.cosmetic_id) saveCols.push('preferencias');
   await user.saveColumns(saveCols);
+  const levelAfter = xpLevelFromTotal(user.gamificacao.nivel_xp);
 
   return {
     already_claimed: false,
@@ -346,6 +360,8 @@ export async function claimDailyGift(userId: string): Promise<{
       claimed_at: now,
       reward,
     },
+    level_up:
+      levelAfter > levelBefore ? { level_anterior: levelBefore, level_novo: levelAfter } : null,
   };
 }
 

@@ -62,6 +62,7 @@ const MyPlantPage = recoverLazy('MyPlantPage', () => import('@/pages/MyPlantPage
 const ActivitiesPage = recoverLazy('ActivitiesPage', () => import('@/pages/ActivitiesPage'), 'ActivitiesPage');
 const NutritionPage = recoverLazy('NutritionPage', () => import('@/pages/NutritionPage'), 'NutritionPage');
 const RemindersPage = recoverLazy('RemindersPage', () => import('@/pages/RemindersPage'), 'RemindersPage');
+const LevelPathPage = recoverLazy('LevelPathPage', () => import('@/pages/LevelPathPage'), 'LevelPathPage');
 
 function LazyPage({ children }: { children: React.ReactNode }) {
   const [retryKey, setRetryKey] = useState(0);
@@ -220,6 +221,14 @@ export default function App() {
                           }
                         />
                         <Route path="construtor" element={<Navigate to="/treino" replace />} />
+                        <Route
+                          path="progresso/niveis"
+                          element={
+                            <LazyPage>
+                              <LevelPathPage />
+                            </LazyPage>
+                          }
+                        />
                         <Route
                           path="ranking"
                           element={

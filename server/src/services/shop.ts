@@ -22,6 +22,7 @@ import type {
 } from '../types/index.js';
 import {
   MOEDA_XP_STEP,
+  MAX_ACCOUNT_LEVEL,
   CURRENCY_NAME,
   ADMIN_MOLDURA_ID,
   FROZEN_STREAK_ITEM_ID,
@@ -103,6 +104,8 @@ function buildUnlockLabel(item: CosmeticDefinition): string {
       return 'Grátis para todos';
     case 'nivel':
       return `Alcance o nível ${item.unlock.nivel_min ?? '?'}`;
+    case 'level_track':
+      return `Caminho de Evolução · Nível ${item.unlock.nivel_min ?? '?'}`;
     case 'conquista': {
       const ach = item.unlock.conquista_id
         ? ACHIEVEMENT_BY_ID[item.unlock.conquista_id]
@@ -412,6 +415,19 @@ const LEVEL_UP_CODE = 'levelup';
 
 async function redeemLevelUpCode(user: UserDoc) {
   const antes = xpProgressFromTotal(user.gamificacao.nivel_xp);
+  if (antes.isMaxLevel) {
+    return {
+      user,
+      codigo: LEVEL_UP_CODE,
+      xp_ganho: 0,
+      abdoria_ganha: 0,
+      itens_desbloqueados: [] as string[],
+      titulo: undefined as string | undefined,
+      mensagem: `Você já alcançou o nível ${MAX_ACCOUNT_LEVEL} · Máximo.`,
+      recompensas: [],
+      streak_celebration: null,
+    };
+  }
   const faltando = Math.max(1, antes.xpToNext - antes.xpInLevel);
 
   user.gamificacao.nivel_xp += faltando;

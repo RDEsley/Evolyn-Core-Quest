@@ -901,6 +901,15 @@
   color: rgb(255 247 237 / 78%);
 }
 
+.level-up-overlay__multi { margin-top: .4rem; color: #fef3c7; font-size: .78rem; font-weight: 950; }
+.level-up-overlay__reward { display: flex; min-width: min(20rem, calc(100vw - 2rem)); align-items: center; justify-content: center; gap: .65rem; margin-top: 1rem; border: 1px solid rgb(255 255 255 / .42); border-radius: 1rem; padding: .72rem 1rem; background: rgb(255 255 255 / .94); color: #065f46; box-shadow: 0 12px 34px rgb(0 0 0 / .24); }
+.level-up-overlay__reward span { display: flex; flex-direction: column; align-items: flex-start; font-size: .66rem; font-weight: 850; }
+.level-up-overlay__reward strong { font-size: .76rem; }
+.level-up-overlay--checkpoint .level-up-overlay__glow, .level-up-overlay--major .level-up-overlay__glow { filter: saturate(1.2); transform: scale(1.12); }
+.level-up-overlay--prestige .level-up-overlay__glow, .level-up-overlay--final .level-up-overlay__glow { filter: saturate(1.35) brightness(1.12); transform: scale(1.25); }
+.level-up-overlay--prestige .level-up-overlay__level, .level-up-overlay--final .level-up-overlay__level { font-size: clamp(5rem, 26vw, 8.5rem); text-shadow: 0 0 34px rgb(251 191 36 / .65); }
+.level-up-overlay--final .level-up-overlay__backdrop { background: radial-gradient(circle at 50% 45%, #b45309, #064e3b 58%, #022c22); }
+
 @media (prefers-reduced-motion: reduce) {
   .level-up-overlay__glow {
     opacity: 0.7;

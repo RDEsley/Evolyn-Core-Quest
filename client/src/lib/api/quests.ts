@@ -17,6 +17,6 @@ export function listQuests(): Promise<QuestStatus[]> {
 
 export function claimQuest(
   id: string,
-): Promise<{ user: import('@/types').IUserDocument; xp_ganho: number }> {
+): Promise<{ user: import('@/types').IUserDocument; xp_ganho: number; level_up: import('@/types').LevelUpCelebration | null }> {
   return fetchJson(`/quests/${id}/claim`, { method: 'POST' });
 }

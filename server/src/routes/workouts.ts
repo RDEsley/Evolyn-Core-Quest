@@ -48,6 +48,7 @@ import {
   diffNewPersonalRecords,
 } from '../../../shared/personal-records.js';
 import { recordValidDailyAction } from '../services/active-day.js';
+import { countUnclaimedLevelRewards } from '../services/level-rewards.js';
 
 export const workoutsRouter = Router();
 
@@ -146,6 +147,7 @@ workoutsRouter.get('/stats', async (req: AuthRequest, res) => {
       totalDurationAgg,
       diasAtivos7,
       diasAtivos30,
+      unclaimedLevelRewards,
     ] = await Promise.all([
       hasTrainedToday(userId),
       hasStreakSecuredToday(userId),
@@ -171,6 +173,7 @@ workoutsRouter.get('/stats', async (req: AuthRequest, res) => {
       ]),
       ActiveDays.countSince(userId, addDaysSaoPaulo(getTodaySaoPaulo(), -6)),
       ActiveDays.countSince(userId, addDaysSaoPaulo(getTodaySaoPaulo(), -29)),
+      countUnclaimedLevelRewards(userId, xpLevelFromTotal(user.gamificacao.nivel_xp)),
     ]);
 
     const muscles = Object.entries(weeklyMuscles) as [MusculoPrincipal, number][];
@@ -216,6 +219,7 @@ workoutsRouter.get('/stats', async (req: AuthRequest, res) => {
       streak_maior: user.gamificacao.streak_maior,
       streak_recovery_offer: user.gamificacao.streak_recovery_offer ?? null,
       nivel_xp: user.gamificacao.nivel_xp,
+      unclaimed_level_rewards: unclaimedLevelRewards,
       xp_hoje: user.xp_diario?.ganho_hoje ?? 0,
       activity_xp_hoje: user.xp_diario?.activity_ganho_hoje ?? 0,
       xp_diario_limite: xpCap.total,
