@@ -59,6 +59,7 @@ export {
   type RoutineItemInput,
 } from './routine-items.js';
 export {
+  ACTIVITY_DAILY_XP_CAP,
   ACTIVITY_XP_DISTINCT_CAP,
   ACTIVITY_XP_FULL,
   ACTIVITY_XP_MINIMUM,

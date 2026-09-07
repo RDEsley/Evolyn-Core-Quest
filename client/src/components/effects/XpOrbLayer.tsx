@@ -8,6 +8,7 @@ import {
   XP_BAR_TARGET_ATTR,
   type XpEarnedDetail,
 } from '@/lib/xp-orbs';
+import { resolveXpBarTargetEl } from '@/lib/xp-bar-target-registry';
 
 /** Teto de bolinhas por leva — ganhos grandes (ex.: coletar horas de
     recompensas acumuladas) escalam o valor de cada bolinha em vez de spawnar
@@ -31,7 +32,10 @@ interface OrbSpec {
 let seq = 0;
 
 function resolveTargetPoint(): { x: number; y: number } {
-  const el = document.querySelector(`[${XP_BAR_TARGET_ATTR}]`);
+  // Prefer registry (TopNavbar / TransientRewardHud) — evita dois alvos e
+  // documenta o fallback quando a navbar não está montada.
+  const registered = resolveXpBarTargetEl();
+  const el = registered ?? document.querySelector(`[${XP_BAR_TARGET_ATTR}]`);
   if (el) {
     const rect = el.getBoundingClientRect();
     if (rect.width > 0 && rect.height > 0) {

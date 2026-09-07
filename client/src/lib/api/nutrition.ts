@@ -5,6 +5,7 @@ import type {
   FoodRecord,
   MealType,
   NutritionProfile,
+  NutritionRecommendation,
   RecipeRecord,
   WeightLogRecord,
 } from '@shared/nutrition';
@@ -44,7 +45,7 @@ export function setFoodFavorite(id: string, favorite: boolean): Promise<{ ok: bo
 
 export function getNutritionDay(day?: string): Promise<
   DayNutritionSummary & {
-    suggestions: Array<{ kind: string; message: string; hint?: string }>;
+    suggestions: NutritionRecommendation[];
   }
 > {
   const suffix = day ? `?day=${encodeURIComponent(day)}` : '';

@@ -1,5 +1,17 @@
-import { useEffect, useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  AlertTriangle,
+  ChevronLeft,
+  ChevronRight,
+  Clock3,
+  Flame,
+  Leaf,
+  Minus,
+  Plus,
+  Target,
+  UtensilsCrossed,
+  X,
+} from 'lucide-react';
 import { useReducedMotion } from 'framer-motion';
 import { Modal } from '@/components/ui/Modal';
 import { GameButton } from '@/components/ui/GameButton';
@@ -46,6 +58,18 @@ const DIET_LABELS: Record<DietStyle, string> = {
   lactose_free: 'Sem lactose',
 };
 
+const ALLERGY_PRESETS = [
+  'Lactose',
+  'Amendoim',
+  'Castanhas',
+  'Ovo',
+  'Soja',
+  'Glúten',
+  'Peixe/Frutos do mar',
+] as const;
+
+const OTHER_ALLERGY = 'Outro';
+
 interface BodyDraft {
   idade: string;
   altura_cm: string;
@@ -58,9 +82,21 @@ interface WizardDraft {
   body: BodyDraft;
   diet_style: DietStyle;
   avoid_foods: string;
-  allergies_note: string;
+  allergies: string[];
+  allergies_other: string;
   meals: NutritionMealReminder[];
 }
+
+type BodyField = 'idade' | 'altura_cm' | 'peso_kg';
+
+const BODY_META: Record<
+  BodyField,
+  { label: string; unit: string; min: number; max: number; step: number; fallback: number }
+> = {
+  idade: { label: 'Idade', unit: 'anos', min: 14, max: 100, step: 1, fallback: 25 },
+  altura_cm: { label: 'Altura', unit: 'cm', min: 120, max: 230, step: 1, fallback: 170 },
+  peso_kg: { label: 'Peso', unit: 'kg', min: 30, max: 250, step: 0.5, fallback: 70 },
+};
 
 function emptyDraft(userBody: BodyDraft): WizardDraft {
   return {
@@ -68,13 +104,36 @@ function emptyDraft(userBody: BodyDraft): WizardDraft {
     body: userBody,
     diet_style: 'omnivore',
     avoid_foods: '',
-    allergies_note: '',
+    allergies: [],
+    allergies_other: '',
     meals: defaultMealReminders(),
   };
 }
 
+function parseStoredAllergies(prefs: NutritionProfile['preferences'] | undefined): {
+  allergies: string[];
+  allergies_other: string;
+} {
+  const stored = prefs?.allergies ?? [];
+  const known = new Set<string>(ALLERGY_PRESETS);
+  const selected: string[] = [];
+  let other = prefs?.allergies_note?.trim() ?? '';
+  for (const item of stored) {
+    if (known.has(item)) selected.push(item);
+    else if (item === OTHER_ALLERGY) {
+      if (!selected.includes(OTHER_ALLERGY)) selected.push(OTHER_ALLERGY);
+    } else if (item.trim()) {
+      if (!selected.includes(OTHER_ALLERGY)) selected.push(OTHER_ALLERGY);
+      if (!other) other = item.trim();
+    }
+  }
+  if (other && !selected.includes(OTHER_ALLERGY)) selected.push(OTHER_ALLERGY);
+  return { allergies: selected, allergies_other: other };
+}
+
 function draftFromProfile(profile: NutritionProfile | null, userBody: BodyDraft): WizardDraft {
   const prefs = profile?.preferences ?? {};
+  const allergyState = parseStoredAllergies(prefs);
   return {
     goal: profile?.goal ?? 'maintain',
     body: userBody,
@@ -82,7 +141,8 @@ function draftFromProfile(profile: NutritionProfile | null, userBody: BodyDraft)
       prefs.diet_style ??
       (prefs.vegan ? 'vegan' : prefs.vegetarian ? 'vegetarian' : prefs.lactose_free ? 'lactose_free' : 'omnivore'),
     avoid_foods: (prefs.avoid_foods ?? []).join(', '),
-    allergies_note: prefs.allergies_note ?? '',
+    allergies: allergyState.allergies,
+    allergies_other: allergyState.allergies_other,
     meals: defaultMealReminders(prefs.meal_reminders),
   };
 }
@@ -114,6 +174,137 @@ function missingBodyFields(body: BodyDraft): string[] {
   return missing;
 }
 
+function parseBodyNumber(value: string, fallback: number): number {
+  const n = Number(String(value).replace(',', '.'));
+  return Number.isFinite(n) ? n : fallback;
+}
+
+function formatBodyValue(field: BodyField, value: number): string {
+  if (field === 'peso_kg') {
+    const rounded = Math.round(value * 2) / 2;
+    return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
+  }
+  return String(Math.round(value));
+}
+
+function BodyStepper({
+  field,
+  value,
+  onChange,
+}: {
+  field: BodyField;
+  value: string;
+  onChange: (next: string) => void;
+}) {
+  const meta = BODY_META[field];
+  const [editing, setEditing] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const holdRef = useRef<number | null>(null);
+  const valueRef = useRef(value);
+
+  useEffect(() => {
+    valueRef.current = value;
+  }, [value]);
+
+  const numeric = parseBodyNumber(value, meta.fallback);
+  const display = value.trim() ? formatBodyValue(field, numeric) : '—';
+
+  const nudge = (dir: 1 | -1) => {
+    const current = valueRef.current;
+    const base = current.trim()
+      ? parseBodyNumber(current, meta.fallback)
+      : meta.fallback;
+    const next = Math.min(meta.max, Math.max(meta.min, base + dir * meta.step));
+    const formatted = formatBodyValue(field, next);
+    valueRef.current = formatted;
+    onChange(formatted);
+  };
+
+  const clearHold = () => {
+    if (holdRef.current != null) {
+      window.clearInterval(holdRef.current);
+      holdRef.current = null;
+    }
+  };
+
+  const startHold = (dir: 1 | -1) => {
+    nudge(dir);
+    clearHold();
+    holdRef.current = window.setInterval(() => nudge(dir), 120);
+  };
+
+  useEffect(() => () => clearHold(), []);
+
+  useEffect(() => {
+    if (editing) inputRef.current?.focus();
+  }, [editing]);
+
+  return (
+    <div className="nutrition-stepper">
+      <span className="nutrition-stepper__label">{meta.label}</span>
+      <div className="nutrition-stepper__controls">
+        <button
+          type="button"
+          className="nutrition-stepper__btn"
+          aria-label={`Diminuir ${meta.label}`}
+          onPointerDown={(e) => {
+            e.preventDefault();
+            startHold(-1);
+          }}
+          onPointerUp={clearHold}
+          onPointerLeave={clearHold}
+          onPointerCancel={clearHold}
+        >
+          <Minus size={16} aria-hidden />
+        </button>
+        {editing ? (
+          <input
+            ref={inputRef}
+            className="nutrition-stepper__input"
+            inputMode="decimal"
+            aria-label={meta.label}
+            value={value}
+            onChange={(e) => onChange(e.target.value)}
+            onBlur={() => {
+              const n = parseBodyNumber(value, meta.fallback);
+              const clamped = Math.min(meta.max, Math.max(meta.min, n));
+              onChange(formatBodyValue(field, clamped));
+              setEditing(false);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
+            }}
+          />
+        ) : (
+          <button
+            type="button"
+            className="nutrition-stepper__value"
+            onClick={() => setEditing(true)}
+            aria-label={`Editar ${meta.label}`}
+          >
+            <strong>{display}</strong>
+            <small>{meta.unit}</small>
+          </button>
+        )}
+        <button
+          type="button"
+          className="nutrition-stepper__btn"
+          aria-label={`Aumentar ${meta.label}`}
+          onPointerDown={(e) => {
+            e.preventDefault();
+            startHold(1);
+          }}
+          onPointerUp={clearHold}
+          onPointerLeave={clearHold}
+          onPointerCancel={clearHold}
+        >
+          <Plus size={16} aria-hidden />
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export function NutritionSetupWizard({
   open,
   mode,
@@ -141,6 +332,7 @@ export function NutritionSetupWizard({
 
   const showIntro = open && phase === 'intro';
   const cooking = useLottieAsset('/assets/cooking.json', showIntro);
+  const showBack = phase === 'steps' && (step > 0 || mode === 'first');
 
   useEffect(() => {
     if (!open) return;
@@ -215,6 +407,15 @@ export function NutritionSetupWizard({
     setStep((current) => Math.min(4, current + 1) as NumberedStep);
   };
 
+  const goBack = () => {
+    setHint(null);
+    if (step === 0 && mode === 'first') {
+      setPhase('intro');
+      return;
+    }
+    setStep((current) => Math.max(0, current - 1) as NumberedStep);
+  };
+
   const save = async () => {
     const message = validate(3) ?? (draft.goal ? null : 'Escolha um objetivo.');
     if (message) {
@@ -246,6 +447,24 @@ export function NutritionSetupWizard({
         .filter(Boolean)
         .slice(0, 24);
 
+      const allergies = draft.allergies.filter((item) => item !== OTHER_ALLERGY);
+      const otherNote = draft.allergies.includes(OTHER_ALLERGY)
+        ? draft.allergies_other.trim()
+        : '';
+      const allergiesPayload = [
+        ...allergies,
+        ...(draft.allergies.includes(OTHER_ALLERGY) ? [OTHER_ALLERGY] : []),
+      ];
+
+      const preferences = {
+        diet_style: draft.diet_style,
+        ...flags,
+        avoid_foods: avoid,
+        allergies: allergiesPayload,
+        allergies_note: otherNote || undefined,
+        meal_reminders: draft.meals,
+      };
+
       const body =
         draft.goal === 'track'
           ? {
@@ -255,26 +474,14 @@ export function NutritionSetupWizard({
               protein_target_g: null,
               carbs_target_g: null,
               fat_target_g: null,
-              preferences: {
-                diet_style: draft.diet_style,
-                ...flags,
-                avoid_foods: avoid,
-                allergies_note: draft.allergies_note.trim() || undefined,
-                meal_reminders: draft.meals,
-              },
+              preferences,
               setup_completed: true,
             }
           : {
               goal: draft.goal!,
               target_mode: 'estimated' as const,
               reestimate: true,
-              preferences: {
-                diet_style: draft.diet_style,
-                ...flags,
-                avoid_foods: avoid,
-                allergies_note: draft.allergies_note.trim() || undefined,
-                meal_reminders: draft.meals,
-              },
+              preferences,
               setup_completed: true,
             };
 
@@ -300,6 +507,32 @@ export function NutritionSetupWizard({
     }));
   };
 
+  const toggleAllergy = (label: string) => {
+    setDraft((current) => {
+      const on = current.allergies.includes(label);
+      return {
+        ...current,
+        allergies: on
+          ? current.allergies.filter((item) => item !== label)
+          : [...current.allergies, label],
+        allergies_other: label === OTHER_ALLERGY && on ? '' : current.allergies_other,
+      };
+    });
+  };
+
+  const enabledMeals = draft.meals.filter((meal) => meal.enabled);
+  const preferenceChips = [
+    ...draft.allergies.filter((item) => item !== OTHER_ALLERGY),
+    ...(draft.allergies.includes(OTHER_ALLERGY) && draft.allergies_other.trim()
+      ? [draft.allergies_other.trim()]
+      : []),
+    ...draft.avoid_foods
+      .split(',')
+      .map((item) => item.trim())
+      .filter(Boolean)
+      .slice(0, 4),
+  ];
+
   return (
     <Modal
       open={open}
@@ -310,7 +543,7 @@ export function NutritionSetupWizard({
       lockScroll={false}
       trapFocus={false}
       autoFocus={false}
-      disableDismiss={mode === 'first' && phase === 'intro' ? false : saving}
+      disableDismiss={saving}
     >
       {phase === 'intro' ? (
         <div className="nutrition-wizard-intro">
@@ -331,10 +564,7 @@ export function NutritionSetupWizard({
           )}
           <h2 id="nutrition-setup-title">Alimentação no seu ritmo</h2>
           <p className="nutrition-wizard-intro__tag">Registrar, equilibrar e seguir leve.</p>
-          <p>
-            Monte um plano simples: objetivo, preferências e horários. Sem pressão, sem farm — só o
-            que cabe no seu dia.
-          </p>
+          <p>Monte um plano simples: Objetivo, Preferências e Horários. Sem pressão.</p>
           <GameButton
             className="nutrition-wizard-intro__cta"
             onClick={() => {
@@ -386,92 +616,77 @@ export function NutritionSetupWizard({
             )}
 
             {step === 1 && (
-              <div className="nutrition-form-grid">
+              <div className="nutrition-body-step">
                 {!needsBiometrics(draft.goal) ? (
                   <p className="nutrition-wizard-note">
-                    No modo só registrar, os dados corporais são opcionais. Você pode preenchê-los
-                    depois se quiser uma referência.
+                    No modo só registrar, estes dados são opcionais.
                   </p>
                 ) : (
                   <p className="nutrition-wizard-note">
-                    Usamos peso, altura, idade e sexo só para estimar uma referência gentil — não é
-                    orientação clínica.
+                    Só para estimar uma referência gentil — não é orientação clínica.
                   </p>
                 )}
-                <label>
-                  Idade
-                  <input
-                    className="game-input mt-1 w-full"
-                    inputMode="numeric"
+                <div className="nutrition-stepper-grid">
+                  <BodyStepper
+                    field="idade"
                     value={draft.body.idade}
-                    onChange={(e) =>
+                    onChange={(idade) =>
                       setDraft((current) => ({
                         ...current,
-                        body: { ...current.body, idade: e.target.value },
+                        body: { ...current.body, idade },
                       }))
                     }
                   />
-                </label>
-                <label>
-                  Altura (cm)
-                  <input
-                    className="game-input mt-1 w-full"
-                    inputMode="numeric"
+                  <BodyStepper
+                    field="altura_cm"
                     value={draft.body.altura_cm}
-                    onChange={(e) =>
+                    onChange={(altura_cm) =>
                       setDraft((current) => ({
                         ...current,
-                        body: { ...current.body, altura_cm: e.target.value },
+                        body: { ...current.body, altura_cm },
                       }))
                     }
                   />
-                </label>
-                <label>
-                  Peso (kg)
-                  <input
-                    className="game-input mt-1 w-full"
-                    inputMode="decimal"
+                  <BodyStepper
+                    field="peso_kg"
                     value={draft.body.peso_kg}
-                    onChange={(e) =>
+                    onChange={(peso_kg) =>
                       setDraft((current) => ({
                         ...current,
-                        body: { ...current.body, peso_kg: e.target.value },
+                        body: { ...current.body, peso_kg },
                       }))
                     }
                   />
-                </label>
-                <div>
-                  <p className="text-sm font-semibold text-stone-700 mb-2">Sexo biológico</p>
-                  <div className="nutrition-serving-row">
-                    {(
-                      [
-                        ['masculino', 'Masculino'],
-                        ['feminino', 'Feminino'],
-                      ] as const
-                    ).map(([id, label]) => (
-                      <button
-                        key={id}
-                        type="button"
-                        className={draft.body.sexo === id ? 'is-on' : undefined}
-                        onClick={() =>
-                          setDraft((current) => ({
-                            ...current,
-                            body: { ...current.body, sexo: id },
-                          }))
-                        }
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
+                </div>
+                <div className="nutrition-sex-row" role="group" aria-label="Sexo biológico">
+                  {(
+                    [
+                      ['masculino', 'Masculino'],
+                      ['feminino', 'Feminino'],
+                    ] as const
+                  ).map(([id, label]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      className={draft.body.sexo === id ? 'is-on' : undefined}
+                      onClick={() =>
+                        setDraft((current) => ({
+                          ...current,
+                          body: { ...current.body, sexo: id },
+                        }))
+                      }
+                    >
+                      {label}
+                    </button>
+                  ))}
                 </div>
               </div>
             )}
 
             {step === 2 && (
-              <div className="nutrition-form-grid">
+              <div className="nutrition-prefs-step">
                 <div>
-                  <p className="text-sm font-semibold text-stone-700 mb-2">Estilo alimentar</p>
+                  <p className="nutrition-field-label">Estilo alimentar</p>
                   <div className="nutrition-choice-grid nutrition-choice-grid--compact">
                     {DIET_STYLES.map((style) => (
                       <button
@@ -487,32 +702,59 @@ export function NutritionSetupWizard({
                     ))}
                   </div>
                 </div>
-                <label>
-                  Evitar (opcional)
+
+                <div>
+                  <p className="nutrition-field-label">Alergias</p>
+                  <div className="nutrition-chip-row" role="group" aria-label="Alergias">
+                    {ALLERGY_PRESETS.map((label) => (
+                      <button
+                        key={label}
+                        type="button"
+                        className={draft.allergies.includes(label) ? 'is-on' : undefined}
+                        onClick={() => toggleAllergy(label)}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      className={draft.allergies.includes(OTHER_ALLERGY) ? 'is-on' : undefined}
+                      onClick={() => toggleAllergy(OTHER_ALLERGY)}
+                    >
+                      Outro
+                    </button>
+                  </div>
+                  {draft.allergies.includes(OTHER_ALLERGY) && (
+                    <input
+                      className="game-input mt-2 w-full"
+                      value={draft.allergies_other}
+                      onChange={(e) =>
+                        setDraft((current) => ({
+                          ...current,
+                          allergies_other: e.target.value,
+                        }))
+                      }
+                      placeholder="Descreva a alergia"
+                      autoComplete="off"
+                    />
+                  )}
+                  <p className="nutrition-wizard-disclaimer mt-2">
+                    O Evolyn não verifica alergênicos. Confira rótulos — isto é só lembrete pessoal.
+                  </p>
+                </div>
+
+                <label className="nutrition-field-block">
+                  <span className="nutrition-field-label">Evitar (opcional)</span>
                   <input
-                    className="game-input mt-1 w-full"
+                    className="game-input w-full"
                     value={draft.avoid_foods}
                     onChange={(e) =>
                       setDraft((current) => ({ ...current, avoid_foods: e.target.value }))
                     }
                     placeholder="Ex.: fritura, refrigerante"
+                    autoComplete="off"
                   />
                 </label>
-                <label>
-                  Alergias / observações
-                  <textarea
-                    className="game-input mt-1 w-full min-h-[5rem]"
-                    value={draft.allergies_note}
-                    onChange={(e) =>
-                      setDraft((current) => ({ ...current, allergies_note: e.target.value }))
-                    }
-                    placeholder="Alergias ou restrições importantes"
-                  />
-                </label>
-                <p className="nutrition-wizard-disclaimer">
-                  O Evolyn não verifica alergênicos automaticamente. Sempre confira rótulos e
-                  ingredientes — esta nota é só um lembrete pessoal.
-                </p>
               </div>
             )}
 
@@ -521,19 +763,21 @@ export function NutritionSetupWizard({
                 {NUTRITION_CORE_MEALS.map((mealType) => {
                   const meal = draft.meals.find((item) => item.meal_type === mealType)!;
                   return (
-                    <div key={mealType} className="nutrition-meal-routine__row">
-                      <label className="nutrition-meal-routine__toggle">
-                        <input
-                          type="checkbox"
-                          checked={meal.enabled}
-                          onChange={(e) =>
-                            updateMeal(mealType, { enabled: e.target.checked })
-                          }
-                        />
+                    <div
+                      key={mealType}
+                      className={`nutrition-meal-routine__row${meal.enabled ? ' is-on' : ''}`}
+                    >
+                      <button
+                        type="button"
+                        className="nutrition-meal-routine__toggle"
+                        aria-pressed={meal.enabled}
+                        onClick={() => updateMeal(mealType, { enabled: !meal.enabled })}
+                      >
+                        <span className="nutrition-meal-routine__check" aria-hidden />
                         <span>{MEAL_TYPE_LABELS[mealType]}</span>
-                      </label>
+                      </button>
                       <input
-                        className="game-input"
+                        className="game-input nutrition-meal-routine__time"
                         type="time"
                         value={meal.time}
                         disabled={!meal.enabled}
@@ -543,35 +787,84 @@ export function NutritionSetupWizard({
                   );
                 })}
                 <p className="nutrition-wizard-note">
-                  Horários em America/Sao_Paulo. Você pode ajustar depois no plano alimentar.
+                  Horários em America/Sao_Paulo. Você pode ajustar depois.
                 </p>
               </div>
             )}
 
             {step === 4 && (
               <div className="nutrition-review">
-                <p>
-                  <strong>Objetivo:</strong>{' '}
-                  {GOAL_OPTIONS.find((item) => item.id === draft.goal)?.title ?? '—'}
-                </p>
-                <p>
-                  <strong>Estilo:</strong> {DIET_LABELS[draft.diet_style]}
-                </p>
-                <p>
-                  <strong>Referência:</strong>{' '}
-                  {draft.goal === 'track'
-                    ? 'sem meta calórica'
-                    : preview.calorie_target != null
-                      ? `~${preview.calorie_target} kcal · P ${preview.protein_target_g}g · C ${preview.carbs_target_g}g · G ${preview.fat_target_g}g`
-                      : 'estimativa pendente de dados'}
-                </p>
-                <p>
-                  <strong>Refeições:</strong>{' '}
-                  {draft.meals
-                    .filter((meal) => meal.enabled)
-                    .map((meal) => `${meal.label} ${meal.time}`)
-                    .join(' · ')}
-                </p>
+                <div className="nutrition-review__tile">
+                  <Target size={16} aria-hidden />
+                  <div>
+                    <small>Objetivo</small>
+                    <strong>
+                      {GOAL_OPTIONS.find((item) => item.id === draft.goal)?.title ?? '—'}
+                    </strong>
+                  </div>
+                </div>
+                <div className="nutrition-review__tile">
+                  <Flame size={16} aria-hidden />
+                  <div>
+                    <small>Referência</small>
+                    <strong>
+                      {draft.goal === 'track'
+                        ? 'Sem meta calórica'
+                        : preview.calorie_target != null
+                          ? `~${preview.calorie_target} kcal`
+                          : 'Estimativa pendente'}
+                    </strong>
+                    {draft.goal !== 'track' && preview.calorie_target != null && (
+                      <span>
+                        {preview.protein_target_g} P · {preview.carbs_target_g} C ·{' '}
+                        {preview.fat_target_g} G
+                      </span>
+                    )}
+                  </div>
+                </div>
+                <div className="nutrition-review__tile">
+                  <Leaf size={16} aria-hidden />
+                  <div>
+                    <small>Seu estilo</small>
+                    <strong>{DIET_LABELS[draft.diet_style]}</strong>
+                  </div>
+                </div>
+                <div className="nutrition-review__tile">
+                  <Clock3 size={16} aria-hidden />
+                  <div>
+                    <small>Rotina</small>
+                    <strong>
+                      {enabledMeals.length} refeição{enabledMeals.length === 1 ? '' : 'ões'}
+                    </strong>
+                    {enabledMeals.length > 0 && (
+                      <span>
+                        {enabledMeals[0]!.time}
+                        {enabledMeals.length > 1
+                          ? ` → ${enabledMeals[enabledMeals.length - 1]!.time}`
+                          : ''}
+                      </span>
+                    )}
+                  </div>
+                </div>
+                {(preferenceChips.length > 0 || draft.allergies.length > 0) && (
+                  <div className="nutrition-review__tile nutrition-review__tile--prefs">
+                    <AlertTriangle size={16} aria-hidden />
+                    <div>
+                      <small>Preferências</small>
+                      <div className="nutrition-chip-row nutrition-chip-row--static">
+                        {preferenceChips.length > 0 ? (
+                          preferenceChips.map((chip) => (
+                            <span key={chip} className="is-on">
+                              {chip}
+                            </span>
+                          ))
+                        ) : (
+                          <strong>Sem restrições extras</strong>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
                 <p className="nutrition-wizard-disclaimer">
                   Referência de bem-estar — não substitui orientação profissional.
                 </p>
@@ -581,25 +874,33 @@ export function NutritionSetupWizard({
             {hint && <p className="nutrition-wizard-hint">{hint}</p>}
           </div>
 
-          <footer className="nutrition-wizard__footer">
-            <GameButton
-              variant="ghost"
-              className="!w-auto px-3"
-              disabled={step === 0 || saving}
-              onClick={() => {
-                setHint(null);
-                setStep((current) => Math.max(0, current - 1) as NumberedStep);
-              }}
-            >
-              <ChevronLeft size={16} /> Voltar
-            </GameButton>
+          <footer
+            className={`nutrition-wizard__footer${showBack ? '' : ' is-next-only'}`}
+          >
+            {showBack && (
+              <GameButton
+                variant="secondary"
+                className="nutrition-wizard__back"
+                disabled={saving}
+                onClick={goBack}
+              >
+                <ChevronLeft size={16} aria-hidden />
+                <span>Voltar</span>
+              </GameButton>
+            )}
             {step < 4 ? (
-              <GameButton className="!w-auto px-4" onClick={goForward}>
-                Continuar <ChevronRight size={16} />
+              <GameButton className="nutrition-wizard__next" onClick={goForward}>
+                <span>Continuar</span>
+                <ChevronRight size={16} aria-hidden />
               </GameButton>
             ) : (
-              <GameButton className="!w-auto px-4" disabled={saving} onClick={() => void save()}>
-                {saving ? 'Salvando…' : 'Usar este plano'}
+              <GameButton
+                className="nutrition-wizard__next"
+                disabled={saving}
+                onClick={() => void save()}
+              >
+                <UtensilsCrossed size={16} aria-hidden />
+                <span>{saving ? 'Salvando…' : 'Usar este plano'}</span>
               </GameButton>
             )}
           </footer>

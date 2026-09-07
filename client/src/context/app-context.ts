@@ -69,6 +69,7 @@ export interface AppContextValue {
     streak_celebration: StreakCelebration | null;
     level_up: LevelUpCelebration | null;
     rodada_completa: boolean;
+    first_workout_today?: boolean;
   }>;
 }
 

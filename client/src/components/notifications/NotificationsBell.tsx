@@ -49,8 +49,7 @@ function formatWhen(iso: string): string {
   return date.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' });
 }
 
-/** Sino da navbar: badge de não lidas + painel com as notificações persistentes. */
-export function NotificationsBell() {
+function useNotificationsInbox() {
   const { stats, user } = useApp();
   const secondsLeft = useMidnightSecondsLeft();
   const [open, setOpen] = useState(false);
@@ -63,12 +62,12 @@ export function NotificationsBell() {
   const frozenAutoUse = user?.preferencias?.frozen_streak_auto_usar ?? true;
   const localNotices = useMemo(
     () => buildLocalNotices(stats, { frozenAutoUse, secondsLeft }),
-    // O contador invalida o texto; a revisão invalida dispensas salvas no localStorage.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [frozenAutoUse, localDismissTick, secondsLeft, stats],
   );
   const allItems = useMemo(() => [...localNotices, ...items], [localNotices, items]);
   const urgentLocalCount = localNotices.filter((notice) => notice.lida_em === null).length;
+  const badgeCount = unread + urgentLocalCount;
 
   const handleDismiss = async (id: string) => {
     if (isLocalNotice(id)) {
@@ -114,11 +113,11 @@ export function NotificationsBell() {
   const refresh = useCallback(async () => {
     try {
       const data = await getNotifications();
-      const items = data.items.filter((item) => item.tipo !== 'streak_frozen');
-      setItems(items);
-      setUnread(items.filter((item) => !item.lida_em).length);
+      const nextItems = data.items.filter((item) => item.tipo !== 'streak_frozen');
+      setItems(nextItems);
+      setUnread(nextItems.filter((item) => !item.lida_em).length);
     } catch {
-      /* silencioso: sino não pode quebrar a navbar */
+      /* silencioso */
     }
   }, []);
 
@@ -131,9 +130,9 @@ export function NotificationsBell() {
     setLoading(true);
     try {
       const data = await getNotifications();
-      const items = data.items.filter((item) => item.tipo !== 'streak_frozen');
-      setItems(items);
-      setUnread(items.filter((item) => !item.lida_em).length);
+      const nextItems = data.items.filter((item) => item.tipo !== 'streak_frozen');
+      setItems(nextItems);
+      setUnread(nextItems.filter((item) => !item.lida_em).length);
       if (data.unread_count > 0) {
         await markAllNotificationsRead();
         const readAt = new Date().toISOString();
@@ -151,97 +150,178 @@ export function NotificationsBell() {
     }
   };
 
+  return {
+    open,
+    setOpen,
+    allItems,
+    badgeCount,
+    loading,
+    busyId,
+    handleDismiss,
+    handleClearAll,
+    handleOpen,
+    refresh,
+  };
+}
+
+function NotificationsInboxModal({
+  open,
+  onClose,
+  allItems,
+  loading,
+  busyId,
+  onClearAll,
+  onDismiss,
+}: {
+  open: boolean;
+  onClose: () => void;
+  allItems: AppNotification[];
+  loading: boolean;
+  busyId: string | null;
+  onClearAll: () => void;
+  onDismiss: (id: string) => void;
+}) {
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      variant="wide"
+      panelClassName="notifications-sheet"
+      labelledBy="notifications-title"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <h2 id="notifications-title" className="text-base font-extrabold text-stone-800">
+          Notificações
+        </h2>
+        <div className="notifications-sheet__actions">
+          {allItems.length > 0 && (
+            <button
+              type="button"
+              className="notifications-clear"
+              disabled={busyId === 'all'}
+              onClick={onClearAll}
+            >
+              <Trash2 size={13} aria-hidden />
+              Limpar tudo
+            </button>
+          )}
+          <button
+            type="button"
+            className="notifications-sheet__close"
+            onClick={onClose}
+            aria-label="Fechar notificações"
+          >
+            <X size={18} aria-hidden />
+          </button>
+        </div>
+      </div>
+      <div className="notifications-inbox" aria-live="polite">
+        {loading ? (
+          <p className="mt-3 text-sm font-bold text-stone-500">Carregando...</p>
+        ) : allItems.length === 0 ? (
+          <div className="notifications-empty">
+            <Inbox size={24} aria-hidden />
+            <p>Tudo em dia.</p>
+            <small>Os avisos do Evolyn aparecem aqui.</small>
+          </div>
+        ) : (
+          <ul className="mt-3 flex max-h-[60vh] flex-col gap-2 overflow-y-auto">
+            {allItems.map((item) => (
+              <li
+                key={item.id}
+                className={`notifications-item${item.lida_em ? '' : ' notifications-item--unread'}`}
+              >
+                <span className="notifications-item__icon">{iconForTipo(item.tipo)}</span>
+                <div className="min-w-0 flex-1">
+                  <p className="notifications-item__title">{item.titulo}</p>
+                  {item.corpo && <p className="notifications-item__body">{item.corpo}</p>}
+                  <p className="notifications-item__when">{formatWhen(item.criada_em)}</p>
+                </div>
+                <button
+                  type="button"
+                  className="notifications-item__dismiss"
+                  aria-label="Remover notificação"
+                  title="Remover"
+                  disabled={busyId === item.id}
+                  onClick={() => onDismiss(item.id)}
+                >
+                  <X size={14} aria-hidden />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </Modal>
+  );
+}
+
+/** Ícone de inbox (Perfil) — badge de não lidas + painel. */
+export function NotificationsBell({ className }: { className?: string } = {}) {
+  const inbox = useNotificationsInbox();
+
   return (
     <>
       <button
         type="button"
-        className="notifications-bell"
-        onClick={() => void handleOpen()}
+        className={className ? `notifications-bell ${className}` : 'notifications-bell'}
+        onClick={() => void inbox.handleOpen()}
         aria-label={
-          unread + urgentLocalCount > 0
-            ? `Notificações — ${unread + urgentLocalCount} não lidas`
+          inbox.badgeCount > 0
+            ? `Notificações — ${inbox.badgeCount} não lidas`
             : 'Notificações'
         }
       >
         <Inbox size={20} strokeWidth={2.2} aria-hidden />
-        {unread + urgentLocalCount > 0 && (
+        {inbox.badgeCount > 0 && (
           <span className="notifications-bell__badge tabular-nums" aria-hidden>
-            {unread + urgentLocalCount > 99 ? '99+' : unread + urgentLocalCount}
+            {inbox.badgeCount > 99 ? '99+' : inbox.badgeCount}
           </span>
         )}
       </button>
 
-      <Modal
-        open={open}
-        onClose={() => setOpen(false)}
-        variant="wide"
-        panelClassName="notifications-sheet"
-        labelledBy="notifications-title"
+      <NotificationsInboxModal
+        open={inbox.open}
+        onClose={() => inbox.setOpen(false)}
+        allItems={inbox.allItems}
+        loading={inbox.loading}
+        busyId={inbox.busyId}
+        onClearAll={() => void inbox.handleClearAll()}
+        onDismiss={(id) => void inbox.handleDismiss(id)}
+      />
+    </>
+  );
+}
+
+/** Soft card contextual na Home — só quando há novidades. */
+export function HomeInboxNudge() {
+  const inbox = useNotificationsInbox();
+  if (inbox.badgeCount <= 0) return null;
+
+  const label =
+    inbox.badgeCount === 1
+      ? 'Você tem 1 novidade'
+      : `Você tem ${inbox.badgeCount > 99 ? '99+' : inbox.badgeCount} novidades`;
+
+  return (
+    <>
+      <button
+        type="button"
+        className="home-inbox-nudge"
+        onClick={() => void inbox.handleOpen()}
       >
-        <div className="flex items-center justify-between gap-2">
-          <h2 id="notifications-title" className="text-base font-extrabold text-stone-800">
-            Notificações
-          </h2>
-          <div className="notifications-sheet__actions">
-            {allItems.length > 0 && (
-              <button
-                type="button"
-                className="notifications-clear"
-                disabled={busyId === 'all'}
-                onClick={() => void handleClearAll()}
-              >
-                <Trash2 size={13} aria-hidden />
-                Limpar tudo
-              </button>
-            )}
-            <button
-              type="button"
-              className="notifications-sheet__close"
-              onClick={() => setOpen(false)}
-              aria-label="Fechar notificações"
-            >
-              <X size={18} aria-hidden />
-            </button>
-          </div>
-        </div>
-        <div className="notifications-inbox" aria-live="polite">
-          {loading ? (
-            <p className="mt-3 text-sm font-bold text-stone-500">Carregando...</p>
-          ) : allItems.length === 0 ? (
-            <div className="notifications-empty">
-              <Inbox size={24} aria-hidden />
-              <p>Tudo em dia.</p>
-              <small>Os avisos do Evolyn aparecem aqui.</small>
-            </div>
-          ) : (
-            <ul className="mt-3 flex max-h-[60vh] flex-col gap-2 overflow-y-auto">
-              {allItems.map((item) => (
-                <li
-                  key={item.id}
-                  className={`notifications-item${item.lida_em ? '' : ' notifications-item--unread'}`}
-                >
-                  <span className="notifications-item__icon">{iconForTipo(item.tipo)}</span>
-                  <div className="min-w-0 flex-1">
-                    <p className="notifications-item__title">{item.titulo}</p>
-                    {item.corpo && <p className="notifications-item__body">{item.corpo}</p>}
-                    <p className="notifications-item__when">{formatWhen(item.criada_em)}</p>
-                  </div>
-                  <button
-                    type="button"
-                    className="notifications-item__dismiss"
-                    aria-label="Remover notificação"
-                    title="Remover"
-                    disabled={busyId === item.id}
-                    onClick={() => void handleDismiss(item.id)}
-                  >
-                    <X size={14} aria-hidden />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </Modal>
+        <Inbox size={16} aria-hidden />
+        <span>{label}</span>
+      </button>
+      <NotificationsInboxModal
+        open={inbox.open}
+        onClose={() => inbox.setOpen(false)}
+        allItems={inbox.allItems}
+        loading={inbox.loading}
+        busyId={inbox.busyId}
+        onClearAll={() => void inbox.handleClearAll()}
+        onDismiss={(id) => void inbox.handleDismiss(id)}
+      />
     </>
   );
 }

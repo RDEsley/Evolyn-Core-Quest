@@ -92,9 +92,53 @@ describe('nutrition targets', () => {
 describe('balance suggestions', () => {
   it('sugere proteína quando falta', () => {
     const tips = balanceSuggestions({
+      goal: 'maintain',
       remaining: { calories: 400, protein_g: 40, carbs_g: 10, fat_g: 5 },
     });
     expect(tips.some((t) => t.kind === 'protein')).toBe(true);
     expect(tips.length).toBeLessThanOrEqual(3);
+    expect(tips[0]?.foodHints).toBeDefined();
+  });
+
+  it('gain prioriza energia densa e mensagens suaves', () => {
+    const tips = balanceSuggestions({
+      goal: 'gain',
+      remaining: { calories: 600, protein_g: 30, carbs_g: 50, fat_g: 15 },
+      userId: 'user-a',
+      dayKey: '2026-09-07',
+      meal_type: 'snack',
+    });
+    expect(tips.length).toBeGreaterThan(0);
+    expect(tips.some((t) => t.kind === 'energy' || t.kind === 'protein' || t.kind === 'meal')).toBe(
+      true,
+    );
+    const joined = tips.map((t) => t.message).join(' ').toLowerCase();
+    expect(joined.includes('coma menos')).toBe(false);
+    expect(joined.includes('queime')).toBe(false);
+  });
+
+  it('respeita alergia a amendoim nas dicas', () => {
+    const tips = balanceSuggestions({
+      goal: 'gain',
+      remaining: { calories: 500, protein_g: 20, carbs_g: 40, fat_g: 20 },
+      allergies: ['Amendoim'],
+      userId: 'user-b',
+      dayKey: '2026-09-07',
+    });
+    const hints = tips.flatMap((t) => t.foodHints).join(' ').toLowerCase();
+    expect(hints.includes('amendoim')).toBe(false);
+  });
+
+  it('é determinístico para o mesmo seed', () => {
+    const input = {
+      goal: 'maintain' as const,
+      remaining: { calories: 350, protein_g: 30, carbs_g: 45, fat_g: 12 },
+      userId: 'same-user',
+      dayKey: '2026-09-07',
+      meal_type: 'lunch' as const,
+    };
+    const a = balanceSuggestions(input);
+    const b = balanceSuggestions(input);
+    expect(a.map((t) => t.message)).toEqual(b.map((t) => t.message));
   });
 });

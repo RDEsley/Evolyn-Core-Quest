@@ -501,7 +501,8 @@
 }
 
 .streak-cinema__number--spin {
-  animation: streak-cinema-spin 0.32s ease-in-out;
+  animation: streak-cinema-spin 0.78s ease-in-out;
+  transform-style: preserve-3d;
 }
 
 .streak-cinema__number--burst {

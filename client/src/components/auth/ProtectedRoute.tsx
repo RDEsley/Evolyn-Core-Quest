@@ -11,8 +11,9 @@ export function ProtectedRoute() {
   }
 
   if (!isAuthenticated) {
-    const to = location.pathname === '/' ? '/welcome' : '/login';
-    return <Navigate to={to} state={{ from: location }} replace />;
+    // Cold start e deep links deslogados → /welcome (não abrir LoginSheet).
+    // /login e /register ficam só em rotas públicas explícitas.
+    return <Navigate to="/welcome" state={{ from: location }} replace />;
   }
 
   if (user && !user.onboarding_completed && location.pathname !== '/onboarding') {

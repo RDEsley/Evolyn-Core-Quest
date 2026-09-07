@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { NotificationsBell } from '@/components/notifications/NotificationsBell';
 import { UserAvatar } from '@/components/profile/UserAvatar';
 import { TopNavbar } from '@/components/layout/TopNavbar';
 import { useApp } from '@/hooks/useApp';
@@ -28,6 +27,10 @@ export function GameHud() {
   // XP_ORB_LANDED_EVENT, subindo a barra na ordem de chegada em vez de pular
   // direto pro total novo.
   const [xpDisplayOffset, setXpDisplayOffset] = useState(0);
+  const [xpLandPulse, setXpLandPulse] = useState(0);
+  const landPulseTimer = useRef<number | undefined>(undefined);
+  const landGroupTimer = useRef<number | undefined>(undefined);
+  const pendingLands = useRef(0);
 
   useEffect(() => {
     const onCoinsEarned = (event: Event) => {
@@ -45,6 +48,12 @@ export function GameHud() {
   }, []);
 
   useEffect(() => {
+    const flashLand = () => {
+      setXpLandPulse((n) => n + 1);
+      if (landPulseTimer.current) window.clearTimeout(landPulseTimer.current);
+      landPulseTimer.current = window.setTimeout(() => setXpLandPulse(0), 420);
+    };
+
     const onXpEarned = (event: Event) => {
       const amount = (event as CustomEvent<XpEarnedDetail>).detail?.amount ?? 0;
       if (amount <= 0) return;
@@ -54,12 +63,21 @@ export function GameHud() {
       const amount = (event as CustomEvent<XpOrbLandedDetail>).detail?.amount ?? 0;
       if (amount <= 0) return;
       setXpDisplayOffset((prev) => Math.min(0, prev + amount));
+      // Agrupa pousos próximos numa única sequência de glow/micro-scale.
+      pendingLands.current += 1;
+      if (landGroupTimer.current) window.clearTimeout(landGroupTimer.current);
+      landGroupTimer.current = window.setTimeout(() => {
+        if (pendingLands.current > 0) flashLand();
+        pendingLands.current = 0;
+      }, 70);
     };
     window.addEventListener(XP_EARNED_EVENT, onXpEarned);
     window.addEventListener(XP_ORB_LANDED_EVENT, onOrbLanded);
     return () => {
       window.removeEventListener(XP_EARNED_EVENT, onXpEarned);
       window.removeEventListener(XP_ORB_LANDED_EVENT, onOrbLanded);
+      if (landPulseTimer.current) window.clearTimeout(landPulseTimer.current);
+      if (landGroupTimer.current) window.clearTimeout(landGroupTimer.current);
     };
   }, []);
 
@@ -90,6 +108,7 @@ export function GameHud() {
       }
       userTitle={<AnimatedTitleText title={resolvedTitle} className="top-navbar__title truncate" />}
       coinsEarnedPulse={coinsEarnedPulse}
+      xpLandPulse={xpLandPulse}
       onProfileClick={() => {
         // Sem scroll-restoration global no app: sem isso, o Perfil montava
         // na MESMA posição de rolagem da página anterior, em vez de abrir
@@ -97,7 +116,6 @@ export function GameHud() {
         window.scrollTo(0, 0);
         navigate('/perfil');
       }}
-      actions={<NotificationsBell />}
     />
   );
 }

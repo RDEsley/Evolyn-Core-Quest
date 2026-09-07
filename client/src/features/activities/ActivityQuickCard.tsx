@@ -33,7 +33,7 @@ export function ActivityQuickCard({
   busy?: boolean;
   /** Primeiro card elegível pode receber a micro-dica. */
   playHint?: boolean;
-  onComplete: () => void;
+  onComplete: (originEl?: Element | null) => void;
   onArchive: () => void;
   onDetails: () => void;
   onHintConsumed?: () => void;
@@ -44,7 +44,9 @@ export function ActivityQuickCard({
   const done = occurrence.status === 'done';
   const reduceMotion = Boolean(useReducedMotion());
   const containerRef = useRef<HTMLDivElement>(null);
+  const checkRef = useRef<HTMLButtonElement>(null);
   const [exiting, setExiting] = useState<'complete' | 'archive' | null>(null);
+  const [burst, setBurst] = useState(false);
   const hintPlayed = useRef(false);
   const userInterrupted = useRef(false);
 
@@ -78,15 +80,28 @@ export function ActivityQuickCard({
     };
   }, [canSwipe, onHintConsumed, playHint, reduceMotion, x]);
 
-  const commit = (action: 'complete' | 'archive') => {
+  const commitComplete = (originEl?: Element | null) => {
     const width = containerRef.current?.offsetWidth ?? 320;
-    setExiting(action);
+    setExiting('complete');
+    setBurst(true);
     markActivitySwipeHintDone();
     void actionHaptic();
-    // Dispara imediatamente — optimistic UI no parent; animação só acompanha.
-    if (action === 'complete') onComplete();
-    else onArchive();
-    void animate(x, action === 'complete' ? width : -width, {
+    // Dispara imediatamente — optimistic UI no parent; sem inventar XP.
+    onComplete(originEl ?? checkRef.current ?? containerRef.current);
+    void animate(x, width, {
+      type: 'spring',
+      stiffness: 380,
+      damping: 32,
+    });
+  };
+
+  const commitArchive = () => {
+    const width = containerRef.current?.offsetWidth ?? 320;
+    setExiting('archive');
+    markActivitySwipeHintDone();
+    void actionHaptic();
+    onArchive();
+    void animate(x, -width, {
       type: 'spring',
       stiffness: 380,
       damping: 32,
@@ -99,13 +114,14 @@ export function ActivityQuickCard({
     if (occurrence.status === 'done') return;
     // Rollback: API falhou e o log otimista sumiu.
     setExiting(null);
+    setBurst(false);
     void animate(x, 0, { type: 'spring', stiffness: 420, damping: 30 });
   }, [busy, exiting, occurrence.status, x]);
 
   return (
     <article
       ref={containerRef}
-      className={`activity-quick-card${done ? ' activity-quick-card--done' : ''}${exiting ? ` activity-quick-card--exit-${exiting}` : ''}`}
+      className={`activity-quick-card${done ? ' activity-quick-card--done' : ''}${exiting ? ` activity-quick-card--exit-${exiting}` : ''}${burst ? ' activity-quick-card--burst' : ''}`}
       data-no-nav-swipe
     >
       {canSwipe && (
@@ -155,28 +171,32 @@ export function ActivityQuickCard({
             info.offset.x < -width * ARCHIVE_RATIO ||
             (info.velocity.x < -VELOCITY && info.offset.x < -width * 0.18);
           if (completeOk) {
-            commit('complete');
+            // Captura rect do check antes do card sair.
+            commitComplete(checkRef.current ?? containerRef.current);
             return;
           }
           if (archiveOk) {
-            commit('archive');
+            commitArchive();
             return;
           }
           void animate(x, 0, { type: 'spring', stiffness: 480, damping: 34 });
         }}
       >
         <button
+          ref={checkRef}
           type="button"
-          className="activity-quick-card__check"
+          className={`activity-quick-card__check${done || exiting === 'complete' ? ' activity-quick-card__check--done' : ''}`}
           aria-label={done ? `${occurrence.name} concluída` : `Concluir ${occurrence.name}`}
           disabled={busy || done || Boolean(exiting)}
           onClick={() => {
-            markActivitySwipeHintDone();
-            void actionHaptic();
-            onComplete();
+            commitComplete(checkRef.current);
           }}
         >
-          {done ? <Check size={18} strokeWidth={3} /> : <Icon size={18} />}
+          {done || exiting === 'complete' ? (
+            <Check size={18} strokeWidth={3} />
+          ) : (
+            <Icon size={18} />
+          )}
         </button>
         <button
           type="button"

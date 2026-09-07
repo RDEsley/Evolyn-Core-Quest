@@ -103,7 +103,13 @@ export function NutritionFoodPicker({
 
   return (
     <>
-      <Modal open={open} onClose={onClose} labelledBy="nutrition-food-picker-title" variant="wide">
+      <Modal
+        open={open}
+        onClose={onClose}
+        labelledBy="nutrition-food-picker-title"
+        variant="wide"
+        autoFocus={false}
+      >
         <h2 id="nutrition-food-picker-title" className="text-base font-extrabold text-stone-800">
           {selected ? 'Confirmar' : 'Adicionar alimento'}
         </h2>
@@ -117,6 +123,7 @@ export function NutritionFoodPicker({
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Ex.: arroz, ovo, banana"
                 autoComplete="off"
+                autoFocus={false}
               />
             </label>
 

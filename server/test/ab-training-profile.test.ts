@@ -1,8 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import {
+  AB_CUSTOM_EXERCISE_MAX,
+  AB_CUSTOM_EXERCISE_MIN,
+  AB_CUSTOM_REPS_MAX,
+  AB_CUSTOM_REST_MAX,
+  AB_CUSTOM_REST_MIN,
+  AB_CUSTOM_SERIES_MAX,
   createDefaultAbTrainingProfile,
   doseForAbProfile,
   exerciseCountForProfile,
+  isAllCustomControlsMaxIntensity,
+  resolveCustomControlIntensity,
 } from '../../shared/ab-training-profile.js';
 import { sanitizeAbTrainingProfileV2 } from '../src/utils/ab-training-profile.js';
 
@@ -73,5 +81,32 @@ describe('perfil abdominal V2', () => {
     expect(profile?.mode).toBe('preset');
     expect(profile?.custom).toBeNull();
     expect(exerciseCountForProfile(profile!)).toBe(6);
+  });
+
+  it('resolveCustomControlIntensity usa sentido (descanso invertido) e MAX no pico', () => {
+    expect(resolveCustomControlIntensity('exercises', AB_CUSTOM_EXERCISE_MIN)).toBe('light');
+    expect(resolveCustomControlIntensity('exercises', AB_CUSTOM_EXERCISE_MAX)).toBe('max');
+    expect(resolveCustomControlIntensity('series', AB_CUSTOM_SERIES_MAX)).toBe('max');
+    expect(resolveCustomControlIntensity('reps', AB_CUSTOM_REPS_MAX)).toBe('max');
+    expect(resolveCustomControlIntensity('rest', AB_CUSTOM_REST_MAX)).toBe('light');
+    expect(resolveCustomControlIntensity('rest', 60)).toBe('moderate');
+    expect(resolveCustomControlIntensity('rest', 30)).toBe('high');
+    expect(resolveCustomControlIntensity('rest', AB_CUSTOM_REST_MIN)).toBe('max');
+    expect(
+      isAllCustomControlsMaxIntensity({
+        exercises: AB_CUSTOM_EXERCISE_MAX,
+        series: AB_CUSTOM_SERIES_MAX,
+        reps: AB_CUSTOM_REPS_MAX,
+        rest: AB_CUSTOM_REST_MIN,
+      }),
+    ).toBe(true);
+    expect(
+      isAllCustomControlsMaxIntensity({
+        exercises: AB_CUSTOM_EXERCISE_MAX,
+        series: AB_CUSTOM_SERIES_MAX,
+        reps: AB_CUSTOM_REPS_MAX,
+        rest: AB_CUSTOM_REST_MAX,
+      }),
+    ).toBe(false);
   });
 });

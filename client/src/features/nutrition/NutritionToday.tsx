@@ -1,10 +1,11 @@
-import { Plus, Scale } from 'lucide-react';
+import { ChefHat, Lightbulb, Plus, Scale } from 'lucide-react';
 import { GameButton } from '@/components/ui/GameButton';
 import {
   MEAL_TYPE_LABELS,
   type DayNutritionSummary,
   type MealType,
   type NutritionProfile,
+  type NutritionRecommendation,
   type RecipeRecord,
 } from '@shared/nutrition';
 import { NutritionDaySummary } from './NutritionDaySummary';
@@ -12,7 +13,7 @@ import { NutritionMealTimeline } from './NutritionMealTimeline';
 import { findNextMeal, enabledMealReminders } from './nutrition-utils';
 
 type DayPayload = DayNutritionSummary & {
-  suggestions: Array<{ kind: string; message: string; hint?: string }>;
+  suggestions: NutritionRecommendation[];
 };
 
 export function NutritionToday({
@@ -36,6 +37,11 @@ export function NutritionToday({
 }) {
   const nextMeal = findNextMeal(enabledMealReminders(profile));
   const tip = day?.suggestions?.[0] ?? null;
+  const foodLine = tip?.foodHints?.length
+    ? tip.foodHints.join(' · ')
+    : tip?.hint
+      ? tip.hint
+      : null;
 
   return (
     <div className="nutrition-today flex flex-col gap-3">
@@ -54,6 +60,7 @@ export function NutritionToday({
               </strong>
               <small>{nextMeal.time}</small>
             </div>
+            <span className="nutrition-status-chip is-soon">Em breve</span>
             <GameButton
               size="sm"
               className="!w-auto px-3"
@@ -78,11 +85,14 @@ export function NutritionToday({
 
       {tip && (
         <section className="nutrition-tips">
-          <h3>Sugestão do dia</h3>
-          <p>
-            {tip.message}
-            {tip.hint ? ` · ${tip.hint}` : ''}
-          </p>
+          <h3>
+            <Lightbulb size={15} aria-hidden /> Sugestão do dia
+          </h3>
+          <p>{tip.message}</p>
+          {foodLine ? <p className="nutrition-tips__detail">{foodLine}</p> : null}
+          {tip.recipeHint ? (
+            <p className="nutrition-tips__recipe">Ideia: {tip.recipeHint}</p>
+          ) : null}
         </section>
       )}
 
@@ -92,6 +102,7 @@ export function NutritionToday({
           className="nutrition-recipe-suggest"
           onClick={() => onOpenRecipe(recipeSuggestion.id)}
         >
+          <ChefHat size={18} aria-hidden />
           <span>
             <strong>Ideia de receita</strong>
             <small>{recipeSuggestion.name}</small>

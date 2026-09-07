@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Activity, Scale } from 'lucide-react';
 import { GameButton } from '@/components/ui/GameButton';
 import { Modal } from '@/components/ui/Modal';
 import { showGameToast } from '@/lib/game-toast';
@@ -103,7 +104,13 @@ export function NutritionProgress({
     <>
       {showContent && (
         <section className="nutrition-progress">
-          <div className="nutrition-day-nav">
+          <header className="nutrition-section-head">
+            <h3>
+              <Scale size={15} aria-hidden /> Progresso
+            </h3>
+          </header>
+
+          <div className="nutrition-day-nav" role="tablist" aria-label="Período">
             {[7, 30, 90].map((days) => (
               <button
                 key={days}
@@ -116,24 +123,26 @@ export function NutritionProgress({
             ))}
           </div>
 
-          <p className="text-sm text-stone-600">
-            Último peso:{' '}
+          <div className="nutrition-progress__latest">
+            <small>Último peso</small>
             <strong>
               {weightSeries?.latest
                 ? `${weightSeries.latest.weight_kg.toFixed(1)} kg`
                 : 'ainda não registrado'}
             </strong>
-          </p>
+          </div>
 
           {(weightSeries?.logs.length ?? 0) < 2 ? (
-            <p className="nutrition-empty">Registre peso em mais dias para ver a tendência.</p>
+            <p className="nutrition-empty-inline">Registre peso em mais dias para ver a tendência.</p>
           ) : (
             <WeightSparkline logs={weightSeries!.logs} />
           )}
 
           {stats && stats.days_with_logs > 0 && (
             <div className="nutrition-consistency">
-              <strong>Consistência</strong>
+              <strong>
+                <Activity size={14} aria-hidden /> Consistência
+              </strong>
               <p>
                 {stats.days_with_logs} de {stats.days} dias com registro de refeição.
               </p>
@@ -153,6 +162,7 @@ export function NutritionProgress({
         open={weightOpen}
         onClose={() => onWeightOpenChange(false)}
         labelledBy="nutrition-weight-title"
+        autoFocus={false}
       >
         <h2 id="nutrition-weight-title" className="text-base font-extrabold text-stone-800">
           Registrar peso

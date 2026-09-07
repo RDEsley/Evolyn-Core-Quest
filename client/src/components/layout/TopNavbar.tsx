@@ -1,6 +1,11 @@
 ﻿import type { ReactNode } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { useEffect, useRef } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { GameLeafIcon, GoldenLeafIcon } from '@/components/ui/CurrencyIcon';
+import {
+  registerXpBarTarget,
+  XP_BAR_TARGET_PRIORITY,
+} from '@/lib/xp-bar-target-registry';
 
 export interface TopNavbarProps {
   userName: string;
@@ -16,8 +21,10 @@ export interface TopNavbarProps {
   /** Nó pronto (ex.: <AnimatedTitleText>) — já traz sua própria classe/animação. */
   userTitle?: ReactNode;
   coinsEarnedPulse?: number | null;
+  /** Incrementa a cada grupo de pousos de XP orbs — dispara glow/micro-scale. */
+  xpLandPulse?: number;
   onProfileClick?: () => void;
-  /** Ações extras à direita (ex.: sino de notificações). */
+  /** Ações extras à direita (legado — inbox saiu da navbar). */
   actions?: ReactNode;
 }
 
@@ -36,11 +43,29 @@ interface ResourcePillProps {
 }
 
 function ResourcePill({ icon, amount, label, pulse, tone }: ResourcePillProps) {
+  const pillRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (tone !== 'leaf') return;
+    const onPulse = () => {
+      const el = pillRef.current;
+      if (!el) return;
+      el.classList.remove('top-navbar__pill--leaf-hit');
+      // force reflow so the animation can restart
+      void el.offsetWidth;
+      el.classList.add('top-navbar__pill--leaf-hit');
+    };
+    window.addEventListener('evolyn:leaf-pulse', onPulse);
+    return () => window.removeEventListener('evolyn:leaf-pulse', onPulse);
+  }, [tone]);
+
   return (
     <div
+      ref={pillRef}
       className={`top-navbar__pill top-navbar__pill--${tone}`}
       role="group"
       aria-label={`${formatAmount(amount)} ${label}`}
+      {...(tone === 'leaf' ? { 'data-leaf-target': '' } : {})}
     >
       <div className="top-navbar__pill-icon" aria-hidden>
         {icon}
@@ -73,10 +98,15 @@ export function TopNavbar({
   avatar,
   userTitle,
   coinsEarnedPulse,
+  xpLandPulse = 0,
   onProfileClick,
   actions,
 }: TopNavbarProps) {
   const xpPct = xpMax > 0 ? Math.min(100, (userXp / xpMax) * 100) : 0;
+  const reduceMotion = Boolean(useReducedMotion());
+  const xpTrackRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => registerXpBarTarget(xpTrackRef.current, XP_BAR_TARGET_PRIORITY.navbar), []);
 
   const avatarNode =
     avatar ??
@@ -85,6 +115,13 @@ export function TopNavbar({
     ) : (
       <span className="top-navbar__avatar-fallback">{userName.charAt(0).toUpperCase()}</span>
     ));
+
+  const landClass =
+    xpLandPulse > 0
+      ? reduceMotion
+        ? ' top-navbar__xp-track--land-glow'
+        : ' top-navbar__xp-track--land'
+      : '';
 
   return (
     <header className="top-navbar fixed top-0 right-0 left-0 z-50 md:left-64">
@@ -106,7 +143,8 @@ export function TopNavbar({
             {userTitle}
             <span className="top-navbar__name truncate">{userName}</span>
             <div
-              className="top-navbar__xp-track"
+              ref={xpTrackRef}
+              className={`top-navbar__xp-track${landClass}`}
               data-xp-bar-target
               role="progressbar"
               aria-valuenow={userXp}

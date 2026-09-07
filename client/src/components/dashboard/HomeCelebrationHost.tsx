@@ -18,11 +18,16 @@ import { prewarmLottieAsset } from '@/hooks/useLottieAsset';
 
 const FIRE_STREAK_URL = '/assets/fire-streak.json';
 
-/** Timeline streak_up (~2.1s total). Sem dismiss por toque. */
-const STREAK_SPIN_MS = 320;
-const STREAK_IMPACT_MS = 520;
-const STREAK_HOLD_AFTER_MS = 900;
-const STREAK_TOTAL_MS = STREAK_IMPACT_MS + STREAK_HOLD_AFTER_MS + 200;
+/**
+ * Timeline streak_up (~5s normal). Número antigo visível → flip → impacto → novo.
+ * Sem dismiss por toque.
+ */
+const STREAK_HOLD_FROM_MS = 700;
+const STREAK_SPIN_MS = 780;
+const STREAK_IMPACT_MS = STREAK_HOLD_FROM_MS + STREAK_SPIN_MS;
+const STREAK_HOLD_AFTER_MS = 2600;
+const STREAK_TOTAL_MS = STREAK_IMPACT_MS + STREAK_HOLD_AFTER_MS + 280;
+const STREAK_REDUCED_MS = 1100;
 const HOLD_FROZEN_MS = 3400;
 
 async function startCelebration(
@@ -58,7 +63,6 @@ export function HomeCelebrationHost() {
     tryStart();
     window.addEventListener(HOME_CELEBRATION_QUEUED_EVENT, tryStart);
 
-    // Idle Home: prewarm fire-streak sem colocar no bundle inicial.
     const idleTimer = window.setTimeout(() => {
       void prewarmLottieAsset(FIRE_STREAK_URL);
     }, 2500);
@@ -87,7 +91,7 @@ export function HomeCelebrationHost() {
     };
 
     if (event.kind === 'streak_up') {
-      finish(reduceMotion ? 900 : STREAK_TOTAL_MS);
+      finish(reduceMotion ? STREAK_REDUCED_MS : STREAK_TOTAL_MS);
     } else {
       finish(HOLD_FROZEN_MS);
     }
@@ -143,7 +147,7 @@ function StreakUpOverlay({ event, reduceMotion }: StreakUpOverlayProps) {
     }
 
     setPhase('from');
-    const spin = window.setTimeout(() => setPhase('spin'), 80);
+    const spin = window.setTimeout(() => setPhase('spin'), STREAK_HOLD_FROM_MS);
     const impact = window.setTimeout(() => {
       setPhase('impact');
       playStreak();
@@ -152,7 +156,7 @@ function StreakUpOverlay({ event, reduceMotion }: StreakUpOverlayProps) {
         void successHaptic();
       }
     }, STREAK_IMPACT_MS);
-    const to = window.setTimeout(() => setPhase('to'), STREAK_IMPACT_MS + 40);
+    const to = window.setTimeout(() => setPhase('to'), STREAK_IMPACT_MS + 60);
 
     return () => {
       window.clearTimeout(spin);
@@ -174,7 +178,7 @@ function StreakUpOverlay({ event, reduceMotion }: StreakUpOverlayProps) {
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      transition={{ duration: reduceMotion ? 0.12 : 0.2 }}
+      transition={{ duration: reduceMotion ? 0.12 : 0.28 }}
     >
       <div className="streak-cinema__veil" aria-hidden />
       {showFire ? (
@@ -192,18 +196,18 @@ function StreakUpOverlay({ event, reduceMotion }: StreakUpOverlayProps) {
           reduceMotion
             ? false
             : phase === 'spin'
-              ? { scale: 1.08, rotate: -8 }
+              ? { scale: 1.06, rotateX: -28, filter: 'blur(1px)' }
               : phase === 'impact' || phase === 'to'
-                ? { scale: 1.35, opacity: 0.85 }
-                : { scale: 0.92, opacity: 0.9 }
+                ? { scale: 1.42, opacity: 0.88, rotateX: 18 }
+                : { scale: 0.94, opacity: 0.95 }
         }
-        animate={{ scale: phase === 'spin' ? 1.12 : 1, opacity: 1, rotate: 0 }}
+        animate={{ scale: phase === 'spin' ? 1.1 : 1, opacity: 1, rotateX: 0, filter: 'blur(0px)' }}
         transition={
           reduceMotion
             ? { duration: 0.2 }
             : phase === 'spin'
               ? { duration: STREAK_SPIN_MS / 1000, ease: 'easeInOut' }
-              : { type: 'spring', stiffness: 420, damping: 18 }
+              : { type: 'spring', stiffness: 380, damping: 16 }
         }
       >
         {display}

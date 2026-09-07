@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { AlertTriangle, Check, Loader2, X } from 'lucide-react';
-import { AnimatedBackground } from '@/components/ui/AnimatedBackground';
 import { GameButton } from '@/components/ui/GameButton';
 import { Modal } from '@/components/ui/Modal';
 import { PageLoader } from '@/components/ui/PageLoader';
@@ -29,6 +28,7 @@ export function RoutineRunnerPage() {
   const [optimisticDone, setOptimisticDone] = useState<Set<string>>(() => new Set());
   const [pendingIds, setPendingIds] = useState<Set<string>>(() => new Set());
   const [archiving, setArchiving] = useState(false);
+  const itemRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
   /** Snapshot: rotina já estava 100% ao abrir o Runner — não celebra de novo. */
   const openedCompleteRef = useRef<boolean | null>(null);
 
@@ -107,9 +107,9 @@ export function RoutineRunnerPage() {
         : `${health.unavailableItems} atividade${health.unavailableItems === 1 ? '' : 's'} desta rotina não ${health.unavailableItems === 1 ? 'está' : 'estão'} mais disponível${health.unavailableItems === 1 ? '' : 'eis'}.`;
 
     return (
-      <div className="game-player game-app fixed inset-x-0 top-[var(--top-navbar-height)] bottom-[calc(4.85rem+env(safe-area-inset-bottom,0px))] z-40 flex flex-col overflow-hidden md:right-0 md:bottom-0 md:left-64">
-        <AnimatedBackground variant="player" />
-        <header className="game-player-hud relative z-10 flex items-center justify-between">
+      <div className="routine-runner game-app fixed inset-x-0 top-[var(--top-navbar-height)] bottom-[calc(4.85rem+env(safe-area-inset-bottom,0px))] z-40 flex flex-col overflow-hidden md:right-0 md:bottom-0 md:left-64">
+        <div className="routine-runner__ambient" aria-hidden />
+        <header className="routine-runner__header relative z-10 flex items-center justify-between">
           <button type="button" onClick={() => navigate('/atividades')} aria-label="Voltar">
             <X size={24} />
           </button>
@@ -174,6 +174,7 @@ export function RoutineRunnerPage() {
     (activity) => doneIds.has(activity.id) || optimisticDone.has(activity.id),
   ).length;
   const allDone = total > 0 && doneNow === total;
+  const progressPct = total > 0 ? Math.round((doneNow / total) * 100) : 0;
 
   const leaveRunner = () => navigate('/atividades');
 
@@ -192,6 +193,7 @@ export function RoutineRunnerPage() {
 
     const completingLast =
       openedCompleteRef.current !== true && doneNow + 1 >= total && total > 0;
+    const originEl = itemRefs.current.get(activityId) ?? null;
 
     setOptimisticDone((prev) => new Set(prev).add(activityId));
     setPendingIds((prev) => new Set(prev).add(activityId));
@@ -217,7 +219,7 @@ export function RoutineRunnerPage() {
       return;
     }
 
-    if (result.xp_ganho > 0) emitXpEarned(result.xp_ganho);
+    if (result.xp_ganho > 0) emitXpEarned(result.xp_ganho, originEl);
     playCompleteSet();
     const ganho = result.xp_ganho > 0 ? `+${result.xp_ganho} XP` : 'Registrado';
     showGameToast(`${activityName}: ${ganho}`, { variant: 'success' });
@@ -226,51 +228,74 @@ export function RoutineRunnerPage() {
   };
 
   if (celebrate) {
-    return (
-      <RoutineCompleteScreen routineName={routine.name} onContinue={leaveRunner} />
-    );
+    return <RoutineCompleteScreen routineName={routine.name} onContinue={leaveRunner} />;
   }
 
   return (
-    <div className="game-player game-app fixed inset-x-0 top-[var(--top-navbar-height)] bottom-[calc(4.85rem+env(safe-area-inset-bottom,0px))] z-40 flex flex-col overflow-hidden md:right-0 md:bottom-0 md:left-64">
-      <AnimatedBackground variant="player" />
-      <header className="game-player-hud relative z-10 flex items-center justify-between">
-        <button
-          type="button"
-          onClick={() => (allDone ? leaveRunner() : setConfirmExit(true))}
-          aria-label={allDone ? 'Fechar rotina' : 'Sair'}
-        >
-          <X size={24} />
-        </button>
-        <div className="flex flex-col items-center">
-          <p className="text-sm font-extrabold">{routine.name}</p>
-          {total > 0 && (
-            <small className="text-[0.65rem] font-bold text-stone-400">
-              {doneNow}/{total}
-            </small>
-          )}
+    <div className="routine-runner game-app fixed inset-x-0 top-[var(--top-navbar-height)] bottom-[calc(4.85rem+env(safe-area-inset-bottom,0px))] z-40 flex flex-col overflow-hidden md:right-0 md:bottom-0 md:left-64">
+      <div className="routine-runner__ambient" aria-hidden />
+      <header className="routine-runner__header relative z-10">
+        <div className="flex items-center justify-between gap-2">
+          <button
+            type="button"
+            onClick={() => (allDone ? leaveRunner() : setConfirmExit(true))}
+            aria-label={allDone ? 'Fechar rotina' : 'Sair'}
+          >
+            <X size={24} />
+          </button>
+          <div className="min-w-0 flex-1 text-center">
+            <p className="truncate text-sm font-extrabold text-stone-800">{routine.name}</p>
+            {total > 0 && (
+              <small className="text-[0.65rem] font-bold text-emerald-700/80">
+                {doneNow}/{total} · {progressPct}%
+              </small>
+            )}
+          </div>
+          <span className="w-6" />
         </div>
-        <span className="w-6" />
+        <div
+          className="routine-runner__progress"
+          role="progressbar"
+          aria-valuenow={doneNow}
+          aria-valuemin={0}
+          aria-valuemax={total}
+          aria-label={`Progresso ${doneNow} de ${total}`}
+        >
+          <div className="routine-runner__progress-fill" style={{ width: `${progressPct}%` }} />
+        </div>
       </header>
+
       <ul className="relative z-10 flex flex-1 flex-col gap-2 overflow-y-auto p-4">
         {items.map((activity) => {
           const done = doneIds.has(activity.id) || optimisticDone.has(activity.id);
           const pending = pendingIds.has(activity.id);
+          const scheduled = routine.items?.find((item) => item.activity_id === activity.id);
           return (
             <li key={activity.id}>
-              <GameButton
-                variant={done ? 'secondary' : 'primary'}
-                className="flex w-full items-center justify-between gap-3"
+              <button
+                type="button"
+                ref={(node) => {
+                  if (node) itemRefs.current.set(activity.id, node);
+                  else itemRefs.current.delete(activity.id);
+                }}
+                className={`routine-runner__item${done ? ' routine-runner__item--done' : ''}${pending ? ' routine-runner__item--pending' : ''}`}
                 disabled={done || pending}
                 onClick={() => void handleComplete(activity.id, activity.name)}
               >
-                <span className="truncate text-left">{activity.name}</span>
-                {pending ? (
-                  <Loader2 className="shrink-0 animate-spin" size={18} />
-                ) : done ? (
-                  <Check className="shrink-0" size={18} />
-                ) : null}
-              </GameButton>
+                <span className="routine-runner__check" aria-hidden>
+                  {pending ? (
+                    <Loader2 className="animate-spin" size={16} />
+                  ) : done ? (
+                    <Check size={16} strokeWidth={3} />
+                  ) : null}
+                </span>
+                <span className="min-w-0 flex-1 text-left">
+                  <strong className="block truncate">{activity.name}</strong>
+                  {scheduled?.scheduled_time && (
+                    <small className="font-semibold text-stone-400">{scheduled.scheduled_time}</small>
+                  )}
+                </span>
+              </button>
             </li>
           );
         })}
@@ -281,15 +306,20 @@ export function RoutineRunnerPage() {
           <h2 id="exit-routine-title" className="text-base font-extrabold text-stone-800">
             Sair da rotina?
           </h2>
-          <p className="mt-1 text-sm font-semibold text-stone-600">
-            Seu progresso de hoje fica salvo.
+          <p className="mt-2 text-sm font-semibold text-stone-600">
+            Seu progresso de hoje fica salvo. Você pode continuar depois.
           </p>
-          <div className="mt-4 flex justify-end gap-2">
-            <GameButton variant="ghost" size="sm" onClick={() => setConfirmExit(false)}>
-              Continuar
-            </GameButton>
-            <GameButton size="sm" onClick={leaveRunner}>
+          <div className="mt-4 flex flex-col gap-2">
+            <GameButton
+              onClick={() => {
+                setConfirmExit(false);
+                leaveRunner();
+              }}
+            >
               Sair
+            </GameButton>
+            <GameButton variant="secondary" onClick={() => setConfirmExit(false)}>
+              Continuar rotina
             </GameButton>
           </div>
         </div>

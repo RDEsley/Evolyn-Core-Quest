@@ -272,6 +272,11 @@ export interface UserPreferencias {
   lembretes_personalizados?: import('../reminders.js').PersonalizedReminder[];
   /** Espelho transitório do perfil V2 enquanto a migration de coluna não foi aplicada. */
   ab_training_profile_v2?: AbTrainingProfileV2;
+  /**
+   * Cosméticos recém-desbloqueados ainda não vistos no editor de perfil.
+   * Persistido em preferencias (JSON) — limpar ao abrir o edit de cosméticos.
+   */
+  unseen_cosmetic_ids?: string[];
 }
 
 export type Idioma = 'pt' | 'en' | 'es';
@@ -417,9 +422,21 @@ export interface Inventario {
 }
 
 export interface XpDiario {
-  /** XP ganho hoje (exercícios, streak, conquistas, loja — teto unificado). */
+  /**
+   * XP total creditado hoje (display) — atividades, treino, loja, etc.
+   * Não é mais o único teto: o pool de atividades usa `activity_ganho_hoje`.
+   */
   ganho_hoje: number;
   data_reset: string;
+  /**
+   * Economy 2.0 — XP do pool de Atividades/Checks hoje (teto ACTIVITY_DAILY_XP_CAP).
+   * Treino / Missões / Presente Diário não consomem este campo.
+   */
+  activity_ganho_hoje?: number;
+  /** Economy 2.0 — primeiro treino do dia já recebeu a recompensa diária fixa. */
+  workout_awarded_today?: boolean;
+  /** Economy 2.0 — ids de Lembretes que já ganharam XP hoje (anti-farm de toggle). */
+  note_rewarded_ids?: string[];
 }
 
 /** Acumuladores da semana corrente pro ranking semanal (reset lazy na virada). */
@@ -801,6 +818,9 @@ export const DEFAULT_INVENTARIO: Inventario = { itens: [] };
 export const DEFAULT_XP_DIARIO: XpDiario = {
   ganho_hoje: 0,
   data_reset: '',
+  activity_ganho_hoje: 0,
+  workout_awarded_today: false,
+  note_rewarded_ids: [],
 };
 
 /** @deprecated Use SHOP_XP_COST_PER_MOEDA */
@@ -1076,6 +1096,10 @@ export interface DashboardStats {
   streak_maior: number;
   nivel_xp: number;
   xp_hoje: number;
+  /** Economy 2.0 — XP do pool de atividades/checks hoje (teto activity_xp_limite). */
+  activity_xp_hoje?: number;
+  /** Economy 2.0 — teto do pool de atividades (ACTIVITY_DAILY_XP_CAP = 250). */
+  activity_xp_limite?: number;
   xp_diario_limite: number;
   xp_diario_cap_base: number;
   xp_diario_cap_bonus_nivel: number;
@@ -1149,6 +1173,8 @@ export interface CompleteWorkoutResponse {
   streak_celebration: StreakCelebration | null;
   level_up: LevelUpCelebration | null;
   rodada_completa?: boolean;
+  /** Quando o servidor expuser: 1º treino válido do dia. Ausente → UI assume true. */
+  first_workout_today?: boolean;
   new_achievements?: UnlockedAchievementNotice[];
   new_personal_records?: PersonalRecordNotice[];
 }
