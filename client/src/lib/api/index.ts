@@ -11,3 +11,4 @@ export * from './day';
 export * from './quests';
 export * from './nutrition';
 export * from './daily-gift';
+export * from './level-rewards';

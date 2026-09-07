@@ -33,6 +33,7 @@
 @import './styles/quests.css';
 @import './styles/home-polish.css';
 @import './styles/daily-gift.css';
+@import './styles/level-path.css';
 .reminder-card--calm {
   border-color: rgb(186 230 253);
   background: linear-gradient(135deg, rgb(240 249 255), rgb(224 242 254));

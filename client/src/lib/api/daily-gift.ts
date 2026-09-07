@@ -1,5 +1,6 @@
 import { fetchJson } from './client';
 import type { IUserDocument } from '@/types';
+import type { LevelUpCelebration } from '@/types';
 import type { DailyGiftRewardPayload } from '@shared/economy/daily-gift';
 
 export interface DailyGiftStatus {
@@ -18,6 +19,7 @@ export interface DailyGiftClaimResult {
   reward: DailyGiftRewardPayload;
   user: IUserDocument;
   status: DailyGiftStatus;
+  level_up: LevelUpCelebration | null;
 }
 
 /** Status do Presente Diário (Economy 2.0). */
