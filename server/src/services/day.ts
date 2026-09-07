@@ -28,6 +28,19 @@ import { buildDeterministicInsights } from '../../../shared/activities/insights.
 import { periodFromHour } from '../../../shared/activities/schedule.js';
 import { selectQuestsForUser, type QuestContext } from '../../../shared/quests/catalog.js';
 import { FoodLogs, NutritionProfiles } from '../repositories/nutrition-repository.js';
+import { ACTIVITY_DAILY_XP_CAP } from '../../../shared/economy/activity-xp.js';
+import { getDailyGiftClaim, maybeUnlockDailyGift } from './daily-gift.js';
+import { readActivityXpToday } from './economy.js';
+import { listQuestsForUser, type QuestStatus } from './quests.js';
+
+function pickFeaturedQuest(quests: QuestStatus[]): QuestStatus | null {
+  const claimable = quests.filter((q) => !q.claimed && q.progress >= q.goal);
+  if (claimable[0]) return claimable[0];
+  const closest = quests
+    .filter((q) => !q.claimed && q.progress < q.goal)
+    .sort((a, b) => b.progress / b.goal - a.progress / a.goal)[0];
+  return closest ?? null;
+}
 
 function emptyCategories(): Set<string> {
   return new Set();
@@ -71,6 +84,7 @@ function baseQuestContext(partial: Partial<QuestContext>): QuestContext {
     nutritionDaysThisWeek: 0,
     nutritionDaysThisMonth: 0,
     recipesLoggedThisWeek: 0,
+    recipesLoggedThisMonth: 0,
     ...partial,
   };
 }
@@ -303,12 +317,36 @@ export async function getDaySnapshot(userId: string) {
     activeDayKeys: weekDays.map((day) => day.day_key),
   });
 
+  const activityXp = readActivityXpToday(user);
+  if (activityXp >= ACTIVITY_DAILY_XP_CAP) {
+    await maybeUnlockDailyGift(userId, today);
+  }
+  const giftClaim = await getDailyGiftClaim(userId, today);
+  const dailyGiftReady = Boolean(
+    (giftClaim || activityXp >= ACTIVITY_DAILY_XP_CAP) && !giftClaim?.claimed_at,
+  );
+
+  // Missão em destaque para a Home — mesma autoridade de assignments/claims
+  // que /quests (contexto completo, sem request duplicado no Dashboard).
+  let featured_quest: QuestStatus | null = null;
+  try {
+    const fullQuestCtx = await buildQuestContext(userId);
+    const questStatuses = await listQuestsForUser(userId, fullQuestCtx);
+    featured_quest = pickFeaturedQuest(questStatuses);
+  } catch (err) {
+    console.error('getDaySnapshot featured_quest:', err);
+  }
+
   return {
     day_key: today,
     dia_ativo_garantido: diaAtivo,
     streak_atual: user.gamificacao.streak_atual,
     streak_maior: user.gamificacao.streak_maior,
     xp_hoje: user.xp_diario?.ganho_hoje ?? 0,
+    activity_xp_hoje: activityXp,
+    activity_xp_cap: ACTIVITY_DAILY_XP_CAP,
+    daily_gift_ready: dailyGiftReady,
+    featured_quest,
     treino_hoje: treinoHoje,
     occurrences,
     routines: routineSnapshots,
@@ -535,12 +573,15 @@ export async function buildQuestContext(userId: string): Promise<QuestContext> {
   const nutritionDaysThisWeek = new Set(foodWeek.map((log) => log.day_key)).size;
   const nutritionDaysThisMonth = new Set(foodLogsMonth.map((log) => log.day_key)).size;
   const recipeEventsWeek = new Set<string>();
-  for (const log of foodWeek) {
+  const recipeEventsMonth = new Set<string>();
+  for (const log of foodLogsMonth) {
     const note = log.note ?? '';
     if (!note.startsWith('recipe:')) continue;
     const recipeId = note.slice('recipe:'.length).split(/[\s—-]/)[0] ?? '';
     if (!recipeId) continue;
-    recipeEventsWeek.add(`${log.day_key}|${log.meal_type}|${recipeId}`);
+    const key = `${log.day_key}|${log.meal_type}|${recipeId}`;
+    recipeEventsMonth.add(key);
+    if (log.day_key >= weekStart) recipeEventsWeek.add(key);
   }
 
   return baseQuestContext({
@@ -581,5 +622,6 @@ export async function buildQuestContext(userId: string): Promise<QuestContext> {
     nutritionDaysThisWeek,
     nutritionDaysThisMonth,
     recipesLoggedThisWeek: recipeEventsWeek.size,
+    recipesLoggedThisMonth: recipeEventsMonth.size,
   });
 }

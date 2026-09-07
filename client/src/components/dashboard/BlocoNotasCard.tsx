@@ -8,6 +8,7 @@ import { usePreferencesPersist } from '@/hooks/usePreferencesPersist';
 import { grantLembreteXp } from '@/lib/api/users';
 import { emitXpEarned } from '@/lib/xp-orbs';
 import { playClick, playSuccess } from '@/lib/sounds';
+import { getTodaySaoPaulo } from '@shared/utils/timezone';
 import {
   BLOCO_NOTAS_HISTORICO_DIAS,
   BLOCO_NOTAS_LIMITE_MSG,
@@ -148,7 +149,7 @@ export function BlocoNotasCard() {
     // marcação: aplicá-la crua desmarcava o item que o usuário acabou de
     // riscar.
     if (marcarFeita) {
-      void grantLembreteXp()
+      void grantLembreteXp(nota.id, getTodaySaoPaulo())
         .then((res) => {
           applyServerUser(res.user);
           if (res.xp_ganho > 0) emitXpEarned(res.xp_ganho);

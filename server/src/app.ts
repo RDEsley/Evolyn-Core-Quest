@@ -18,6 +18,7 @@ import { activitiesRouter, activityLogsRouter, routinesRouter } from './routes/a
 import { dayRouter, insightsRouter } from './routes/day.js';
 import { questsRouter } from './routes/quests.js';
 import { nutritionRouter } from './routes/nutrition.js';
+import { dailyGiftRouter } from './routes/daily-gift.js';
 
 export function createApp() {
   const app = express();
@@ -90,6 +91,7 @@ export function createApp() {
   app.use('/api/cron', cronRouter);
   app.use('/api/quests', questsRouter);
   app.use('/api/nutrition', nutritionRouter);
+  app.use('/api/daily-gift', dailyGiftRouter);
   app.use('/api/social', socialRouter);
   app.use('/api/admin', adminRouter);
 

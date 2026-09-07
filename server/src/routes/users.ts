@@ -21,7 +21,15 @@ import {
   SupportMessages,
   isSupportKind,
 } from '../repositories/support-repository.js';
-import { ensureMoedaWallet, readMoedaBalance } from '../services/economy.js';
+import {
+  awardMoedaFromXp,
+  awardNoteXp,
+  awardSkillUnlockXp,
+  countNewSkillUnlocks,
+  ensureMoedaWallet,
+  readActivityXpToday,
+  readMoedaBalance,
+} from '../services/economy.js';
 import { parseAvatarDataUrl, removeAvatar, uploadAvatar } from '../services/avatar-storage.js';
 import { molduraStatusForUser } from '../services/molduras.js';
 import { mergePreferencias, mergeSimulacaoDefinicao } from '../utils/user-patch.js';
@@ -29,14 +37,11 @@ import { focoToObjetivo, sanitizePerfilTreino } from '../utils/training-profile.
 import { sanitizeAbTrainingProfileV2 } from '../utils/ab-training-profile.js';
 import { buildPlanoTreino } from '../../../shared/training-plan.js';
 import { mergeDadosSalvos, resolveDadosSalvosForUser } from '../utils/user-dados.js';
-import {
-  awardDailyXp,
-  awardMoedaFromXp,
-  awardSkillUnlockXp,
-  countNewSkillUnlocks,
-} from '../services/economy.js';
-import { NOTA_XP_POR_CHECK } from '../../../shared/bloco-notas.js';
+import { resolveBlocoNotas } from '../../../shared/bloco-notas.js';
+import { getTodaySaoPaulo } from '../utils/timezone.js';
 import { syncUserGamification } from '../services/gamification.js';
+import { maybeUnlockDailyGift } from '../services/daily-gift.js';
+import { ACTIVITY_DAILY_XP_CAP } from '../../../shared/economy/activity-xp.js';
 import { sanitizePublicProfile } from '../utils/sanitize-user.js';
 import { LeaderboardPodiumHistory } from '../repositories/leaderboard-podium-repository.js';
 import { WorkoutHistory } from '../repositories/workout-history-repository.js';
@@ -586,13 +591,12 @@ usersRouter.patch('/me/dados', async (req: AuthRequest, res) => {
   }
 });
 
-/** Concluir um Lembrete dá XP fixo (teto diário normal) — sem toast/aviso
-    próprio, ao contrário de Atividades. Nunca mexe na streak.
+/** Concluir um Lembrete dá XP fixo (pool de atividades Economy 2.0) — sem toast.
+    Requer item_id + day_key; cada id só recompensa 1×/dia (anti-farm de toggle).
 
     Grava só as colunas de XP: o cliente marca o item e pede o XP em paralelo,
     então um `save()` inteiro daqui devolveria `preferencias` como estava
-    ANTES da marcação e desfaria o check recém-salvo (o lembrete voltava a
-    aparecer como pendente, e no banco também). */
+    ANTES da marcação e desfaria o check recém-salvo. */
 usersRouter.post('/me/lembrete-xp', async (req: AuthRequest, res) => {
   try {
     const user = await User.findById(req.userId!);
@@ -601,8 +605,32 @@ usersRouter.post('/me/lembrete-xp', async (req: AuthRequest, res) => {
       return;
     }
 
-    const xp_ganho = awardDailyXp(user, NOTA_XP_POR_CHECK);
+    const itemId = String(req.body?.item_id ?? '').trim();
+    const dayKey = String(req.body?.day_key ?? '').trim();
+    const today = getTodaySaoPaulo();
+
+    if (!itemId || !dayKey) {
+      res.status(400).json({ error: 'item_id e day_key são obrigatórios.' });
+      return;
+    }
+    if (dayKey !== today) {
+      res.status(400).json({ error: 'day_key inválido para hoje.' });
+      return;
+    }
+
+    const notas = resolveBlocoNotas(user.preferencias);
+    const nota = notas.find((n) => n.id === itemId);
+    if (!nota) {
+      res.status(404).json({ error: 'Lembrete não encontrado.' });
+      return;
+    }
+
+    const xp_ganho = awardNoteXp(user, itemId);
     await user.saveColumns(['gamificacao', 'xp_diario']);
+
+    if (readActivityXpToday(user) >= ACTIVITY_DAILY_XP_CAP) {
+      await maybeUnlockDailyGift(user.id, today);
+    }
 
     res.json({ user: sanitizeUser(user), xp_ganho });
   } catch (error) {

@@ -18,10 +18,11 @@ import {
 import { ACHIEVEMENT_BY_ID } from '../data/achievements.js';
 import { awardMoedaFromXpProgress, syncShopUnlocks } from '../services/shop.js';
 import {
-  applyWorkoutXpBreakdown,
-  calculateWorkoutXpBreakdown,
+  ACTIVITY_DAILY_XP_CAP,
+  awardWorkoutDailyXp,
   getDailyXpCapBreakdownForUser,
   readMoedaBalance,
+  WORKOUT_DAILY_XP,
 } from '../services/economy.js';
 import {
   getSuggestedWorkout,
@@ -215,7 +216,9 @@ workoutsRouter.get('/stats', async (req: AuthRequest, res) => {
       streak_recovery_offer: user.gamificacao.streak_recovery_offer ?? null,
       nivel_xp: user.gamificacao.nivel_xp,
       xp_hoje: user.xp_diario?.ganho_hoje ?? 0,
+      activity_xp_hoje: user.xp_diario?.activity_ganho_hoje ?? 0,
       xp_diario_limite: xpCap.total,
+      activity_xp_limite: ACTIVITY_DAILY_XP_CAP,
       xp_diario_cap_base: xpCap.base,
       xp_diario_cap_bonus_nivel: xpCap.bonus_nivel,
       xp_diario_cap_bonus_bestiario: xpCap.bonus_bestiario,
@@ -510,17 +513,16 @@ workoutsRouter.post('/complete', async (req: AuthRequest, res) => {
     const newAchievements = updatedUser.gamificacao.conquistas.filter(
       (a) => !prevAchievements.has(a),
     );
-    const xpBreakdown = calculateWorkoutXpBreakdown(
-      exercicios.length,
-      Math.max(streakBefore, updatedUser.gamificacao.streak_atual),
-      newAchievements,
-    );
+    // Economy 2.0: primeiro treino do dia = WORKOUT_DAILY_XP fixo (fora do pool 250).
+    // Segundo+ no mesmo dia = 0 recompensa diária. Missões/presente ficam fora.
+    const alreadyAwardedWorkout = Boolean(updatedUser.xp_diario?.workout_awarded_today);
+    const first_workout_today = !alreadyAwardedWorkout;
     const levelBefore = xpLevelFromTotal(updatedUser.gamificacao.nivel_xp);
-    const xpAwarded = applyWorkoutXpBreakdown(updatedUser, xpBreakdown);
+    const xpAwarded = first_workout_today ? awardWorkoutDailyXp(updatedUser) : 0;
     const levelAfter = xpLevelFromTotal(updatedUser.gamificacao.nivel_xp);
     const levelUp =
       levelAfter > levelBefore ? { level_anterior: levelBefore, level_novo: levelAfter } : null;
-    const abdoriaGanha = awardMoedaFromXpProgress(updatedUser);
+    const abdoriaGanha = xpAwarded > 0 ? awardMoedaFromXpProgress(updatedUser) : 0;
     syncShopUnlocks(updatedUser);
 
     await WorkoutHistory.updateById(history.id, { xp_ganho: xpAwarded });
@@ -535,7 +537,8 @@ workoutsRouter.post('/complete', async (req: AuthRequest, res) => {
       xp_ganho: xpAwarded,
       abdoria_ganha: abdoriaGanha,
       moedas_ganhas: abdoriaGanha,
-      xp_breakdown: xpBreakdown,
+      first_workout_today,
+      workout_daily_xp: first_workout_today ? WORKOUT_DAILY_XP : 0,
       streak_celebration: streakExtended
         ? { streak_atual: streakAfter, streak_anterior: streakBefore }
         : null,

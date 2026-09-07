@@ -28,7 +28,11 @@ import {
   type RecipeDifficulty,
   type RecipeItemInput,
 } from '../../../shared/nutrition/index.js';
-import { getTodaySaoPaulo, addDaysSaoPaulo } from '../../../shared/utils/timezone.js';
+import {
+  getHourSaoPaulo,
+  getTodaySaoPaulo,
+  addDaysSaoPaulo,
+} from '../../../shared/utils/timezone.js';
 import { User } from '../domain/User.js';
 import { recordValidDailyAction } from '../services/active-day.js';
 import { syncUserGamification } from '../services/gamification.js';
@@ -45,6 +49,15 @@ function readErrorStatus(error: unknown): number {
 
 function isMealType(value: unknown): value is MealType {
   return typeof value === 'string' && value in MEAL_TYPE_LABELS;
+}
+
+/** Heurística SP para contextualizar sugestões do dia. */
+function mealTypeFromHour(hour: number): MealType {
+  if (hour < 10) return 'breakfast';
+  if (hour < 14) return 'lunch';
+  if (hour < 17) return 'snack';
+  if (hour < 21) return 'dinner';
+  return 'supper';
 }
 
 nutritionRouter.get('/profile', async (req: AuthRequest, res) => {
@@ -237,14 +250,21 @@ nutritionRouter.get('/day', async (req: AuthRequest, res) => {
       carbs_g: (profile?.carbs_target_g ?? 0) - summary.totals.carbs_g,
       fat_g: (profile?.fat_target_g ?? 0) - summary.totals.fat_g,
     };
-    const suggestions =
-      profile?.target_mode === 'none'
-        ? []
-        : balanceSuggestions({
-            remaining,
-            vegetarian: profile?.preferences?.vegetarian,
-            vegan: profile?.preferences?.vegan,
-          });
+    const suggestions = profile
+      ? balanceSuggestions({
+          goal: profile.goal,
+          remaining,
+          diet_style: profile.preferences?.diet_style,
+          vegetarian: profile.preferences?.vegetarian,
+          vegan: profile.preferences?.vegan,
+          lactose_free: profile.preferences?.lactose_free,
+          allergies: profile.preferences?.allergies,
+          avoid_foods: profile.preferences?.avoid_foods,
+          meal_type: mealTypeFromHour(getHourSaoPaulo()),
+          userId: req.userId!,
+          dayKey,
+        })
+      : [];
     res.json({ ...summary, suggestions });
   } catch (error) {
     console.error('GET /api/nutrition/day error:', error);

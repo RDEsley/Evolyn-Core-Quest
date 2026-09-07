@@ -11,6 +11,11 @@ import { peekNextHomeCelebration } from '@/lib/home-celebrations';
 const XpOrbLayer = lazy(() =>
   import('@/components/effects/XpOrbLayer').then((module) => ({ default: module.XpOrbLayer })),
 );
+const TransientRewardHud = lazy(() =>
+  import('@/components/effects/TransientRewardHud').then((module) => ({
+    default: module.TransientRewardHud,
+  })),
+);
 const LevelUpOverlay = lazy(() =>
   import('@/components/effects/LevelUpOverlay').then((module) => ({
     default: module.LevelUpOverlay,
@@ -24,6 +29,11 @@ const CursorEffects = lazy(() =>
 const CosmeticUnlockCelebration = lazy(() =>
   import('@/components/cosmetics/CosmeticUnlockCelebration').then((module) => ({
     default: module.CosmeticUnlockCelebration,
+  })),
+);
+const DailyGiftOverlay = lazy(() =>
+  import('@/components/effects/DailyGiftOverlay').then((module) => ({
+    default: module.DailyGiftOverlay,
   })),
 );
 
@@ -101,8 +111,10 @@ export function GlobalEffectsHost() {
         </AnimatePresence>
 
         <CursorEffects />
+        <TransientRewardHud />
         <XpOrbLayer />
         <CosmeticUnlockCelebration />
+        <DailyGiftOverlay />
       </Suspense>
       <GameToastHost />
     </>

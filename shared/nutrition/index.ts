@@ -43,4 +43,10 @@ export {
   sumMacros,
   validateFoodMacros,
 } from './macros.js';
-export { balanceSuggestions, estimateNutritionTargets } from './targets.js';
+export { estimateNutritionTargets } from './targets.js';
+export {
+  balanceSuggestions,
+  buildNutritionRecommendations,
+  type NutritionRecommendation,
+  type RecommendationInput,
+} from './recommendations.js';

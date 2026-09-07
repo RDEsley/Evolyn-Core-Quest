@@ -1,4 +1,4 @@
-import { Plus } from 'lucide-react';
+import { Plus, Utensils } from 'lucide-react';
 import {
   MEAL_TYPE_LABELS,
   type DayNutritionSummary,
@@ -16,6 +16,12 @@ const STATUS_LABEL: Record<MealTimelineStatus, string> = {
   registered: 'Registrada',
   pending: 'Em breve',
   past: 'Sem registro',
+};
+
+const STATUS_CHIP: Record<MealTimelineStatus, string> = {
+  registered: 'is-done',
+  pending: 'is-soon',
+  past: 'is-missed',
 };
 
 export function NutritionMealTimeline({
@@ -46,7 +52,9 @@ export function NutritionMealTimeline({
   return (
     <section className="nutrition-timeline">
       <header className="nutrition-section-head">
-        <h3>Refeições</h3>
+        <h3>
+          <Utensils size={15} aria-hidden /> Refeições
+        </h3>
       </header>
       <ul className="nutrition-timeline__list">
         {rows.map((reminder) => {
@@ -67,10 +75,12 @@ export function NutritionMealTimeline({
                   <strong>{reminder.label || MEAL_TYPE_LABELS[mealType]}</strong>
                   <small>
                     {reminder.time ? `${reminder.time} · ` : ''}
-                    {STATUS_LABEL[status]}
-                    {hasLogs ? ` · ${Math.round(block!.totals.calories)} kcal` : ''}
+                    {hasLogs ? `${Math.round(block!.totals.calories)} kcal` : STATUS_LABEL[status]}
                   </small>
                 </div>
+                <span className={`nutrition-status-chip ${STATUS_CHIP[status]}`}>
+                  {STATUS_LABEL[status]}
+                </span>
                 <span className="nutrition-timeline__add" aria-hidden>
                   <Plus size={16} />
                 </span>

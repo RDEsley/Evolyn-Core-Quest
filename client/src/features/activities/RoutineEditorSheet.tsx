@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Clock3, X } from 'lucide-react';
+import { Check, Clock3, X } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { GameButton } from '@/components/ui/GameButton';
 import { PickerField } from '@/components/ui/PickerField';
@@ -267,15 +267,36 @@ export function RoutineEditorSheet({
       {activities.map((activity) => {
         const item = items.find((entry) => entry.activity_id === activity.id);
         const on = Boolean(item);
+        const categoryHint =
+          activity.category === 'mente'
+            ? 'Mente'
+            : activity.category === 'corpo'
+              ? 'Corpo'
+              : activity.category === 'vida'
+                ? 'Vida'
+                : null;
         return (
-          <li key={activity.id} className="routine-item-row">
+          <li key={activity.id}>
             <button
               type="button"
-              className={`activity-template${on ? ' activity-template--on' : ''}`}
-              onClick={() => toggleActivity(activity.id)}
+              className={`routine-activity-check${on ? ' is-on' : ''}`}
+              aria-pressed={on}
+              onClick={() => {
+                void selectionHaptic();
+                toggleActivity(activity.id);
+              }}
             >
-              <strong>{activity.name}</strong>
-              {withTimes && item?.scheduled_time ? <small>{item.scheduled_time}</small> : null}
+              <span className="routine-activity-check__body">
+                <strong>{activity.name}</strong>
+                {withTimes && item?.scheduled_time ? (
+                  <small>{item.scheduled_time}</small>
+                ) : categoryHint ? (
+                  <small>{categoryHint}</small>
+                ) : null}
+              </span>
+              <span className="routine-activity-check__mark" aria-hidden>
+                {on ? <Check size={14} strokeWidth={3} /> : null}
+              </span>
             </button>
           </li>
         );
@@ -471,7 +492,7 @@ export function RoutineEditorSheet({
   );
 
   return (
-    <Modal open={open} onClose={onClose} labelledBy="routine-editor-title">
+    <Modal open={open} onClose={onClose} labelledBy="routine-editor-title" autoFocus={false}>
       <div className="routine-editor p-4">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">

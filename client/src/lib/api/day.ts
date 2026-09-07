@@ -9,6 +9,22 @@ export interface DaySnapshot {
   streak_atual: number;
   streak_maior: number;
   xp_hoje: number;
+  /** Economy 2.0 — pool de atividades/checks (Presente Diário). */
+  activity_xp_hoje?: number;
+  activity_xp_cap?: number;
+  /** true = meta 250 atingida e presente ainda não resgatado. */
+  daily_gift_ready?: boolean;
+  /** Missão em destaque (assignments reais) — evita fetch extra na Home. */
+  featured_quest?: {
+    id: string;
+    scope: 'daily' | 'weekly' | 'monthly';
+    title: string;
+    description: string;
+    goal: number;
+    xp: number;
+    progress: number;
+    claimed: boolean;
+  } | null;
   treino_hoje: boolean;
   occurrences: import('@shared/activities').ActivityOccurrence[];
   routines: Array<{

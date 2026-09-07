@@ -1,10 +1,11 @@
 import { ACHIEVEMENT_BY_ID } from '../../data/achievements.js';
 import { getTodaySaoPaulo } from '../../utils/timezone.js';
 import { User, sanitizeUser } from '../../domain/User.js';
-import { awardDailyXp } from '../economy.js';
+import { ACTIVITY_DAILY_XP_CAP, awardActivityXp, readActivityXpToday } from '../economy.js';
 import { awardMoedaFromXpProgress, syncShopUnlocks } from '../shop.js';
 import { syncUserGamification } from '../gamification.js';
 import { recordValidDailyAction } from '../active-day.js';
+import { maybeUnlockDailyGift } from '../daily-gift.js';
 import { Activities, ActivityLogs, Routines } from '../../repositories/activities-repository.js';
 import {
   computeActivityReward,
@@ -52,11 +53,9 @@ export async function completeActivity(userId: string, input: CompleteActivityIn
   const dayKey = getTodaySaoPaulo(now);
   const kind: ActivityLogKind = input.kind === 'minimum' ? 'minimum' : 'full';
   const alreadyCompletedToday = await ActivityLogs.hasActivityOnDay(userId, activity.id, dayKey);
-  const distinctXp = await ActivityLogs.distinctXpActivitiesOnDay(userId, dayKey);
   const reward = computeActivityReward({
     kind,
     alreadyCompletedToday,
-    distinctXpActivitiesToday: distinctXp,
   });
 
   const user = await User.findById(userId);
@@ -87,11 +86,15 @@ export async function completeActivity(userId: string, input: CompleteActivityIn
     }
   }
 
-  const xpAwarded = awardDailyXp(user, reward.xp + routineBonus);
+  const xpAwarded = awardActivityXp(user, reward.xp + routineBonus);
   const levelAfter = xpLevelFromTotal(user.gamificacao.nivel_xp);
   const abdoriaGanha = xpAwarded > 0 ? awardMoedaFromXpProgress(user) : 0;
   syncShopUnlocks(user);
   await user.saveColumns(['gamificacao', 'xp_diario', 'cosmeticos']);
+  const activityXpToday = readActivityXpToday(user);
+  if (activityXpToday >= ACTIVITY_DAILY_XP_CAP) {
+    await maybeUnlockDailyGift(userId, dayKey);
+  }
 
   const log = await ActivityLogs.insert({
     user_id: userId,

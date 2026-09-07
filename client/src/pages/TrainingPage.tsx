@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Bookmark, GraduationCap, LibraryBig, Podium } from 'lucide-react';
+import { Bookmark, Check, Cloud, Cog, Flame, GraduationCap, Leaf, LibraryBig, Podium } from 'lucide-react';
 import { arrayMove } from '@dnd-kit/sortable';
 import type { DragEndEvent } from '@dnd-kit/core';
 import { CreateSchemeModal } from '@/components/builder/CreateSchemeModal';
@@ -13,12 +13,12 @@ import { BuilderTabs, type BuilderTab } from '@/components/builder/BuilderTabs';
 import { useStickyTab } from '@/hooks/useStickyTab';
 import { BuilderStickyBar } from '@/components/builder/BuilderStickyBar';
 import { BuilderSkeleton } from '@/components/builder/BuilderSkeleton';
-import { DailyXpCapBanner } from '@/components/builder/DailyXpCapBanner';
 import { ExerciseConfigModal } from '@/components/builder/ExerciseConfigModal';
 import { TrainPresetSection } from '@/components/builder/TrainPresetSection';
 import { WorkoutQueueList } from '@/components/builder/WorkoutQueueList';
 import { MuscleTagGroup } from '@/components/builder/MuscleTag';
 import { AbTrainingProfileWizard } from '@/components/training/AbTrainingProfileWizard';
+import { CoreJourneySection } from '@/components/training/CoreJourneySection';
 import { presetToQueue, sugeridoToQueue } from '@/components/builder/queue-utils';
 import {
   filterSimilarPresets,
@@ -77,30 +77,35 @@ const PLAN_INTENSITY_OPTIONS: {
   title: string;
   subcopy: string;
   variant: 'leve' | 'moderado' | 'evolyn' | 'custom';
+  Ambient: typeof Cloud;
 }[] = [
   {
     id: 'leve',
     title: 'Leve',
     subcopy: 'Menor volume para começar no seu ritmo.',
     variant: 'leve',
+    Ambient: Cloud,
   },
   {
     id: 'moderado',
     title: 'Moderado',
     subcopy: 'Equilíbrio entre esforço e recuperação.',
     variant: 'moderado',
+    Ambient: Leaf,
   },
   {
     id: 'evolyn',
     title: 'Evolyn',
     subcopy: 'Mais desafio para quem quer intensidade.',
     variant: 'evolyn',
+    Ambient: Flame,
   },
   {
     id: 'custom',
     title: 'Personalizado',
     subcopy: 'Exercícios, séries e descanso do seu jeito.',
     variant: 'custom',
+    Ambient: Cog,
   },
 ];
 
@@ -111,6 +116,7 @@ export function TrainingPage() {
     customWorkoutName,
     savedWorkouts,
     stats,
+    history,
     loadRecommendations,
     setCustomWorkout,
     setCustomWorkoutName,
@@ -221,11 +227,6 @@ export function TrainingPage() {
   const isPlanSelected =
     typeof selectedPresetId === 'string' && selectedPresetId.startsWith('plano-dia-');
   const selectedPlanWorkout = isPlanSelected ? activePlanWorkout : null;
-
-  const xpCapReached = useMemo(() => {
-    if (!stats) return false;
-    return stats.xp_hoje >= stats.xp_diario_limite;
-  }, [stats]);
 
   useEffect(() => {
     let cancelled = false;
@@ -918,7 +919,7 @@ export function TrainingPage() {
         </div>
       </GamePageHeader>
 
-      {xpCapReached && <DailyXpCapBanner />}
+      <CoreJourneySection workoutDates={history.map((entry) => entry.concluido_em)} />
 
       <BuilderTabs active={activeTab} onChange={handleTabChange} />
 
@@ -982,6 +983,7 @@ export function TrainingPage() {
                     : Boolean(
                         profile && profile.mode !== 'custom' && profile.intensity === option.id,
                       );
+                const Ambient = option.Ambient;
                 return (
                   <button
                     key={option.id}
@@ -1002,8 +1004,14 @@ export function TrainingPage() {
                       void applyPlanIntensity(option.id);
                     }}
                   >
+                    <span className="builder-level-switch__ambient" aria-hidden>
+                      <Ambient size={56} strokeWidth={1.2} />
+                    </span>
                     <span className="builder-level-switch__title">{option.title}</span>
                     <span className="builder-level-switch__sub">{option.subcopy}</span>
+                    {active ? (
+                      <Check className="builder-level-switch__check" size={16} aria-hidden />
+                    ) : null}
                   </button>
                 );
               })}
@@ -1129,7 +1137,7 @@ export function TrainingPage() {
       )}
 
       {stats && (
-        <section className="glass-card glass-card--treino p-4">
+        <section className="glass-card p-4">
           <h3 className="game-section-title !mb-1">Equilíbrio do core</h3>
           <p className="mb-3 text-xs font-semibold text-stone-500">
             Como seus treinos distribuíram os estímulos nesta semana.

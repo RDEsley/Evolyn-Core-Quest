@@ -63,7 +63,7 @@ export function buildAdminUserPayload(passwordHash: string, email: string) {
       treino_personalizado: [],
       treinos_salvos: [],
     },
-    xp_diario: { ganho_hoje: 0, data_reset: today },
+    xp_diario: { ganho_hoje: 0, data_reset: today, activity_ganho_hoje: 0, workout_awarded_today: false, note_rewarded_ids: [] },
     simulacao_definicao: { gordura_atual_pct: 12, gordura_meta_pct: 10 },
   };
 }

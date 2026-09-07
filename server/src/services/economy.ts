@@ -11,6 +11,11 @@ import {
   streakXpBonus,
   xpLevelFromTotal,
 } from '../types/index.js';
+import {
+  ACTIVITY_DAILY_XP_CAP,
+  WORKOUT_DAILY_XP,
+} from '../../../shared/economy/activity-xp.js';
+import { NOTA_XP_POR_CHECK } from '../../../shared/bloco-notas.js';
 import { resetXpDiarioIfNeeded } from './gamification.js';
 import { addWeeklyMoedas, addWeeklyXp } from './weekly-stats.js';
 
@@ -74,7 +79,32 @@ function getDailyXpCapForUser(user: UserRecord): number {
   return getDailyXpCapBreakdownForUser(user).total;
 }
 
-/** XP contabilizado no teto diário unificado (exercícios, streak, conquistas, loja, habilidades). */
+function ensureActivityPoolFields(user: UserRecord): void {
+  resetXpDiarioIfNeeded(user);
+  if (typeof user.xp_diario.activity_ganho_hoje !== 'number') {
+    user.xp_diario.activity_ganho_hoje = 0;
+  }
+  if (typeof user.xp_diario.workout_awarded_today !== 'boolean') {
+    user.xp_diario.workout_awarded_today = false;
+  }
+  if (!Array.isArray(user.xp_diario.note_rewarded_ids)) {
+    user.xp_diario.note_rewarded_ids = [];
+  }
+}
+
+function creditXp(user: UserRecord, amount: number): number {
+  if (amount <= 0) return 0;
+  user.xp_diario.ganho_hoje += amount;
+  user.gamificacao.nivel_xp += amount;
+  addWeeklyXp(user, amount);
+  return amount;
+}
+
+/**
+ * Loja / habilidades — XP misc fora do pool de atividades e do treino diário.
+ * Mantém o teto legado baseado em nível+conquistas contra `ganho_hoje` para
+ * compras na loja (anti-abuso leve); treino/atividades não usam mais isto.
+ */
 export function awardDailyXp(user: UserRecord, amount: number): number {
   if (amount <= 0) return 0;
   resetXpDiarioIfNeeded(user);
@@ -84,12 +114,64 @@ export function awardDailyXp(user: UserRecord, amount: number): number {
   const awarded = Math.min(amount, remaining);
   if (awarded <= 0) return 0;
 
-  user.xp_diario.ganho_hoje += awarded;
-  user.gamificacao.nivel_xp += awarded;
-  addWeeklyXp(user, awarded);
+  return creditXp(user, awarded);
+}
+
+/**
+ * Economy 2.0 — XP de Atividades / Checks / bônus de rotina.
+ * Consome `activity_ganho_hoje` até ACTIVITY_DAILY_XP_CAP (250).
+ */
+export function awardActivityXp(user: UserRecord, amount: number): number {
+  if (amount <= 0) return 0;
+  ensureActivityPoolFields(user);
+
+  const used = user.xp_diario.activity_ganho_hoje ?? 0;
+  const remaining = Math.max(0, ACTIVITY_DAILY_XP_CAP - used);
+  const awarded = Math.min(amount, remaining);
+  if (awarded <= 0) return 0;
+
+  user.xp_diario.activity_ganho_hoje = used + awarded;
+  return creditXp(user, awarded);
+}
+
+export function readActivityXpToday(user: UserRecord): number {
+  ensureActivityPoolFields(user);
+  return user.xp_diario.activity_ganho_hoje ?? 0;
+}
+
+export function activityPoolRemaining(user: UserRecord): number {
+  return Math.max(0, ACTIVITY_DAILY_XP_CAP - readActivityXpToday(user));
+}
+
+/**
+ * Economy 2.0 — recompensa fixa do primeiro treino do dia (fora do pool 250).
+ * Segundo+ treino no mesmo dia: 0 XP diário.
+ */
+export function awardWorkoutDailyXp(user: UserRecord): number {
+  ensureActivityPoolFields(user);
+  if (user.xp_diario.workout_awarded_today) return 0;
+  user.xp_diario.workout_awarded_today = true;
+  return creditXp(user, WORKOUT_DAILY_XP);
+}
+
+/**
+ * Economy 2.0 — XP de Lembrete (1 XP / item / dia). Anti-farm por id.
+ * Retorna 0 se já recompensado hoje ou pool esgotado.
+ */
+export function awardNoteXp(user: UserRecord, itemId: string): number {
+  const id = String(itemId ?? '').trim();
+  if (!id) return 0;
+  ensureActivityPoolFields(user);
+  const rewarded = user.xp_diario.note_rewarded_ids ?? [];
+  if (rewarded.includes(id)) return 0;
+  const awarded = awardActivityXp(user, NOTA_XP_POR_CHECK);
+  if (awarded > 0) {
+    user.xp_diario.note_rewarded_ids = [...rewarded, id];
+  }
   return awarded;
 }
 
+/** @deprecated Economy 2.0 — treino usa awardWorkoutDailyXp (fixo 100 XP). */
 export function applyWorkoutXpBreakdown(user: UserRecord, breakdown: XpBreakdown): number {
   const awarded = awardDailyXp(user, breakdown.total_bruto);
   breakdown.aplicado = awarded;
@@ -106,6 +188,7 @@ export function applyWorkoutXpBreakdown(user: UserRecord, breakdown: XpBreakdown
   return awarded;
 }
 
+/** @deprecated Economy 2.0 — prefer WORKOUT_DAILY_XP + awardWorkoutDailyXp. */
 export function calculateWorkoutXpBreakdown(
   exerciseCount: number,
   streakAtual: number,
@@ -154,6 +237,14 @@ export function grantMoeda(user: UserRecord, amount: number): void {
   addWeeklyMoedas(user, amount);
 }
 
+export function grantGems(user: UserRecord, amount: number): number {
+  if (amount <= 0) return 0;
+  if (user.gems === undefined) return 0;
+  const gained = Math.floor(amount);
+  user.gems = (user.gems ?? 0) + gained;
+  return gained;
+}
+
 export function awardSkillUnlockXp(user: UserRecord, newUnlockCount: number): number {
   if (newUnlockCount <= 0) return 0;
   return awardDailyXp(user, newUnlockCount * XP_PER_SKILL_UNLOCK);
@@ -174,3 +265,15 @@ export function awardQuestXp(user: UserRecord, amount: number): number {
   addWeeklyXp(user, amount);
   return amount;
 }
+
+/**
+ * Presente Diário / recompensas fora de pools — XP + display `ganho_hoje`,
+ * sem consumir activity pool nem treino diário.
+ */
+export function awardGiftXp(user: UserRecord, amount: number): number {
+  if (amount <= 0) return 0;
+  resetXpDiarioIfNeeded(user);
+  return creditXp(user, amount);
+}
+
+export { ACTIVITY_DAILY_XP_CAP, WORKOUT_DAILY_XP };

@@ -18,6 +18,7 @@ import { markActivitySwipeHintDone } from '@/lib/activity-swipe-hint';
 import { ActivityDetailsSheet } from './ActivityDetailsSheet';
 import { ActivityCreatorSheet } from './ActivityCreatorSheet';
 import { QuickNote } from './QuickNote';
+import { DailyXpMetaCard } from '@/components/activities/DailyXpMetaCard';
 import type { useActivitiesData } from './useActivitiesData';
 
 const FILTERS: { id: ActivityListFilter; label: string }[] = [
@@ -77,11 +78,15 @@ export function TodayTab({ data }: { data: ReturnType<typeof useActivitiesData> 
     return pending ? occurrenceListKey(pending) : null;
   }, [groups.anytime, groups.later, groups.now]);
 
-  const completeOptimistic = (activityId: string) => {
+  const completeOptimistic = (activityId: string, originEl?: Element | null) => {
     const activity = activityById.get(activityId);
     if (!activity) return;
     markActivitySwipeHintDone();
-    void data.complete(activity, { optimisticUi: true, suppressHaptic: true });
+    void data.complete(activity, {
+      optimisticUi: true,
+      suppressHaptic: true,
+      originEl: originEl ?? null,
+    });
   };
 
   const archiveWithUndo = (activityId: string) => {
@@ -132,7 +137,7 @@ export function TodayTab({ data }: { data: ReturnType<typeof useActivitiesData> 
               busy={data.isBusy(item.activity_id)}
               playHint={!hintSlotUsed && firstHintKey === cardKey}
               onHintConsumed={() => setHintSlotUsed(true)}
-              onComplete={() => completeOptimistic(item.activity_id)}
+              onComplete={(originEl) => completeOptimistic(item.activity_id, originEl)}
               onArchive={() => archiveWithUndo(item.activity_id)}
               onDetails={() => setDetails(item)}
             />
@@ -144,6 +149,7 @@ export function TodayTab({ data }: { data: ReturnType<typeof useActivitiesData> 
   return (
     <div className="flex flex-col gap-4">
       <QuickNote />
+      <DailyXpMetaCard />
 
       <p className="text-sm font-bold text-stone-600">
         {data.activities.length === 0
