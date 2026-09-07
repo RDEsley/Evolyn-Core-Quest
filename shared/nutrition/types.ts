@@ -76,6 +76,8 @@ export interface FoodRecord {
   owner_user_id: string | null;
   source: FoodSource;
   name: string;
+  /** Emoji Unicode de apoio visual — nunca embutido em `name`. */
+  emoji?: string | null;
   brand: string | null;
   serving_description: string;
   serving_grams: number | null;

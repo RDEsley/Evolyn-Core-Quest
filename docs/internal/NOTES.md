@@ -114,13 +114,19 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
 ## Economy 2.0 / Presente Diário
 
 - **Pool de Atividades/Checks**: `ACTIVITY_DAILY_XP_CAP = 250` (`shared/economy/activity-xp.ts`). XP full = 25, mínimo = 10. `ACTIVITY_XP_DISTINCT_CAP` está deprecado (não limita mais).
-- Persistência no JSON `xp_diario` (sem migration de coluna): `activity_ganho_hoje`, `workout_awarded_today`, `note_rewarded_ids`. `ganho_hoje` continua como total de display do dia.
-- **Treino**: primeiro do dia = `WORKOUT_DAILY_XP` (100) + Folhas via fórmula XP→moedas; segundo+ = 0. Fora do pool 250. Flag `first_workout_today` na resposta de complete.
+- Persistência no JSON `xp_diario` (sem migration de coluna): `activity_ganho_hoje`, `workout_awarded_today`, `workout_reward_xp`, `note_rewarded_ids`. `ganho_hoje` continua como total de display do dia.
+- **Treino**: primeiro do dia = XP **uniforme aleatório 100–150** (`rollDailyWorkoutXp`, server-only). Persistência: tabela `daily_workout_rewards` (unique user+day) + `xp_diario.workout_reward_xp` / `workout_awarded_today`. Segundo+ = 0. Fora do pool 250. Flag `first_workout_today` na resposta. Folhas: regra própria `MOEDA_XP_STEP` (1 Folha / 10 XP de progresso total) — não há RNG separado de Folhas.
 - **Lembretes**: `NOTA_XP_POR_CHECK = 1`; `POST /users/me/lembrete-xp` exige `item_id` + `day_key`; ids em `note_rewarded_ids` (anti-farm de toggle). Consome o pool de atividades.
 - **Missões / Presente**: fora dos pools (`awardQuestXp` / `awardGiftXp`).
 - **Presente Diário**: unlock quando `activity_ganho_hoje >= 250`; tabela `daily_reward_claims` (migration `20260907120000_daily_reward_claims.sql`); `GET/POST /api/daily-gift/status|claim`. RNG server-side (55/36/5/2/1/0.9/0.1%); retry idempotente. Secret pool nunca inclui `borda_admin`. Fallbacks: secret vazio → 100 Folhas douradas; mythic titles vazios → 1000 Folhas.
 - UI: `DailyXpMetaCard` (Atividades) + `DailyGiftOverlay`; Home NextUp mostra card opcional se `daily_gift_ready`. `/workouts/stats` e `/day` expõem `activity_xp_hoje` / cap. Cosméticos novos do gift vão em `preferencias.unseen_cosmetic_ids` (badge no Perfil).
 - Cosméticos (ondas de raridade): `borda_prata` unobtainable; esmeralda/ametista/imparável → lendária; fogo/lendária → mítica; `titulo_mestre`/`titulo_fenix` → mítico; `titulo_dono_do_jogo` → secreto.
+
+## Alimentação — emoji de alimentos
+
+- Coluna opcional `foods.emoji` (migration `20260907140100_foods_emoji.sql`). `name` nunca inclui emoji.
+- Display: `resolveFoodEmoji` (`shared/nutrition/food-emoji.ts`) — coluna → mapa name_fold → tokens → 🍽️.
+- User foods: emoji sugerido no create a partir do nome; busca/ordenação usam `name`/`name_fold` limpos.
 
 ## Ranking
 
