@@ -4,6 +4,7 @@ import { BarChart2, Flame, Sun, Zap } from 'lucide-react';
 import { XpBar } from '@/components/ui/XpBar';
 import { useAuth } from '@/hooks/useAuth';
 import { formatDailyXpCapBreakdown, resolveCosmeticos, type DashboardStats } from '@/types';
+import { MAX_ACCOUNT_LEVEL } from '@/types';
 
 interface Props {
   stats: DashboardStats;
@@ -66,6 +67,7 @@ export function LevelXpSection({
     stats.xp_diario_limite > 0
       ? Math.min(100, Math.round((stats.xp_hoje / stats.xp_diario_limite) * 100))
       : 0;
+  const isMaxLevel = level >= MAX_ACCOUNT_LEVEL;
 
   return (
     <section
@@ -92,7 +94,7 @@ export function LevelXpSection({
               Nível & XP
             </h3>
             <p className="game-xp-section__subtitle">
-              Faltam <strong>{xpParaLevelUp} XP</strong> para o nível <strong>{level + 1}</strong>
+              {isMaxLevel ? <strong>Nível {MAX_ACCOUNT_LEVEL} · Máximo</strong> : <>Faltam <strong>{xpParaLevelUp} XP</strong> para o nível <strong>{level + 1}</strong></>}
             </p>
             <ul className="game-xp-section__chips" aria-label="Resumo de XP">
               <li className="game-xp-section__chip game-xp-section__chip--total">
@@ -125,14 +127,14 @@ export function LevelXpSection({
             <div>
               <p className="game-xp-section__panel-title">Progresso do nível</p>
               <p className="game-xp-section__panel-desc">
-                {xpInLevel} / {xpToNext} XP · {levelPct}% completo
+                {isMaxLevel ? `${stats.nivel_xp} XP vitalício` : `${xpInLevel} / ${xpToNext} XP · ${levelPct}% completo`}
               </p>
             </div>
             <span className="game-xp-section__panel-badge">{levelPct}%</span>
           </div>
-          <XpBar value={xpInLevel} max={xpToNext} showValues={false} />
+          <XpBar value={isMaxLevel ? 1 : xpInLevel} max={isMaxLevel ? 1 : xpToNext} showValues={false} />
           <p className="game-xp-section__panel-foot">
-            Mais {xpParaLevelUp} XP para nível {level + 1}
+            {isMaxLevel ? 'Você alcançou o nível máximo desta jornada.' : `Mais ${xpParaLevelUp} XP para nível ${level + 1}`}
           </p>
         </article>
 

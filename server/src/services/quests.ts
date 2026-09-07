@@ -11,6 +11,7 @@ import {
 import { getSupabase } from '../db.js';
 import { User, sanitizeUser } from '../domain/User.js';
 import { addWeeklyMoedas, addWeeklyXp } from './weekly-stats.js';
+import { xpLevelFromTotal } from '../types/index.js';
 
 export interface QuestStatus {
   id: string;
@@ -201,7 +202,11 @@ export async function claimQuest(
   userId: string,
   questId: string,
   context: QuestContext,
-): Promise<{ user: ReturnType<typeof sanitizeUser>; xp_ganho: number }> {
+): Promise<{
+  user: ReturnType<typeof sanitizeUser>;
+  xp_ganho: number;
+  level_up: { level_anterior: number; level_novo: number } | null;
+}> {
   const assigned = await ensureQuestAssignments(userId, context);
   const quest = findQuestDefinition(questId, assigned);
   if (!quest) throw Object.assign(new Error('Missão não encontrada.'), { status: 404 });
@@ -263,6 +268,8 @@ export async function claimQuest(
 
   const user = await User.findById(userId);
   if (!user) throw new Error('Usuário não encontrado.');
+  const levelAfter = xpLevelFromTotal(user.gamificacao.nivel_xp);
+  const levelBefore = xpLevelFromTotal(Math.max(0, user.gamificacao.nivel_xp - awarded));
 
   // Acumuladores semanais (fora do RPC) — só nesta vitória exactly-once.
   if (awarded > 0) addWeeklyXp(user, awarded);
@@ -271,5 +278,10 @@ export async function claimQuest(
     await user.saveColumns(['gamificacao', 'cosmeticos']);
   }
 
-  return { user: sanitizeUser(user), xp_ganho: awarded };
+  return {
+    user: sanitizeUser(user),
+    xp_ganho: awarded,
+    level_up:
+      levelAfter > levelBefore ? { level_anterior: levelBefore, level_novo: levelAfter } : null,
+  };
 }

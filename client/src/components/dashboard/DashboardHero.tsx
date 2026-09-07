@@ -1,11 +1,13 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { useReducedMotion } from 'framer-motion';
+import { Gift } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { AnimatedTitleText } from '@/components/ui/AnimatedTitleText';
 import { useAuth } from '@/hooks/useAuth';
 import { useCopy } from '@/hooks/useCopy';
 import { resolveEquippedTitle } from '@/lib/cosmetic-title';
 import { scrollToDashboardLevelXp } from '@/lib/dashboard-scroll';
-import { resolveCosmeticos } from '@/types';
+import { MAX_ACCOUNT_LEVEL, resolveCosmeticos } from '@/types';
 import { usePageEntranceReady } from '@/hooks/usePageEntranceReady';
 
 interface Props {
@@ -21,6 +23,7 @@ interface Props {
  * (incluindo a skin do fundo cosmético equipado).
  */
 export function DashboardHero({ level, xpInLevel, xpToNext, xpParaLevelUp }: Props) {
+  const navigate = useNavigate();
   const pageReady = usePageEntranceReady();
   const { user } = useAuth();
   const copy = useCopy();
@@ -36,6 +39,7 @@ export function DashboardHero({ level, xpInLevel, xpToNext, xpParaLevelUp }: Pro
 
   const levelPct = xpToNext > 0 ? Math.min(100, Math.round((xpInLevel / xpToNext) * 100)) : 100;
   const minimal = Boolean(useReducedMotion());
+  const isMaxLevel = xpToNext === 0;
 
   // O anel/barra enchem do zero até o valor real toda vez que a Home é
   // montada (o usuário entra na tela). Sem ref pra "já animou uma vez": um
@@ -85,7 +89,7 @@ export function DashboardHero({ level, xpInLevel, xpToNext, xpParaLevelUp }: Pro
           className="game-xp-section__ring cursor-pointer"
           style={{ '--level-pct': displayPct } as CSSProperties}
           onClick={scrollToDashboardLevelXp}
-          aria-label={`Nível ${level}, ${levelPct}% completo — ver detalhes de XP`}
+          aria-label={isMaxLevel ? `Nível ${MAX_ACCOUNT_LEVEL}, máximo — ver detalhes de XP` : `Nível ${level}, ${levelPct}% completo — ver detalhes de XP`}
         >
           <span className="game-xp-section__level">
             <span className="game-xp-section__level-label">Nível</span>
@@ -100,22 +104,24 @@ export function DashboardHero({ level, xpInLevel, xpToNext, xpParaLevelUp }: Pro
             <AnimatedTitleText title={resolvedTitle} className="game-xp-section__player-title" />
           </div>
           <p className="game-xp-section__subtitle">
-            <strong>{xpInLevel}</strong> / {xpToNext} {copy('xp_unit')} · faltam{' '}
-            <strong>{xpParaLevelUp}</strong> para o nível {level + 1}
+            {isMaxLevel ? <strong>Nível {MAX_ACCOUNT_LEVEL} · Máximo</strong> : <><strong>{xpInLevel}</strong> / {xpToNext} {copy('xp_unit')} · faltam <strong>{xpParaLevelUp}</strong> para o nível {level + 1}</>}
           </p>
           <div
             className="game-xp-section__hero-bar mt-2"
             role="progressbar"
             aria-valuenow={xpInLevel}
             aria-valuemin={0}
-            aria-valuemax={xpToNext}
-            aria-label={`XP ${xpInLevel} de ${xpToNext}`}
+            aria-valuemax={isMaxLevel ? undefined : xpToNext}
+            aria-label={isMaxLevel ? `Nível ${MAX_ACCOUNT_LEVEL}, máximo` : `XP ${xpInLevel} de ${xpToNext}`}
           >
             {/* Largura já vem animada via JS (displayPct, mesma fonte do
                 anel) — sem transition CSS aqui, senão o preenchimento fica
                 "chicoteando" atrás dos frames do RAF em vez de acompanhar. */}
             <div className="game-xp-section__hero-bar-fill" style={{ width: `${displayPct}%` }} />
           </div>
+          <button type="button" className="dashboard-level-path-link" onClick={() => navigate('/progresso/niveis')}>
+            <Gift size={13} aria-hidden /> Ver Caminho de Evolução
+          </button>
         </div>
       </header>
     </section>

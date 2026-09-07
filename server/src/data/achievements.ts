@@ -134,7 +134,7 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
     titulo: 'Veterano',
     icon: 'star',
     descricao: 'Alcance o nível 5',
-    dificuldade: 'dificil',
+    dificuldade: 'media',
   },
   {
     id: 'ciclo_completo',
@@ -241,7 +241,7 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
     titulo: 'Lenda do core',
     icon: 'golden-leaf',
     descricao: 'Alcance o nível 10',
-    dificuldade: 'lendaria',
+    dificuldade: 'dificil',
   },
   {
     id: 'treinos_100',
@@ -269,7 +269,7 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
     titulo: 'Mestre do XP',
     icon: 'rocket',
     descricao: 'Acumule 5.000 XP no total',
-    dificuldade: 'lendaria',
+    dificuldade: 'media',
   },
   {
     id: 'streak_160',

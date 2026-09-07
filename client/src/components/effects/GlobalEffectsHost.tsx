@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { AnimatePresence } from 'framer-motion';
+import { useNavigate } from 'react-router-dom';
 import { GameToastHost } from '@/components/ui/GameToast';
 import type { LevelUpCelebration as LevelUpData } from '@/types';
 import {
@@ -42,6 +43,7 @@ const DailyGiftOverlay = lazy(() =>
  * o slot full-screen (streak/frozen tem prioridade se já estiver na Home).
  */
 export function GlobalEffectsHost() {
+  const navigate = useNavigate();
   const [levelUp, setLevelUp] = useState<LevelUpData | null>(null);
 
   useEffect(() => {
@@ -102,6 +104,11 @@ export function GlobalEffectsHost() {
               key={levelUp.level_novo}
               level={levelUp.level_novo}
               previousLevel={levelUp.level_anterior}
+              onViewReward={(focusLevel) => {
+                setLevelUp(null);
+                releaseFullscreenCelebration('level_up');
+                navigate('/progresso/niveis', { state: { focusLevel, fromLevelUp: true } });
+              }}
               onDone={() => {
                 setLevelUp(null);
                 releaseFullscreenCelebration('level_up');

@@ -102,8 +102,15 @@ export function playSuccess() {
   playSequence(getPack().success, 'sine');
 }
 
-export function playLevelUp() {
-  playSequence(getPack().levelUp, 'triangle');
+export function playLevelUp(tier: 'common' | 'enhanced' | 'checkpoint' | 'major' | 'prestige' | 'final' = 'common') {
+  const base = getPack().levelUp;
+  const tailByTier: Partial<Record<typeof tier, ToneStep[]>> = {
+    checkpoint: [{ freq: 880, dur: 0.16, gain: 0.055, gap: 95 }],
+    major: [{ freq: 880, dur: 0.16, gain: 0.055, gap: 90 }, { freq: 1108, dur: 0.2, gain: 0.05 }],
+    prestige: [{ freq: 880, dur: 0.18, gain: 0.055, gap: 90 }, { freq: 1108, dur: 0.22, gain: 0.055, gap: 100 }, { freq: 1320, dur: 0.28, gain: 0.045 }],
+    final: [{ freq: 880, dur: 0.2, gain: 0.06, gap: 95 }, { freq: 1108, dur: 0.24, gain: 0.06, gap: 105 }, { freq: 1320, dur: 0.3, gain: 0.05, harmonic: 2 }],
+  };
+  playSequence([...base, ...(tailByTier[tier] ?? [])], 'triangle');
 }
 
 export function playBeep(freq = 520, duration = 0.05) {

@@ -1,0 +1,190 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`LEVEL_REWARD_TRACK_V1 > keeps checkpoint rewards stable in the published V1 track 1`] = `
+{
+  "rewards": [
+    {
+      "checkpoint": "standard",
+      "items": [
+        {
+          "amount": 20,
+          "type": "leaves",
+        },
+      ],
+      "level": 1,
+      "trackVersion": 1,
+      "xpFloor": 0,
+    },
+    {
+      "checkpoint": "minor",
+      "items": [
+        {
+          "amount": 24,
+          "type": "leaves",
+        },
+        {
+          "cosmeticId": "titulo_guerreiro",
+          "fallbackLeaves": 50,
+          "type": "cosmetic",
+        },
+      ],
+      "level": 5,
+      "trackVersion": 1,
+      "xpFloor": 700,
+    },
+    {
+      "checkpoint": "checkpoint",
+      "items": [
+        {
+          "amount": 32,
+          "type": "leaves",
+        },
+        {
+          "amount": 1,
+          "type": "golden_leaves",
+        },
+        {
+          "cosmeticId": "titulo_campeao",
+          "fallbackLeaves": 75,
+          "type": "cosmetic",
+        },
+      ],
+      "level": 10,
+      "trackVersion": 1,
+      "xpFloor": 2700,
+    },
+    {
+      "checkpoint": "major",
+      "items": [
+        {
+          "amount": 65,
+          "type": "leaves",
+        },
+        {
+          "amount": 2,
+          "type": "golden_leaves",
+        },
+        {
+          "amount": 1,
+          "fallbackLeaves": 25,
+          "type": "frozen_streak",
+        },
+      ],
+      "level": 25,
+      "trackVersion": 1,
+      "xpFloor": 21950,
+    },
+    {
+      "checkpoint": "prestige",
+      "items": [
+        {
+          "amount": 105,
+          "type": "leaves",
+        },
+        {
+          "amount": 3,
+          "type": "golden_leaves",
+        },
+        {
+          "cosmeticId": "titulo_raiz_firme",
+          "fallbackLeaves": 200,
+          "type": "cosmetic",
+        },
+      ],
+      "level": 50,
+      "trackVersion": 1,
+      "xpFloor": 136200,
+    },
+    {
+      "checkpoint": "prestige",
+      "items": [
+        {
+          "amount": 130,
+          "type": "leaves",
+        },
+        {
+          "amount": 3,
+          "type": "golden_leaves",
+        },
+        {
+          "cosmeticId": "borda_caminho_esmeralda",
+          "fallbackLeaves": 300,
+          "type": "cosmetic",
+        },
+      ],
+      "level": 100,
+      "trackVersion": 1,
+      "xpFloor": 953700,
+    },
+    {
+      "checkpoint": "prestige",
+      "items": [
+        {
+          "amount": 155,
+          "type": "leaves",
+        },
+        {
+          "amount": 3,
+          "type": "golden_leaves",
+        },
+        {
+          "cosmeticId": "titulo_guardiao_evolucao",
+          "fallbackLeaves": 450,
+          "type": "cosmetic",
+        },
+      ],
+      "level": 150,
+      "trackVersion": 1,
+      "xpFloor": 3077450,
+    },
+    {
+      "checkpoint": "prestige",
+      "items": [
+        {
+          "amount": 180,
+          "type": "leaves",
+        },
+        {
+          "amount": 3,
+          "type": "golden_leaves",
+        },
+        {
+          "cosmeticId": "borda_arvore_ancestral",
+          "fallbackLeaves": 600,
+          "type": "cosmetic",
+        },
+      ],
+      "level": 200,
+      "trackVersion": 1,
+      "xpFloor": 7132450,
+    },
+    {
+      "checkpoint": "final",
+      "items": [
+        {
+          "amount": 250,
+          "type": "leaves",
+        },
+        {
+          "amount": 10,
+          "type": "golden_leaves",
+        },
+        {
+          "cosmeticId": "titulo_evolucao_plena",
+          "fallbackLeaves": 800,
+          "type": "cosmetic",
+        },
+        {
+          "cosmeticId": "borda_evolucao_plena",
+          "fallbackLeaves": 800,
+          "type": "cosmetic",
+        },
+      ],
+      "level": 250,
+      "trackVersion": 1,
+      "xpFloor": 13743700,
+    },
+  ],
+  "version": 1,
+}
+`;
