@@ -250,6 +250,30 @@
   line-height: 1.45;
 }
 
+.exercise-demo__control {
+  position: absolute;
+  right: 0.65rem;
+  bottom: 0.65rem;
+  display: inline-flex;
+  min-height: 2.25rem;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.65rem;
+  border: 1px solid rgb(5 150 105 / 22%);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 92%);
+  box-shadow: 0 4px 14px rgb(15 23 42 / 12%);
+  color: #047857;
+  font-size: 0.68rem;
+  font-weight: 800;
+  backdrop-filter: blur(8px);
+}
+
+.exercise-demo__control:focus-visible {
+  outline: 3px solid rgb(16 185 129 / 35%);
+  outline-offset: 2px;
+}
+
 /* Guia educacional: bottom sheet no mobile e painel central em telas largas. */
 .exercise-guide-overlay {
   z-index: 90;

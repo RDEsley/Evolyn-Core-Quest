@@ -3,7 +3,7 @@ import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { GripVertical, Play, Settings2, X } from 'lucide-react';
 import { ExerciseVideoModal } from '@/components/library/ExerciseVideoModal';
-import { exerciseMediaUrl } from '@/lib/media';
+import { ExerciseMediaThumbnail } from '@/components/exercises/ExerciseMediaThumbnail';
 import type { IExerciseDocument, WorkoutQueueItem } from '@/types';
 import { formatExerciseName, formatExercisePrescription } from '@/types';
 import { MuscleTag } from '@/components/builder/MuscleTag';
@@ -38,14 +38,12 @@ export function SortableExerciseItem({ id, item, index, exercise, onRemove, onCo
       >
         <div className="workout-queue-item__main">
           <div className="workout-queue-item__media">
-            <img
-              src={exerciseMediaUrl(item.slug)}
-              alt=""
-              loading="lazy"
-              decoding="async"
-              onError={(event) => event.currentTarget.classList.add('is-missing')}
+            <ExerciseMediaThumbnail
+              slug={item.slug}
+              name={formatExerciseName(item)}
+              fallbackClassName="workout-queue-item__media-fallback"
             />
-            <span>{String(index + 1).padStart(2, '0')}</span>
+            <span className="workout-queue-item__index">{String(index + 1).padStart(2, '0')}</span>
           </div>
           <div className="workout-queue-item__copy">
             <p>{formatExerciseName(item)}</p>

@@ -4,6 +4,7 @@ import { ExerciseDemo } from '@/components/exercises/ExerciseDemo';
 import { Modal } from '@/components/ui/Modal';
 import type { IExerciseDocument } from '@/types';
 import { MUSCULO_LABELS, formatExerciseName } from '@/types';
+import { hasExerciseMedia } from '@/lib/media';
 
 type GuideTab = 'animation' | 'muscles' | 'instructions';
 
@@ -28,7 +29,8 @@ export function ExerciseGuideSheet({
   prescriptionLabel,
   sideLabel,
 }: Props) {
-  const [mediaAvailable, setMediaAvailable] = useState(Boolean(exercise.media?.gif));
+  const canonicalMediaAvailable = hasExerciseMedia(exercise.slug);
+  const [mediaAvailable, setMediaAvailable] = useState(canonicalMediaAvailable);
   const education = exercise.education;
   const name = formatExerciseName(exercise);
   const tips = education?.tips ?? [];
@@ -48,11 +50,11 @@ export function ExerciseGuideSheet({
 
   useEffect(() => {
     if (!open) return;
-    setMediaAvailable(Boolean(exercise.media?.gif));
+    setMediaAvailable(canonicalMediaAvailable);
     setActiveTab(
-      exercise.media?.gif ? 'animation' : instructionSteps.length ? 'instructions' : 'muscles',
+      canonicalMediaAvailable ? 'animation' : instructionSteps.length ? 'instructions' : 'muscles',
     );
-  }, [exercise.media?.gif, exercise.slug, instructionSteps.length, open]);
+  }, [canonicalMediaAvailable, exercise.slug, instructionSteps.length, open]);
 
   useEffect(() => {
     if (!tabs.includes(activeTab)) setActiveTab(tabs[0] ?? 'muscles');
@@ -127,8 +129,9 @@ export function ExerciseGuideSheet({
           <section id="exercise-guide-panel-animation" role="tabpanel">
             <ExerciseDemo
               name={name}
-              mediaFile={exercise.media?.gif}
+              slug={exercise.slug}
               className="exercise-guide-demo"
+              controls
               onAvailabilityChange={handleAvailability}
             />
             <p className="exercise-guide-sheet__media-hint">

@@ -1,5 +1,21 @@
-/** URL pública de mídia de exercício no diretório estático do Vite. */
-export const exerciseMediaUrl = (slug: string, ext: 'gif' | 'mp4' = 'gif') =>
-  `/media/exercises/${slug}.${ext}`;
+import {
+  EXERCISE_MEDIA_MANIFEST,
+  getExerciseMediaDefinition,
+  isExerciseMediaRenderable,
+} from '@shared/exercise-media';
 
-export const exerciseGifUrl = (filename: string) => `/media/exercises/${filename}`;
+export function exerciseMediaAssetUrl(fileName: string): string {
+  return `${EXERCISE_MEDIA_MANIFEST.basePath}/${fileName}`;
+}
+
+/** Retorna null para mídia ausente e evita uma requisição 404 conhecida. */
+export function exerciseMediaUrl(slug: string): string | null {
+  const definition = getExerciseMediaDefinition(slug);
+  return isExerciseMediaRenderable(definition)
+    ? exerciseMediaAssetUrl(definition.fileName)
+    : null;
+}
+
+export function hasExerciseMedia(slug: string): boolean {
+  return exerciseMediaUrl(slug) !== null;
+}

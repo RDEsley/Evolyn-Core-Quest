@@ -1,5 +1,6 @@
 import type { ExerciseLevelParams, ExerciseLaterality, IExercise } from '../../types/index.js';
 import { withCustomParams } from '../../utils/exercise-params.js';
+import { exerciseMediaFileName } from '../../../../shared/exercise-media.js';
 
 type CoreExercise = Omit<IExercise, keyof ExerciseLevelParams> & {
   laterality?: ExerciseLaterality;
@@ -25,7 +26,7 @@ export const prioritySExercises: IExercise[] = [
       prioridade: 'S',
       modo: 'reps',
       descricao: 'Flexão curta e controlada do tronco com ênfase no reto abdominal.',
-      media: { gif: 'crunch.gif' },
+      media: { gif: exerciseMediaFileName('crunch') },
       ativo: true,
     },
     {
@@ -49,7 +50,7 @@ export const prioritySExercises: IExercise[] = [
       prioridade: 'S',
       modo: 'reps',
       descricao: 'Retroversão da pelve e elevação curta do quadril, sem embalo das pernas.',
-      media: { gif: 'reverse-crunch.gif' },
+      media: { gif: exerciseMediaFileName('reverse-crunch') },
       ativo: true,
     },
     {
@@ -74,7 +75,7 @@ export const prioritySExercises: IExercise[] = [
       modo: 'reps',
       laterality: 'alternating',
       descricao: 'Flexão e rotação alternadas do tronco com ritmo controlado.',
-      media: { gif: 'bicycle-crunch.gif' },
+      media: { gif: exerciseMediaFileName('bicycle-crunch') },
       ativo: true,
     },
     {
@@ -99,7 +100,7 @@ export const prioritySExercises: IExercise[] = [
       modo: 'tempo',
       laterality: 'alternating',
       descricao: 'Core dinâmico em prancha alta, mantendo quadril e tronco estáveis.',
-      media: { gif: 'mountain-climbers.gif' },
+      media: { gif: exerciseMediaFileName('mountain-climbers') },
       ativo: true,
     },
     {
@@ -123,7 +124,7 @@ export const prioritySExercises: IExercise[] = [
       prioridade: 'S',
       modo: 'reps',
       descricao: 'Elevação das pernas com controle lombopélvico e sem impulso.',
-      media: { gif: 'leg-raises.gif' },
+      media: { gif: exerciseMediaFileName('leg-raises') },
       ativo: true,
     },
     {
@@ -146,7 +147,7 @@ export const prioritySExercises: IExercise[] = [
       prioridade: 'S',
       modo: 'tempo',
       descricao: 'Anti-extensão abdominal com o corpo alinhado sobre os antebraços.',
-      media: { gif: 'plank.gif' },
+      media: { gif: exerciseMediaFileName('plank') },
       ativo: true,
     },
     {

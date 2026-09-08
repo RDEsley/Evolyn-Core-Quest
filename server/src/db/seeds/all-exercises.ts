@@ -6,6 +6,7 @@ import type {
   Prioridade,
 } from '../../types/index.js';
 import { withCustomParams } from '../../utils/exercise-params.js';
+import { exerciseMediaFileName } from '../../../../shared/exercise-media.js';
 import { prioritySExercises } from './priority-s-exercises.js';
 import { EXERCISE_CONTRAINDICACOES } from './exercise-groups.js';
 
@@ -27,7 +28,7 @@ function exercise(base: ExerciseSeedBase, params: Partial<ExerciseLevelParams>):
     {
       ...base,
       tempo_recomendado: 30,
-      media: { gif: `${base.slug}.gif` },
+      media: { gif: exerciseMediaFileName(base.slug) },
       ativo: true,
       equipamento: null,
       grupos: ['abdomen'],
