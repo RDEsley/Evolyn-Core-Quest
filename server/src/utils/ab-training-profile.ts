@@ -1,4 +1,7 @@
-import { sanitizeAbTrainingCustom } from '../../../shared/ab-training-profile.js';
+import {
+  normalizeTrainingReminder,
+  sanitizeAbTrainingCustom,
+} from '../../../shared/ab-training-profile.js';
 import type { AbTrainingProfileV2 } from '../../../shared/types/index.js';
 
 const INTENSITIES: AbTrainingProfileV2['intensity'][] = ['leve', 'moderado', 'evolyn'];
@@ -27,6 +30,7 @@ export function sanitizeAbTrainingProfileV2(raw: unknown): AbTrainingProfileV2 |
     rest_seconds: restSeconds,
     mode,
     custom: mode === 'custom' ? custom : null,
+    training_reminder: normalizeTrainingReminder(value.training_reminder),
     created_at: typeof value.created_at === 'string' ? value.created_at : now,
     updated_at: now,
   };

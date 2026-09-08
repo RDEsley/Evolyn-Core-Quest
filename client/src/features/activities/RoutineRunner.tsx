@@ -144,7 +144,7 @@ export function RoutineRunnerPage() {
                   .archiveRoutine(routine.id)
                   .then(async () => {
                     await data.reload();
-                    showGameToast('Rotina arquivada', {
+                    showGameToast('Rotina removida', {
                       variant: 'info',
                       duration: 5000,
                       actionLabel: 'Desfazer',
@@ -155,14 +155,14 @@ export function RoutineRunnerPage() {
                     navigate(ACTIVITIES_ROUTINES, { replace: true });
                   })
                   .catch((error) => {
-                    showGameToast(getErrorMessage(error, 'Não foi possível arquivar.'), {
+                    showGameToast(getErrorMessage(error, 'Não foi possível remover.'), {
                       variant: 'error',
                     });
                   })
                   .finally(() => setArchiving(false));
               }}
             >
-              {archiving ? 'Arquivando…' : 'Arquivar rotina'}
+              {archiving ? 'Removendo…' : 'Remover rotina'}
             </GameButton>
             <GameButton variant="ghost" onClick={() => navigate(ACTIVITIES_ROUTINES)}>
               Voltar

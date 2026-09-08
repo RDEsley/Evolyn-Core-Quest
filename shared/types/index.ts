@@ -387,6 +387,11 @@ export interface AbTrainingProfileV2 {
   /** Ausente nos perfis V2 antigos = preset. */
   mode?: AbTrainingMode;
   custom?: AbTrainingCustomConfig | null;
+  /** Lembrete derivado do plano; não cria Activity nem uma segunda conclusão econômica. */
+  training_reminder?: {
+    enabled: boolean;
+    time: string;
+  };
   created_at: string;
   updated_at: string;
 }

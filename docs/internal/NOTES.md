@@ -171,6 +171,13 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
 - WeekStrip da Home = últimos 7 dias. Retrospectiva `week_retro` = semana civil Seg–Dom em `America/Sao_Paulo`. Tempo de treino da Home (`segundos_semana`) também é semana civil.
 - Momentum `current_period` usa `getHourSaoPaulo()`, nunca `Date#getHours()` do processo Vercel.
 
+## Plano de treino e organização
+
+- `ab_training_profile_v2.training_days` alimenta o Guia do Dia e o lembrete derivado `system:training:*`; o Treino nunca é materializado como Activity recompensável. `/api/workouts/complete` continua sendo a única conclusão econômica do treino físico.
+- `training_reminder` vive no JSON versionado do perfil de treino. Native e Web Push usam o mesmo `deriveTrainingReminder`, portanto mudanças de dias/horário substituem a agenda derivada em vez de acumular cópias persistidas.
+- Sugestões de rotina são determinísticas e client-side a partir de Activities ativas. Elas geram somente um preview editável; a persistência exige confirmação e o servidor rejeita itens ausentes/arquivados.
+- Remover Activity/rotina continua sendo soft-delete. A UX comum oferece `Desfazer` imediatamente, mas não mantém uma central permanente de rotinas arquivadas.
+
 ## Segurança
 
 - Nenhum diretório versionado é realmente privado.

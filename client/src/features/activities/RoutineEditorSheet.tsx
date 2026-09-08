@@ -12,6 +12,7 @@ import {
   resolveRoutineHealth,
   type ActivityRecord,
   type ActivityScheduleKind,
+  type RoutineDraftSuggestion,
   type RoutineItemInput,
   type RoutineRecord,
 } from '@shared/activities';
@@ -68,6 +69,7 @@ export function RoutineEditorSheet({
   onClose,
   activities,
   routine,
+  initialDraft,
   onSubmit,
   onArchive,
 }: {
@@ -76,6 +78,8 @@ export function RoutineEditorSheet({
   activities: ActivityRecord[];
   /** Quando presente, o editor abre pré-preenchido em modo edição. */
   routine?: RoutineRecord | null;
+  /** Preview editável vindo de modelo/sugestão; nunca é persistido automaticamente. */
+  initialDraft?: RoutineDraftSuggestion | null;
   onSubmit: (payload: RoutineEditorPayload) => Promise<unknown>;
   onArchive?: () => Promise<unknown>;
 }) {
@@ -126,20 +130,26 @@ export function RoutineEditorSheet({
       setReminderEnabled(routine.reminder?.enabled ?? false);
       setEditTab('rotina');
     } else {
-      setName('');
-      setItems([]);
+      setName(initialDraft?.name ?? '');
+      setItems(
+        (initialDraft?.activityIds ?? []).map((activityId) => ({
+          activity_id: activityId,
+          scheduled_time: null,
+          reminder_enabled: false,
+        })),
+      );
       setStaleRemovedCount(0);
-      setScheduleKind('daily');
-      setWeekdays([]);
+      setScheduleKind(initialDraft?.schedule.kind ?? 'daily');
+      setWeekdays(initialDraft?.schedule.weekdays ?? []);
       setOnceDate('');
-      setTime('');
-      setReminderEnabled(false);
+      setTime(initialDraft?.schedule.times?.[0] ?? '');
+      setReminderEnabled(initialDraft?.reminderEnabled ?? false);
       setCreateStep(0);
     }
     setExpandedItemId(null);
     setBusy(false);
     setArchiving(false);
-  }, [open, routine, activities]);
+  }, [open, routine, initialDraft, activities]);
 
   const activityById = useMemo(
     () => new Map(activities.map((activity) => [activity.id, activity])),
@@ -631,7 +641,7 @@ export function RoutineEditorSheet({
                   disabled={busy || archiving}
                   onClick={handleArchive}
                 >
-                  {archiving ? 'Arquivando…' : 'Arquivar'}
+                  {archiving ? 'Removendo…' : 'Remover rotina'}
                 </GameButton>
               )}
               <GameButton className="flex-1" disabled={!canSubmit} onClick={() => void submit()}>
