@@ -219,3 +219,5 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
 - `record_valid_daily_action_with_status` é a porta autoritativa para distinguir um novo Dia Ativo de uma fonte adicional no mesmo dia. Somente `created_day=true` pode gerar celebração de streak.
 - A decisão, o consumo e o recibo visual do Frozen Streak acontecem juntos em `apply_streak_freeze_protection_atomic`, sob lock do perfil. Uma ponte sem itens suficientes não é aplicada parcialmente.
 - Compras de áudio, resgates públicos e recuperações pagas de streak são serializados no banco. Respostas de débito expõem `balanceAfter` para feedback de carteira sem adivinhar saldo no cliente.
+- Preços dos sons e recompensas dos códigos públicos são validados contra a RPC SQL por teste de paridade. Como a migration publicada é imutável, qualquer mudança futura nesses catálogos exige uma migration/RPC nova junto da alteração TypeScript.
+- Retry de conclusão de Activity usa o `completed_at` e o `day_key` do log persistido para reconciliar Dia Ativo, bônus de rotina e Presente Diário. Um retorno `duplicate` significa retomar efeitos derivados idempotentes, não encerrar o fluxo.
