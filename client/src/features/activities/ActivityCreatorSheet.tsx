@@ -40,9 +40,8 @@ export function ActivityCreatorSheet({
   const [name, setName] = useState('');
   const [templateId, setTemplateId] = useState<string | null>(null);
   const [suggestedIds, setSuggestedIds] = useState<string[]>([]);
-  const [suggestionConfidence, setSuggestionConfidence] = useState<'strong' | 'similar' | null>(
-    null,
-  );
+  /** Nome → Quando direto quando o tema já foi escolhido nas sugestões. */
+  const [skippedModelStep, setSkippedModelStep] = useState(false);
   const [category, setCategory] = useState<ActivityCategory>('mente');
   const [days, setDays] = useState<number[]>([]);
   const [flexible, setFlexible] = useState(false);
@@ -56,8 +55,11 @@ export function ActivityCreatorSheet({
     canDeliverReminders,
   );
 
-  const liveSuggestions = useMemo(
-    () => (step === 0 || step === 1 ? suggestActivityTemplates(name, 3) : []),
+  const liveStrongSuggestions = useMemo(
+    () =>
+      step === 0
+        ? suggestActivityTemplates(name, 3).filter((entry) => entry.confidence === 'strong')
+        : [],
     [name, step],
   );
 
@@ -74,14 +76,22 @@ export function ActivityCreatorSheet({
     return days.map((day) => WEEKDAY_LABELS[day] ?? '?').join(', ');
   })();
 
-  const canNotify = Boolean(time) && !flexible && days.length > 0;
+  const canEnableReminder = !flexible && days.length > 0;
+  const createBlocked = busy || (remind && !time);
+
+  useEffect(() => {
+    if (!canEnableReminder && (remind || time)) {
+      setRemind(false);
+      setTime('');
+    }
+  }, [canEnableReminder, remind, time]);
 
   const reset = () => {
     setStep(0);
     setName('');
     setTemplateId(null);
     setSuggestedIds([]);
-    setSuggestionConfidence(null);
+    setSkippedModelStep(false);
     setCategory('mente');
     setDays([]);
     setFlexible(false);
@@ -97,19 +107,67 @@ export function ActivityCreatorSheet({
 
   const goToTemplateStep = () => {
     const suggestions = suggestActivityTemplates(name, 3);
+    const strong = suggestions.filter((entry) => entry.confidence === 'strong');
     setSuggestedIds(suggestions.map((entry) => entry.template.id));
-    const top = suggestions[0];
-    if (top) {
-      setSuggestionConfidence(top.confidence);
-      // Pré-seleciona só como sugestão — o usuário confirma no passo Modelo.
-      setTemplateId(top.template.id);
-      setCategory(top.template.category);
-    } else {
-      setSuggestionConfidence(null);
-      setTemplateId(null);
-      setCategory('outro');
+
+    if (!templateId) {
+      if (strong.length === 0) {
+        // Sem sugestão forte → Livre/outro já selecionado; só tema, sem mudar o nome.
+        setCategory('outro');
+        setTemplateId(null);
+      } else {
+        setCategory(strong[0]?.template.category ?? 'outro');
+      }
     }
+    setSkippedModelStep(false);
     setStep(1);
+  };
+
+  const advanceFromNameStep = () => {
+    if (templateId) {
+      setSkippedModelStep(true);
+      setStep(2);
+      return;
+    }
+    goToTemplateStep();
+  };
+
+  const advanceFromModelStep = () => {
+    setSkippedModelStep(false);
+    setStep(2);
+  };
+
+  const goBack = () => {
+    if (step === 2 && skippedModelStep) {
+      setSkippedModelStep(false);
+      setStep(0);
+      return;
+    }
+    setStep((value) => value - 1);
+  };
+
+  /** Etapa Nome: sugestão forte preenche o título e o tema. */
+  const applyNameSuggestion = (id: string) => {
+    const found = activityCreateTemplates().find((entry) => entry.id === id);
+    if (!found) return;
+    if (templateId === id) {
+      setTemplateId(null);
+      return;
+    }
+    setTemplateId(id);
+    setName(found.name);
+    setCategory(found.category);
+  };
+
+  /** Etapa Modelo: só escolhe o tema — nunca altera o nome digitado. */
+  const toggleTemplate = (id: string) => {
+    if (templateId === id) {
+      setTemplateId(null);
+      return;
+    }
+    setTemplateId(id);
+    const found = activityCreateTemplates().find((entry) => entry.id === id);
+    if (found) setCategory(found.category);
   };
 
   const toggleDay = (value: number) => {
@@ -125,6 +183,7 @@ export function ActivityCreatorSheet({
     setFlexible(true);
     setDays([]);
     setRemind(false);
+    setTime('');
   };
 
   const submit = async () => {
@@ -161,27 +220,33 @@ export function ActivityCreatorSheet({
 
   const renderTemplateButton = (
     item: { id: string; name: string; description: string },
-    opts?: { suggested?: boolean },
-  ) => (
-    <button
-      key={item.id}
-      type="button"
-      className={`activity-template${templateId === item.id ? ' activity-template--on' : ''}${opts?.suggested ? ' activity-template--suggested' : ''}`}
-      onClick={() => {
-        setTemplateId(item.id);
-        const found = activityCreateTemplates().find((entry) => entry.id === item.id);
-        if (found) setCategory(found.category);
-      }}
-    >
-      {opts?.suggested && (
-        <small className="activity-template__hint">
-          {suggestionConfidence === 'strong' ? 'Sugestão forte' : 'Sugestão Evolyn'}
-        </small>
-      )}
-      <strong>{item.name}</strong>
-      <small>{item.description}</small>
-    </button>
-  );
+    opts?: { suggested?: boolean; fillName?: boolean },
+  ) => {
+    const selected = templateId === item.id;
+    return (
+      <button
+        key={item.id}
+        type="button"
+        aria-pressed={selected}
+        className={`activity-template${selected ? ' activity-template--on' : ''}${opts?.suggested && !selected ? ' activity-template--suggested' : ''}`}
+        onClick={() => (opts?.fillName ? applyNameSuggestion(item.id) : toggleTemplate(item.id))}
+      >
+        {opts?.suggested && (
+          <small className="activity-template__hint">
+            {selected
+              ? opts.fillName
+                ? 'Nome aplicado · toque para tirar o tema'
+                : 'Selecionado · toque para tirar'
+              : opts.fillName
+                ? 'Usar este nome'
+                : 'Sugestão de tema'}
+          </small>
+        )}
+        <strong>{item.name}</strong>
+        <small>{item.description}</small>
+      </button>
+    );
+  };
 
   return (
     <Modal open={open} onClose={onClose} labelledBy="activity-creator-title" autoFocus={false}>
@@ -195,9 +260,14 @@ export function ActivityCreatorSheet({
         {step === 2 && (
           <p className="mt-1 text-sm font-semibold text-stone-500">Quando você quer fazer?</p>
         )}
-        {step === 1 && suggestionConfidence && suggestedIds.length > 0 && (
-          <p className="mt-1 text-sm font-semibold text-emerald-700">
-            Até 3 sugestões pelo que você escreveu — toque para confirmar.
+        {step === 1 && suggestedIds.length > 0 && (
+          <p className="mt-1 text-sm font-semibold text-stone-500">
+            Escolha só o tema — o nome que você digitou permanece.
+          </p>
+        )}
+        {step === 1 && suggestedIds.length === 0 && category === 'outro' && !templateId && (
+          <p className="mt-1 text-sm font-semibold text-stone-500">
+            Sem sugestão forte — Livre já está selecionado; o nome fica como você escreveu.
           </p>
         )}
 
@@ -208,13 +278,22 @@ export function ActivityCreatorSheet({
               maxLength={40}
               placeholder="Ex.: estudar japonês"
               value={name}
-              onChange={(event) => setName(event.target.value)}
+              onChange={(event) => {
+                const next = event.target.value;
+                setName(next);
+                if (templateId) {
+                  const selected = activityCreateTemplates().find((entry) => entry.id === templateId);
+                  if (!selected || next !== selected.name) setTemplateId(null);
+                }
+              }}
             />
-            {liveSuggestions.length > 0 && (
+            {liveStrongSuggestions.length > 0 && (
               <div className="activity-creator-suggestions mt-3">
-                <p className="activity-creator-suggestions__label">Sugestões</p>
-                {liveSuggestions.map((entry) =>
-                  renderTemplateButton(entry.template, { suggested: true }),
+                <p className="activity-creator-suggestions__label">
+                  Sugestão · toque para aplicar o nome
+                </p>
+                {liveStrongSuggestions.map((entry) =>
+                  renderTemplateButton(entry.template, { suggested: true, fillName: true }),
                 )}
               </div>
             )}
@@ -279,23 +358,11 @@ export function ActivityCreatorSheet({
             </div>
             <button
               type="button"
-              className={`activity-template${flexible || days.length === 0 ? ' activity-template--on' : ''}`}
+              className={`activity-template${flexible ? ' activity-template--on' : ''}`}
               onClick={chooseFlexible}
             >
               Quando eu quiser
             </button>
-            <PickerField
-              type="time"
-              label="Horário opcional"
-              emptyLabel="Selecionar horário"
-              value={time}
-              hint={
-                flexible || days.length === 0
-                  ? 'Sem dias definidos este horário fica só como preferência — não gera lembrete automático.'
-                  : undefined
-              }
-              onChange={(event) => setTime(event.target.value)}
-            />
           </div>
         )}
 
@@ -307,10 +374,12 @@ export function ActivityCreatorSheet({
                 <span>Quando</span>
                 <strong>{scheduleSummary}</strong>
               </li>
-              <li>
-                <span>Horário</span>
-                <strong>{time || 'Sem horário fixo'}</strong>
-              </li>
+              {remind && time ? (
+                <li>
+                  <span>Horário</span>
+                  <strong>{time}</strong>
+                </li>
+              ) : null}
               {template ? (
                 <li>
                   <span>Modelo</span>
@@ -326,41 +395,63 @@ export function ActivityCreatorSheet({
                   const next = event.target.checked;
                   if (!next) {
                     setRemind(false);
+                    setTime('');
                     return;
                   }
                   void ensureCanEnableReminder().then((ok) => {
                     if (ok) setRemind(true);
                   });
                 }}
-                disabled={!canNotify}
+                disabled={!canEnableReminder}
               />
               Notificar neste horário
             </label>
-            {!canNotify ? (
+            {!canEnableReminder ? (
               <p className="mt-1 text-xs font-semibold text-stone-500">
-                Defina dias e horário na etapa anterior para ativar a notificação.
+                Escolha dias da semana na etapa anterior para ativar a notificação.
               </p>
-            ) : reminderHint ? (
-              <p className="mt-1 text-xs font-semibold text-amber-700">{reminderHint}</p>
+            ) : remind ? (
+              <div className="mt-2 flex flex-col gap-1.5">
+                <PickerField
+                  type="time"
+                  label="Horário do aviso"
+                  emptyLabel="Selecionar horário"
+                  value={time}
+                  onChange={(event) => setTime(event.target.value)}
+                />
+                {reminderHint ? (
+                  <p className="text-xs font-semibold text-amber-700">{reminderHint}</p>
+                ) : null}
+              </div>
             ) : null}
           </div>
         )}
 
         <div className="mt-4 flex gap-2">
           {step > 0 && (
-            <GameButton variant="secondary" onClick={() => setStep((value) => value - 1)}>
+            <GameButton variant="secondary" onClick={goBack}>
               Voltar
             </GameButton>
           )}
           {step < STEPS.length - 1 ? (
             <GameButton
               className="flex-1"
-              onClick={() => (step === 0 ? goToTemplateStep() : setStep((value) => value + 1))}
+              onClick={() => {
+                if (step === 0) {
+                  advanceFromNameStep();
+                  return;
+                }
+                if (step === 1) {
+                  advanceFromModelStep();
+                  return;
+                }
+                setStep((value) => value + 1);
+              }}
             >
               Continuar
             </GameButton>
           ) : (
-            <GameButton className="flex-1" disabled={busy} onClick={() => void submit()}>
+            <GameButton className="flex-1" disabled={createBlocked} onClick={() => void submit()}>
               {busy ? 'Salvando…' : 'Criar'}
             </GameButton>
           )}

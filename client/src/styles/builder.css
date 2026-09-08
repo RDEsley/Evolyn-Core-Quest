@@ -58,9 +58,56 @@
 /* Builder — ciclo de treinos (movido de player-extra.css na Fase 9 — nome do arquivo era enganoso) */
 .game-builder-cycle-progress {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 0.25rem;
+}
+
+.cycle-progress-strip {
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.cycle-progress-strip__scroller {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.28rem;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.15rem 0.45rem 0.4rem;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 0.65rem;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  mask-image: linear-gradient(
+    90deg,
+    transparent 0,
+    #000 0.75rem,
+    #000 calc(100% - 0.75rem),
+    transparent
+  );
+}
+
+.cycle-progress-strip__scroller::-webkit-scrollbar {
+  display: none;
+}
+
+.cycle-progress-strip__arrow {
+  flex-shrink: 0;
+  font-size: 0.55rem;
+  font-weight: 800;
+  color: #a8a29e;
+}
+
+.cycle-progress-strip__check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .game-builder-cycle-progress__arrow {
@@ -280,6 +327,7 @@
 
 .game-builder-cycle-chip {
   display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
   gap: 0.25rem;
   padding: 0.28rem 0.55rem;
@@ -290,6 +338,8 @@
   font-weight: 800;
   color: #57534e;
   cursor: pointer;
+  white-space: nowrap;
+  scroll-snap-align: center;
   box-shadow: 1.5px 1.5px 0 rgba(28, 25, 23, 0.35);
   transition:
     border-color 0.15s ease,
@@ -335,6 +385,18 @@
 
 .game-builder-cycle-chip--active:hover {
   background: linear-gradient(135deg, #10b981, #059669);
+}
+
+.game-builder-cycle-chip--celebrate {
+  box-shadow:
+    0 0 0 3px rgb(16 185 129 / 28%),
+    2px 2px 0 rgba(28, 25, 23, 0.28);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-builder-cycle-chip--celebrate {
+    box-shadow: 1.5px 1.5px 0 rgba(28, 25, 23, 0.35);
+  }
 }
 
 .game-builder-next-banner {
