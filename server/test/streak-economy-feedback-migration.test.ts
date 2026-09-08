@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { COSMETICS } from '../../shared/cosmetics.js';
+import { GIFT_CODE_BY_KEY } from '../src/data/gift-codes.js';
 
 const migration = readFileSync(
   join(
@@ -38,6 +40,39 @@ describe('atomic streak and shop migration', () => {
     expect(purchaseFunction).toContain("'status', 'already_owned'");
     expect(purchaseFunction).toContain("message = 'insufficient_leaves'");
     expect(purchaseFunction).toContain("'balance_after', v_balance");
+  });
+
+  it('keeps the authoritative SQL shop catalog in parity with paid sounds', () => {
+    const purchaseFunction = migration.slice(
+      migration.indexOf('purchase_shop_item_atomic'),
+      migration.indexOf('-- Report only the portion'),
+    );
+    const sqlPrices = new Map(
+      [...purchaseFunction.matchAll(/when '([^']+)' then (\d+)/g)].map((match) => [
+        match[1],
+        Number(match[2]),
+      ]),
+    );
+    const catalogPrices = new Map(
+      COSMETICS.filter(
+        (item) => item.kind === 'som' && item.unlock.tipo === 'moedas',
+      ).map((item) => [item.id, item.unlock.preco_moedas ?? 0]),
+    );
+    expect(sqlPrices).toEqual(catalogPrices);
+  });
+
+  it('keeps public gift-code identifiers and grants in parity with the TS catalog', () => {
+    const codeFunction = migration.slice(
+      migration.indexOf('redeem_public_gift_code_atomic'),
+      migration.indexOf('create or replace function public.recover_streak_atomic'),
+    );
+    expect(Object.keys(GIFT_CODE_BY_KEY).sort()).toEqual(['abdoria', 'discord', 'hexa2026']);
+    expect(codeFunction).toContain("v_code not in ('abdoria', 'discord', 'hexa2026')");
+    expect(codeFunction).toContain(`0, ${GIFT_CODE_BY_KEY.abdoria.abdoria}, 0, 0, null`);
+    expect(codeFunction).toContain(
+      `0, ${GIFT_CODE_BY_KEY.discord.abdoria}, ${GIFT_CODE_BY_KEY.discord.gems}, ${GIFT_CODE_BY_KEY.discord.frozen_streaks}, '${GIFT_CODE_BY_KEY.discord.desbloqueia[0]}'`,
+    );
+    expect(codeFunction).toContain(`0, 0, 0, 0, '${GIFT_CODE_BY_KEY.hexa2026.desbloqueia[0]}'`);
   });
 
   it('reports only routine bonus XP that fits under the daily cap', () => {

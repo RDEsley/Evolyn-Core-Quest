@@ -194,6 +194,7 @@ export function useActivitiesData() {
         markStreakSecuredToday(result.user);
         retryCompletionIds.current.delete(completionKey);
         emitDailyXpUpdated({
+          dayKey: result.log.day_key,
           activityXp: result.user.xp_diario.activity_ganho_hoje ?? 0,
           cap: ACTIVITY_DAILY_XP_CAP,
         });

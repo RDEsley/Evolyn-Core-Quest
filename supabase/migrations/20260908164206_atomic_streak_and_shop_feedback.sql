@@ -74,7 +74,6 @@ declare
   v_current integer := 0;
   v_preserved integer := 0;
   v_previous integer := 0;
-  v_guard integer;
 begin
   select
     coalesce(gamificacao, '{}'::jsonb),

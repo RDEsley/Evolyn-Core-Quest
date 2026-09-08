@@ -6,6 +6,15 @@ O Git continua sendo a fonte de verdade do histórico detalhado.
 
 ---
 
+## 2026-09-08
+
+### Retry resumível e feedback econômico
+
+- Retry de Activity passou a reconciliar Dia Ativo, conclusão de rotina e Presente Diário a partir do log persistido, inclusive ao atravessar a meia-noite de São Paulo.
+- Meta diária descarta o override local na troca de dia/background; eventos carregam `dayKey` para impedir que resposta antiga reabra o presente.
+- A carteira usa `balanceAfter` autoritativo com transição curta, fallback direto em movimento reduzido e proteção contra respostas de débito fora de ordem.
+- Teste de paridade protege preços de sons e recompensas dos códigos públicos que estão fixados na RPC SQL publicada.
+
 ## 2026-09-07
 
 ### Economy 2.0 + Daily Gift + polish (rodada grande)
