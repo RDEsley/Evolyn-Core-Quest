@@ -414,11 +414,13 @@
 
 .streak-home-ice__crystal {
   position: relative;
-  width: 2.6rem;
-  height: 2.6rem;
+  display: grid;
+  place-items: center;
+  width: 3.4rem;
+  height: 3.4rem;
   border: 2px solid #0c4a6e;
-  border-radius: 0.6rem;
-  transform: rotate(45deg);
+  border-radius: 1rem;
+  color: #0369a1;
   background: linear-gradient(160deg, #f0f9ff 0%, #bae6fd 55%, #7dd3fc 100%);
   box-shadow: 2px 2px 0 #0c4a6e;
 }

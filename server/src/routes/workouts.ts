@@ -19,7 +19,6 @@ import { ACHIEVEMENT_BY_ID } from '../data/achievements.js';
 import {
   ACTIVITY_DAILY_XP_CAP,
   getDailyXpCapBreakdownForUser,
-  readMoedaBalance,
   WORKOUT_DAILY_XP_MAX,
   WORKOUT_DAILY_XP_MIN,
 } from '../services/economy.js';
@@ -32,7 +31,6 @@ import {
 import { isPlanoUser, markPlanoDayCompleted } from '../services/plan-generator.js';
 import {
   STREAK_RECORD_MATCH_COST,
-  buildStreakRecordMatch,
 } from '../../../shared/streak/recovery.js';
 import { getTodaySaoPaulo } from '../utils/timezone.js';
 import { addDaysSaoPaulo } from '../../../shared/utils/timezone.js';
@@ -48,6 +46,7 @@ import {
 } from '../../../shared/personal-records.js';
 import { recordValidDailyAction } from '../services/active-day.js';
 import { countUnclaimedLevelRewards } from '../services/level-rewards.js';
+import { getSupabase } from '../db.js';
 
 export const workoutsRouter = Router();
 
@@ -266,49 +265,35 @@ workoutsRouter.get('/stats', async (req: AuthRequest, res) => {
     (ver shared/streak/recovery.ts) — some da conta ao ser resgatada. */
 workoutsRouter.post('/streak/recover', async (req: AuthRequest, res) => {
   try {
-    const user = await User.findById(req.userId!);
-    if (!user) {
-      res.status(404).json({ error: 'Usuário não encontrado.' });
+    const { data, error } = await getSupabase().rpc('recover_streak_atomic', {
+      p_user_id: req.userId!,
+      p_today: getTodaySaoPaulo(),
+    });
+    if (error?.message.includes('insufficient_leaves')) {
+      res.status(400).json({ error: 'Folhas insuficientes para recuperar a sequência.' });
       return;
     }
-
-    const offer = user.gamificacao.streak_recovery_offer;
-    if (!offer) {
+    if (error) throw error;
+    const atomic = data as {
+      status: 'recovered' | 'no_offer';
+      streak_atual?: number;
+      spent?: number;
+      balance_after?: number;
+    };
+    if (atomic.status === 'no_offer') {
       res.status(400).json({ error: 'Nenhuma oferta de recuperação de streak disponível.' });
       return;
     }
-
-    const saldo = readMoedaBalance(user);
-    if (saldo < offer.custo_coins) {
-      res.status(400).json({
-        error: `Folhas insuficientes. Faltam ${offer.custo_coins - saldo} Folhas.`,
-      });
-      return;
-    }
-
-    user.cosmeticos.moedas = saldo - offer.custo_coins;
-    user.gamificacao.streak_atual = offer.dias_perdidos;
-    user.gamificacao.streak_maior = Math.max(user.gamificacao.streak_maior, offer.dias_perdidos);
-    user.gamificacao.streak_recovery_offer = null;
-    user.gamificacao.streak_recovery_anchor = {
-      recovered_at: getTodaySaoPaulo(),
-      base_streak: offer.dias_perdidos,
-    };
-    user.gamificacao.streak_recoveries = [
-      ...(user.gamificacao.streak_recoveries ?? []),
-      {
-        perdido_em: offer.perdido_em,
-        dias_restaurados: offer.dias_perdidos,
-        custo_coins: offer.custo_coins,
-        recuperado_em: new Date().toISOString(),
-      },
-    ];
-
-    await user.saveColumns(['gamificacao', 'cosmeticos']);
+    const user = await User.findById(req.userId!);
+    if (!user) throw new Error('Usuário não encontrado após recuperar streak.');
 
     res.json({
       user: sanitizeUser(user),
-      streak_atual: user.gamificacao.streak_atual,
+      streak_atual: atomic.streak_atual ?? user.gamificacao.streak_atual,
+      wallet_event: {
+        currency: 'leaves', delta: -(atomic.spent ?? 0),
+        balanceAfter: atomic.balance_after ?? user.cosmeticos.moedas, source: 'streak_recovery',
+      },
     });
   } catch (error) {
     console.error('POST /api/workouts/streak/recover error:', error);
@@ -320,40 +305,34 @@ workoutsRouter.post('/streak/recover', async (req: AuthRequest, res) => {
     pro recorde pessoal (tile de Streak na Evolução do perfil). */
 workoutsRouter.post('/streak/match-record', async (req: AuthRequest, res) => {
   try {
-    const user = await User.findById(req.userId!);
-    if (!user) {
-      res.status(404).json({ error: 'Usuário não encontrado.' });
+    const { data, error } = await getSupabase().rpc('match_streak_record_atomic', {
+      p_user_id: req.userId!, p_today: getTodaySaoPaulo(),
+    });
+    if (error?.message.includes('insufficient_leaves')) {
+      res.status(400).json({ error: `Folhas insuficientes. São necessárias ${STREAK_RECORD_MATCH_COST} Folhas.` });
       return;
     }
-
-    const match = buildStreakRecordMatch(
-      user.gamificacao.streak_atual,
-      user.gamificacao.streak_maior,
-      getTodaySaoPaulo(),
-    );
-    if (!match) {
+    if (error) throw error;
+    const atomic = data as {
+      status: 'matched' | 'already_at_record';
+      streak_atual?: number;
+      spent?: number;
+      balance_after?: number;
+    };
+    if (atomic.status === 'already_at_record') {
       res.status(400).json({ error: 'Sua sequência já está no recorde.' });
       return;
     }
-
-    const saldo = readMoedaBalance(user);
-    if (saldo < STREAK_RECORD_MATCH_COST) {
-      res.status(400).json({
-        error: `Folhas insuficientes. Faltam ${STREAK_RECORD_MATCH_COST - saldo} Folhas.`,
-      });
-      return;
-    }
-
-    user.cosmeticos.moedas = saldo - STREAK_RECORD_MATCH_COST;
-    user.gamificacao.streak_atual = match.streak;
-    user.gamificacao.streak_recovery_anchor = match.anchor;
-    user.gamificacao.streak_recovery_offer = null;
-
-    await user.saveColumns(['gamificacao', 'cosmeticos']);
+    const user = await User.findById(req.userId!);
+    if (!user) throw new Error('Usuário não encontrado após igualar streak.');
 
     res.json({
       user: sanitizeUser(user),
-      streak_atual: user.gamificacao.streak_atual,
+      streak_atual: atomic.streak_atual ?? user.gamificacao.streak_atual,
+      wallet_event: {
+        currency: 'leaves', delta: -(atomic.spent ?? 0),
+        balanceAfter: atomic.balance_after ?? user.cosmeticos.moedas, source: 'streak_recovery',
+      },
     });
   } catch (error) {
     console.error('POST /api/workouts/streak/match-record error:', error);
@@ -366,7 +345,11 @@ async function finalizeWorkoutCompletionReward(
   userId: string,
   history: { id: string; concluido_em: Date | string; xp_ganho: number },
 ) {
-  await recordValidDailyAction(userId, 'workout_completed', new Date(history.concluido_em));
+  const activeDay = await recordValidDailyAction(
+    userId,
+    'workout_completed',
+    new Date(history.concluido_em),
+  );
   await syncUserGamification(userId);
   const before = await User.findById(userId);
   if (!before) throw new Error('Usuário não encontrado ao finalizar treino.');
@@ -378,6 +361,7 @@ async function finalizeWorkoutCompletionReward(
   return {
     reward,
     user,
+    activeDayCreated: activeDay.created_day,
     levelUp:
       levelAfter > levelBefore ? { level_anterior: levelBefore, level_novo: levelAfter } : null,
   };
@@ -548,7 +532,10 @@ workoutsRouter.post('/complete', async (req: AuthRequest, res) => {
     const abdoriaGanha = workoutReward.leaves;
 
     const streakAfter = updatedUser.gamificacao.streak_atual;
-    const streakExtended = streakAfter > streakBefore;
+    const streakExtended =
+      finalized.activeDayCreated &&
+      !updatedUser.gamificacao.streak_freeze_notice_pending &&
+      streakAfter > streakBefore;
 
     res.status(201).json({
       history: { ...history, xp_ganho: xpAwarded },

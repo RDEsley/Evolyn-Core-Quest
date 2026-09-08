@@ -178,7 +178,7 @@ export function DashboardPage() {
           value={
             (stats.segundos_semana ?? 0) > 0
               ? formatTrainingDuration(stats.segundos_semana ?? 0)
-              : '—'
+              : '0 min'
           }
           hint={(stats.segundos_semana ?? 0) > 0 ? 'Tempo de treino' : 'Nenhum treino ainda'}
         />

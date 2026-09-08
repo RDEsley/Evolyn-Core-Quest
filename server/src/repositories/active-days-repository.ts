@@ -1,5 +1,9 @@
 import { getSupabase } from '../db.js';
-import type { ActiveDayRecord, ActiveDaySource } from '../../../shared/active-day.js';
+import type {
+  ActiveDayRecord,
+  ActiveDaySource,
+  ActiveDayWriteResult,
+} from '../../../shared/active-day.js';
 import { throwIfMissingRelation } from '../utils/schema-errors.js';
 
 function rowToActiveDay(row: Record<string, unknown>): ActiveDayRecord {
@@ -17,9 +21,9 @@ export const ActiveDays = {
     userId: string,
     source: ActiveDaySource | string,
     at: Date,
-  ): Promise<ActiveDayRecord> {
+  ): Promise<ActiveDayWriteResult> {
     const sb = getSupabase();
-    const { data, error } = await sb.rpc('record_valid_daily_action', {
+    const { data, error } = await sb.rpc('record_valid_daily_action_with_status', {
       p_user_id: userId,
       p_source: source,
       p_at: at.toISOString(),
@@ -28,11 +32,16 @@ export const ActiveDays = {
     if (error) {
       throwIfMissingRelation(error, 'active_days');
     }
-    const row = (Array.isArray(data) ? data[0] : data) as Record<string, unknown> | null;
-    if (!row) {
+    const result = (Array.isArray(data) ? data[0] : data) as Record<string, unknown> | null;
+    const row = result?.day as Record<string, unknown> | null;
+    if (!result || !row) {
       throw new Error('Falha ao registrar dia ativo.');
     }
-    return rowToActiveDay(row);
+    return {
+      day: rowToActiveDay(row),
+      created_day: result.created_day === true,
+      source_added: result.source_added === true,
+    };
   },
 
   async has(userId: string, dayKey: string): Promise<boolean> {

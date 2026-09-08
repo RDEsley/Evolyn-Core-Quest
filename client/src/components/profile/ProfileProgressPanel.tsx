@@ -11,6 +11,7 @@ import { matchStreakRecord } from '@/lib/api';
 import { useAuth } from '@/hooks/useAuth';
 import { useApp } from '@/hooks/useApp';
 import { formatTrainingDuration } from '@/lib/utils';
+import { emitWalletChanged } from '@/lib/wallet-events';
 import {
   CURRENCY_NAME,
   MAX_ACCOUNT_LEVEL,
@@ -50,6 +51,7 @@ export function ProfileProgressPanel({ stats }: Props) {
     try {
       const res = await matchStreakRecord();
       applyUser(res.user);
+      if (res.wallet_event) emitWalletChanged(res.wallet_event);
       showGameToast(`Sequência igualada ao recorde: ${res.streak_atual} dias!`, {
         variant: 'success',
       });

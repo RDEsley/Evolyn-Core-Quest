@@ -14,6 +14,7 @@ import {
   type XpEarnedDetail,
   type XpOrbLandedDetail,
 } from '@/lib/xp-orbs';
+import { WALLET_CHANGED_EVENT, type WalletChangedDetail } from '@/lib/wallet-events';
 
 export function GameHud() {
   const navigate = useNavigate();
@@ -22,6 +23,8 @@ export function GameHud() {
   const user = appUser ?? authUser;
   const [coinsEarnedPulse, setCoinsEarnedPulse] = useState<number | null>(null);
   const coinsPulseTimer = useRef<number | undefined>(undefined);
+  const walletQueueTimer = useRef<number | undefined>(undefined);
+  const pendingLeafDelta = useRef(0);
   // Segura a barra de XP no valor de ANTES do ganho (offset negativo) até as
   // bolinhas (XpOrbLayer) irem "pousando" — cada pouso devolve um pedaço via
   // XP_ORB_LANDED_EVENT, subindo a barra na ordem de chegada em vez de pular
@@ -41,9 +44,25 @@ export function GameHud() {
       coinsPulseTimer.current = window.setTimeout(() => setCoinsEarnedPulse(null), 2200);
     };
     window.addEventListener('abdoria:coins-earned', onCoinsEarned);
+    const onWalletChanged = (event: Event) => {
+      const detail = (event as CustomEvent<WalletChangedDetail>).detail;
+      if (!detail || detail.currency !== 'leaves' || detail.delta === 0) return;
+      pendingLeafDelta.current += detail.delta;
+      if (walletQueueTimer.current) window.clearTimeout(walletQueueTimer.current);
+      walletQueueTimer.current = window.setTimeout(() => {
+        const delta = pendingLeafDelta.current;
+        pendingLeafDelta.current = 0;
+        if (coinsPulseTimer.current) window.clearTimeout(coinsPulseTimer.current);
+        setCoinsEarnedPulse(delta);
+        coinsPulseTimer.current = window.setTimeout(() => setCoinsEarnedPulse(null), 1800);
+      }, 90);
+    };
+    window.addEventListener(WALLET_CHANGED_EVENT, onWalletChanged);
     return () => {
       window.removeEventListener('abdoria:coins-earned', onCoinsEarned);
+      window.removeEventListener(WALLET_CHANGED_EVENT, onWalletChanged);
       if (coinsPulseTimer.current) window.clearTimeout(coinsPulseTimer.current);
+      if (walletQueueTimer.current) window.clearTimeout(walletQueueTimer.current);
     };
   }, []);
 
