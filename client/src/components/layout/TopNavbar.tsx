@@ -47,6 +47,7 @@ interface ResourcePillProps {
 
 function ResourcePill({ icon, amount, label, pulse, tone }: ResourcePillProps) {
   const pillRef = useRef<HTMLDivElement>(null);
+  const reduceMotion = Boolean(useReducedMotion());
 
   useEffect(() => {
     if (tone !== 'leaf') return;
@@ -74,15 +75,16 @@ function ResourcePill({ icon, amount, label, pulse, tone }: ResourcePillProps) {
         {icon}
       </div>
       <span className="top-navbar__pill-value">{formatAmount(amount)}</span>
-      <AnimatePresence>
-        {pulse != null && pulse > 0 && (
+      <AnimatePresence mode="popLayout">
+        {pulse != null && pulse !== 0 && (
           <motion.span
-            className="top-navbar__pill-pulse"
+            key={`${pulse}-${amount}`}
+            className={`top-navbar__pill-pulse${pulse < 0 ? ' top-navbar__pill-pulse--spend' : ''}`}
             initial={{ opacity: 0, y: 4 }}
-            animate={{ opacity: 1, y: -8 }}
-            exit={{ opacity: 0, y: -16 }}
+            animate={{ opacity: 1, y: reduceMotion ? 0 : -8 }}
+            exit={{ opacity: 0, y: reduceMotion ? 0 : -16 }}
           >
-            +{pulse}
+            {pulse > 0 ? '+' : ''}{pulse}
           </motion.span>
         )}
       </AnimatePresence>

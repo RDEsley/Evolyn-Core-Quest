@@ -20,6 +20,12 @@ export interface ActiveDayRecord {
   first_at: string;
 }
 
+export interface ActiveDayWriteResult {
+  day: ActiveDayRecord;
+  created_day: boolean;
+  source_added: boolean;
+}
+
 /** Converte chaves civis SP em instantes estáveis para a matemática existente. */
 export function dayKeysToStreakHistories(dayKeys: string[]): { concluido_em: string }[] {
   return [...new Set(dayKeys)].map((key) => ({ concluido_em: `${key}T15:00:00.000Z` }));

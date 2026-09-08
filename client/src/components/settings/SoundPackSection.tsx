@@ -11,6 +11,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { playEquip, playPurchase, previewSfxPack, setSfxPack } from '@/lib/sounds';
 import { CURRENCY_NAME, type ShopCatalogItem } from '@/types';
 import { GameLeafIcon } from '@/components/ui/CurrencyIcon';
+import { emitWalletChanged } from '@/lib/wallet-events';
 
 /** Pacotes de som do jogo — escolhidos aqui nas Opções (não na personalização). */
 export function SoundPackSection() {
@@ -72,6 +73,7 @@ export function SoundPackSection() {
     try {
       const res = await purchaseShopItem(item.id);
       applyUser(res.user);
+      if (res.wallet_event) emitWalletChanged(res.wallet_event);
       playPurchase();
       setPurchaseConfirm(null);
       await reload();

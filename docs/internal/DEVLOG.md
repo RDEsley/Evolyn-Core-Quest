@@ -6,6 +6,15 @@ O Git continua sendo a fonte de verdade do histórico detalhado.
 
 ---
 
+## 2026-09-08
+
+### Retry resumível e feedback econômico
+
+- Retry de Activity passou a reconciliar Dia Ativo, conclusão de rotina e Presente Diário a partir do log persistido, inclusive ao atravessar a meia-noite de São Paulo.
+- Meta diária descarta o override local na troca de dia/background; eventos carregam `dayKey` para impedir que resposta antiga reabra o presente.
+- A carteira usa `balanceAfter` autoritativo com transição curta, fallback direto em movimento reduzido e proteção contra respostas de débito fora de ordem.
+- Teste de paridade protege preços de sons e recompensas dos códigos públicos que estão fixados na RPC SQL publicada.
+
 ## 2026-09-07
 
 ### Economy 2.0 + Daily Gift + polish (rodada grande)
@@ -108,6 +117,13 @@ Adiados / futuro: partículas Folhas voando até pill; ciclo pós-30 da Jornada;
 
 - `AppUpdateProvider` + `version.json` + build embutido. UI de update só quando `version` remota > local. Build id só diagnóstico.
 - Detalhes em `NOTES.md` → “Atualização do app (PWA)”.
+
+### Streak, economia e feedback transacional
+
+- Dia Ativo passou a informar criação real versus nova fonte; repetições e ações concorrentes no mesmo dia não duplicam celebração.
+- Frozen Streak e gastos de Folhas em Loja/recuperação foram movidos para RPCs idempotentes com lock do perfil.
+- Atividades mantêm o mesmo `client_completion_id` durante retry, revalidam no foreground e preservam conclusões confirmadas contra respostas antigas.
+- Meta diária recebe o XP autoritativo imediatamente; débitos de Folhas animam na navbar e respeitam movimento reduzido.
 
 ### Experiência de entrada (Welcome / Login / Cadastro)
 

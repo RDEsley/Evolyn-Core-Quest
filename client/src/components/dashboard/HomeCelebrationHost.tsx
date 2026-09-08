@@ -15,6 +15,7 @@ import {
   releaseFullscreenCelebration,
 } from '@/lib/fullscreen-celebration';
 import { prewarmLottieAsset } from '@/hooks/useLottieAsset';
+import { Snowflake } from 'lucide-react';
 
 const FIRE_STREAK_URL = '/assets/fire-streak.json';
 
@@ -25,7 +26,7 @@ const FIRE_STREAK_URL = '/assets/fire-streak.json';
 const STREAK_HOLD_FROM_MS = 700;
 const STREAK_SPIN_MS = 780;
 const STREAK_IMPACT_MS = STREAK_HOLD_FROM_MS + STREAK_SPIN_MS;
-const STREAK_HOLD_AFTER_MS = 2600;
+const STREAK_HOLD_AFTER_MS = 3400;
 const STREAK_TOTAL_MS = STREAK_IMPACT_MS + STREAK_HOLD_AFTER_MS + 280;
 const STREAK_REDUCED_MS = 1100;
 const HOLD_FROZEN_MS = 3400;
@@ -186,7 +187,7 @@ function StreakUpOverlay({ event, reduceMotion }: StreakUpOverlayProps) {
           className={`streak-cinema__fire${phase === 'to' ? ' streak-cinema__fire--rise' : ''}`}
           aria-hidden
         >
-          <LottieView data={fireData} loop={false} contain />
+          <LottieView data={fireData} loop contain />
         </div>
       ) : null}
       <motion.p
@@ -247,7 +248,9 @@ function FrozenOverlay({ event, reduceMotion, onDismiss }: FrozenOverlayProps) {
       >
         <div className="streak-home-ice" aria-hidden>
           <span className="streak-home-ice__glow" />
-          <span className="streak-home-ice__crystal" />
+          <span className="streak-home-ice__crystal">
+            <Snowflake size={42} strokeWidth={2.1} />
+          </span>
         </div>
 
         <p className="streak-home-card__kicker streak-home-card__kicker--ice">Frozen Streak</p>
@@ -256,8 +259,8 @@ function FrozenOverlay({ event, reduceMotion, onDismiss }: FrozenOverlayProps) {
         </p>
         <p className="streak-home-card__copy">
           {event.frozen_days.length > 1
-            ? `${event.frozen_days.length} dias protegidos · sequência ${event.preserved_streak} mantida.`
-            : `Sequência protegida · continua em ${event.preserved_streak}.`}
+            ? `${event.frozen_days.length} dias protegidos. Sua sequência de ${event.preserved_streak} dias foi mantida.`
+            : `1 dia protegido. Sua sequência de ${event.preserved_streak} dias foi mantida.`}
         </p>
         <span className="streak-home-card__hint">Toque para continuar</span>
       </motion.div>

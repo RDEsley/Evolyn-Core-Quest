@@ -376,6 +376,17 @@ export const ActivityLogs = {
     return new Set((data ?? []).map((row) => String(row.activity_id))).size;
   },
 
+  async totalXpOnDay(userId: string, dayKey: string): Promise<number> {
+    const sb = getSupabase();
+    const { data, error } = await sb
+      .from('activity_logs')
+      .select('xp_awarded')
+      .eq('user_id', userId)
+      .eq('day_key', dayKey);
+    if (error) throwIfMissingRelation(error, 'activity_logs');
+    return (data ?? []).reduce((total, row) => total + Math.max(0, Number(row.xp_awarded ?? 0)), 0);
+  },
+
   async hasRoutineBonusOnDay(userId: string, routineId: string, dayKey: string): Promise<boolean> {
     const sb = getSupabase();
     const { data, error } = await sb
