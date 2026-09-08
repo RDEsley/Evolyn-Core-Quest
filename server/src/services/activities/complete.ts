@@ -1,18 +1,13 @@
 import { ACHIEVEMENT_BY_ID } from '../../data/achievements.js';
-import { getTodaySaoPaulo } from '../../utils/timezone.js';
+import { getSupabase } from '../../db.js';
 import { User, sanitizeUser } from '../../domain/User.js';
-import { ACTIVITY_DAILY_XP_CAP, awardActivityXp, readActivityXpToday } from '../economy.js';
-import { awardMoedaFromXpProgress, syncShopUnlocks } from '../shop.js';
-import { syncUserGamification } from '../gamification.js';
+import { Activities, ActivityLogs } from '../../repositories/activities-repository.js';
+import { getTodaySaoPaulo } from '../../utils/timezone.js';
+import type { ActivityLogKind } from '../../../../shared/activities/index.js';
+import { xpLevelFromTotal } from '../../types/index.js';
 import { recordValidDailyAction } from '../active-day.js';
 import { maybeUnlockDailyGift } from '../daily-gift.js';
-import { Activities, ActivityLogs, Routines } from '../../repositories/activities-repository.js';
-import {
-  computeActivityReward,
-  computeRoutineBonusXp,
-  type ActivityLogKind,
-} from '../../../../shared/activities/index.js';
-import { xpLevelFromTotal } from '../../types/index.js';
+import { syncUserGamification } from '../gamification.js';
 
 export interface CompleteActivityInput {
   activityId: string;
@@ -27,123 +22,90 @@ export interface CompleteActivityInput {
   source?: 'quick' | 'routine';
 }
 
+interface AtomicActivityResult {
+  status: 'awarded' | 'duplicate';
+  xp?: number;
+  routine_bonus_xp?: number;
+  first_of_day?: boolean;
+  grant?: { leaves?: number } | null;
+}
+
 export async function completeActivity(userId: string, input: CompleteActivityInput) {
   const activity = await Activities.findById(userId, input.activityId);
   if (!activity || activity.archived_at) {
     throw Object.assign(new Error('Atividade não encontrada.'), { status: 404 });
   }
 
-  const existing = await ActivityLogs.findByClientCompletion(userId, input.clientCompletionId);
-  if (existing) {
-    const user = await User.findById(userId);
-    return {
-      duplicate: true,
-      log: existing,
-      user: user ? sanitizeUser(user) : null,
-      xp_ganho: 0,
-      abdoria_ganha: 0,
-      streak_celebration: null,
-      level_up: null,
-      new_achievements: [] as string[],
-      routine_bonus_xp: 0,
-    };
-  }
-
+  const userBefore = await User.findById(userId);
+  if (!userBefore) throw Object.assign(new Error('Usuário não encontrado.'), { status: 404 });
+  const previousAchievements = new Set(userBefore.gamificacao.conquistas);
+  const streakBefore = userBefore.gamificacao.streak_atual;
+  const levelBefore = xpLevelFromTotal(userBefore.gamificacao.nivel_xp);
   const now = new Date();
   const dayKey = getTodaySaoPaulo(now);
   const kind: ActivityLogKind = input.kind === 'minimum' ? 'minimum' : 'full';
-  const alreadyCompletedToday = await ActivityLogs.hasActivityOnDay(userId, activity.id, dayKey);
-  const reward = computeActivityReward({
-    kind,
-    alreadyCompletedToday,
+
+  const actionSource = kind === 'minimum' ? 'activity_minimum_completed' : 'activity_completed';
+
+  const { data, error } = await getSupabase().rpc('complete_activity_atomic', {
+    p_user_id: userId,
+    p_activity_id: activity.id,
+    p_client_completion_id: input.clientCompletionId,
+    p_kind: kind,
+    p_day_key: dayKey,
+    p_completed_at: now.toISOString(),
+    p_occurrence_key: input.occurrenceKey ?? dayKey,
+    p_routine_id: input.routineId ?? null,
+    p_metrics: input.metrics ?? {},
+    p_note: input.note ?? null,
+    p_duration_min: input.durationMin ?? null,
+    p_value: input.value ?? null,
+    p_source: input.source ?? (input.routineId ? 'routine' : 'quick'),
   });
+  if (error) throw error;
 
-  const user = await User.findById(userId);
-  if (!user) throw Object.assign(new Error('Usuário não encontrado.'), { status: 404 });
+  const atomic = data as AtomicActivityResult;
+  const duplicate = atomic.status === 'duplicate';
+  const xpAwarded = duplicate ? 0 : Math.max(0, Number(atomic.xp ?? 0));
+  const routineBonus = duplicate ? 0 : Math.max(0, Number(atomic.routine_bonus_xp ?? 0));
+  const log = await ActivityLogs.findByClientCompletion(userId, input.clientCompletionId);
+  if (!log) throw new Error('Conclusão de atividade não encontrada após persistência.');
 
-  const prevAchievements = new Set(user.gamificacao.conquistas);
-  const streakBefore = user.gamificacao.streak_atual;
-  const levelBefore = xpLevelFromTotal(user.gamificacao.nivel_xp);
+  if (routineBonus > 0) await recordValidDailyAction(userId, 'routine_completed', now);
+  if (!duplicate && xpAwarded > 0) await maybeUnlockDailyGift(userId, dayKey);
 
-  const source = kind === 'minimum' ? 'activity_minimum_completed' : 'activity_completed';
-  await recordValidDailyAction(userId, source, now);
-
-  const metrics: Record<string, unknown> = { ...(input.metrics ?? {}) };
-  let routineBonus = 0;
-  if (input.routineId) {
-    const routine = await Routines.findById(userId, input.routineId);
-    if (routine?.items?.length) {
-      // Isolamento: só contam logs desta rotina no dia — não activity_id global.
-      const done = await ActivityLogs.activityIdsDoneInRoutineOnDay(userId, routine.id, dayKey);
-      done.add(activity.id);
-      const allDone = routine.items.every((item) => done.has(item.activity_id));
-      if (allDone) {
-        const alreadyBonus = await ActivityLogs.hasRoutineBonusOnDay(userId, routine.id, dayKey);
-        routineBonus = computeRoutineBonusXp(alreadyBonus);
-        if (routineBonus > 0) metrics.routine_bonus_xp = routineBonus;
-        await recordValidDailyAction(userId, 'routine_completed', now);
-      }
-    }
-  }
-
-  const xpAwarded = awardActivityXp(user, reward.xp + routineBonus);
-  const levelAfter = xpLevelFromTotal(user.gamificacao.nivel_xp);
-  const abdoriaGanha = xpAwarded > 0 ? awardMoedaFromXpProgress(user) : 0;
-  syncShopUnlocks(user);
-  await user.saveColumns(['gamificacao', 'xp_diario', 'cosmeticos']);
-  const activityXpToday = readActivityXpToday(user);
-  if (activityXpToday >= ACTIVITY_DAILY_XP_CAP) {
-    await maybeUnlockDailyGift(userId, dayKey);
-  }
-
-  const log = await ActivityLogs.insert({
-    user_id: userId,
-    activity_id: activity.id,
-    activity_name_snapshot: activity.name,
-    routine_id: input.routineId ?? null,
-    day_key: dayKey,
-    completed_at: now.toISOString(),
-    kind,
-    occurrence_key: input.occurrenceKey ?? dayKey,
-    client_completion_id: input.clientCompletionId,
-    metrics,
-    note: input.note ?? null,
-    duration_min: input.durationMin ?? null,
-    value: input.value ?? null,
-    xp_awarded: xpAwarded,
-    leaves_awarded: 0,
-    source: input.source ?? (input.routineId ? 'routine' : 'quick'),
-  });
-
+  if (!duplicate) await recordValidDailyAction(userId, actionSource, now);
   const updated = await syncUserGamification(userId);
-  const streakAfter = updated?.gamificacao.streak_atual ?? user.gamificacao.streak_atual;
-  const newAchievementIds = (updated?.gamificacao.conquistas ?? []).filter(
-    (id) => !prevAchievements.has(id),
-  );
-  const newAchievements = newAchievementIds
+  const effectiveUser = updated ?? (await User.findById(userId)) ?? userBefore;
+  const streakAfter = effectiveUser.gamificacao.streak_atual;
+  const levelAfter = xpLevelFromTotal(effectiveUser.gamificacao.nivel_xp);
+  const newAchievements = effectiveUser.gamificacao.conquistas
+    .filter((id) => !previousAchievements.has(id))
     .map((id) => ACHIEVEMENT_BY_ID[id])
     .filter(Boolean)
-    .map((a) => ({
-      id: a!.id,
-      titulo: a!.titulo,
-      descricao: a!.descricao,
-      icon: a!.icon,
+    .map((achievement) => ({
+      id: achievement!.id,
+      titulo: achievement!.titulo,
+      descricao: achievement!.descricao,
+      icon: achievement!.icon,
     }));
 
   return {
-    duplicate: false,
+    duplicate,
     log,
-    user: updated ? sanitizeUser(updated) : sanitizeUser(user),
+    user: sanitizeUser(effectiveUser),
     xp_ganho: xpAwarded,
-    abdoria_ganha: abdoriaGanha,
+    abdoria_ganha: duplicate ? 0 : Math.max(0, Number(atomic.grant?.leaves ?? 0)),
     streak_celebration:
-      streakAfter > streakBefore
+      !duplicate && streakAfter > streakBefore
         ? { streak_atual: streakAfter, streak_anterior: streakBefore }
         : null,
     level_up:
-      levelAfter > levelBefore ? { level_anterior: levelBefore, level_novo: levelAfter } : null,
-    new_achievements: newAchievements,
+      !duplicate && levelAfter > levelBefore
+        ? { level_anterior: levelBefore, level_novo: levelAfter }
+        : null,
+    new_achievements: duplicate ? [] : newAchievements,
     routine_bonus_xp: routineBonus,
-    first_of_day: reward.firstOfDay,
+    first_of_day: !duplicate && atomic.first_of_day === true,
   };
 }

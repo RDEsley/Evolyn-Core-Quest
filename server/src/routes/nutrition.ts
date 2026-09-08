@@ -221,7 +221,7 @@ nutritionRouter.delete('/foods/:id', async (req: AuthRequest, res) => {
     res.json({ ok: true });
   } catch (error) {
     console.error('DELETE /api/nutrition/foods/:id error:', error);
-    res.status(500).json({ error: 'Erro ao arquivar alimento.' });
+    res.status(readErrorStatus(error)).json({ error: 'Erro ao arquivar alimento.' });
   }
 });
 
@@ -232,7 +232,7 @@ nutritionRouter.post('/foods/:id/favorite', async (req: AuthRequest, res) => {
     res.json({ ok: true, favorite });
   } catch (error) {
     console.error('POST /api/nutrition/foods/:id/favorite error:', error);
-    res.status(500).json({ error: 'Erro ao atualizar favorito.' });
+    res.status(readErrorStatus(error)).json({ error: 'Erro ao atualizar favorito.' });
   }
 });
 
@@ -279,12 +279,8 @@ nutritionRouter.post('/logs', async (req: AuthRequest, res) => {
       return;
     }
     const foodId = String(req.body?.food_id ?? '');
-    const food = await Foods.get(foodId);
+    const food = await Foods.getVisibleToUser(req.userId!, foodId);
     if (!food || food.archived_at) {
-      res.status(404).json({ error: 'Alimento não encontrado.' });
-      return;
-    }
-    if (food.source === 'user' && food.owner_user_id !== req.userId) {
       res.status(404).json({ error: 'Alimento não encontrado.' });
       return;
     }
@@ -315,7 +311,13 @@ nutritionRouter.post('/logs', async (req: AuthRequest, res) => {
 nutritionRouter.patch('/logs/:id', async (req: AuthRequest, res) => {
   try {
     const food =
-      req.body?.food_id != null ? await Foods.get(String(req.body.food_id)) : undefined;
+      req.body?.food_id != null
+        ? await Foods.getVisibleToUser(req.userId!, String(req.body.food_id))
+        : undefined;
+    if (req.body?.food_id != null && !food) {
+      res.status(404).json({ error: 'Alimento não encontrado.' });
+      return;
+    }
     const updated = await FoodLogs.update(req.userId!, String(req.params.id), {
       meal_type: isMealType(req.body?.meal_type) ? req.body.meal_type : undefined,
       quantity: req.body?.quantity != null ? Number(req.body.quantity) : undefined,
@@ -359,7 +361,9 @@ nutritionRouter.post('/logs/repeat-meal', async (req: AuthRequest, res) => {
     }
     const created = [];
     for (const log of sourceLogs) {
-      const food = log.food_id ? await Foods.get(log.food_id) : null;
+      const food = log.food_id
+        ? await Foods.getVisibleToUser(req.userId!, log.food_id)
+        : null;
       if (!food) continue;
       created.push(
         await FoodLogs.create(req.userId!, {
@@ -524,12 +528,8 @@ nutritionRouter.post('/recipes', async (req: AuthRequest, res) => {
       return;
     }
     for (const item of items) {
-      const food = await Foods.get(item.food_id);
+      const food = await Foods.getVisibleToUser(req.userId!, item.food_id);
       if (!food || food.archived_at) {
-        res.status(400).json({ error: 'Alimento inválido na receita.' });
-        return;
-      }
-      if (food.source === 'user' && food.owner_user_id !== req.userId) {
         res.status(400).json({ error: 'Alimento inválido na receita.' });
         return;
       }
@@ -570,12 +570,8 @@ nutritionRouter.patch('/recipes/:id', async (req: AuthRequest, res) => {
     }
     if (items) {
       for (const item of items) {
-        const food = await Foods.get(item.food_id);
+        const food = await Foods.getVisibleToUser(req.userId!, item.food_id);
         if (!food || food.archived_at) {
-          res.status(400).json({ error: 'Alimento inválido na receita.' });
-          return;
-        }
-        if (food.source === 'user' && food.owner_user_id !== req.userId) {
           res.status(400).json({ error: 'Alimento inválido na receita.' });
           return;
         }
@@ -622,7 +618,7 @@ nutritionRouter.delete('/recipes/:id', async (req: AuthRequest, res) => {
     res.json({ ok: true });
   } catch (error) {
     console.error('DELETE /api/nutrition/recipes/:id error:', error);
-    res.status(500).json({ error: 'Erro ao arquivar receita.' });
+    res.status(readErrorStatus(error)).json({ error: 'Erro ao arquivar receita.' });
   }
 });
 
@@ -633,7 +629,7 @@ nutritionRouter.post('/recipes/:id/favorite', async (req: AuthRequest, res) => {
     res.json({ ok: true, favorite });
   } catch (error) {
     console.error('POST /api/nutrition/recipes/:id/favorite error:', error);
-    res.status(500).json({ error: 'Erro ao atualizar favorito.' });
+    res.status(readErrorStatus(error)).json({ error: 'Erro ao atualizar favorito.' });
   }
 });
 

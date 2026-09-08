@@ -209,3 +209,10 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
 - A fonte de verdade das demonstrações é `shared/exercise-media.json`; paths não devem ser inferidos pelo slug. O pipeline e o inventário ficam em `docs/internal/EXERCISE_MEDIA.md`.
 - Arquivos sem origem/licença comprovada permanecem `legacy` ou `needs_review`; somente mídia original/licenciada e revisada pode ser marcada `ready`.
 - Listas usam lazy loading; o Player aquece apenas mídia atual + próxima. `prefers-reduced-motion` impede o download do GIF e mantém instruções/fallback textual.
+
+## Hardening de atomicidade e privacidade
+
+- Escritas econômicas sensíveis (Presente Diário, primeira recompensa de treino e conclusão de Atividade) são resolvidas por RPCs privadas, com lock do perfil, marcadores persistidos e retry idempotente. O cliente nunca define quantias ou cosméticos arbitrários.
+- Criação/edição de receitas e substituição dos itens ocorrem na mesma transação. Alimentos e receitas privadas são sempre limitados ao dono; conteúdo global arquivado também não pode ser favoritado ou reutilizado em logs.
+- Rotinas degradadas não entram no Guia do dia, em missões ou lembretes até que todos os itens estejam novamente disponíveis.
+- A Caixa de Entrada sincroniza o contador entre seus consumidores. Avisos locais distinguem “visto” de “dispensado”: abrir a caixa zera o badge sem apagar avisos ainda relevantes.

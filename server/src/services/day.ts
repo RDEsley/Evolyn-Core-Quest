@@ -19,7 +19,6 @@ import {
   isRoutineFullyRunnable,
   plannedOccurrencesForDay,
   resolveRoutineHealth,
-  routineHasAvailableItems,
   routineItemsDoneToday,
   type DayGuideItem,
   type DayGuideQuestInput,
@@ -203,9 +202,6 @@ export async function getDaySnapshot(userId: string) {
   const runnableRoutines = routines.filter((routine) =>
     isRoutineFullyRunnable(resolveRoutineHealth(routine, liveActivityIds)),
   );
-  const routinesWithLife = routines.filter((routine) =>
-    routineHasAvailableItems(resolveRoutineHealth(routine, liveActivityIds)),
-  );
 
   const suggestedWorkout = treinoHoje ? null : await getSuggestedWorkout(user);
 
@@ -238,9 +234,10 @@ export async function getDaySnapshot(userId: string) {
     weeklyTrainingDays: trainingDays.length,
     activeDaysThisWeek: weekDays.length,
     workoutsThisWeek: weekWorkouts.length,
-    hasRoutines: routinesWithLife.length > 0,
-    hasRoutineScheduledToday: routineSnapshots.some(
-      (routine) => routine.scheduled_today && routine.items_total > 0,
+    hasRoutines: runnableRoutines.length > 0,
+    hasRoutineScheduledToday: runnableRoutines.some(
+      (routine) =>
+        routine.schedule.kind !== 'unscheduled' && activityOccursOnDay(routine.schedule, today),
     ),
     hasActivities: activities.length > 0,
     hasScheduledActivityToday: occurrences.some((occ) => Boolean(occ.time)),
@@ -554,7 +551,7 @@ export async function buildQuestContext(userId: string): Promise<QuestContext> {
     (routine) =>
       routine.schedule.kind !== 'unscheduled' &&
       activityOccursOnDay(routine.schedule, today) &&
-      routineHasAvailableItems(resolveRoutineHealth(routine, liveActivityIds)),
+      isRoutineFullyRunnable(resolveRoutineHealth(routine, liveActivityIds)),
   );
   let scheduledRoutineCompletedToday = 0;
   for (const routine of scheduledRoutinesToday) {
@@ -604,7 +601,7 @@ export async function buildQuestContext(userId: string): Promise<QuestContext> {
     workoutsThisWeek: weekWorkouts.length,
     workoutsThisMonth: monthWorkouts.length,
     hasRoutines: routines.some((routine) =>
-      routineHasAvailableItems(resolveRoutineHealth(routine, liveActivityIds)),
+      isRoutineFullyRunnable(resolveRoutineHealth(routine, liveActivityIds)),
     ),
     hasRoutineScheduledToday: scheduledRoutinesToday.length > 0,
     hasActivities: activities.length > 0,

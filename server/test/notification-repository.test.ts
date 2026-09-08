@@ -97,12 +97,16 @@ describe('Notifications repository — ausências legítimas', () => {
   });
 
   it.each([
-    ['markAllRead', () => Notifications.markAllRead('user-1')],
     ['deleteOne', () => Notifications.deleteOne('user-1', 'notification-inexistente')],
     ['deleteAllForUser', () => Notifications.deleteAllForUser('user-1')],
   ])('trata %s sem linhas afetadas como sucesso', async (_method, operation) => {
     dbMocks.from.mockReturnValue(queryReturning({ data: null, error: null }));
 
     await expect(operation()).resolves.toBeUndefined();
+  });
+
+  it('markAllRead devolve contagem coerente após sucesso', async () => {
+    dbMocks.from.mockReturnValue(queryReturning({ data: null, error: null }));
+    await expect(Notifications.markAllRead('user-1')).resolves.toBe(0);
   });
 });
