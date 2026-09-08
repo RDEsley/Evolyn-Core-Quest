@@ -285,83 +285,34 @@ export async function claimDailyGift(userId: string): Promise<{
     });
   }
 
-  let claim = await getDailyGiftClaim(userId, dayKey);
-  if (!claim) {
-    claim = await maybeUnlockDailyGift(userId, dayKey);
-  }
-  if (!claim) {
-    throw Object.assign(new Error('Não foi possível desbloquear o presente.'), { status: 500 });
-  }
-
-  if (claim.claimed_at && claim.reward_payload) {
-    return {
-      already_claimed: true,
-      reward: claim.reward_payload,
-      user: sanitizeUser(user),
-      status: await getDailyGiftStatus(userId),
-      level_up: null,
-    };
-  }
-
-  // Roll first; só aplica na conta se o UPDATE atômico (claimed_at IS NULL) vencer.
-  const reward = rollDailyGiftReward(user);
-  const db = getSupabase();
-  const now = new Date().toISOString();
-  const { data, error } = await db
-    .from('daily_reward_claims')
-    .update({
-      claimed_at: now,
-      reward_type: reward.type,
-      reward_payload: reward,
-    })
-    .eq('user_id', userId)
-    .eq('day_key', dayKey)
-    .is('claimed_at', null)
-    .select('*')
-    .maybeSingle();
-
+  const rewardCandidate = rollDailyGiftReward(user);
+  const { data, error } = await getSupabase().rpc('claim_daily_gift_atomic', {
+    p_user_id: userId,
+    p_day_key: dayKey,
+    p_reward: rewardCandidate,
+  });
   if (error) throw error;
+  const result = data as {
+    status: 'awarded' | 'already_claimed';
+    reward: DailyGiftRewardPayload;
+    claimed_at: string;
+  };
+  if (!result?.reward) throw new Error('Falha ao resgatar o presente.');
 
-  if (!data) {
-    const existing = await getDailyGiftClaim(userId, dayKey);
-    if (existing?.claimed_at && existing.reward_payload) {
-      return {
-        already_claimed: true,
-        reward: existing.reward_payload,
-        user: sanitizeUser(user),
-        status: await getDailyGiftStatus(userId),
-        level_up: null,
-      };
-    }
-    throw Object.assign(new Error('Falha ao resgatar o presente.'), { status: 500 });
-  }
-
-  applyDailyGiftReward(user, reward);
-
-  const saveCols: Array<
-    'gamificacao' | 'xp_diario' | 'cosmeticos' | 'inventario' | 'gems' | 'preferencias'
-  > = ['gamificacao', 'xp_diario', 'cosmeticos', 'inventario'];
-  if (user.gems !== undefined) saveCols.push('gems');
-  if (reward.cosmetic_id) saveCols.push('preferencias');
-  await user.saveColumns(saveCols);
-  const levelAfter = xpLevelFromTotal(user.gamificacao.nivel_xp);
+  const refreshedUser = await User.findById(userId);
+  if (!refreshedUser) throw Object.assign(new Error('Usuário não encontrado.'), { status: 404 });
+  const levelAfter = xpLevelFromTotal(refreshedUser.gamificacao.nivel_xp);
+  const status = await getDailyGiftStatus(userId);
 
   return {
-    already_claimed: false,
-    reward,
-    user: sanitizeUser(user),
-    status: {
-      day_key: dayKey,
-      activity_xp_hoje: activityXp,
-      activity_xp_cap: ACTIVITY_DAILY_XP_CAP,
-      unlocked: true,
-      claimed: true,
-      unlocked_at: claim.unlocked_at,
-      claimed_at: now,
-      reward,
-    },
+    already_claimed: result.status === 'already_claimed',
+    reward: result.reward,
+    user: sanitizeUser(refreshedUser),
+    status,
     level_up:
-      levelAfter > levelBefore ? { level_anterior: levelBefore, level_novo: levelAfter } : null,
+      result.status === 'awarded' && levelAfter > levelBefore
+        ? { level_anterior: levelBefore, level_novo: levelAfter }
+        : null,
   };
 }
 

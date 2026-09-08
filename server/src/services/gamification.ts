@@ -1,4 +1,5 @@
 import { ACHIEVEMENTS } from '../data/achievements.js';
+import { getSupabase } from '../db.js';
 import type { MusculoPrincipal } from '../types/index.js';
 import { FROZEN_STREAK_ITEM_ID, xpLevelFromTotal } from '../types/index.js';
 import {
@@ -369,6 +370,7 @@ export async function syncUserGamification(userId: string): Promise<UserMutable 
   if (!user) return null;
 
   resetXpDiarioIfNeeded(user);
+  const frozenCountBefore = getItemCount(user, FROZEN_STREAK_ITEM_ID);
 
   const histories = (await WorkoutHistory.find(
     { usuario_id: userId },
@@ -434,11 +436,35 @@ export async function syncUserGamification(userId: string): Promise<UserMutable 
 
   const newRecoveryOffer = updateStreakRecoveryState(user, previousStreak, persistedStreak);
 
-  // Só o que esta função altera. É um dos caminhos de escrita mais quentes do
-  // app (roda em /stats, na conclusão de treino e de atividade), então salvar
-  // o perfil inteiro daqui apagaria `preferencias` gravadas em paralelo pelo
-  // cliente. `preferencias` aqui é apenas LIDA (frozen_streak_auto_usar).
-  await user.saveColumns(['gamificacao', 'inventario', 'xp_diario']);
+  const gamificationPatch = {
+    streak_atual: user.gamificacao.streak_atual,
+    streak_maior: user.gamificacao.streak_maior,
+    streak_congelamentos: user.gamificacao.streak_congelamentos,
+    streak_freeze_notice_pending: user.gamificacao.streak_freeze_notice_pending,
+    streak_freeze_notice: user.gamificacao.streak_freeze_notice,
+    streak_perdas_total: user.gamificacao.streak_perdas_total,
+    streak_recovery_offer: user.gamificacao.streak_recovery_offer,
+    streak_recoveries: user.gamificacao.streak_recoveries,
+    streak_recovery_anchor: user.gamificacao.streak_recovery_anchor,
+    total_minutos: user.gamificacao.total_minutos,
+    conquistas: user.gamificacao.conquistas,
+    conquistas_ordem: user.gamificacao.conquistas_ordem,
+  };
+  const frozenDelta = getItemCount(user, FROZEN_STREAK_ITEM_ID) - frozenCountBefore;
+  const { data: merged, error: mergeError } = await getSupabase().rpc(
+    'merge_gamification_derived_state',
+    {
+      p_user_id: userId,
+      p_gamification_patch: gamificationPatch,
+      p_xp_diario: user.xp_diario,
+      p_frozen_delta: frozenDelta,
+    },
+  );
+  if (mergeError) throw mergeError;
+  const persisted = merged as Pick<UserRecord, 'gamificacao' | 'xp_diario' | 'inventario'>;
+  user.gamificacao = persisted.gamificacao;
+  user.xp_diario = persisted.xp_diario;
+  user.inventario = persisted.inventario;
 
   // Frozen Streak: feedback visual na Home (não cria mais item na Caixa de Entrada).
   if (newRecoveryOffer) {

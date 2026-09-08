@@ -16,7 +16,6 @@ import {
   syncUserGamification,
 } from '../services/gamification.js';
 import { ACHIEVEMENT_BY_ID } from '../data/achievements.js';
-import { awardMoedaFromXpProgress, syncShopUnlocks } from '../services/shop.js';
 import {
   ACTIVITY_DAILY_XP_CAP,
   getDailyXpCapBreakdownForUser,
@@ -363,6 +362,27 @@ workoutsRouter.post('/streak/match-record', async (req: AuthRequest, res) => {
 });
 
 /** Persiste histórico, recalcula streak/conquistas e aplica XP com teto diário. */
+async function finalizeWorkoutCompletionReward(
+  userId: string,
+  history: { id: string; concluido_em: Date | string; xp_ganho: number },
+) {
+  await recordValidDailyAction(userId, 'workout_completed', new Date(history.concluido_em));
+  await syncUserGamification(userId);
+  const before = await User.findById(userId);
+  if (!before) throw new Error('Usuário não encontrado ao finalizar treino.');
+  const levelBefore = xpLevelFromTotal(before.gamificacao.nivel_xp);
+  const reward = await awardFirstWorkoutXpOfDay(before, { historyId: history.id });
+  const user = await User.findById(userId);
+  if (!user) throw new Error('Usuário não encontrado após finalizar treino.');
+  const levelAfter = xpLevelFromTotal(user.gamificacao.nivel_xp);
+  return {
+    reward,
+    user,
+    levelUp:
+      levelAfter > levelBefore ? { level_anterior: levelBefore, level_novo: levelAfter } : null,
+  };
+}
+
 workoutsRouter.post('/complete', async (req: AuthRequest, res) => {
   try {
     const user = await User.findById(req.userId!);
@@ -388,18 +408,17 @@ workoutsRouter.post('/complete', async (req: AuthRequest, res) => {
     if (completion_id) {
       const existing = await WorkoutHistory.findByCompletionId(user.id, String(completion_id));
       if (existing) {
-        const rewardedToday = Boolean(user.xp_diario?.workout_awarded_today);
-        const firstToday = rewardedToday && Number(existing.xp_ganho) > 0;
+        const finalized = await finalizeWorkoutCompletionReward(user.id, existing);
         res.json({
-          history: existing,
-          user: sanitizeUser(user),
-          xp_ganho: existing.xp_ganho,
-          abdoria_ganha: 0,
-          moedas_ganhas: 0,
-          first_workout_today: firstToday,
-          workout_daily_xp: firstToday ? Number(existing.xp_ganho) : 0,
+          history: { ...existing, xp_ganho: finalized.reward.xp },
+          user: sanitizeUser(finalized.user),
+          xp_ganho: finalized.reward.xp,
+          abdoria_ganha: finalized.reward.leaves,
+          moedas_ganhas: finalized.reward.leaves,
+          first_workout_today: finalized.reward.first_workout_today,
+          workout_daily_xp: finalized.reward.xp,
           streak_celebration: null,
-          level_up: null,
+          level_up: finalized.levelUp,
         });
         return;
       }
@@ -494,55 +513,39 @@ workoutsRouter.post('/complete', async (req: AuthRequest, res) => {
     });
     const history = completion.history;
     if (!completion.created) {
-      const rewardedToday = Boolean(user.xp_diario?.workout_awarded_today);
-      const firstToday = rewardedToday && Number(history.xp_ganho) > 0;
+      const finalized = await finalizeWorkoutCompletionReward(user.id, history);
       res.json({
-        history,
-        user: sanitizeUser(user),
-        xp_ganho: history.xp_ganho,
-        abdoria_ganha: 0,
-        moedas_ganhas: 0,
-        first_workout_today: firstToday,
-        workout_daily_xp: firstToday ? Number(history.xp_ganho) : 0,
+        history: { ...history, xp_ganho: finalized.reward.xp },
+        user: sanitizeUser(finalized.user),
+        xp_ganho: finalized.reward.xp,
+        abdoria_ganha: finalized.reward.leaves,
+        moedas_ganhas: finalized.reward.leaves,
+        first_workout_today: finalized.reward.first_workout_today,
+        workout_daily_xp: finalized.reward.xp,
         streak_celebration: null,
-        level_up: null,
+        level_up: finalized.levelUp,
       });
       return;
     }
-
-    await recordValidDailyAction(user.id, 'workout_completed', new Date(history.concluido_em));
 
     const rodadaCompleta =
       planoDiaIndice != null && isPlanoUser(user)
         ? await markPlanoDayCompleted(user, planoDiaIndice)
         : await markCycleCompleted(user, tipoResolvido);
 
-    await syncUserGamification(user.id.toString());
-    const updatedUser = await User.findById(user.id);
-    if (!updatedUser) {
-      res.status(500).json({ error: 'Erro ao atualizar usuário.' });
-      return;
-    }
+    const finalized = await finalizeWorkoutCompletionReward(user.id, history);
+    const updatedUser = finalized.user;
 
     const newAchievements = updatedUser.gamificacao.conquistas.filter(
       (a) => !prevAchievements.has(a),
     );
     // Economy 2.0: primeiro treino do dia = XP uniforme 100–150 (fora do pool 250).
     // Claim atômico em daily_workout_rewards; segundo+ = 0. Missões/presente fora.
-    const levelBefore = xpLevelFromTotal(updatedUser.gamificacao.nivel_xp);
-    const workoutReward = await awardFirstWorkoutXpOfDay(updatedUser, {
-      historyId: history.id,
-    });
+    const workoutReward = finalized.reward;
     const first_workout_today = workoutReward.first_workout_today;
     const xpAwarded = workoutReward.xp;
-    const levelAfter = xpLevelFromTotal(updatedUser.gamificacao.nivel_xp);
-    const levelUp =
-      levelAfter > levelBefore ? { level_anterior: levelBefore, level_novo: levelAfter } : null;
-    const abdoriaGanha = xpAwarded > 0 ? awardMoedaFromXpProgress(updatedUser) : 0;
-    syncShopUnlocks(updatedUser);
-
-    await WorkoutHistory.updateById(history.id, { xp_ganho: xpAwarded });
-    await updatedUser.saveColumns(['gamificacao', 'xp_diario', 'cosmeticos']);
+    const levelUp = finalized.levelUp;
+    const abdoriaGanha = workoutReward.leaves;
 
     const streakAfter = updatedUser.gamificacao.streak_atual;
     const streakExtended = streakAfter > streakBefore;

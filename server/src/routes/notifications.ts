@@ -22,8 +22,8 @@ notificationsRouter.get('/', async (req: AuthRequest, res) => {
 
 notificationsRouter.post('/read-all', async (req: AuthRequest, res) => {
   try {
-    await Notifications.markAllRead(req.userId!);
-    res.json({ ok: true });
+    const unreadCount = await Notifications.markAllRead(req.userId!);
+    res.json({ ok: true, unread_count: unreadCount });
   } catch (error) {
     console.error('POST /api/notifications/read-all error:', error);
     res.status(500).json({ error: 'Erro ao marcar notificações como lidas.' });

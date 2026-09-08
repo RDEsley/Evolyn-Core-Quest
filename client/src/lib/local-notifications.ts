@@ -12,6 +12,7 @@ import {
  * IDs são estáveis por dia — dispensar um aviso o silencia até o dia virar.
  */
 const DISMISS_KEY = 'abdoria_local_notices_dismissed';
+const SEEN_KEY = 'evolyn_local_notices_seen';
 const RESET_WINDOW_SECONDS = 5 * 3600;
 
 interface LocalNoticeOptions {
@@ -26,6 +27,29 @@ function dismissedSet(): Set<string> {
   } catch {
     return new Set();
   }
+}
+
+function seenMap(): Record<string, string> {
+  try {
+    return JSON.parse(localStorage.getItem(SEEN_KEY) ?? '{}') as Record<string, string>;
+  } catch {
+    return {};
+  }
+}
+
+export function markLocalNoticesSeen(ids: string[]): void {
+  const today = getTodaySaoPaulo();
+  const seen = seenMap();
+  const at = new Date().toISOString();
+  for (const id of ids) {
+    if (isLocalNotice(id)) seen[id] = seen[id] ?? at;
+  }
+  localStorage.setItem(
+    SEEN_KEY,
+    JSON.stringify(
+      Object.fromEntries(Object.entries(seen).filter(([id]) => id.endsWith(today))),
+    ),
+  );
 }
 
 export function isLocalNotice(id: string): boolean {
@@ -132,5 +156,10 @@ export function buildLocalNotices(
   }
 
   const dismissed = dismissedSet();
-  return notices.filter((notice) => !dismissed.has(notice.id));
+  const seen = seenMap();
+  return notices
+    .filter((notice) => !dismissed.has(notice.id))
+    .map((notice) =>
+      seen[notice.id] && !notice.lida_em ? { ...notice, lida_em: seen[notice.id] } : notice,
+    );
 }

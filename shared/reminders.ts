@@ -6,6 +6,7 @@ import type {
   RoutineRecord,
 } from './activities/types.js';
 import { normalizeActivitySchedule } from './activities/schedule.js';
+import { isRoutineFullyRunnable, resolveRoutineHealth } from './activities/routine-health.js';
 import {
   DEFAULT_REMINDER_SOUND,
   normalizeReminderSound,
@@ -502,7 +503,7 @@ export function isFollowUpReminderId(id: string): boolean {
  */
 type ReminderRoutineItem = Pick<
   RoutineItemRecord,
-  'activity_id' | 'scheduled_time' | 'reminder_enabled'
+  'routine_id' | 'activity_id' | 'position' | 'scheduled_time' | 'reminder_enabled'
 >;
 
 export function deriveActivityReminders(
@@ -518,9 +519,23 @@ export function deriveActivityReminders(
   nowIso = new Date().toISOString(),
 ): PersonalizedReminder[] {
   const derived: PersonalizedReminder[] = [];
+  const liveActivityIds = new Set(
+    activities.filter((activity) => !activity.archived_at).map((activity) => activity.id),
+  );
+  const runnableRoutineIds = new Set(
+    routines
+      .filter(
+        (routine) =>
+          !routine.archived_at &&
+          isRoutineFullyRunnable(resolveRoutineHealth(routine, liveActivityIds)),
+      )
+      .map((routine) => routine.id),
+  );
   const sources = [
     ...activities.map((item) => ({ kind: 'activity' as const, item })),
-    ...routines.map((item) => ({ kind: 'routine' as const, item })),
+    ...routines
+      .filter((item) => runnableRoutineIds.has(item.id))
+      .map((item) => ({ kind: 'routine' as const, item })),
   ];
 
   for (const source of sources) {
@@ -586,7 +601,7 @@ export function deriveActivityReminders(
   // Lembretes por item de rotina: opt-in independente do lembrete geral da
   // rotina, reaproveitando os dias da agenda da rotina + horário do item.
   for (const routine of routines) {
-    if (routine.archived_at) continue;
+    if (routine.archived_at || !runnableRoutineIds.has(routine.id)) continue;
     const items = routine.items ?? [];
     if (items.length === 0) continue;
     const routineSchedule = normalizeActivitySchedule(routine.schedule);
