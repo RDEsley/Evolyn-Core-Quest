@@ -7,6 +7,10 @@ import { getDailyGiftStatus, type DailyGiftStatus } from '@/lib/api/daily-gift';
 import { requestDailyGiftOpen } from '@/lib/daily-gift-ui';
 import { ACTIVITY_DAILY_XP_CAP } from '@shared/economy/activity-xp';
 import { useMidnightRefresh } from '@/context/MidnightRefreshContext';
+import {
+  DAILY_XP_UPDATED_EVENT,
+  type DailyXpUpdatedDetail,
+} from '@/lib/daily-xp-events';
 
 /**
  * Meta diária do pool de Atividades/Checks (250 XP) — Presente Diário.
@@ -16,8 +20,10 @@ export function DailyXpMetaCard() {
   const { stats, refresh } = useApp();
   const [tipOpen, setTipOpen] = useState(false);
   const [gift, setGift] = useState<DailyGiftStatus | null>(null);
+  const [liveXp, setLiveXp] = useState<number | null>(null);
 
   const activityXp =
+    liveXp ??
     gift?.activity_xp_hoje ??
     stats?.activity_xp_hoje ??
     0;
@@ -48,6 +54,21 @@ export function DailyXpMetaCard() {
     window.addEventListener('evolyn:daily-gift-claimed', onClaimed);
     return () => window.removeEventListener('evolyn:daily-gift-claimed', onClaimed);
   }, [loadGift, refresh]);
+
+  useEffect(() => {
+    const onUpdated = (event: Event) => {
+      const detail = (event as CustomEvent<DailyXpUpdatedDetail>).detail;
+      if (!detail) return;
+      setLiveXp(Math.max(0, Math.min(detail.activityXp, detail.cap)));
+      setGift((current) =>
+        current
+          ? { ...current, activity_xp_hoje: detail.activityXp, activity_xp_cap: detail.cap }
+          : current,
+      );
+    };
+    window.addEventListener(DAILY_XP_UPDATED_EVENT, onUpdated);
+    return () => window.removeEventListener(DAILY_XP_UPDATED_EVENT, onUpdated);
+  }, []);
 
   const ready = gift
     ? Boolean(gift.unlocked && !gift.claimed)
@@ -82,13 +103,24 @@ export function DailyXpMetaCard() {
         </p>
       )}
 
-      <XpBar
-        value={Math.min(activityXp, activityCap)}
-        max={activityCap}
-        variant="daily"
-        pulseWhenFull={showReadyCta}
-        hint={claimed ? 'Presente do dia já resgatado' : undefined}
-      />
+      <div className="daily-xp-meta__progress">
+        <XpBar
+          value={Math.min(activityXp, activityCap)}
+          max={activityCap}
+          variant="daily"
+          pulseWhenFull={showReadyCta}
+          hint={claimed ? 'Presente do dia já resgatado' : undefined}
+        />
+        <button
+          type="button"
+          className={`daily-xp-meta__gift-marker${showReadyCta ? ' is-ready' : ''}${claimed ? ' is-claimed' : ''}`}
+          onClick={() => showReadyCta && requestDailyGiftOpen()}
+          disabled={!showReadyCta}
+          aria-label={showReadyCta ? 'Abrir presente diário' : claimed ? 'Presente já resgatado' : 'Presente ainda bloqueado'}
+        >
+          <Gift size={17} aria-hidden />
+        </button>
+      </div>
 
       {showReadyCta && (
         <GameButton

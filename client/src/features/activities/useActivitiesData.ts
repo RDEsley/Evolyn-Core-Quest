@@ -31,6 +31,9 @@ import {
   type EvolynInsight,
 } from '@shared/activities';
 import { addDaysSaoPaulo, getTodaySaoPaulo } from '@shared/utils/timezone';
+import { App as CapApp } from '@capacitor/app';
+import { emitDailyXpUpdated } from '@/lib/daily-xp-events';
+import { ACTIVITY_DAILY_XP_CAP } from '@shared/economy/activity-xp';
 
 export function useActivitiesData() {
   const { refresh, markStreakSecuredToday } = useApp();
@@ -42,6 +45,9 @@ export function useActivitiesData() {
   const [loading, setLoading] = useState(true);
   const [busyIds, setBusyIds] = useState<Set<string>>(() => new Set());
   const inFlightRef = useRef<Set<string>>(new Set());
+  const retryCompletionIds = useRef<Map<string, string>>(new Map());
+  const confirmedLogs = useRef<Map<string, ActivityLogRecord>>(new Map());
+  const lastResumeReloadAt = useRef(0);
 
   const reload = useCallback(async () => {
     const today = getTodaySaoPaulo();
@@ -54,7 +60,13 @@ export function useActivitiesData() {
     ]);
     setActivities(nextActivities);
     setRoutines(nextRoutines);
-    setLogs(nextLogs);
+    setLogs((current) => {
+      const received = new Set(nextLogs.map((entry) => entry.id));
+      const protectedLogs = current.filter(
+        (entry) => confirmedLogs.current.has(entry.id) && !received.has(entry.id),
+      );
+      return [...protectedLogs, ...nextLogs];
+    });
     setInsights(nextInsights);
   }, []);
 
@@ -72,6 +84,34 @@ export function useActivitiesData() {
   useMidnightRefresh(() => {
     void reload();
   });
+
+  useEffect(() => {
+    let nativeListener: { remove: () => Promise<void> } | undefined;
+    let cancelled = false;
+    const revalidate = () => {
+      if (document.visibilityState === 'hidden') return;
+      const now = Date.now();
+      if (now - lastResumeReloadAt.current < 4_000) return;
+      lastResumeReloadAt.current = now;
+      void reload().catch(() => undefined);
+    };
+    const onVisibility = () => revalidate();
+    const onFocus = () => revalidate();
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('focus', onFocus);
+    void CapApp.addListener('appStateChange', ({ isActive }) => {
+      if (isActive) revalidate();
+    }).then((listener) => {
+      if (cancelled) void listener.remove();
+      else nativeListener = listener;
+    });
+    return () => {
+      cancelled = true;
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('focus', onFocus);
+      void nativeListener?.remove();
+    };
+  }, [reload]);
 
   const complete = useCallback(
     async (
@@ -96,6 +136,15 @@ export function useActivitiesData() {
       setBusyIds((prev) => new Set(prev).add(activity.id));
 
       const today = getTodaySaoPaulo();
+      const completionKey = [
+        activity.id,
+        options?.routineId ?? 'quick',
+        options?.kind ?? 'full',
+        today,
+      ].join(':');
+      const clientCompletionId =
+        retryCompletionIds.current.get(completionKey) ?? crypto.randomUUID();
+      retryCompletionIds.current.set(completionKey, clientCompletionId);
       const optimisticKey = `optimistic:${activity.id}:${today}`;
       if (options?.optimisticUi) {
         setLogs((prev) => {
@@ -135,7 +184,7 @@ export function useActivitiesData() {
 
       try {
         const result = await completeActivity(activity.id, {
-          client_completion_id: crypto.randomUUID(),
+          client_completion_id: clientCompletionId,
           kind: options?.kind ?? 'full',
           note: options?.note,
           metrics: options?.metrics,
@@ -143,8 +192,14 @@ export function useActivitiesData() {
         });
         applyUser(result.user);
         markStreakSecuredToday(result.user);
+        retryCompletionIds.current.delete(completionKey);
+        emitDailyXpUpdated({
+          activityXp: result.user.xp_diario.activity_ganho_hoje ?? 0,
+          cap: ACTIVITY_DAILY_XP_CAP,
+        });
 
         if (result.log) {
+          confirmedLogs.current.set(result.log.id, result.log);
           setLogs((prev) => {
             const withoutOptimistic = prev.filter((entry) => entry.id !== optimisticKey);
             if (withoutOptimistic.some((entry) => entry.id === result.log.id)) {

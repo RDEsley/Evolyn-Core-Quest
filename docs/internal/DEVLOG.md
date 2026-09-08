@@ -109,6 +109,13 @@ Adiados / futuro: partículas Folhas voando até pill; ciclo pós-30 da Jornada;
 - `AppUpdateProvider` + `version.json` + build embutido. UI de update só quando `version` remota > local. Build id só diagnóstico.
 - Detalhes em `NOTES.md` → “Atualização do app (PWA)”.
 
+### Streak, economia e feedback transacional
+
+- Dia Ativo passou a informar criação real versus nova fonte; repetições e ações concorrentes no mesmo dia não duplicam celebração.
+- Frozen Streak e gastos de Folhas em Loja/recuperação foram movidos para RPCs idempotentes com lock do perfil.
+- Atividades mantêm o mesmo `client_completion_id` durante retry, revalidam no foreground e preservam conclusões confirmadas contra respostas antigas.
+- Meta diária recebe o XP autoritativo imediatamente; débitos de Folhas animam na navbar e respeitam movimento reduzido.
+
 ### Experiência de entrada (Welcome / Login / Cadastro)
 
 - Welcome full-screen com símbolo Evolyn animado; login e cadastro em sheet sobre a mesma cena (`/welcome`, `/login`, `/register`).

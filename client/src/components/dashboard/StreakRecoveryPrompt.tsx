@@ -5,6 +5,7 @@ import { GameButton } from '@/components/ui/GameButton';
 import { showGameToast } from '@/lib/game-toast';
 import { getErrorMessage } from '@/lib/api-errors';
 import { recoverStreak } from '@/lib/api';
+import { emitWalletChanged } from '@/lib/wallet-events';
 import { useAuth } from '@/hooks/useAuth';
 import { useApp } from '@/hooks/useApp';
 import { CURRENCY_NAME, resolveCosmeticos } from '@/types';
@@ -53,6 +54,7 @@ export function StreakRecoveryPrompt() {
     try {
       const res = await recoverStreak();
       applyUser(res.user);
+      if (res.wallet_event) emitWalletChanged(res.wallet_event);
       showGameToast(
         `Sequência de ${res.streak_atual} dia${res.streak_atual !== 1 ? 's' : ''} recuperada!`,
         { variant: 'success' },

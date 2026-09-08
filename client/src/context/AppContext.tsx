@@ -21,7 +21,7 @@ import { AppContext } from '@/context/app-context';
 import { useBootReadiness } from '@/context/boot-readiness';
 import { useAuth } from '@/hooks/useAuth';
 import { emitXpEarned } from '@/lib/xp-orbs';
-import { queueFrozenHomeCelebration, queueStreakUpCelebration } from '@/lib/home-celebrations';
+import { queueFrozenHomeCelebration } from '@/lib/home-celebrations';
 import { emitProgressionFeedback } from '@/lib/progression-feedback';
 import type {
   CompleteWorkoutPayload,
@@ -115,13 +115,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
           preserved_streak: preserved,
           frozen_days: next.streak_frozen_event?.frozen_days ?? [],
         });
-        // Frozen + ação válida já no mesmo sync: 10 protegido, depois 10 → 11.
-        if (next.streak_atual > preserved) {
-          queueStreakUpCelebration(
-            { streak_anterior: preserved, streak_atual: next.streak_atual },
-            authenticatedUser?.id,
-          );
-        }
       } else if (!next.streak_frozen_notice) {
         frozenNoticeShown.current = false;
       }

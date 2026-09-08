@@ -71,10 +71,12 @@ export async function completeActivity(userId: string, input: CompleteActivityIn
   const log = await ActivityLogs.findByClientCompletion(userId, input.clientCompletionId);
   if (!log) throw new Error('Conclusão de atividade não encontrada após persistência.');
 
+  const activeDay = !duplicate
+    ? await recordValidDailyAction(userId, actionSource, now)
+    : null;
   if (routineBonus > 0) await recordValidDailyAction(userId, 'routine_completed', now);
   if (!duplicate && xpAwarded > 0) await maybeUnlockDailyGift(userId, dayKey);
 
-  if (!duplicate) await recordValidDailyAction(userId, actionSource, now);
   const updated = await syncUserGamification(userId);
   const effectiveUser = updated ?? (await User.findById(userId)) ?? userBefore;
   const streakAfter = effectiveUser.gamificacao.streak_atual;
@@ -97,7 +99,10 @@ export async function completeActivity(userId: string, input: CompleteActivityIn
     xp_ganho: xpAwarded,
     abdoria_ganha: duplicate ? 0 : Math.max(0, Number(atomic.grant?.leaves ?? 0)),
     streak_celebration:
-      !duplicate && streakAfter > streakBefore
+      !duplicate &&
+      activeDay?.created_day === true &&
+      !effectiveUser.gamificacao.streak_freeze_notice_pending &&
+      streakAfter > streakBefore
         ? { streak_atual: streakAfter, streak_anterior: streakBefore }
         : null,
     level_up:
