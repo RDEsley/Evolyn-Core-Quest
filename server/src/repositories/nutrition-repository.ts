@@ -14,7 +14,6 @@ import {
   type NutritionPreferences,
   type NutritionProfile,
   type RecipeDifficulty,
-  type RecipeItemInput,
   type RecipeItemRecord,
   type RecipeRecord,
   type RecipeWriteInput,
@@ -175,6 +174,13 @@ export const Foods = {
     return data ? rowToFood(data as Record<string, unknown>) : null;
   },
 
+  async getVisibleToUser(userId: string, id: string): Promise<FoodRecord | null> {
+    const food = await this.get(id);
+    if (!food || food.archived_at) return null;
+    if (food.source === 'global') return food;
+    return food.owner_user_id === userId ? food : null;
+  },
+
   async search(
     userId: string,
     query: string,
@@ -232,7 +238,14 @@ export const Foods = {
     const map = new Map(
       (data ?? []).map((row) => [String(row.id), rowToFood(row as Record<string, unknown>)]),
     );
-    return ids.map((id) => map.get(id)).filter(Boolean) as FoodRecord[];
+    return ids
+      .map((id) => map.get(id))
+      .filter(
+        (food): food is FoodRecord =>
+          food !== undefined &&
+          !food.archived_at &&
+          (food.source === 'global' || food.owner_user_id === userId),
+      );
   },
 
   async favorites(userId: string): Promise<FoodRecord[]> {
@@ -247,7 +260,9 @@ export const Foods = {
     return (data ?? [])
       .map((row) => {
         const food = (row as unknown as { foods?: Record<string, unknown> | null }).foods;
-        return food ? rowToFood(food, true) : null;
+        if (!food || food.archived_at) return null;
+        if (food.source !== 'global' && String(food.owner_user_id) !== userId) return null;
+        return rowToFood(food, true);
       })
       .filter(Boolean) as FoodRecord[];
   },
@@ -322,18 +337,24 @@ export const Foods = {
 
   async archiveUserFood(userId: string, id: string): Promise<void> {
     const sb = getSupabase();
-    const { error } = await sb
+    const { data, error } = await sb
       .from('foods')
       .update({ archived_at: new Date().toISOString() })
       .eq('id', id)
       .eq('owner_user_id', userId)
-      .eq('source', 'user');
+      .eq('source', 'user')
+      .select('id')
+      .maybeSingle();
     if (error) throw error;
+    if (!data) throw Object.assign(new Error('Alimento não encontrado.'), { status: 404 });
   },
 
   async setFavorite(userId: string, foodId: string, favorite: boolean): Promise<void> {
     const sb = getSupabase();
     if (favorite) {
+      if (!(await this.getVisibleToUser(userId, foodId))) {
+        throw Object.assign(new Error('Alimento não encontrado.'), { status: 404 });
+      }
       const { error } = await sb
         .from('food_favorites')
         .upsert({ user_id: userId, food_id: foodId }, { onConflict: 'user_id,food_id' });
@@ -438,18 +459,20 @@ export const FoodLogs = {
       note?: string | null;
     },
   ): Promise<FoodLogRecord> {
+    const food = await Foods.getVisibleToUser(userId, input.food.id);
+    if (!food) throw Object.assign(new Error('Alimento não encontrado.'), { status: 404 });
     const multiplier = resolveServingMultiplier({
       quantity: input.quantity,
       grams: input.grams,
-      serving_grams: input.food.serving_grams,
+      serving_grams: food.serving_grams,
     });
     const scaled = scaleMacros(
       {
-        calories: input.food.calories,
-        protein_g: input.food.protein_g,
-        carbs_g: input.food.carbs_g,
-        fat_g: input.food.fat_g,
-        fiber_g: input.food.fiber_g,
+        calories: food.calories,
+        protein_g: food.protein_g,
+        carbs_g: food.carbs_g,
+        fat_g: food.fat_g,
+        fiber_g: food.fiber_g,
       },
       multiplier,
     );
@@ -458,10 +481,10 @@ export const FoodLogs = {
       .from('food_logs')
       .insert({
         user_id: userId,
-        food_id: input.food.id,
-        food_name_snapshot: input.food.name,
-        serving_description_snapshot: input.food.serving_description,
-        serving_grams_snapshot: input.food.serving_grams,
+        food_id: food.id,
+        food_name_snapshot: food.name,
+        serving_description_snapshot: food.serving_description,
+        serving_grams_snapshot: food.serving_grams,
         meal_type: input.meal_type,
         quantity: input.quantity ?? multiplier,
         grams: input.grams ?? null,
@@ -493,6 +516,12 @@ export const FoodLogs = {
     }>,
   ): Promise<FoodLogRecord> {
     const sb = getSupabase();
+    const requestedFood = patch.food
+      ? await Foods.getVisibleToUser(userId, patch.food.id)
+      : undefined;
+    if (patch.food && !requestedFood) {
+      throw Object.assign(new Error('Alimento não encontrado.'), { status: 404 });
+    }
     const existing = await sb
       .from('food_logs')
       .select('*')
@@ -502,8 +531,8 @@ export const FoodLogs = {
     if (existing.error) throw existing.error;
     const current = rowToLog(existing.data as Record<string, unknown>);
     const food =
-      patch.food ??
-      (current.food_id ? await Foods.get(current.food_id) : null);
+      requestedFood ??
+      (current.food_id ? await Foods.getVisibleToUser(userId, current.food_id) : null);
 
     const payload: Record<string, unknown> = {};
     if (patch.meal_type) payload.meal_type = patch.meal_type;
@@ -761,7 +790,7 @@ export type RecipeListFilters = {
   limit?: number;
 };
 
-async function loadRecipeItems(recipeId: string): Promise<RecipeItemRecord[]> {
+async function loadRecipeItems(userId: string, recipeId: string): Promise<RecipeItemRecord[]> {
   const sb = getSupabase();
   const { data, error } = await sb
     .from('nutrition_recipe_items')
@@ -778,31 +807,56 @@ async function loadRecipeItems(recipeId: string): Promise<RecipeItemRecord[]> {
       : { data: [], error: null };
   if (foods.error) throw foods.error;
   const foodMap = new Map(
-    (foods.data ?? []).map((row) => [String(row.id), rowToFood(row as Record<string, unknown>)]),
+    (foods.data ?? [])
+      .map((row) => rowToFood(row as Record<string, unknown>))
+      .filter(
+        (food) =>
+          !food.archived_at &&
+          (food.source === 'global' || food.owner_user_id === userId),
+      )
+      .map((food) => [food.id, food]),
   );
-  return rows.map((row) =>
-    rowToRecipeItem(row as Record<string, unknown>, foodMap.get(String(row.food_id)) ?? null),
-  );
+  return rows
+    .filter((row) => foodMap.has(String(row.food_id)))
+    .map((row) =>
+      rowToRecipeItem(row as Record<string, unknown>, foodMap.get(String(row.food_id)) ?? null),
+    );
 }
 
-async function replaceRecipeItems(recipeId: string, items: RecipeItemInput[]): Promise<void> {
-  const sb = getSupabase();
-  const { error: deleteError } = await sb
-    .from('nutrition_recipe_items')
-    .delete()
-    .eq('recipe_id', recipeId);
-  if (deleteError) throw deleteError;
-  if (items.length === 0) return;
-  const payload = items.map((item, index) => ({
-    recipe_id: recipeId,
-    food_id: item.food_id,
-    quantity: item.quantity != null && item.quantity > 0 ? item.quantity : 1,
-    grams: item.grams != null && item.grams > 0 ? item.grams : null,
-    position: item.position != null ? Math.round(item.position) : index,
-    note: item.note ?? null,
-  }));
-  const { error } = await sb.from('nutrition_recipe_items').insert(payload);
-  if (error) throw error;
+function recipePatchPayload(input: Partial<RecipeWriteInput>): Record<string, unknown> {
+  const payload: Record<string, unknown> = {};
+  if (input.name != null) payload.name = input.name.trim();
+  if (input.description !== undefined) payload.description = input.description;
+  if (input.servings != null && input.servings > 0) payload.servings = input.servings;
+  if (input.prep_minutes !== undefined) payload.prep_minutes = input.prep_minutes;
+  if (input.difficulty != null) payload.difficulty = asDifficulty(input.difficulty);
+  if (input.meal_types != null) payload.meal_types = input.meal_types;
+  if (input.tags != null) payload.tags = input.tags;
+  if (input.instructions != null) payload.instructions = input.instructions;
+  return payload;
+}
+
+async function writeUserRecipeAtomic(
+  userId: string,
+  recipeId: string | null,
+  input: Partial<RecipeWriteInput>,
+): Promise<string> {
+  const { data, error } = await getSupabase().rpc('write_user_nutrition_recipe', {
+    p_user_id: userId,
+    p_recipe_id: recipeId,
+    p_patch: recipePatchPayload(input),
+    p_items: input.items ?? null,
+  });
+  throwIfMissingRelation(error, 'nutrition_recipes');
+  if (error) {
+    if (error.message?.includes('recipe_not_found') || error.message?.includes('food_not_found')) {
+      throw Object.assign(new Error('Receita ou alimento não encontrado.'), { status: 404 });
+    }
+    throw error;
+  }
+  const row = data as Record<string, unknown> | null;
+  if (!row?.id) throw new Error('Falha ao salvar receita.');
+  return String(row.id);
 }
 
 export const Recipes = {
@@ -824,6 +878,7 @@ export const Recipes = {
         .select('*')
         .in('id', [...favSet])
         .is('archived_at', null)
+        .or(`source.eq.global,owner_user_id.eq.${userId}`)
         .order('name', { ascending: true })
         .limit(limit);
       throwIfMissingRelation(error, 'nutrition_recipes');
@@ -885,35 +940,15 @@ export const Recipes = {
       .eq('user_id', userId)
       .eq('recipe_id', id)
       .maybeSingle();
-    const items = await loadRecipeItems(id);
+    const items = await loadRecipeItems(userId, id);
     return attachRecipeMacros(rowToRecipe(row, Boolean(fav)), items);
   },
 
   async createUserRecipe(userId: string, input: RecipeWriteInput): Promise<RecipeRecord> {
-    const sb = getSupabase();
-    const { data, error } = await sb
-      .from('nutrition_recipes')
-      .insert({
-        owner_user_id: userId,
-        source: 'user',
-        name: input.name.trim(),
-        description: input.description ?? null,
-        servings: input.servings != null && input.servings > 0 ? input.servings : 1,
-        prep_minutes: input.prep_minutes ?? null,
-        difficulty: asDifficulty(input.difficulty),
-        meal_types: input.meal_types ?? [],
-        tags: input.tags ?? [],
-        instructions: input.instructions ?? [],
-        verified: false,
-      })
-      .select('*')
-      .single();
-    throwIfMissingRelation(error, 'nutrition_recipes');
-    if (error) throw error;
-    const recipe = rowToRecipe(data as Record<string, unknown>);
-    await replaceRecipeItems(recipe.id, input.items);
-    const items = await loadRecipeItems(recipe.id);
-    return attachRecipeMacros(recipe, items);
+    const id = await writeUserRecipeAtomic(userId, null, input);
+    const recipe = await this.getById(userId, id);
+    if (!recipe) throw new Error('Falha ao carregar receita salva.');
+    return recipe;
   },
 
   async updateUserRecipe(
@@ -921,29 +956,7 @@ export const Recipes = {
     id: string,
     patch: Partial<RecipeWriteInput>,
   ): Promise<RecipeRecord> {
-    const sb = getSupabase();
-    const payload: Record<string, unknown> = {};
-    if (patch.name != null) payload.name = patch.name.trim();
-    if (patch.description !== undefined) payload.description = patch.description;
-    if (patch.servings != null && patch.servings > 0) payload.servings = patch.servings;
-    if (patch.prep_minutes !== undefined) payload.prep_minutes = patch.prep_minutes;
-    if (patch.difficulty != null) payload.difficulty = asDifficulty(patch.difficulty);
-    if (patch.meal_types != null) payload.meal_types = patch.meal_types;
-    if (patch.tags != null) payload.tags = patch.tags;
-    if (patch.instructions != null) payload.instructions = patch.instructions;
-
-    if (Object.keys(payload).length > 0) {
-      const { error } = await sb
-        .from('nutrition_recipes')
-        .update(payload)
-        .eq('id', id)
-        .eq('owner_user_id', userId)
-        .eq('source', 'user');
-      if (error) throw error;
-    }
-    if (patch.items) {
-      await replaceRecipeItems(id, patch.items);
-    }
+    await writeUserRecipeAtomic(userId, id, patch);
     const full = await this.getById(userId, id);
     if (!full) throw new Error('Receita não encontrada.');
     return full;
@@ -951,18 +964,25 @@ export const Recipes = {
 
   async archiveUserRecipe(userId: string, id: string): Promise<void> {
     const sb = getSupabase();
-    const { error } = await sb
+    const { data, error } = await sb
       .from('nutrition_recipes')
       .update({ archived_at: new Date().toISOString() })
       .eq('id', id)
       .eq('owner_user_id', userId)
-      .eq('source', 'user');
+      .eq('source', 'user')
+      .select('id')
+      .maybeSingle();
     if (error) throw error;
+    if (!data) throw Object.assign(new Error('Receita não encontrada.'), { status: 404 });
   },
 
   async setFavorite(userId: string, recipeId: string, favorite: boolean): Promise<void> {
     const sb = getSupabase();
     if (favorite) {
+      const recipe = await this.getById(userId, recipeId);
+      if (!recipe || recipe.archived_at) {
+        throw Object.assign(new Error('Receita não encontrada.'), { status: 404 });
+      }
       const { error } = await sb.from('nutrition_recipe_favorites').upsert(
         { user_id: userId, recipe_id: recipeId },
         { onConflict: 'user_id,recipe_id' },
@@ -1039,7 +1059,7 @@ export const Recipes = {
 
     const created: FoodLogRecord[] = [];
     for (const item of items) {
-      const food = item.food ?? (await Foods.get(item.food_id));
+      const food = item.food ?? (await Foods.getVisibleToUser(userId, item.food_id));
       if (!food || food.archived_at) continue;
       const baseQty = item.quantity > 0 ? item.quantity : 1;
       const quantity = baseQty * scale;

@@ -66,6 +66,32 @@ describe('recompensas de atividade anti-farm', () => {
 });
 
 describe('deriveActivityReminders', () => {
+  it('não agenda lembrete geral nem por item para rotina degraded', () => {
+    const alive = {
+      id: 'alive',
+      name: 'Leitura',
+      icon: 'star',
+      color: 'emerald',
+      archived_at: null,
+      schedule: { kind: 'unscheduled' as const, times: [], weekdays: [] },
+      reminder: { enabled: false, offset_min: 0 },
+    };
+    const routine = {
+      id: 'routine-degraded',
+      name: 'Rotina incompleta',
+      icon: 'calendar',
+      color: 'emerald',
+      archived_at: null,
+      schedule: { kind: 'daily' as const, times: ['08:00'], weekdays: [] },
+      reminder: { enabled: true, offset_min: 0 },
+      items: [
+        { activity_id: 'alive', scheduled_time: '08:00', reminder_enabled: true },
+        { activity_id: 'archived', scheduled_time: '08:10', reminder_enabled: true },
+      ],
+    };
+    expect(deriveActivityReminders([alive], [routine])).toEqual([]);
+  });
+
   it('gera ids estáveis e não duplica com lembretes livres', () => {
     const derived = deriveActivityReminders(
       [

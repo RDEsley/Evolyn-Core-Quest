@@ -16,7 +16,12 @@ import { showGameToast } from '@/lib/game-toast';
 import { useMidnightSecondsLeft } from '@/context/MidnightRefreshContext';
 import { getErrorMessage } from '@/lib/api-errors';
 import { useApp } from '@/hooks/useApp';
-import { buildLocalNotices, dismissLocalNotice, isLocalNotice } from '@/lib/local-notifications';
+import {
+  buildLocalNotices,
+  dismissLocalNotice,
+  isLocalNotice,
+  markLocalNoticesSeen,
+} from '@/lib/local-notifications';
 import {
   clearAllNotifications,
   dismissNotification,
@@ -49,6 +54,14 @@ function formatWhen(iso: string): string {
   return date.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' });
 }
 
+const INBOX_SYNC_EVENT = 'evolyn:notifications-inbox-sync';
+
+type InboxSyncDetail = { items?: AppNotification[]; unread: number };
+
+function broadcastInboxState(detail: InboxSyncDetail) {
+  window.dispatchEvent(new CustomEvent<InboxSyncDetail>(INBOX_SYNC_EVENT, { detail }));
+}
+
 function useNotificationsInbox() {
   const { stats, user } = useApp();
   const secondsLeft = useMidnightSecondsLeft();
@@ -73,18 +86,23 @@ function useNotificationsInbox() {
     if (isLocalNotice(id)) {
       dismissLocalNotice(id);
       setLocalDismissTick((tick) => tick + 1);
+      broadcastInboxState({ unread });
       return;
     }
     const previous = items;
-    setItems((current) => current.filter((item) => item.id !== id));
-    setUnread((current) =>
-      Math.max(0, current - (items.find((item) => item.id === id)?.lida_em ? 0 : 1)),
-    );
+    const dismissedWasUnread = !items.find((item) => item.id === id)?.lida_em;
+    const nextUnread = Math.max(0, unread - (dismissedWasUnread ? 1 : 0));
+    const nextItems = items.filter((item) => item.id !== id);
+    setItems(nextItems);
+    setUnread(nextUnread);
+    broadcastInboxState({ items: nextItems, unread: nextUnread });
     setBusyId(id);
     try {
       await dismissNotification(id);
     } catch (err) {
       setItems(previous);
+      setUnread(unread);
+      broadcastInboxState({ items: previous, unread });
       showGameToast(getErrorMessage(err, 'Não foi possível remover.'), { variant: 'error' });
     } finally {
       setBusyId(null);
@@ -97,6 +115,7 @@ function useNotificationsInbox() {
     setBusyId('all');
     setItems([]);
     setUnread(0);
+    broadcastInboxState({ items: [], unread: 0 });
     try {
       for (const notice of localNotices) dismissLocalNotice(notice.id);
       setLocalDismissTick((tick) => tick + 1);
@@ -104,6 +123,7 @@ function useNotificationsInbox() {
     } catch (err) {
       setItems(previousItems);
       setUnread(previousUnread);
+      broadcastInboxState({ items: previousItems, unread: previousUnread });
       showGameToast(getErrorMessage(err, 'Não foi possível limpar.'), { variant: 'error' });
     } finally {
       setBusyId(null);
@@ -114,8 +134,10 @@ function useNotificationsInbox() {
     try {
       const data = await getNotifications();
       const nextItems = data.items.filter((item) => item.tipo !== 'streak_frozen');
+      const nextUnread = nextItems.filter((item) => !item.lida_em).length;
       setItems(nextItems);
-      setUnread(nextItems.filter((item) => !item.lida_em).length);
+      setUnread(nextUnread);
+      broadcastInboxState({ items: nextItems, unread: nextUnread });
     } catch {
       /* silencioso */
     }
@@ -125,14 +147,30 @@ function useNotificationsInbox() {
     void refresh();
   }, [refresh]);
 
+  useEffect(() => {
+    const sync = (event: Event) => {
+      const detail = (event as CustomEvent<InboxSyncDetail>).detail;
+      setUnread(detail.unread);
+      if (detail.items) setItems(detail.items);
+      setLocalDismissTick((tick) => tick + 1);
+    };
+    window.addEventListener(INBOX_SYNC_EVENT, sync);
+    return () => window.removeEventListener(INBOX_SYNC_EVENT, sync);
+  }, []);
+
   const handleOpen = async () => {
     setOpen(true);
     setLoading(true);
+    markLocalNoticesSeen(localNotices.map((notice) => notice.id));
+    setLocalDismissTick((tick) => tick + 1);
+    broadcastInboxState({ unread });
     try {
       const data = await getNotifications();
       const nextItems = data.items.filter((item) => item.tipo !== 'streak_frozen');
+      const serverUnread = nextItems.filter((item) => !item.lida_em).length;
       setItems(nextItems);
-      setUnread(nextItems.filter((item) => !item.lida_em).length);
+      setUnread(serverUnread);
+      broadcastInboxState({ items: nextItems, unread: serverUnread });
       if (data.unread_count > 0) {
         await markAllNotificationsRead();
         const readAt = new Date().toISOString();
@@ -140,6 +178,12 @@ function useNotificationsInbox() {
           previous.map((item) => (item.lida_em ? item : { ...item, lida_em: readAt })),
         );
         setUnread(0);
+        broadcastInboxState({
+          unread: 0,
+          items: nextItems.map((item) => (item.lida_em ? item : { ...item, lida_em: readAt })),
+        });
+      } else {
+        broadcastInboxState({ unread: 0, items: nextItems });
       }
     } catch (err) {
       showGameToast(getErrorMessage(err, 'Não foi possível carregar as notificações.'), {

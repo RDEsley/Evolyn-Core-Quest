@@ -158,13 +158,13 @@ describe('deriveActivityReminders — rotina e item', () => {
   };
 
   it('deriva lembrete da rotina com id estável', () => {
-    const derived = deriveActivityReminders([], [routine]);
+    const derived = deriveActivityReminders([activity, cafe], [routine]);
     expect(derived.some((item) => item.id.startsWith('routine:rot-manha:'))).toBe(true);
   });
 
   it('deriva lembrete por item com id determinístico', () => {
     const derived = deriveActivityReminders(
-      [cafe],
+      [activity, cafe],
       [{ ...routine, reminder: { enabled: false, offset_min: 0, follow_up: false } }],
     );
     expect(derived.map((item) => item.id)).toContain('routine-item:rot-manha:act-cafe:07:15');
