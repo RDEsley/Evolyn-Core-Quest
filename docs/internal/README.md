@@ -31,11 +31,14 @@ docs/internal/
 ├── NOTES.md
 ├── DEVLOG.md
 ├── TRAINING_CATALOG_2.md
+├── EXERCISE_MEDIA.md
 ├── logos-icons/
 └── Exploracao-rpg-afk/
 ```
 
 `TRAINING_CATALOG_2.md` registra a curadoria do catálogo abdominal, decisões de compatibilidade, presets e o manifesto de mídia ainda necessária.
+
+`EXERCISE_MEDIA.md` registra o inventário visual, as especificações originais Evolyn, a licença e o pipeline de validação das demonstrações.
 
 ## NOTES.md
 

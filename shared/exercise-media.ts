@@ -1,0 +1,85 @@
+import manifestJson from './exercise-media.json' with { type: 'json' };
+import type { AbdominalTrainingFocus } from './abdominal-training-catalog.js';
+import type { ExerciseLaterality } from './types/index.js';
+
+export type ExerciseMediaStatus = 'ready' | 'legacy' | 'missing' | 'needs_review';
+export type ExerciseMovementType = 'dynamic' | 'isometric';
+export type ExerciseCameraAngle = 'front' | 'side' | 'three_quarter' | 'rear_three_quarter';
+export type ExerciseMediaFormat = 'gif' | 'webp' | 'mp4' | 'webm';
+
+export interface ExerciseMediaDefinition {
+  slug: string;
+  namePt: string;
+  fileName: string;
+  format: ExerciseMediaFormat;
+  status: ExerciseMediaStatus;
+  origin?: string | null;
+  license?: string | null;
+  movementType: ExerciseMovementType;
+  laterality: ExerciseLaterality;
+  cameraAngle: ExerciseCameraAngle;
+  primaryEmphasis: AbdominalTrainingFocus;
+  secondaryEmphasis: AbdominalTrainingFocus[];
+  targetLoopSeconds: [number, number];
+}
+
+export interface ExerciseMediaManifest {
+  version: number;
+  basePath: string;
+  output: {
+    width: number;
+    height: number;
+    aspectRatio: string;
+    background: string;
+    targetFps: number;
+    maxBytes: number;
+  };
+  items: ExerciseMediaDefinition[];
+}
+
+export const EXERCISE_MEDIA_MANIFEST = manifestJson as ExerciseMediaManifest;
+export const EXERCISE_MEDIA_VERSION = EXERCISE_MEDIA_MANIFEST.version;
+
+const MEDIA_BY_SLUG = new Map(
+  EXERCISE_MEDIA_MANIFEST.items.map((definition) => [definition.slug, definition]),
+);
+
+export function getExerciseMediaDefinition(slug: string): ExerciseMediaDefinition | null {
+  return MEDIA_BY_SLUG.get(slug) ?? null;
+}
+
+export function requireExerciseMediaDefinition(slug: string): ExerciseMediaDefinition {
+  const definition = getExerciseMediaDefinition(slug);
+  if (!definition) throw new Error(`Exercise media is not mapped: ${slug}`);
+  return definition;
+}
+
+export function isExerciseMediaRenderable(
+  definition: ExerciseMediaDefinition | null | undefined,
+): definition is ExerciseMediaDefinition {
+  return Boolean(definition && definition.status !== 'missing');
+}
+
+export function exerciseMediaFileName(slug: string): string {
+  return requireExerciseMediaDefinition(slug).fileName;
+}
+
+/** Resolve somente o exercício atual e o próximo; listas nunca entram no preload. */
+export function resolveExerciseMediaPreload(
+  currentSlug?: string | null,
+  nextSlug?: string | null,
+  reducedMotion = false,
+): ExerciseMediaDefinition[] {
+  if (reducedMotion) return [];
+
+  const selected: ExerciseMediaDefinition[] = [];
+  const seen = new Set<string>();
+  for (const slug of [currentSlug, nextSlug]) {
+    if (!slug || seen.has(slug)) continue;
+    const definition = getExerciseMediaDefinition(slug);
+    if (!isExerciseMediaRenderable(definition)) continue;
+    seen.add(slug);
+    selected.push(definition);
+  }
+  return selected;
+}
