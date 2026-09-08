@@ -9,7 +9,6 @@ import {
   type WorkoutXpRng,
 } from '../../../shared/economy/workout-xp.js';
 import { getTodaySaoPaulo } from '../utils/timezone.js';
-import { creditXpForWorkout, markWorkoutAwardedToday, readWorkoutRewardXp } from './economy.js';
 
 export interface DailyWorkoutRewardRow {
   user_id: string;
@@ -92,29 +91,27 @@ export async function awardFirstWorkoutXpOfDay(
     historyId?: string | null;
     rng?: WorkoutXpRng;
   },
-): Promise<{ xp: number; first_workout_today: boolean }> {
+): Promise<{ xp: number; first_workout_today: boolean; leaves: number }> {
   const dayKey = options?.dayKey ?? getTodaySaoPaulo();
-  const existingXp = readWorkoutRewardXp(user);
-  if (user.xp_diario?.workout_awarded_today) {
-    return { xp: 0, first_workout_today: false };
-  }
-
-  const rolled = existingXp ?? rollDailyWorkoutXp(options?.rng ?? cryptoWorkoutRng);
-  const claim = await tryInsertDailyWorkoutReward(
-    String(user.id),
-    dayKey,
-    rolled,
-    options?.historyId,
-  );
-
-  if (!claim.inserted) {
-    markWorkoutAwardedToday(user, claim.xp);
-    return { xp: 0, first_workout_today: false };
-  }
-
-  markWorkoutAwardedToday(user, claim.xp);
-  const credited = creditXpForWorkout(user, claim.xp);
-  return { xp: credited, first_workout_today: true };
+  if (!options?.historyId) throw new Error('Histórico obrigatório para finalizar XP do treino.');
+  const candidate = rollDailyWorkoutXp(options?.rng ?? cryptoWorkoutRng);
+  const { data, error } = await getSupabase().rpc('finalize_daily_workout_reward', {
+    p_user_id: String(user.id),
+    p_history_id: options.historyId,
+    p_day_key: dayKey,
+    p_candidate_xp: candidate,
+  });
+  if (error) throw error;
+  const result = data as {
+    xp?: number;
+    first_workout_today?: boolean;
+    grant?: { leaves?: number } | null;
+  } | null;
+  return {
+    xp: Math.max(0, Number(result?.xp ?? 0)),
+    first_workout_today: result?.first_workout_today === true,
+    leaves: Math.max(0, Number(result?.grant?.leaves ?? 0)),
+  };
 }
 
 export { WORKOUT_DAILY_XP_MIN, WORKOUT_DAILY_XP_MAX, rollDailyWorkoutXp };

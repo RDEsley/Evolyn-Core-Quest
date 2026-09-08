@@ -19,7 +19,7 @@ export function getNotifications(): Promise<NotificationsResponse> {
   return fetchJson('/notifications');
 }
 
-export function markAllNotificationsRead(): Promise<{ ok: boolean }> {
+export function markAllNotificationsRead(): Promise<{ ok: boolean; unread_count: number }> {
   return fetchJson('/notifications/read-all', { method: 'POST' });
 }
 

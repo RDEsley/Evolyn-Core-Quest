@@ -4,8 +4,9 @@ import { getTodaySaoPaulo } from '../../shared/utils/timezone.js';
 const today = getTodaySaoPaulo();
 
 const from = vi.fn();
+const rpc = vi.fn();
 vi.mock('../src/db.js', () => ({
-  getSupabase: () => ({ from }),
+  getSupabase: () => ({ from, rpc }),
 }));
 
 const saveColumns = vi.fn(async () => undefined);
@@ -45,17 +46,6 @@ vi.mock('../src/domain/User.js', () => ({
 
 const { claimDailyGift } = await import('../src/services/daily-gift.js');
 
-function makeUpdateChain(result: { data: unknown; error: unknown }) {
-  const chain: Record<string, unknown> = {};
-  const terminal = Promise.resolve(result);
-  chain.update = vi.fn(() => chain);
-  chain.eq = vi.fn(() => chain);
-  chain.is = vi.fn(() => chain);
-  chain.select = vi.fn(() => chain);
-  chain.maybeSingle = vi.fn(() => terminal);
-  return chain;
-}
-
 function makeSelectChain(result: { data: unknown; error: unknown }) {
   const chain: Record<string, unknown> = {};
   const terminal = Promise.resolve(result);
@@ -76,6 +66,7 @@ describe('claimDailyGift idempotency', () => {
     fakeUser.xp_diario.ganho_hoje = 250;
     fakeUser.cosmeticos.moedas = 0;
     fakeUser.gems = 0;
+    rpc.mockReset();
   });
 
   it('retry devolve o mesmo reward sem reaplicar', async () => {
@@ -90,6 +81,14 @@ describe('claimDailyGift idempotency', () => {
     };
 
     from.mockImplementation(() => makeSelectChain({ data: stored, error: null }));
+    rpc.mockResolvedValue({
+      data: {
+        status: 'already_claimed',
+        reward: stored.reward_payload,
+        claimed_at: stored.claimed_at,
+      },
+      error: null,
+    });
 
     const first = await claimDailyGift('user-1');
     expect(first.already_claimed).toBe(true);
@@ -99,6 +98,27 @@ describe('claimDailyGift idempotency', () => {
     const second = await claimDailyGift('user-1');
     expect(second.reward).toEqual(first.reward);
     expect(second.already_claimed).toBe(true);
+  });
+
+  it('duas chamadas concorrentes convergem para a mesma recompensa persistida', async () => {
+    const stored = {
+      user_id: 'user-1', day_key: today, unlocked_at: `${today}T10:00:00.000Z`,
+      claimed_at: `${today}T12:00:00.000Z`, reward_type: 'xp',
+      reward_payload: { type: 'xp' as const, xp: 35 }, created_at: `${today}T10:00:00.000Z`,
+    };
+    from.mockImplementation(() => makeSelectChain({ data: stored, error: null }));
+    let first = true;
+    rpc.mockImplementation(async () => {
+      const status = first ? 'awarded' : 'already_claimed';
+      first = false;
+      return { data: { status, reward: stored.reward_payload, claimed_at: stored.claimed_at }, error: null };
+    });
+    const results = await Promise.all([claimDailyGift('user-1'), claimDailyGift('user-1')]);
+    expect(results.map((result) => result.reward)).toEqual([
+      stored.reward_payload,
+      stored.reward_payload,
+    ]);
+    expect(results.filter((result) => !result.already_claimed)).toHaveLength(1);
   });
 
   it('primeiro claim persiste e marca already_claimed=false', async () => {
@@ -112,38 +132,22 @@ describe('claimDailyGift idempotency', () => {
       created_at: `${today}T10:00:00.000Z`,
     };
 
-    let phase: 'select' | 'update' | 'status' = 'select';
-    from.mockImplementation(() => {
-      if (phase === 'select') {
-        phase = 'update';
-        return makeSelectChain({ data: unlocked, error: null });
-      }
-      if (phase === 'update') {
-        phase = 'status';
-        return makeUpdateChain({
-          data: {
-            ...unlocked,
-            claimed_at: `${today}T12:00:00.000Z`,
-            reward_type: 'xp',
-            reward_payload: { type: 'xp', xp: 25 },
-          },
-          error: null,
-        });
-      }
-      return makeSelectChain({
-        data: {
-          ...unlocked,
-          claimed_at: `${today}T12:00:00.000Z`,
-          reward_type: 'xp',
-          reward_payload: { type: 'xp', xp: 25 },
-        },
-        error: null,
-      });
+    const claimed = {
+      ...unlocked,
+      claimed_at: `${today}T12:00:00.000Z`,
+      reward_type: 'xp',
+      reward_payload: { type: 'xp' as const, xp: 25 },
+    };
+    from.mockImplementation(() => makeSelectChain({ data: claimed, error: null }));
+    rpc.mockResolvedValue({
+      data: { status: 'awarded', reward: claimed.reward_payload, claimed_at: claimed.claimed_at },
+      error: null,
     });
 
     const result = await claimDailyGift('user-1');
     expect(result.already_claimed).toBe(false);
     expect(result.reward.type).toBeTruthy();
-    expect(saveColumns).toHaveBeenCalled();
+    expect(rpc).toHaveBeenCalledWith('claim_daily_gift_atomic', expect.any(Object));
+    expect(saveColumns).not.toHaveBeenCalled();
   });
 });

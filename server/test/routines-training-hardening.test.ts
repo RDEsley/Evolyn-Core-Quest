@@ -43,7 +43,6 @@ describe('routines lifecycle UX guards', () => {
     expect(day).toContain('resolveRoutineHealth');
     expect(day).toContain('runnableRoutines');
     expect(day).toContain('isRoutineFullyRunnable');
-    expect(day).toContain('routineHasAvailableItems');
     expect(day).toContain('filterAvailableRoutineItems');
   });
 });

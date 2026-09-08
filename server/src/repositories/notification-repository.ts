@@ -60,7 +60,7 @@ export const Notifications = {
     return count ?? 0;
   },
 
-  async markAllRead(userId: string): Promise<void> {
+  async markAllRead(userId: string): Promise<number> {
     const sb = getSupabase();
     const { error } = await sb
       .from('notifications')
@@ -68,6 +68,7 @@ export const Notifications = {
       .eq('user_id', userId)
       .is('lida_em', null);
     if (error) throw error;
+    return 0;
   },
 
   async deleteOne(userId: string, id: string): Promise<void> {
