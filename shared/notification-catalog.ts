@@ -72,6 +72,7 @@ function deepLinkForReminderId(id: string): string | undefined {
   ) {
     return '/atividades';
   }
+  if (id.startsWith('system:training:')) return '/treino';
   return undefined;
 }
 

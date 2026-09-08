@@ -39,8 +39,29 @@ describe('perfil abdominal V2', () => {
     });
     expect(profile?.training_days).toEqual([1, 5]);
     expect(profile?.rest_seconds).toBe(45);
+    expect(profile?.training_reminder).toEqual({ enabled: false, time: '19:00' });
     expect(profile).not.toHaveProperty('equipment');
     expect(sanitizeAbTrainingProfileV2({ version: 1 })).toBeNull();
+  });
+
+  it('preserva lembrete válido e normaliza horário inválido sem ativá-lo', () => {
+    const enabled = sanitizeAbTrainingProfileV2({
+      version: 2,
+      intensity: 'moderado',
+      volume: 'equilibrado',
+      training_days: [1, 3, 5],
+      training_reminder: { enabled: true, time: '18:45' },
+    });
+    expect(enabled?.training_reminder).toEqual({ enabled: true, time: '18:45' });
+
+    const invalid = sanitizeAbTrainingProfileV2({
+      version: 2,
+      intensity: 'moderado',
+      volume: 'equilibrado',
+      training_days: [1, 3, 5],
+      training_reminder: { enabled: true, time: '99:00' },
+    });
+    expect(invalid?.training_reminder).toEqual({ enabled: false, time: '19:00' });
   });
 
   it('respeita configuração personalizada na quantidade, séries e dose', () => {

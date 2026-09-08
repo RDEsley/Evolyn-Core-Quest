@@ -5,6 +5,8 @@ import type {
   RoutineItemRecord,
   RoutineRecord,
 } from './activities/types.js';
+import type { AbTrainingProfileV2 } from './types/index.js';
+import { normalizeTrainingReminder } from './ab-training-profile.js';
 import { normalizeActivitySchedule } from './activities/schedule.js';
 import { isRoutineFullyRunnable, resolveRoutineHealth } from './activities/routine-health.js';
 import {
@@ -555,7 +557,8 @@ export function isDerivedActivityReminderId(id: string): boolean {
     id.startsWith('activity:') ||
     id.startsWith('routine:') ||
     id.startsWith('routine-item:') ||
-    id.startsWith('nutrition:')
+    id.startsWith('nutrition:') ||
+    id.startsWith('system:training:')
   );
 }
 
@@ -584,7 +587,34 @@ export function reminderDeepLinkUrl(reminderId: string): string | undefined {
   if (source === 'activity' || source === 'routine') {
     return '/atividades';
   }
+  if (reminderId.startsWith('system:training:')) return '/treino';
   return undefined;
+}
+
+/** Lembrete do plano de treino, sem materializar uma Activity recompensável. */
+export function deriveTrainingReminder(
+  profile: Pick<AbTrainingProfileV2, 'training_days' | 'training_reminder'> | null | undefined,
+  nowIso = new Date().toISOString(),
+): PersonalizedReminder[] {
+  if (!profile) return [];
+  const config = normalizeTrainingReminder(profile.training_reminder);
+  const weekdays = normalizeReminderWeekdays(profile.training_days);
+  if (!config.enabled || weekdays.length === 0) return [];
+  return [
+    {
+      version: PERSONAL_NOTIFICATION_VERSION,
+      id: `system:training:${config.time}`,
+      title: 'Seu treino está pronto',
+      message: 'Abra o Evolyn e continue sua evolução.',
+      icon: 'workout',
+      color: 'emerald',
+      sound: DEFAULT_REMINDER_SOUND,
+      schedule: { kind: 'recurring', times: [config.time], weekdays },
+      enabled: true,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+    },
+  ];
 }
 
 /** Entidade de origem de um lembrete derivado (activity/routine), se houver. */

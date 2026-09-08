@@ -34,6 +34,24 @@ export const AB_CUSTOM_REPS_MIN = 6;
 export const AB_CUSTOM_REPS_MAX = 20;
 export const AB_CUSTOM_REST_MIN = 15;
 export const AB_CUSTOM_REST_MAX = 90;
+export const DEFAULT_TRAINING_REMINDER_TIME = '19:00';
+
+export function normalizeTrainingReminder(
+  value: AbTrainingProfileV2['training_reminder'] | unknown,
+): NonNullable<AbTrainingProfileV2['training_reminder']> {
+  if (!value || typeof value !== 'object') {
+    return { enabled: false, time: DEFAULT_TRAINING_REMINDER_TIME };
+  }
+  const candidate = value as { enabled?: unknown; time?: unknown };
+  const time =
+    typeof candidate.time === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(candidate.time)
+      ? candidate.time
+      : null;
+  return {
+    enabled: candidate.enabled === true && time != null,
+    time: time ?? DEFAULT_TRAINING_REMINDER_TIME,
+  };
+}
 
 /** Controles da tela Personalizada do Plano de Core. */
 export type AbCustomControlKey = 'exercises' | 'series' | 'reps' | 'rest';
@@ -290,6 +308,7 @@ export function createDefaultAbTrainingProfile(
     rest_seconds: restSeconds,
     mode: 'preset',
     custom: null,
+    training_reminder: normalizeTrainingReminder(null),
     created_at: now,
     updated_at: now,
   };

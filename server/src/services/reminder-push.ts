@@ -3,6 +3,7 @@ import { buildWebPushNotificationPayload } from '../../../shared/notification-ca
 import {
   deriveActivityReminders,
   deriveNutritionReminders,
+  deriveTrainingReminder,
   derivedReminderSource,
   isFollowUpReminderId,
   isPersonalReminderId,
@@ -109,6 +110,7 @@ export async function dispatchDuePersonalReminders(now = new Date()): Promise<{
         derived = [
           ...deriveActivityReminders(activities, routines),
           ...deriveNutritionReminders(nutritionProfile?.preferences?.meal_reminders),
+          ...deriveTrainingReminder(user.ab_training_profile_v2),
         ];
       } catch (error) {
         console.error('Falha ao derivar lembretes de atividade:', error);
