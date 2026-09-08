@@ -1,6 +1,10 @@
 import { useId, useState, type CSSProperties } from 'react';
 import { Check, ChevronLeft, Pencil, Volume2 } from 'lucide-react';
-import { PERSONAL_NOTIFICATION_COLORS, PERSONAL_NOTIFICATION_ICONS } from '@shared/reminders';
+import {
+  PERSONAL_NOTIFICATION_COLORS,
+  PERSONAL_NOTIFICATION_ICONS,
+  minOnceDateKeyForTime,
+} from '@shared/reminders';
 import { Capacitor } from '@capacitor/core';
 import { reminderSoundLabel, type ReminderSoundId } from '@shared/reminder-sounds';
 import { selectionHaptic } from '@/lib/platform/native-runtime';
@@ -195,9 +199,20 @@ export function ReminderNotificationPreview({
           {recurrence === 'once' && (
             <PickerField
               type="date"
-              label="Data"
-              emptyLabel="Selecionar data"
+              label={
+                <>
+                  Data <span className="picker-field__optional">Opcional</span>
+                </>
+              }
+              emptyLabel="Próximo horário"
               value={onceDate}
+              min={times[0] ? minOnceDateKeyForTime(times[0]) : undefined}
+              disabled={!times[0]}
+              hint={
+                onceDate
+                  ? undefined
+                  : 'Sem data: avisa só uma vez no próximo horário marcado.'
+              }
               onChange={(event) => onChange({ onceDate: event.target.value })}
             />
           )}

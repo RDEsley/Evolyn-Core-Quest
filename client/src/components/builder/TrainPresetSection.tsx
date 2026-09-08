@@ -1,9 +1,9 @@
-import { Fragment } from 'react';
 import { motion } from 'framer-motion';
-import { Check, Play, Swords, X } from 'lucide-react';
+import { Play, Swords, X } from 'lucide-react';
 import { MuscleTagGroup } from '@/components/builder/MuscleTag';
 import { getPresetPrimaryMuscles } from '@/components/builder/builder-muscles';
 import { presetSummary } from '@/components/builder/queue-utils';
+import { CycleProgressStrip } from '@/components/builder/CycleProgressStrip';
 import { GameButton } from '@/components/ui/GameButton';
 import type {
   IExerciseDocument,
@@ -69,6 +69,36 @@ export function TrainPresetSection({
         : null;
   const showSelectedCard = selectedCardKey ? dismissedCardKey !== selectedCardKey : false;
 
+  const cycleItems = plan
+    ? plan.dias.map((dia) => {
+        const done = plan.completados.includes(dia.indice);
+        const isSuggested = plan.sugeridoIndice === dia.indice;
+        const isActive = plan.selecionadoIndice === dia.indice;
+        return {
+          id: `dia-${dia.indice}`,
+          label: `Dia ${dia.indice + 1}`,
+          title: dia.titulo,
+          done,
+          active: isActive,
+          suggested: isSuggested,
+          onSelect: () => plan.onSelectDia(dia.indice),
+        };
+      })
+    : cicloTreinos.map((c) => {
+        const done = !!rodadaDone[c];
+        const isSuggested = suggestedWorkout?.ciclo_id === c;
+        const isActive = selectedPreset?.ciclo_id === c;
+        return {
+          id: `ciclo-${c}`,
+          label: `Ciclo ${c}`,
+          title: `Ciclo ${c} — ${CICLO_LABELS[c]}`,
+          done,
+          active: isActive,
+          suggested: isSuggested,
+          onSelect: () => onSelectCiclo(c),
+        };
+      });
+
   return (
     <section id="builder-presets">
       <div className="game-train-head mb-3">
@@ -76,77 +106,10 @@ export function TrainPresetSection({
           <Swords size={16} />
         </span>
         <div className="min-w-0 flex-1">
-          <div
-            className="game-builder-cycle-progress"
-            role="tablist"
-            aria-label={plan ? 'Treinos do plano' : 'Ciclos de treino'}
-          >
-            {plan
-              ? plan.dias.map((dia, i) => {
-                  const done = plan.completados.includes(dia.indice);
-                  const isSuggested = plan.sugeridoIndice === dia.indice;
-                  const isActive = plan.selecionadoIndice === dia.indice;
-                  return (
-                    <Fragment key={dia.indice}>
-                      {i > 0 && (
-                        <span className="game-builder-cycle-progress__arrow" aria-hidden>
-                          →
-                        </span>
-                      )}
-                      <button
-                        type="button"
-                        role="tab"
-                        aria-selected={isActive}
-                        className={[
-                          'game-builder-cycle-chip',
-                          done ? 'game-builder-cycle-chip--done' : '',
-                          isActive ? 'game-builder-cycle-chip--active' : '',
-                          !isActive && isSuggested ? 'game-builder-cycle-chip--next' : '',
-                        ]
-                          .filter(Boolean)
-                          .join(' ')}
-                        onClick={() => plan.onSelectDia(dia.indice)}
-                        title={dia.titulo}
-                      >
-                        {done && <Check size={10} strokeWidth={3} aria-hidden />}
-                        Dia {dia.indice + 1}
-                      </button>
-                    </Fragment>
-                  );
-                })
-              : cicloTreinos.map((c, i) => {
-                  const done = !!rodadaDone[c];
-                  const isSuggested = suggestedWorkout?.ciclo_id === c;
-                  const isActive = selectedPreset?.ciclo_id === c;
-                  return (
-                    <Fragment key={c}>
-                      {i > 0 && (
-                        <span className="game-builder-cycle-progress__arrow" aria-hidden>
-                          →
-                        </span>
-                      )}
-                      <button
-                        type="button"
-                        role="tab"
-                        aria-selected={isActive}
-                        className={[
-                          'game-builder-cycle-chip',
-                          done ? 'game-builder-cycle-chip--done' : '',
-                          isActive ? 'game-builder-cycle-chip--active' : '',
-                          !isActive && isSuggested ? 'game-builder-cycle-chip--next' : '',
-                        ]
-                          .filter(Boolean)
-                          .join(' ')}
-                        onClick={() => onSelectCiclo(c)}
-                        title={`Ciclo ${c} — ${CICLO_LABELS[c]}`}
-                      >
-                        {done && <Check size={10} strokeWidth={3} aria-hidden />}
-                        Ciclo {c}
-                      </button>
-                    </Fragment>
-                  );
-                })}
-          </div>
+          <CycleProgressStrip
+            items={cycleItems}
+            ariaLabel={plan ? 'Treinos do plano' : 'Ciclos de treino'}
+          />
         </div>
       </div>
 
