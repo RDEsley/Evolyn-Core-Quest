@@ -14,7 +14,7 @@ presetsRouter.use(requireAuth);
 presetsRouter.get('/', async (_req, res) => {
   try {
     const presets = await WorkoutPreset.find({ sort: { ciclo_id: 1, nivel: 1 } });
-    res.json(presets);
+    res.json(presets.filter((preset) => preset.recomendado));
   } catch (error) {
     console.error('GET /api/presets error:', error);
     res.status(500).json({ error: 'Erro ao buscar presets.' });

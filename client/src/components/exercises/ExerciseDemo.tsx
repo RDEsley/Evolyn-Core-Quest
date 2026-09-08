@@ -11,7 +11,6 @@ interface Props {
   onAvailabilityChange?: (available: boolean) => void;
 }
 
-/** Demonstração interna com fallback visual consistente e sem imagem quebrada. */
 export function ExerciseDemo({
   name,
   mediaFile,

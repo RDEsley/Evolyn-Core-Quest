@@ -30,9 +30,12 @@ docs/internal/
 ├── README.md
 ├── NOTES.md
 ├── DEVLOG.md
+├── TRAINING_CATALOG_2.md
 ├── logos-icons/
 └── Exploracao-rpg-afk/
 ```
+
+`TRAINING_CATALOG_2.md` registra a curadoria do catálogo abdominal, decisões de compatibilidade, presets e o manifesto de mídia ainda necessária.
 
 ## NOTES.md
 

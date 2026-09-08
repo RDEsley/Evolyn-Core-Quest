@@ -4,6 +4,7 @@ import type { IExerciseDocument, MusculoPrincipal } from '@/types';
 import { formatExerciseName, MUSCULO_TAG_LABELS } from '@/types';
 import { GameButton } from '@/components/ui/GameButton';
 import { MuscleTag } from '@/components/builder/MuscleTag';
+import { matchesAbdominalExerciseSearch } from '@shared/abdominal-training-catalog';
 
 interface Props {
   exercises: IExerciseDocument[];
@@ -27,8 +28,7 @@ export function ExercisePicker({ exercises, loading, onAdd }: Props) {
         return false;
       }
       if (!q) return true;
-      const name = formatExerciseName(ex).toLowerCase();
-      return name.includes(q) || ex.slug.includes(q);
+      return matchesAbdominalExerciseSearch(ex, q);
     });
   }, [exercises, muscleFilter, query]);
 

@@ -4,11 +4,11 @@ import type { UserRecord } from '../domain/User.js';
 import { UserMutable } from '../repositories/user-repository.js';
 import type {
   ModoExercicio,
-  MusculoPrincipal,
+  NivelUsuario,
   TreinoBase,
   TreinoSugerido,
 } from '../types/index.js';
-import { normalizeCicloTreinos } from '../../../shared/types/index.js';
+import { getExerciseParamsForNivel, normalizeCicloTreinos } from '../../../shared/types/index.js';
 import {
   doseForAbProfile,
   exerciseCountForProfile,
@@ -16,10 +16,18 @@ import {
   seriesForProfile,
 } from '../../../shared/ab-training-profile.js';
 import { formatExerciseName } from '../../../shared/types/exercise-display.js';
+import {
+  ABDOMINAL_TRAINING_FOCUS_LABELS,
+  ABDOMINAL_TRAINING_FOCUS_ORDER,
+} from '../../../shared/abdominal-training-catalog.js';
 import { getTodaySaoPaulo } from '../utils/timezone.js';
 import { getWeeklyMuscles } from './gamification.js';
 import { filterRowsByAvailableSlugs, findExercisesForUserDocument } from './exercise-catalog.js';
 import { getPlanoAlerts, isPlanoUser, recommendFromPlano } from './plan-generator.js';
+import {
+  filterEligibleAbdominalExercises,
+  selectVariedAbdominalExercises,
+} from './abdominal-recommendation.js';
 
 export interface RecommendationAlert {
   id: string;
@@ -37,6 +45,8 @@ export interface RecommendWorkoutOptions {
   forceCiclo?: TreinoBase;
   /** Força um dia específico do plano corpo-todo (modo plano). */
   forceDia?: number;
+  /** Nível físico do plano abdominal; separado do Level global da conta. */
+  recommendationLevel?: NivelUsuario;
 }
 
 type PresetDoc = {
@@ -46,6 +56,7 @@ type PresetDoc = {
   descricao?: string;
   nivel?: string;
   objetivo?: string;
+  recomendado?: boolean;
   exercicios: Array<{
     slug: string;
     series: number;
@@ -95,30 +106,64 @@ async function recentExerciseSlugs(userId: string, limit = 5): Promise<Set<strin
   return slugs;
 }
 
-async function buildPinnedRows(user: UserRecord, blocked: Set<string>) {
+async function recentExerciseContext(userId: string, limit = 12) {
+  const histories = await WorkoutHistory.find(
+    { usuario_id: userId },
+    { sort: { concluido_em: -1 }, limit },
+  );
+  const usage = new Map<string, number>();
+  const workoutHistories = histories.filter((history) => (history.exercicios?.length ?? 0) > 0);
+  workoutHistories.forEach((history, index) => {
+    const weight = Math.max(limit - index, 1);
+    for (const item of history.exercicios ?? []) {
+      const slug = (item as { slug?: string }).slug;
+      if (slug) usage.set(slug, (usage.get(slug) ?? 0) + weight);
+    }
+  });
+  return { usage, sessionCount: workoutHistories.length };
+}
+
+async function buildPinnedRows(
+  user: UserRecord,
+  blocked: Set<string>,
+  recommendationLevel: NivelUsuario,
+  availableExercises?: Awaited<ReturnType<typeof findExercisesForUserDocument>>,
+) {
   const slugs = pinnedSlugs(user).filter((s) => !blocked.has(s));
   if (slugs.length === 0) return [];
 
-  const catalog = await findExercisesForUserDocument(user);
+  const catalog = availableExercises ?? (await findExercisesForUserDocument(user));
   const exercises = catalog.filter((ex) => slugs.includes(ex.slug));
-  return exercises.map((ex) => ({
-    slug: ex.slug,
-    series: 3,
-    modo: (ex.modo === 'reps' ? 'reps' : 'tempo') as ModoExercicio,
-    repeticoes: ex.modo === 'reps' ? ex.repeticoes_intermediario || 12 : undefined,
-    tempo_seg:
-      ex.modo === 'tempo' ? ex.tempo_seg_intermediario || ex.tempo_recomendado || 30 : undefined,
-    descanso_seg: ex.descanso_seg_intermediario ?? 25,
-  }));
+  return exercises.map((ex) => {
+    const params = getExerciseParamsForNivel(
+      ex as Parameters<typeof getExerciseParamsForNivel>[0],
+      recommendationLevel,
+    );
+    return {
+      slug: ex.slug,
+      series: recommendationLevel === 'iniciante' ? 2 : 3,
+      modo: params.modo,
+      repeticoes: params.modo === 'reps' ? params.repeticoes : undefined,
+      tempo_seg: params.modo === 'tempo' ? params.tempo_seg : undefined,
+      descanso_seg: params.descanso_seg,
+    };
+  });
 }
 
 async function presetToSugerido(
   preset: PresetDoc,
   user: UserRecord,
   blocked: Set<string>,
+  recommendationLevel: NivelUsuario,
+  availableExercises?: Awaited<ReturnType<typeof findExercisesForUserDocument>>,
 ): Promise<TreinoSugerido> {
   const slugs = preset.exercicios.map((e) => e.slug);
-  const catalog = await findExercisesForUserDocument(user);
+  const fullCatalog = availableExercises ?? (await findExercisesForUserDocument(user));
+  const catalog = filterEligibleAbdominalExercises(fullCatalog, {
+    level: recommendationLevel,
+    restrictions: user.perfil_treino?.restricoes,
+    blockedSlugs: blocked,
+  });
   const exercises = catalog.filter((ex) => slugs.includes(ex.slug));
   const nameBySlug = new Map(
     exercises.map((e) => [
@@ -153,10 +198,11 @@ async function presetToSugerido(
 async function pickBestPresetForCycle(
   user: UserRecord,
   cicloId: TreinoBase,
+  recommendationLevel: NivelUsuario = user.nivel,
 ): Promise<PresetDoc | null> {
   const tiers: Array<{ nivel?: string; objetivo?: string }> = [
-    { nivel: user.nivel, objetivo: user.objetivo },
-    { nivel: user.nivel },
+    { nivel: recommendationLevel, objetivo: user.objetivo },
+    { nivel: recommendationLevel },
     {},
   ];
 
@@ -177,6 +223,7 @@ async function pickBestPresetForCycle(
 async function presetsForUserCycles(
   user: UserRecord,
   onlyCiclo?: TreinoBase,
+  recommendationLevel: NivelUsuario = user.nivel,
 ): Promise<PresetDoc[]> {
   const ciclos = normalizeCicloTreinos(
     user.preferencias?.ciclo_treinos as TreinoBase[] | undefined,
@@ -185,14 +232,18 @@ async function presetsForUserCycles(
 
   const presets: PresetDoc[] = [];
   for (const cicloId of targetCiclos) {
-    const preset = await pickBestPresetForCycle(user, cicloId);
+    const preset = await pickBestPresetForCycle(user, cicloId, recommendationLevel);
     if (preset) presets.push(preset);
   }
   return presets;
 }
 
-async function findPresetCandidates(user: UserRecord, ciclo?: TreinoBase) {
-  return presetsForUserCycles(user, ciclo);
+async function findPresetCandidates(
+  user: UserRecord,
+  ciclo?: TreinoBase,
+  recommendationLevel: NivelUsuario = user.nivel,
+) {
+  return presetsForUserCycles(user, ciclo, recommendationLevel);
 }
 
 /** Marca ciclo concluído e retorna true se completou todos os ciclos ativos. */
@@ -259,7 +310,7 @@ export async function getRecommendationAlerts(user: UserRecord): Promise<Recomme
   }
 
   const weekly = await getWeeklyMuscles(userId, user.muscle_map_reset_at ?? null);
-  const zones = (['superior', 'inferior', 'obliquos', 'core'] as MusculoPrincipal[]).map((z) => ({
+  const zones = ABDOMINAL_TRAINING_FOCUS_ORDER.map((z) => ({
     z,
     n: weekly[z] ?? 0,
   }));
@@ -273,9 +324,11 @@ export async function getRecommendationAlerts(user: UserRecord): Promise<Recomme
         id: 'desbalanceamento',
         tipo: 'desbalanceamento',
         titulo: 'Treino desbalanceado',
-        mensagem: `Você focou muito em ${dominant.z} esta semana.${
+        mensagem: `Você focou muito em ${ABDOMINAL_TRAINING_FOCUS_LABELS[dominant.z].toLowerCase()} esta semana.${
           weak.length > 0
-            ? ` Que tal trabalhar ${weak.join(', ')}?`
+            ? ` Que tal trabalhar ${weak
+                .map((focus) => ABDOMINAL_TRAINING_FOCUS_LABELS[focus].toLowerCase())
+                .join(', ')}?`
             : ' Equilibre com outras zonas.'
         }`,
       });
@@ -299,50 +352,69 @@ export async function getSuggestedWorkout(
   const profile = user.ab_training_profile_v2;
   if (!profile) return recommendWorkout(user, options);
 
+  const recommendationLevel: NivelUsuario =
+    profile.intensity === 'leve'
+      ? 'iniciante'
+      : profile.intensity === 'moderado'
+        ? 'intermediario'
+        : 'avancado';
   const target = exerciseCountForProfile(profile);
-  const suggested = await recommendWorkout(user, { ...options, extraCount: target * 3 });
+  const suggested = await recommendWorkout(user, {
+    ...options,
+    allowRepeats: true,
+    recommendationLevel,
+  });
   if (!suggested) return null;
   const catalog = await findExercisesForUserDocument(user);
-  const coreCatalog = catalog.filter((exercise) => exercise.grupos.includes('abdomen'));
-  const coreSlugs = new Set(coreCatalog.map((exercise) => exercise.slug));
-  const pinned = new Set(pinnedSlugs(user));
-  const pinnedExercises = suggested.exercicios.filter((exercise) => pinned.has(exercise.slug));
-  const baseCandidates = [
-    ...suggested.exercicios.filter(
-      (exercise) => !pinned.has(exercise.slug) && coreSlugs.has(exercise.slug),
-    ),
-    ...coreCatalog.map((exercise) => ({
-      slug: exercise.slug,
-      nome: formatExerciseName(exercise),
-      series: 3,
-      modo: (exercise.modo === 'reps' ? 'reps' : 'tempo') as ModoExercicio,
-      repeticoes: exercise.repeticoes_intermediario ?? 12,
-      tempo_seg: exercise.tempo_seg_intermediario ?? exercise.tempo_recomendado ?? 30,
-      descanso_seg: exercise.descanso_seg_intermediario ?? 25,
-    })),
-  ];
-  const seen = new Set<string>();
-  const baseExercises = baseCandidates
-    .filter(
-      (exercise) =>
-        !pinned.has(exercise.slug) && !seen.has(exercise.slug) && seen.add(exercise.slug),
-    )
-    .slice(0, target);
+  const eligible = filterEligibleAbdominalExercises(catalog, {
+    level: recommendationLevel,
+    restrictions: user.perfil_treino?.restricoes,
+    blockedSlugs: blockedSlugs(user),
+  });
+  const pinnedSet = new Set(pinnedSlugs(user));
+  const pinned = eligible.filter((exercise) => pinnedSet.has(exercise.slug));
+  const recentContext = await recentExerciseContext(user.id);
+  const recentUsage = options.allowRepeats ? new Map<string, number>() : recentContext.usage;
+  const sessionsPerWeek = Math.max(profile.training_days.length, 1);
+  const progressionWeek = Math.min(4, 1 + Math.floor(recentContext.sessionCount / sessionsPerWeek));
+  const selected = selectVariedAbdominalExercises(
+    eligible.filter((exercise) => !pinnedSet.has(exercise.slug)),
+    {
+      target: Math.max(0, target - pinned.length),
+      seed: `${user.id}:${getTodaySaoPaulo()}:${suggested.ciclo_id}`,
+      preferredSlugs: suggested.exercicios.map((exercise) => exercise.slug),
+      recentUsage,
+    },
+  );
   const series = seriesForProfile(profile);
   const rest = restSecondsForProfile(profile);
-  const exercicios = [...pinnedExercises, ...baseExercises].map((exercise) => ({
-    ...exercise,
-    series,
-    descanso_seg: rest,
-    repeticoes:
-      exercise.modo === 'reps'
-        ? doseForAbProfile(profile, 'reps', exercise.repeticoes ?? 12)
-        : undefined,
-    tempo_seg:
-      exercise.modo === 'tempo'
-        ? doseForAbProfile(profile, 'tempo', exercise.tempo_seg ?? 30)
-        : undefined,
-  }));
+  const exercicios = [...pinned, ...selected].map((exercise) => {
+    const params = getExerciseParamsForNivel(
+      exercise as Parameters<typeof getExerciseParamsForNivel>[0],
+      recommendationLevel,
+    );
+    const mode = params.modo;
+    return {
+      slug: exercise.slug,
+      nome: formatExerciseName(exercise),
+      series,
+      descanso_seg: rest,
+      modo: mode,
+      repeticoes:
+        mode === 'reps'
+          ? doseForAbProfile(profile, 'reps', params.repeticoes || 10, progressionWeek)
+          : undefined,
+      tempo_seg:
+        mode === 'tempo'
+          ? doseForAbProfile(
+              profile,
+              'tempo',
+              params.tempo_seg || exercise.tempo_recomendado || 30,
+              progressionWeek,
+            )
+          : undefined,
+    };
+  });
   return {
     ...suggested,
     nome: `Treino ${profile.intensity === 'evolyn' ? 'Evolyn' : profile.intensity}`,
@@ -361,7 +433,7 @@ async function resolvePinnedPreset(
   for (const presetId of pinnedPresetIds(user)) {
     if (blockedPresets.has(presetId) || presetId === excludePresetId) continue;
     const preset = (await WorkoutPreset.findById(presetId)) as PresetDoc | null;
-    if (preset) return preset;
+    if (preset?.recomendado !== false) return preset;
   }
   return null;
 }
@@ -376,6 +448,7 @@ async function recommendWorkout(
     shuffle = false,
     excludePresetId = null,
     forceCiclo,
+    recommendationLevel = user.nivel,
   } = options;
   const ciclo = normalizeCicloTreinos(user.preferencias?.ciclo_treinos as TreinoBase[] | undefined);
   const blocked = blockedSlugs(user);
@@ -383,7 +456,7 @@ async function recommendWorkout(
 
   const pinnedPreset = await resolvePinnedPreset(user, excludePresetId);
   if (pinnedPreset) {
-    return presetToSugerido(pinnedPreset, user, blocked);
+    return presetToSugerido(pinnedPreset, user, blocked, recommendationLevel);
   }
 
   const last = await WorkoutHistory.findOne(
@@ -396,8 +469,8 @@ async function recommendWorkout(
       ? forceCiclo
       : resolveNextCiclo(ciclo, last?.treino_tipo);
   let candidates = shuffle
-    ? await presetsForUserCycles(user)
-    : await findPresetCandidates(user, nextCiclo);
+    ? await presetsForUserCycles(user, undefined, recommendationLevel)
+    : await findPresetCandidates(user, nextCiclo, recommendationLevel);
 
   candidates = candidates.filter((p) => !blockedPresets.has(p.id));
 
@@ -419,14 +492,19 @@ async function recommendWorkout(
 
   let preset: PresetDoc | null = candidates[0] ?? null;
   if (!preset) {
-    const fallback = await pickBestPresetForCycle(user, nextCiclo);
+    const fallback = await pickBestPresetForCycle(user, nextCiclo, recommendationLevel);
     preset = fallback && !blockedPresets.has(fallback.id) ? fallback : null;
   }
   if (!preset) return null;
 
-  const catalog = await findExercisesForUserDocument(user);
+  const fullCatalog = await findExercisesForUserDocument(user);
+  const catalog = filterEligibleAbdominalExercises(fullCatalog, {
+    level: recommendationLevel,
+    restrictions: user.perfil_treino?.restricoes,
+    blockedSlugs: blocked,
+  });
   const recentSlugs = allowRepeats ? new Set<string>() : await recentExerciseSlugs(user.id);
-  const pinned = await buildPinnedRows(user, blocked);
+  const pinned = await buildPinnedRows(user, blocked, recommendationLevel, catalog);
 
   let exercicioRows = filterRowsByAvailableSlugs(
     preset.exercicios
@@ -480,16 +558,17 @@ async function recommendWorkout(
     );
 
     for (const ex of extras.slice(0, extraCount)) {
+      const params = getExerciseParamsForNivel(
+        ex as Parameters<typeof getExerciseParamsForNivel>[0],
+        recommendationLevel,
+      );
       exercicioRows.push({
         slug: ex.slug,
-        series: 3,
-        modo: (ex.modo === 'reps' ? 'reps' : 'tempo') as ModoExercicio,
-        repeticoes: ex.modo === 'reps' ? ex.repeticoes_intermediario || 12 : undefined,
-        tempo_seg:
-          ex.modo === 'tempo'
-            ? ex.tempo_seg_intermediario || ex.tempo_recomendado || 30
-            : undefined,
-        descanso_seg: ex.descanso_seg_intermediario ?? 25,
+        series: recommendationLevel === 'iniciante' ? 2 : 3,
+        modo: params.modo,
+        repeticoes: params.modo === 'reps' ? params.repeticoes : undefined,
+        tempo_seg: params.modo === 'tempo' ? params.tempo_seg : undefined,
+        descanso_seg: params.descanso_seg,
       });
       used.add(ex.slug);
     }
@@ -505,5 +584,7 @@ async function recommendWorkout(
     },
     user,
     blocked,
+    recommendationLevel,
+    catalog,
   );
 }
