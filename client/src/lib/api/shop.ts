@@ -13,7 +13,16 @@ export function getShop(): Promise<ShopResponse> {
 
 export function purchaseShopItem(
   id: string,
-): Promise<{ user: IUserDocument; abdoria_gasta?: number }> {
+): Promise<{
+  user: IUserDocument;
+  abdoria_gasta?: number;
+  wallet_event?: {
+    currency: 'leaves';
+    delta: number;
+    balanceAfter: number;
+    source: 'shop';
+  };
+}> {
   return fetchJson('/shop/purchase', { method: 'POST', body: JSON.stringify({ id }) });
 }
 

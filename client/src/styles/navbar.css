@@ -276,6 +276,10 @@
   pointer-events: none;
 }
 
+.top-navbar__pill-pulse--spend {
+  color: #dc2626;
+}
+
 @media (max-width: 380px) {
   .top-navbar__resources {
     gap: 0.4rem !important;

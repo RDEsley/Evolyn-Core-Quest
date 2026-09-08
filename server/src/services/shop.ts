@@ -13,6 +13,7 @@ import {
 } from '../data/cosmetics.js';
 import { allExercises } from '../db/seeds/all-exercises.js';
 import { User } from '../domain/User.js';
+import { getSupabase } from '../db.js';
 import type { UserMutable } from '../repositories/user-repository.js';
 import type {
   CosmeticDefinition,
@@ -25,7 +26,6 @@ import {
   MAX_ACCOUNT_LEVEL,
   CURRENCY_NAME,
   ADMIN_MOLDURA_ID,
-  FROZEN_STREAK_ITEM_ID,
   SHOP_HIDDEN_COSMETIC_IDS,
   DEFAULT_COSMETICOS,
   SHOP_MOEDA_COST_PER_XP,
@@ -46,12 +46,9 @@ import {
 } from '../utils/gift-code.js';
 import {
   awardMoedaFromXp,
-  awardDailyXp,
   ensureMoedaWallet,
-  grantMoeda,
   readMoedaBalance,
 } from './economy.js';
-import { addInventoryItem } from './inventory.js';
 
 type UserDoc = UserMutable;
 
@@ -297,7 +294,6 @@ export async function loadUserForShop(userId: string): Promise<UserDoc | null> {
   if (!user) return null;
   ensureCosmeticos(user);
   syncShopUnlocks(user);
-  await user.save();
   return user;
 }
 
@@ -307,9 +303,6 @@ export function awardMoedaFromXpProgress(user: UserDoc): number {
 }
 
 export async function purchaseShopItem(userId: string, itemId: string) {
-  const user = await loadUserForShop(userId);
-  if (!user) return { error: 'Usuário não encontrado.', status: 404 as const };
-
   const item = COSMETIC_BY_ID[itemId];
   if (!item) return { error: 'Item não encontrado.', status: 404 as const };
   if (item.unlock.tipo !== 'moedas')
@@ -321,19 +314,38 @@ export async function purchaseShopItem(userId: string, itemId: string) {
     };
   }
 
-  const price = item.unlock.preco_moedas ?? 0;
-  const unlocked = new Set(user.cosmeticos.desbloqueados);
-  if (unlocked.has(item.id)) return { error: 'Você já possui este item.', status: 400 as const };
-  ensureMoedaWallet(user);
-  const balance = readMoedaBalance(user);
-  if (balance < price) return { error: `${CURRENCY_NAME} insuficientes.`, status: 400 as const };
+  const { data, error } = await getSupabase().rpc('purchase_shop_item_atomic', {
+    p_user_id: userId,
+    p_item_id: item.id,
+  });
+  if (error) {
+    if (error.message.includes('profile_missing')) {
+      return { error: 'Usuário não encontrado.', status: 404 as const };
+    }
+    if (error.message.includes('insufficient_leaves')) {
+      return { error: `${CURRENCY_NAME} insuficientes.`, status: 400 as const };
+    }
+    throw error;
+  }
 
-  user.cosmeticos.moedas = balance - price;
-  unlocked.add(item.id);
-  user.cosmeticos.desbloqueados = [...unlocked];
-  await user.save();
+  const atomic = data as {
+    status: 'purchased' | 'already_owned';
+    spent: number;
+    balance_after: number;
+  };
+  if (atomic.status === 'already_owned') {
+    return { error: 'Você já possui este item.', status: 400 as const };
+  }
 
-  return { user, item: toCatalogItem(item, user), abdoria_gasta: price };
+  const user = await User.findById(userId);
+  if (!user) return { error: 'Usuário não encontrado.', status: 404 as const };
+  ensureCosmeticos(user);
+  return {
+    user,
+    item: toCatalogItem(item, user),
+    abdoria_gasta: atomic.spent,
+    balance_after: atomic.balance_after,
+  };
 }
 
 export async function equipShopItem(userId: string, kind: CosmeticKind, itemId: string) {
@@ -562,46 +574,26 @@ async function redeemGiftCodeForUser(user: UserDoc, code: string) {
     return { error: 'Este código expirou.', status: 400 as const };
   }
 
-  const redeemed = new Set(user.cosmeticos.codigos_resgatados ?? []);
-  if (redeemed.has(code)) {
+  const { data, error } = await getSupabase().rpc('redeem_public_gift_code_atomic', {
+    p_user_id: user.id,
+    p_code: code,
+  });
+  if (error) throw error;
+  const atomic = data as { status: 'redeemed' | 'already_redeemed' };
+  if (atomic.status === 'already_redeemed') {
     return { error: 'Você já resgatou este código nesta conta.', status: 400 as const };
   }
+  const persisted = await User.findById(user.id);
+  if (!persisted) return { error: 'Usuário não encontrado.', status: 404 as const };
 
-  redeemed.add(code);
-  user.cosmeticos.codigos_resgatados = [...redeemed];
-
-  const xp_ganho = awardDailyXp(user, definition.xp);
-  grantMoeda(user, definition.abdoria);
-  syncGiftCodeCurrencyBlocks(user);
-
-  if (definition.frozen_streaks && definition.frozen_streaks > 0) {
-    addInventoryItem(user, FROZEN_STREAK_ITEM_ID, definition.frozen_streaks);
-  }
-  // Coluna gems pode não existir ainda em contas cuja migração não foi aplicada.
-  if (definition.gems && definition.gems > 0 && user.gems !== undefined) {
-    user.gems = (user.gems ?? 0) + definition.gems;
-  }
-
-  const unlocked = new Set(user.cosmeticos.desbloqueados);
-  for (const itemId of definition.desbloqueia) {
-    if (!COSMETIC_BY_ID[itemId]) continue;
-    unlocked.add(itemId);
-  }
-  user.cosmeticos.desbloqueados = [...unlocked];
-
-  if (definition.titulo_equipar && unlocked.has(definition.titulo_equipar)) {
-    user.cosmeticos.titulo_equipado = definition.titulo_equipar;
-  }
-
-  await user.save();
-
+  const xp_ganho = 0;
   const recompensas = buildGiftCodeRewardLines(definition, xp_ganho, definition.abdoria);
   const tituloItem = definition.titulo_equipar
     ? COSMETIC_BY_ID[definition.titulo_equipar]
     : undefined;
 
   return {
-    user,
+    user: persisted,
     codigo: code,
     xp_ganho,
     abdoria_ganha: definition.abdoria,

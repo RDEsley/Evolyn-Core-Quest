@@ -1,13 +1,9 @@
 import { ACHIEVEMENTS } from '../data/achievements.js';
 import { getSupabase } from '../db.js';
 import type { MusculoPrincipal } from '../types/index.js';
-import { FROZEN_STREAK_ITEM_ID, xpLevelFromTotal } from '../types/index.js';
-import {
-  computeStreakWithFrozenDays,
-  findStreakMissedDaysForFreeze,
-  workoutDayKey,
-} from '../../../shared/streak/protection.js';
-import { computeStreakFromDayKeys, dayKeysToStreakHistories } from '../../../shared/active-day.js';
+import { xpLevelFromTotal } from '../types/index.js';
+import { workoutDayKey } from '../../../shared/streak/protection.js';
+import { computeStreakFromDayKeys } from '../../../shared/active-day.js';
 import { ActiveDays } from '../repositories/active-days-repository.js';
 import {
   STREAK_RECOVERY_UNLOCK_LOSSES,
@@ -16,7 +12,6 @@ import {
   type StreakRecoveryOffer,
 } from '../../../shared/streak/recovery.js';
 import { isActivityHistoryRow, splitHistorySessions } from '../../../shared/atividades.js';
-import { consumeInventoryItem, getItemCount } from './inventory.js';
 import { Notifications } from '../repositories/notification-repository.js';
 import { User, type UserRecord } from '../domain/User.js';
 import type { UserMutable } from '../repositories/user-repository.js';
@@ -55,61 +50,6 @@ type HistorySummary = {
   treino_nome?: string;
   atividade?: unknown;
 };
-
-function applyStreakFreezeProtection(user: UserRecord, dayKeys: string[]): string[] {
-  if (!user.gamificacao.streak_congelamentos) {
-    user.gamificacao.streak_congelamentos = [];
-  }
-
-  // Opt-out: jogador desativou o uso automático no inventário — o streak
-  // quebra normalmente em vez de consumir o item sozinho. `undefined` (contas
-  // antigas, sem o campo) conta como ativado, que é o padrão.
-  if (user.preferencias.frozen_streak_auto_usar === false) return [];
-
-  const histories = dayKeysToStreakHistories(dayKeys);
-  const frozenDates = user.gamificacao.streak_congelamentos;
-  const maxFreezes = getItemCount(user, FROZEN_STREAK_ITEM_ID);
-  const missedDays = findStreakMissedDaysForFreeze(histories, frozenDates, maxFreezes);
-  if (missedDays.length === 0) return [];
-
-  const streakWithoutFreeze = computeStreakWithFrozenDays(histories, frozenDates);
-  const streakWithPendingFreeze = computeStreakWithFrozenDays(histories, [
-    ...frozenDates,
-    ...missedDays,
-  ]);
-
-  // Só consome os itens se o congelamento realmente estende a ofensiva (faz a ponte).
-  // Cobre tanto "streak iria a 0" quanto "treinou hoje mas perderia a corrente longa".
-  if (streakWithPendingFreeze.atual <= streakWithoutFreeze.atual) return [];
-
-  if (!consumeInventoryItem(user, FROZEN_STREAK_ITEM_ID, missedDays.length)) return [];
-
-  // Semântica visual: Frozen preserva a sequência — nunca parece "ganhar" um dia.
-  // Se já houve ação válida hoje, `streakWithPendingFreeze.atual` pode ser preserved+1;
-  // a celebração deve mostrar só o valor protegido (sem o dia de hoje).
-  const today = getTodaySaoPaulo();
-  const dayKeysWithoutToday = dayKeys.filter((key) => key !== today);
-  const preservedStreak = computeStreakWithFrozenDays(
-    dayKeysToStreakHistories(dayKeysWithoutToday),
-    [...frozenDates, ...missedDays],
-  ).atual;
-
-  user.gamificacao.streak_congelamentos.push(...missedDays);
-  user.gamificacao.streak_freeze_notice_pending = true;
-  user.gamificacao.streak_freeze_notice = {
-    frozen_days: missedDays,
-    /** @deprecated use preserved_streak — mantido para clientes antigos */
-    streak_atual: preservedStreak,
-    preserved_streak: preservedStreak,
-  };
-  user.gamificacao.streak_atual = streakWithPendingFreeze.atual;
-  user.gamificacao.streak_maior = Math.max(
-    user.gamificacao.streak_maior,
-    streakWithPendingFreeze.maior,
-  );
-
-  return missedDays;
-}
 
 function hasWeekendWarrior(histories: HistorySummary[]): boolean {
   const weeks = new Map<string, Set<number>>();
@@ -366,11 +306,22 @@ export async function getAchievementUnlockPercentages(): Promise<Record<string, 
 }
 
 export async function syncUserGamification(userId: string): Promise<UserMutable | null> {
-  const user = await User.findById(userId);
+  let user = await User.findById(userId);
   if (!user) return null;
 
   resetXpDiarioIfNeeded(user);
-  const frozenCountBefore = getItemCount(user, FROZEN_STREAK_ITEM_ID);
+  const { data: freezeData, error: freezeError } = await getSupabase().rpc(
+    'apply_streak_freeze_protection_atomic',
+    { p_user_id: userId, p_today: getTodaySaoPaulo() },
+  );
+  if (freezeError) throw freezeError;
+  const freezeResult = freezeData as { previous_streak?: number } | null;
+  const previousStreak = Math.max(
+    0,
+    Number(freezeResult?.previous_streak ?? user.gamificacao.streak_atual),
+  );
+  user = (await User.findById(userId)) ?? user;
+  resetXpDiarioIfNeeded(user);
 
   const histories = (await WorkoutHistory.find(
     { usuario_id: userId },
@@ -384,8 +335,6 @@ export async function syncUserGamification(userId: string): Promise<UserMutable 
     .reduce((sum, h) => sum + (h.duracao_total_segundos ?? 0), 0);
   const totalSeconds = workoutSeconds;
 
-  applyStreakFreezeProtection(user, dayKeys);
-
   const frozenDates = user.gamificacao.streak_congelamentos ?? [];
   const streakAfterFreeze = computeStreakFromDayKeys(dayKeys, frozenDates);
   const recovered = applyStreakRecoveryAnchor(
@@ -398,7 +347,6 @@ export async function syncUserGamification(userId: string): Promise<UserMutable 
     ? Math.max(streakAfterFreeze.atual, recovered.streak)
     : streakAfterFreeze.atual;
 
-  const previousStreak = user.gamificacao.streak_atual;
   user.gamificacao.total_minutos = Math.floor(totalSeconds / 60);
   user.gamificacao.streak_atual = persistedStreak;
   user.gamificacao.streak_maior = Math.max(
@@ -439,9 +387,6 @@ export async function syncUserGamification(userId: string): Promise<UserMutable 
   const gamificationPatch = {
     streak_atual: user.gamificacao.streak_atual,
     streak_maior: user.gamificacao.streak_maior,
-    streak_congelamentos: user.gamificacao.streak_congelamentos,
-    streak_freeze_notice_pending: user.gamificacao.streak_freeze_notice_pending,
-    streak_freeze_notice: user.gamificacao.streak_freeze_notice,
     streak_perdas_total: user.gamificacao.streak_perdas_total,
     streak_recovery_offer: user.gamificacao.streak_recovery_offer,
     streak_recoveries: user.gamificacao.streak_recoveries,
@@ -450,14 +395,13 @@ export async function syncUserGamification(userId: string): Promise<UserMutable 
     conquistas: user.gamificacao.conquistas,
     conquistas_ordem: user.gamificacao.conquistas_ordem,
   };
-  const frozenDelta = getItemCount(user, FROZEN_STREAK_ITEM_ID) - frozenCountBefore;
   const { data: merged, error: mergeError } = await getSupabase().rpc(
     'merge_gamification_derived_state',
     {
       p_user_id: userId,
       p_gamification_patch: gamificationPatch,
       p_xp_diario: user.xp_diario,
-      p_frozen_delta: frozenDelta,
+      p_frozen_delta: 0,
     },
   );
   if (mergeError) throw mergeError;

@@ -4,6 +4,7 @@ import { User, sanitizeUser } from '../../domain/User.js';
 import { Activities, ActivityLogs } from '../../repositories/activities-repository.js';
 import { getTodaySaoPaulo } from '../../utils/timezone.js';
 import type { ActivityLogKind } from '../../../../shared/activities/index.js';
+import { ACTIVITY_DAILY_XP_CAP } from '../../../../shared/economy/activity-xp.js';
 import { xpLevelFromTotal } from '../../types/index.js';
 import { recordValidDailyAction } from '../active-day.js';
 import { maybeUnlockDailyGift } from '../daily-gift.js';
@@ -45,8 +46,6 @@ export async function completeActivity(userId: string, input: CompleteActivityIn
   const dayKey = getTodaySaoPaulo(now);
   const kind: ActivityLogKind = input.kind === 'minimum' ? 'minimum' : 'full';
 
-  const actionSource = kind === 'minimum' ? 'activity_minimum_completed' : 'activity_completed';
-
   const { data, error } = await getSupabase().rpc('complete_activity_atomic', {
     p_user_id: userId,
     p_activity_id: activity.id,
@@ -71,10 +70,23 @@ export async function completeActivity(userId: string, input: CompleteActivityIn
   const log = await ActivityLogs.findByClientCompletion(userId, input.clientCompletionId);
   if (!log) throw new Error('Conclusão de atividade não encontrada após persistência.');
 
-  if (routineBonus > 0) await recordValidDailyAction(userId, 'routine_completed', now);
-  if (!duplicate && xpAwarded > 0) await maybeUnlockDailyGift(userId, dayKey);
+  const completedAt = new Date(log.completed_at);
+  if (Number.isNaN(completedAt.getTime())) {
+    throw new Error('Conclusão de atividade persistida com timestamp inválido.');
+  }
+  const persistedActionSource =
+    log.kind === 'minimum' ? 'activity_minimum_completed' : 'activity_completed';
+  const activeDay = await recordValidDailyAction(userId, persistedActionSource, completedAt);
+  const persistedRoutineBonus = Math.max(0, Number(log.metrics.routine_bonus_xp ?? 0));
+  if (log.routine_id && persistedRoutineBonus > 0) {
+    await recordValidDailyAction(userId, 'routine_completed', completedAt);
+  }
 
-  if (!duplicate) await recordValidDailyAction(userId, actionSource, now);
+  const persistedActivityXp = await ActivityLogs.totalXpOnDay(userId, log.day_key);
+  if (persistedActivityXp >= ACTIVITY_DAILY_XP_CAP) {
+    await maybeUnlockDailyGift(userId, log.day_key);
+  }
+
   const updated = await syncUserGamification(userId);
   const effectiveUser = updated ?? (await User.findById(userId)) ?? userBefore;
   const streakAfter = effectiveUser.gamificacao.streak_atual;
@@ -97,7 +109,9 @@ export async function completeActivity(userId: string, input: CompleteActivityIn
     xp_ganho: xpAwarded,
     abdoria_ganha: duplicate ? 0 : Math.max(0, Number(atomic.grant?.leaves ?? 0)),
     streak_celebration:
-      !duplicate && streakAfter > streakBefore
+      activeDay?.created_day === true &&
+      !effectiveUser.gamificacao.streak_freeze_notice_pending &&
+      streakAfter > streakBefore
         ? { streak_atual: streakAfter, streak_anterior: streakBefore }
         : null,
     level_up:

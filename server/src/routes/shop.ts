@@ -57,6 +57,12 @@ shopRouter.post('/purchase', async (req: AuthRequest, res) => {
       item: result.item,
       abdoria_gasta: result.abdoria_gasta,
       moedas_gastas: result.abdoria_gasta,
+      wallet_event: {
+        currency: 'leaves',
+        delta: -result.abdoria_gasta,
+        balanceAfter: result.balance_after,
+        source: 'shop',
+      },
     });
   } catch (error) {
     console.error('POST /api/shop/purchase error:', error);

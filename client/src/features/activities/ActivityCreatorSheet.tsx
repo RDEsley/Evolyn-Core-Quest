@@ -67,7 +67,7 @@ export function ActivityCreatorSheet({
     () => activityCreateTemplates().find((item) => item.id === templateId) ?? null,
     [templateId],
   );
-  const displayName = name.trim() || template?.name || 'Nova atividade';
+  const displayName = name.trim() || 'Nova atividade';
   const catalogForCategory = templatesByCategoryForCreate(category);
 
   const scheduleSummary = (() => {
@@ -77,7 +77,7 @@ export function ActivityCreatorSheet({
   })();
 
   const canEnableReminder = !flexible && days.length > 0;
-  const createBlocked = busy || (remind && !time);
+  const createBlocked = busy || !name.trim() || (remind && !time);
 
   useEffect(() => {
     if (!canEnableReminder && (remind || time)) {
@@ -187,6 +187,7 @@ export function ActivityCreatorSheet({
   };
 
   const submit = async () => {
+    if (!name.trim()) return;
     setBusy(true);
     try {
       const scheduled = !flexible && days.length > 0;
@@ -196,7 +197,7 @@ export function ActivityCreatorSheet({
           ? 'daily'
           : 'weekdays';
       await onCreate({
-        name: name.trim() || template?.name || 'Atividade',
+        name: name.trim(),
         category: template?.category ?? category,
         template_id: template?.id ?? null,
         icon: template?.icon ?? 'star',
@@ -436,6 +437,7 @@ export function ActivityCreatorSheet({
           {step < STEPS.length - 1 ? (
             <GameButton
               className="flex-1"
+              disabled={step === 0 && !name.trim()}
               onClick={() => {
                 if (step === 0) {
                   advanceFromNameStep();

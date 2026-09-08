@@ -9,18 +9,25 @@ import type {
   TreinoSugerido,
 } from '@/types';
 import { fetchJson } from './client';
+import type { WalletChangedDetail } from '@/lib/wallet-events';
+
+type StreakMutationResponse = {
+  user: IUserDocument;
+  streak_atual: number;
+  wallet_event?: WalletChangedDetail;
+};
 
 export function getDashboardStats(): Promise<DashboardStats> {
   return fetchJson('/workouts/stats');
 }
 
 /** Paga a oferta ativa de "Recuperar Streak" (ver DashboardStats.streak_recovery_offer). */
-export function recoverStreak(): Promise<{ user: IUserDocument; streak_atual: number }> {
+export function recoverStreak(): Promise<StreakMutationResponse> {
   return fetchJson('/workouts/streak/recover', { method: 'POST' });
 }
 
 /** Usa Folhas para igualar a sequência atual ao recorde pessoal. */
-export function matchStreakRecord(): Promise<{ user: IUserDocument; streak_atual: number }> {
+export function matchStreakRecord(): Promise<StreakMutationResponse> {
   return fetchJson('/workouts/streak/match-record', { method: 'POST' });
 }
 
