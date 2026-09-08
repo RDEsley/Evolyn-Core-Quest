@@ -71,9 +71,9 @@ Presets iniciantes aceitam somente exercícios de nível 1–2 com `minimumLevel
 
 O card de equilíbrio semanal também usa os cinco padrões acima. Cada sessão conta no máximo uma vez por padrão, e exercícios históricos fora do programa abdominal não poluem o gráfico.
 
-## Mídia pendente
+## Mídia didática
 
-Esta entrega não cria nem baixa GIFs. A próxima rodada de mídia precisa produzir exatamente:
+O inventário versionado e as especificações ficam em `shared/exercise-media.json` e `docs/internal/EXERCISE_MEDIA.md`. Ainda precisam de produção original exatamente:
 
 - `cross-body-mountain-climbers.gif`;
 - `cross-crunch.gif`;

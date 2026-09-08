@@ -53,7 +53,7 @@ export function PlayerPauseOverlay({
       />
       <ExerciseDemo
         name={name}
-        mediaFile={exercise.media?.gif}
+        slug={exercise.slug}
         decorative
         className="game-player-pause-panel__demo"
       />
