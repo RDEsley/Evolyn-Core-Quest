@@ -1,13 +1,9 @@
 import { useCallback, useMemo } from 'react';
 import { useApp } from '@/hooks/useApp';
-import { ALWAYS_AVAILABLE_PUSH_UP_SLUGS } from '@shared/exercises';
 
 export function useUnlockedExercises() {
   const { unlockedExercises, unlockExercise, unlockExercises: unlockManySlugs } = useApp();
-  const unlocked = useMemo(
-    () => new Set([...unlockedExercises, ...ALWAYS_AVAILABLE_PUSH_UP_SLUGS]),
-    [unlockedExercises],
-  );
+  const unlocked = useMemo(() => new Set(unlockedExercises), [unlockedExercises]);
 
   const unlock = useCallback(
     (slug: string) => {

@@ -1,363 +1,226 @@
-import type { IWorkoutPreset } from '../../types/index.js';
+import type {
+  IWorkoutPreset,
+  NivelUsuario,
+  Objetivo,
+  TreinoBase,
+} from '../../types/index.js';
+import { getExerciseParamsForNivel } from '../../types/index.js';
 import { allExercises } from './all-exercises.js';
 
-const activeExerciseSlugs = new Set(allExercises.map((exercise) => exercise.slug));
+const exercisesBySlug = new Map(allExercises.map((item) => [item.slug, item]));
 
-function preset(
-  p: Omit<IWorkoutPreset, 'exercicios'> & {
+const SERIES_BY_LEVEL: Record<NivelUsuario, number> = {
+  iniciante: 2,
+  intermediario: 3,
+  avancado: 3,
+};
+
+interface PresetBlueprint {
+  ciclo: TreinoBase;
+  title: string;
+  descriptions: Record<NivelUsuario, string>;
+  objective: Objetivo;
+  slugs: Record<NivelUsuario, string[]>;
+}
+
+const BLUEPRINTS: PresetBlueprint[] = [
+  {
+    ciclo: 'A',
+    title: 'Fundamentos',
+    objective: 'manutencao',
+    descriptions: {
+      iniciante: 'Base técnica com flexão, controle pélvico, oblíquos e estabilidade.',
+      intermediario: 'Fundamentos com mais variedade e controle de movimento.',
+      avancado: 'Fundamentos em volume consistente, sem sacrificar a execução.',
+    },
     slugs: {
-      slug: string;
-      series?: number;
-      modo?: 'tempo' | 'reps';
-      repeticoes?: number;
-      tempo_seg?: number;
-      descanso_seg?: number;
-    }[];
+      iniciante: ['crunch', 'reverse-crunch', 'heel-touches', 'plank'],
+      intermediario: ['crunch', 'knee-tucks', 'bicycle-crunch', 'side-plank', 'plank'],
+      avancado: [
+        'sit-up',
+        'reverse-crunch',
+        'russian-twist',
+        'hollow-hold',
+        'plank-knee-to-elbow',
+      ],
+    },
   },
-): IWorkoutPreset {
+  {
+    ciclo: 'B',
+    title: 'Reto abdominal',
+    objective: 'definicao',
+    descriptions: {
+      iniciante: 'Flexões curtas do tronco com execução controlada.',
+      intermediario: 'Maior estímulo do reto abdominal com amplitudes variadas.',
+      avancado: 'Flexões exigentes de tronco e quadril para praticantes experientes.',
+    },
+    slugs: {
+      iniciante: ['crunch', 'frog-crunch', 'reverse-crunch', 'plank'],
+      intermediario: ['crunch', 'frog-crunch', 'sit-up', 'bicycle-crunch', 'hollow-hold'],
+      avancado: ['crunch', 'sit-up', 'v-ups', 'jackknife-sit-up', 'hollow-hold'],
+    },
+  },
+  {
+    ciclo: 'C',
+    title: 'Controle pélvico',
+    objective: 'forca',
+    descriptions: {
+      iniciante: 'Aprenda a aproximar a pelve das costelas sem embalo.',
+      intermediario: 'Elevações e alternâncias com a lombar sob controle.',
+      avancado: 'Progressões de alavanca longa e elevação de quadril.',
+    },
+    slugs: {
+      iniciante: ['reverse-crunch', 'knee-tucks', 'plank', 'heel-touches'],
+      intermediario: [
+        'reverse-crunch',
+        'knee-tucks',
+        'scissor-kicks',
+        'flutter-kicks',
+        'plank',
+      ],
+      avancado: [
+        'leg-raises',
+        'reverse-crunch-hip-lift',
+        'scissor-kicks',
+        'v-hold',
+        'hollow-hold',
+      ],
+    },
+  },
+  {
+    ciclo: 'D',
+    title: 'Oblíquos',
+    objective: 'definicao',
+    descriptions: {
+      iniciante: 'Flexões diagonais e laterais de baixa complexidade.',
+      intermediario: 'Rotação e estabilidade lateral em diferentes posições.',
+      avancado: 'Oblíquos sob maior alavanca, rotação e controle.',
+    },
+    slugs: {
+      iniciante: ['heel-touches', 'cross-crunch', 'bicycle-crunch', 'side-plank'],
+      intermediario: [
+        'bicycle-crunch',
+        'russian-twist',
+        'side-plank',
+        'spiderman-plank',
+        'plank-hip-dips',
+      ],
+      avancado: [
+        'windshield-wipers',
+        'plank-hip-dips',
+        'spiderman-plank',
+        'russian-twist',
+        'side-plank',
+      ],
+    },
+  },
+  {
+    ciclo: 'E',
+    title: 'Estabilidade',
+    objective: 'resistencia',
+    descriptions: {
+      iniciante: 'Pranchas acessíveis para construir controle do tronco.',
+      intermediario: 'Anti-extensão e estabilidade lateral com mais tempo sob tensão.',
+      avancado: 'Isometrias de alto controle sem depender de equipamento.',
+    },
+    slugs: {
+      iniciante: ['plank', 'side-plank', 'reverse-crunch', 'standing-cross-crunch'],
+      intermediario: ['plank', 'side-plank', 'hollow-hold', 'plank-knee-to-elbow'],
+      avancado: ['hollow-hold', 'v-hold', 'side-plank', 'plank-hip-dips', 'leg-raises'],
+    },
+  },
+  {
+    ciclo: 'F',
+    title: 'Core dinâmico',
+    objective: 'resistencia',
+    descriptions: {
+      iniciante: 'Coordenação e ritmo com movimentos abdominais de baixo impacto.',
+      intermediario: 'Pranchas dinâmicas e flexões alternadas com pausas adequadas.',
+      avancado: 'Core e condicionamento em movimentos rápidos que mantêm função abdominal.',
+    },
+    slugs: {
+      iniciante: ['standing-cross-crunch', 'cross-crunch', 'knee-tucks', 'plank'],
+      intermediario: [
+        'plank-jacks',
+        'plank-knee-to-elbow',
+        'bicycle-crunch',
+        'spiderman-plank',
+        'mountain-climbers',
+      ],
+      avancado: [
+        'mountain-climbers',
+        'cross-body-mountain-climbers',
+        'sprinter-sit-up',
+        'plank-jacks',
+        'spiderman-plank',
+      ],
+    },
+  },
+  {
+    ciclo: 'G',
+    title: 'Intensidade Evolyn',
+    objective: 'forca',
+    descriptions: {
+      iniciante: 'Preparação equilibrada para progredir com segurança.',
+      intermediario: 'Sessão completa que alterna força, estabilidade e ritmo.',
+      avancado: 'Seleção avançada com padrões complementares e recuperação suficiente.',
+    },
+    slugs: {
+      iniciante: ['crunch', 'reverse-crunch', 'cross-crunch', 'plank'],
+      intermediario: [
+        'sit-up',
+        'scissor-kicks',
+        'russian-twist',
+        'hollow-hold',
+        'plank-jacks',
+      ],
+      avancado: [
+        'v-ups',
+        'reverse-crunch-hip-lift',
+        'windshield-wipers',
+        'hollow-hold',
+        'cross-body-mountain-climbers',
+      ],
+    },
+  },
+];
+
+const LEVEL_LABEL: Record<NivelUsuario, string> = {
+  iniciante: 'Iniciante',
+  intermediario: 'Intermediário',
+  avancado: 'Evolyn',
+};
+
+function buildPreset(blueprint: PresetBlueprint, nivel: NivelUsuario): IWorkoutPreset {
+  const exercicios = blueprint.slugs[nivel].map((slug) => {
+    const definition = exercisesBySlug.get(slug);
+    if (!definition) throw new Error(`Preset ${blueprint.ciclo}: exercício ativo ausente: ${slug}`);
+    const params = getExerciseParamsForNivel(definition, nivel);
+    return {
+      slug,
+      series: SERIES_BY_LEVEL[nivel],
+      modo: params.modo,
+      repeticoes: params.modo === 'reps' ? params.repeticoes : undefined,
+      tempo_seg: params.modo === 'tempo' ? params.tempo_seg : undefined,
+      descanso_seg: params.descanso_seg,
+    };
+  });
+
   return {
-    nome: p.nome,
-    nivel: p.nivel,
-    objetivo: p.objetivo,
-    ciclo_id: p.ciclo_id,
-    descricao: p.descricao,
-    recomendado: p.recomendado,
-    exercicios: p.slugs
-      .filter((exercise) => activeExerciseSlugs.has(exercise.slug))
-      .map((s) => ({
-        slug: s.slug,
-        series: s.series ?? 3,
-        modo: s.modo ?? 'reps',
-        repeticoes: s.repeticoes,
-        tempo_seg: s.tempo_seg,
-        descanso_seg: s.descanso_seg ?? 30,
-      })),
+    nome: `${blueprint.title} — ${LEVEL_LABEL[nivel]}`,
+    nivel,
+    objetivo: blueprint.objective,
+    ciclo_id: blueprint.ciclo,
+    descricao: blueprint.descriptions[nivel],
+    recomendado: true,
+    exercicios,
   };
 }
 
-export const workoutPresets: IWorkoutPreset[] = [
-  preset({
-    nome: 'Ciclo A — Superior (Iniciante)',
-    nivel: 'iniciante',
-    objetivo: 'definicao',
-    ciclo_id: 'A',
-    descricao: 'Foco no reto abdominal superior com volume moderado.',
-    recomendado: true,
-    slugs: [
-      { slug: 'crunch', series: 3, repeticoes: 12, descanso_seg: 40 },
-      { slug: 'sit-up', series: 3, repeticoes: 10, descanso_seg: 40 },
-      { slug: 'toe-touches', series: 3, repeticoes: 12, descanso_seg: 40 },
-      { slug: 'stability-ball-crunch', series: 2, repeticoes: 10, descanso_seg: 40 },
-      { slug: 'reverse-crunch', series: 3, repeticoes: 10, descanso_seg: 35 },
-      { slug: 'incline-push-up', series: 2, repeticoes: 8, descanso_seg: 40 },
-      { slug: 'push-up', series: 2, repeticoes: 8, descanso_seg: 40 },
-    ],
-  }),
-  preset({
-    nome: 'Ciclo A — Superior (Intermediário)',
-    nivel: 'intermediario',
-    objetivo: 'definicao',
-    ciclo_id: 'A',
-    descricao: 'Volume maior para abdômen superior.',
-    recomendado: true,
-    slugs: [
-      { slug: 'crunch', series: 4, repeticoes: 14, descanso_seg: 25 },
-      { slug: 'jackknife-sit-up', series: 3, repeticoes: 12, descanso_seg: 25 },
-      { slug: 'stability-ball-crunch', series: 3, repeticoes: 15, descanso_seg: 25 },
-      { slug: 'sit-up', series: 3, repeticoes: 14, descanso_seg: 25 },
-      { slug: 'toe-touches', series: 3, repeticoes: 16, descanso_seg: 25 },
-      { slug: 'incline-push-up', series: 3, repeticoes: 10, descanso_seg: 25 },
-      { slug: 'pike-push-up', series: 3, repeticoes: 8, descanso_seg: 25 },
-    ],
-  }),
-  preset({
-    nome: 'Ciclo A — Superior (Avançado)',
-    nivel: 'avancado',
-    objetivo: 'forca',
-    ciclo_id: 'A',
-    descricao: 'Alta intensidade para superior.',
-    recomendado: true,
-    slugs: [
-      { slug: 'jackknife-sit-up', series: 4, repeticoes: 10, descanso_seg: 18 },
-      { slug: 'ab-wheel', series: 3, repeticoes: 8, descanso_seg: 20 },
-      { slug: 'dragon-flag', series: 3, repeticoes: 5, descanso_seg: 25 },
-      { slug: 'stability-ball-crunch', series: 4, repeticoes: 12, descanso_seg: 18 },
-      { slug: 'crunch', series: 3, repeticoes: 15, descanso_seg: 18 },
-      { slug: 'knee-push-up', series: 3, repeticoes: 8, descanso_seg: 20 },
-      { slug: 'decline-push-up', series: 3, repeticoes: 8, descanso_seg: 20 },
-    ],
-  }),
-  preset({
-    nome: 'Ciclo B — Oblíquos (Iniciante)',
-    nivel: 'iniciante',
-    objetivo: 'definicao',
-    ciclo_id: 'B',
-    descricao: 'Ativação lateral segura.',
-    recomendado: true,
-    slugs: [
-      { slug: 'heel-touches', series: 3, repeticoes: 12, descanso_seg: 40 },
-      { slug: 'bicycle-crunch', series: 3, repeticoes: 12, descanso_seg: 40 },
-      { slug: 'russian-twist', series: 3, repeticoes: 10, descanso_seg: 40 },
-      { slug: 'side-plank', series: 2, modo: 'tempo', tempo_seg: 20, descanso_seg: 40 },
-      { slug: 'dead-bug', series: 3, repeticoes: 10, descanso_seg: 35 },
-    ],
-  }),
-  preset({
-    nome: 'Ciclo B — Oblíquos (Intermediário)',
-    nivel: 'intermediario',
-    objetivo: 'definicao',
-    ciclo_id: 'B',
-    descricao: 'Oblíquos com rotação e isometria.',
-    recomendado: true,
-    slugs: [
-      { slug: 'bicycle-crunch', series: 4, repeticoes: 16, descanso_seg: 25 },
-      { slug: 'windshield-wipers', series: 3, repeticoes: 10, descanso_seg: 30 },
-      { slug: 'side-plank', series: 3, modo: 'tempo', tempo_seg: 30, descanso_seg: 25 },
-      { slug: 'russian-twist', series: 3, repeticoes: 14, descanso_seg: 25 },
-      { slug: 'heel-touches', series: 3, repeticoes: 16, descanso_seg: 25 },
-    ],
-  }),
-  preset({
-    nome: 'Ciclo B — Oblíquos (Avançado)',
-    nivel: 'avancado',
-    objetivo: 'forca',
-    ciclo_id: 'B',
-    descricao: 'Oblíquos avançados.',
-    recomendado: true,
-    slugs: [
-      { slug: 'windshield-wipers', series: 4, repeticoes: 12, descanso_seg: 18 },
-      { slug: 'copenhagen-plank', series: 3, modo: 'tempo', tempo_seg: 25, descanso_seg: 20 },
-      { slug: 'spiderman-plank', series: 3, repeticoes: 12, descanso_seg: 18 },
-      { slug: 'bicycle-crunch', series: 4, repeticoes: 14, descanso_seg: 18 },
-      { slug: 'side-plank', series: 3, modo: 'tempo', tempo_seg: 25, descanso_seg: 20 },
-    ],
-  }),
-  preset({
-    nome: 'Ciclo C — Inferior (Iniciante)',
-    nivel: 'iniciante',
-    objetivo: 'definicao',
-    ciclo_id: 'C',
-    descricao: 'Abdômen inferior com controle.',
-    recomendado: true,
-    slugs: [
-      { slug: 'reverse-crunch', series: 3, repeticoes: 12, descanso_seg: 40 },
-      { slug: 'leg-raises', series: 3, repeticoes: 10, descanso_seg: 40 },
-      { slug: 'flutter-kicks', series: 3, repeticoes: 12, descanso_seg: 40 },
-      { slug: 'scissor-kicks', series: 2, repeticoes: 12, descanso_seg: 40 },
-      { slug: 'dead-bug', series: 3, repeticoes: 10, descanso_seg: 35 },
-    ],
-  }),
-  preset({
-    nome: 'Ciclo C — Inferior (Intermediário)',
-    nivel: 'intermediario',
-    objetivo: 'resistencia',
-    ciclo_id: 'C',
-    descricao: 'Resistência do abdômen inferior.',
-    recomendado: true,
-    slugs: [
-      { slug: 'leg-raises', series: 4, repeticoes: 12, descanso_seg: 25 },
-      { slug: 'scissor-kicks', series: 3, repeticoes: 16, descanso_seg: 25 },
-      { slug: 'flutter-kicks', series: 3, repeticoes: 16, descanso_seg: 25 },
-      { slug: 'reverse-crunch', series: 3, repeticoes: 14, descanso_seg: 25 },
-      { slug: 'hanging-knee-raise', series: 3, repeticoes: 8, descanso_seg: 30 },
-    ],
-  }),
-  preset({
-    nome: 'Ciclo C — Inferior (Avançado)',
-    nivel: 'avancado',
-    objetivo: 'forca',
-    ciclo_id: 'C',
-    descricao: 'Inferior avançado com barra.',
-    recomendado: true,
-    slugs: [
-      { slug: 'hanging-knee-raise', series: 4, repeticoes: 10, descanso_seg: 20 },
-      { slug: 'leg-raises', series: 4, repeticoes: 12, descanso_seg: 18 },
-      { slug: 'v-hold', series: 3, modo: 'tempo', tempo_seg: 30, descanso_seg: 25 },
-      { slug: 'flutter-kicks', series: 4, repeticoes: 14, descanso_seg: 18 },
-      { slug: 'dragon-flag', series: 2, repeticoes: 4, descanso_seg: 25 },
-    ],
-  }),
-  preset({
-    nome: 'Ciclo D — Core (Iniciante)',
-    nivel: 'iniciante',
-    objetivo: 'manutencao',
-    ciclo_id: 'D',
-    descricao: 'Estabilidade fundamental.',
-    recomendado: true,
-    slugs: [
-      { slug: 'plank', series: 3, modo: 'tempo', tempo_seg: 25, descanso_seg: 40 },
-      { slug: 'dead-bug', series: 3, repeticoes: 10, descanso_seg: 40 },
-      { slug: 'thread-the-needle', series: 3, repeticoes: 10, descanso_seg: 40 },
-      { slug: 'side-plank', series: 2, modo: 'tempo', tempo_seg: 20, descanso_seg: 40 },
-      { slug: 'heel-touches', series: 2, repeticoes: 12, descanso_seg: 40 },
-    ],
-  }),
-  preset({
-    nome: 'Ciclo D — Core (Intermediário)',
-    nivel: 'intermediario',
-    objetivo: 'resistencia',
-    ciclo_id: 'D',
-    descricao: 'Core com isometria e controle.',
-    recomendado: true,
-    slugs: [
-      { slug: 'plank', series: 3, modo: 'tempo', tempo_seg: 35, descanso_seg: 25 },
-      { slug: 'dead-bug', series: 4, repeticoes: 12, descanso_seg: 25 },
-      { slug: 'hollow-hold', series: 3, modo: 'tempo', tempo_seg: 30, descanso_seg: 30 },
-      { slug: 'spiderman-plank', series: 3, repeticoes: 10, descanso_seg: 25 },
-      { slug: 'thread-the-needle', series: 3, repeticoes: 12, descanso_seg: 25 },
-    ],
-  }),
-  preset({
-    nome: 'Ciclo D — Core (Avançado)',
-    nivel: 'avancado',
-    objetivo: 'forca',
-    ciclo_id: 'D',
-    descricao: 'Core avançado isométrico.',
-    recomendado: true,
-    slugs: [
-      { slug: 'hollow-hold', series: 4, modo: 'tempo', tempo_seg: 40, descanso_seg: 20 },
-      { slug: 'l-sit', series: 3, modo: 'tempo', tempo_seg: 20, descanso_seg: 25 },
-      { slug: 'v-hold', series: 3, modo: 'tempo', tempo_seg: 35, descanso_seg: 20 },
-      { slug: 'copenhagen-plank', series: 3, modo: 'tempo', tempo_seg: 25, descanso_seg: 20 },
-      { slug: 'ab-wheel', series: 3, repeticoes: 6, descanso_seg: 25 },
-    ],
-  }),
-  preset({
-    nome: 'Ciclo E — Completo (Iniciante)',
-    nivel: 'iniciante',
-    objetivo: 'resistencia',
-    ciclo_id: 'E',
-    descricao: 'Circuito leve de corpo inteiro.',
-    recomendado: true,
-    slugs: [
-      { slug: 'mountain-climbers', series: 3, modo: 'tempo', tempo_seg: 25, descanso_seg: 40 },
-      { slug: 'plank-jacks', series: 3, modo: 'tempo', tempo_seg: 20, descanso_seg: 40 },
-      { slug: 'bicycle-crunch', series: 3, repeticoes: 12, descanso_seg: 40 },
-      { slug: 'crunch', series: 3, repeticoes: 12, descanso_seg: 40 },
-      { slug: 'plank', series: 2, modo: 'tempo', tempo_seg: 20, descanso_seg: 40 },
-      { slug: 'push-up', series: 2, repeticoes: 8, descanso_seg: 40 },
-    ],
-  }),
-  preset({
-    nome: 'Ciclo E — Completo (Intermediário)',
-    nivel: 'intermediario',
-    objetivo: 'resistencia',
-    ciclo_id: 'E',
-    descricao: 'Circuito metabólico moderado.',
-    recomendado: true,
-    slugs: [
-      { slug: 'mountain-climbers', series: 4, modo: 'tempo', tempo_seg: 30, descanso_seg: 25 },
-      { slug: 'burpee', series: 3, repeticoes: 10, descanso_seg: 30 },
-      { slug: 'bear-crawl', series: 3, modo: 'tempo', tempo_seg: 25, descanso_seg: 25 },
-      { slug: 'bicycle-crunch', series: 3, repeticoes: 14, descanso_seg: 25 },
-      { slug: 'leg-raises', series: 3, repeticoes: 12, descanso_seg: 25 },
-    ],
-  }),
-  preset({
-    nome: 'Ciclo E — Completo (Avançado)',
-    nivel: 'avancado',
-    objetivo: 'forca',
-    ciclo_id: 'E',
-    descricao: 'Alta intensidade full core.',
-    recomendado: true,
-    slugs: [
-      { slug: 'burpee', series: 4, repeticoes: 10, descanso_seg: 18 },
-      { slug: 'mountain-climbers', series: 4, modo: 'tempo', tempo_seg: 40, descanso_seg: 18 },
-      { slug: 'plank-jacks', series: 4, modo: 'tempo', tempo_seg: 35, descanso_seg: 18 },
-      { slug: 'hanging-knee-raise', series: 3, repeticoes: 10, descanso_seg: 20 },
-      { slug: 'ab-wheel', series: 3, repeticoes: 8, descanso_seg: 20 },
-    ],
-  }),
-  preset({
-    nome: 'Ciclo F — Queima rápida (Iniciante)',
-    nivel: 'iniciante',
-    objetivo: 'resistencia',
-    ciclo_id: 'F',
-    descricao: 'Circuito curto e acelerado com pouco descanso.',
-    recomendado: true,
-    slugs: [
-      { slug: 'mountain-climbers', series: 3, modo: 'tempo', tempo_seg: 20, descanso_seg: 20 },
-      { slug: 'plank-jacks', series: 2, modo: 'tempo', tempo_seg: 20, descanso_seg: 20 },
-      { slug: 'heel-touches', series: 3, repeticoes: 12, descanso_seg: 15 },
-      { slug: 'bodyweight-squat', series: 3, repeticoes: 12, descanso_seg: 20 },
-      { slug: 'burpee', series: 2, repeticoes: 6, descanso_seg: 25 },
-    ],
-  }),
-  preset({
-    nome: 'Ciclo F — Queima rápida (Intermediário)',
-    nivel: 'intermediario',
-    objetivo: 'resistencia',
-    ciclo_id: 'F',
-    descricao: 'Cardio metabólico intenso em pouco tempo.',
-    recomendado: true,
-    slugs: [
-      { slug: 'burpee', series: 3, repeticoes: 10, descanso_seg: 20 },
-      { slug: 'mountain-climbers', series: 3, modo: 'tempo', tempo_seg: 30, descanso_seg: 15 },
-      { slug: 'plank-jacks', series: 3, modo: 'tempo', tempo_seg: 30, descanso_seg: 15 },
-      { slug: 'squat-jump', series: 3, repeticoes: 10, descanso_seg: 20 },
-      { slug: 'bicycle-crunch', series: 3, repeticoes: 16, descanso_seg: 15 },
-    ],
-  }),
-  preset({
-    nome: 'Ciclo F — Queima rápida (Avançado)',
-    nivel: 'avancado',
-    objetivo: 'resistencia',
-    ciclo_id: 'F',
-    descricao: 'Queima máxima: intervalos longos de trabalho e descanso mínimo.',
-    recomendado: true,
-    slugs: [
-      { slug: 'burpee', series: 4, repeticoes: 12, descanso_seg: 15 },
-      { slug: 'squat-jump', series: 3, repeticoes: 12, descanso_seg: 15 },
-      { slug: 'mountain-climbers', series: 3, modo: 'tempo', tempo_seg: 40, descanso_seg: 10 },
-      { slug: 'spiderman-plank', series: 3, repeticoes: 12, descanso_seg: 15 },
-      { slug: 'v-hold', series: 3, modo: 'tempo', tempo_seg: 20, descanso_seg: 15 },
-    ],
-  }),
-  preset({
-    nome: 'Ciclo G — Alongar e soltar (Iniciante)',
-    nivel: 'iniciante',
-    objetivo: 'manutencao',
-    ciclo_id: 'G',
-    descricao: 'Sessão leve de mobilidade para soltar o corpo.',
-    recomendado: true,
-    slugs: [
-      { slug: 'thread-the-needle', series: 2, repeticoes: 8, descanso_seg: 20 },
-      { slug: 'bird-dog', series: 2, repeticoes: 10, descanso_seg: 20 },
-      { slug: 'dead-bug', series: 2, repeticoes: 8, descanso_seg: 20 },
-      { slug: 'glute-bridge', series: 2, repeticoes: 12, descanso_seg: 20 },
-      { slug: 'superman', series: 2, repeticoes: 10, descanso_seg: 20 },
-    ],
-  }),
-  preset({
-    nome: 'Ciclo G — Alongar e soltar (Intermediário)',
-    nivel: 'intermediario',
-    objetivo: 'manutencao',
-    ciclo_id: 'G',
-    descricao: 'Mobilidade e ativação suave de corpo inteiro.',
-    recomendado: true,
-    slugs: [
-      { slug: 'thread-the-needle', series: 2, repeticoes: 10, descanso_seg: 20 },
-      { slug: 'bird-dog', series: 3, repeticoes: 12, descanso_seg: 20 },
-      { slug: 'superman', series: 3, repeticoes: 12, descanso_seg: 20 },
-      { slug: 'glute-bridge', series: 3, repeticoes: 14, descanso_seg: 20 },
-      { slug: 'wall-sit', series: 2, modo: 'tempo', tempo_seg: 30, descanso_seg: 25 },
-      { slug: 'calf-raise', series: 2, repeticoes: 15, descanso_seg: 15 },
-    ],
-  }),
-  preset({
-    nome: 'Ciclo G — Alongar e soltar (Avançado)',
-    nivel: 'avancado',
-    objetivo: 'manutencao',
-    ciclo_id: 'G',
-    descricao: 'Mobilidade completa com isometrias controladas.',
-    recomendado: true,
-    slugs: [
-      { slug: 'thread-the-needle', series: 3, repeticoes: 10, descanso_seg: 15 },
-      { slug: 'bird-dog', series: 3, repeticoes: 14, descanso_seg: 15 },
-      { slug: 'superman', series: 3, repeticoes: 15, descanso_seg: 15 },
-      { slug: 'single-leg-glute-bridge', series: 3, repeticoes: 10, descanso_seg: 20 },
-      { slug: 'hollow-hold', series: 2, modo: 'tempo', tempo_seg: 20, descanso_seg: 25 },
-      { slug: 'wall-sit', series: 2, modo: 'tempo', tempo_seg: 45, descanso_seg: 25 },
-    ],
-  }),
-];
+export const workoutPresets: IWorkoutPreset[] = BLUEPRINTS.flatMap((blueprint) =>
+  (['iniciante', 'intermediario', 'avancado'] as const).map((nivel) =>
+    buildPreset(blueprint, nivel),
+  ),
+);
+
+export const ACTIVE_WORKOUT_PRESET_NAMES = workoutPresets.map((preset) => preset.nome);

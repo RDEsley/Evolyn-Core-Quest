@@ -104,9 +104,9 @@ export function isAllCustomControlsMaxIntensity(values: {
 }
 
 const EXERCISE_COUNTS: Record<AbTrainingIntensity, Record<AbTrainingVolume, number>> = {
-  leve: { curto: 4, equilibrado: 5, completo: 5 },
-  moderado: { curto: 6, equilibrado: 6, completo: 7 },
-  evolyn: { curto: 8, equilibrado: 8, completo: 9 },
+  leve: { curto: 4, equilibrado: 5, completo: 6 },
+  moderado: { curto: 4, equilibrado: 5, completo: 6 },
+  evolyn: { curto: 4, equilibrado: 5, completo: 6 },
 };
 
 const EFFORT_TO_INTENSITY: Record<AbTrainingEffort, AbTrainingIntensity> = {
@@ -118,13 +118,13 @@ const EFFORT_TO_INTENSITY: Record<AbTrainingEffort, AbTrainingIntensity> = {
 const SERIES_BY_INTENSITY: Record<AbTrainingIntensity, number> = {
   leve: 2,
   moderado: 3,
-  evolyn: 4,
+  evolyn: 3,
 };
 
 const REST_BY_INTENSITY: Record<AbTrainingIntensity, number> = {
   leve: 45,
-  moderado: 30,
-  evolyn: 20,
+  moderado: 35,
+  evolyn: 30,
 };
 
 const DEFAULTS_BY_EFFORT: Record<

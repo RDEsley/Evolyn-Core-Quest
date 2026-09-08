@@ -10,7 +10,8 @@ import { useApp } from '@/hooks/useApp';
 import { useUserPreferences } from '@/hooks/useUserPreferences';
 import { playUnlock } from '@/lib/sounds';
 import type { IExerciseDocument, MusculoPrincipal, Prioridade } from '@/types';
-import { MUSCULO_HINTS, MUSCULO_LABELS, PRIORIDADE_LABELS, formatExerciseName } from '@/types';
+import { MUSCULO_HINTS, MUSCULO_LABELS, PRIORIDADE_LABELS } from '@/types';
+import { matchesAbdominalExerciseSearch } from '@shared/abdominal-training-catalog';
 
 export function LibraryPage() {
   const navigate = useNavigate();
@@ -52,10 +53,7 @@ export function LibraryPage() {
       if (nivelFilter !== '' && exercise.nivel !== nivelFilter) return false;
       if (prioridadeFilter !== '' && exercise.prioridade !== prioridadeFilter) return false;
       if (!query) return true;
-      return (
-        formatExerciseName(exercise).toLowerCase().includes(query) ||
-        exercise.slug.toLowerCase().includes(query)
-      );
+      return matchesAbdominalExerciseSearch(exercise, query);
     });
   }, [exercises, muscleFilter, nivelFilter, prioridadeFilter, search]);
 

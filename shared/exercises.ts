@@ -15,18 +15,6 @@ export const LEGACY_PUSH_UP_BOARD_EXERCISE_SLUGS = [
   'push-up-board-back-wide',
 ] as const;
 
-export const ALWAYS_AVAILABLE_PUSH_UP_SLUGS = [
-  'push-up',
-  'wide-push-up',
-  'decline-push-up',
-  'close-grip-push-up',
-  'diamond-push-up',
-  'pike-push-up',
-  'pseudo-planche-push-up',
-  'scapular-push-up',
-  'wide-scapular-push-up',
-] as const;
-
 export const RETIRED_EXERCISE_SLUGS = [
   'dead-bug',
   'chair-dips',
@@ -49,9 +37,33 @@ export const RETIRED_EXERCISE_SLUGS = [
   'stability-ball-crunch',
   'ab-wheel',
   'pallof-press',
+  // Treino 2.0: calistenia geral permanece legível apenas no histórico.
+  'burpee',
+  'l-sit',
+  'push-up',
+  'decline-push-up',
+  'wide-push-up',
+  'close-grip-push-up',
+  'diamond-push-up',
+  'pseudo-planche-push-up',
+  'scapular-push-up',
+  'wide-scapular-push-up',
+  'bodyweight-squat',
+  'sumo-squat',
+  'lunge',
+  'reverse-lunge',
+  'glute-bridge',
+  'single-leg-glute-bridge',
+  'wall-sit',
+  'squat-jump',
+  'pike-push-up',
+  'superman',
 ] as const;
 
-const RETIRED_EXERCISE_SET = new Set<string>(RETIRED_EXERCISE_SLUGS);
+const RETIRED_EXERCISE_SET = new Set<string>([
+  ...LEGACY_PUSH_UP_BOARD_EXERCISE_SLUGS,
+  ...RETIRED_EXERCISE_SLUGS,
+]);
 
 export function isRetiredExerciseSlug(slug: string): boolean {
   return RETIRED_EXERCISE_SET.has(slug);
@@ -75,10 +87,6 @@ export function filterBodyweightExercises<T extends object>(items: T[]): T[] {
   return items.filter(isBodyweightExercise);
 }
 
-export function isPushUpExerciseSlug(slug: string): boolean {
-  return slug === 'push-up' || slug.endsWith('-push-up');
-}
-
 /**
  * Compatibility for exercise rows created before laterality became explicit.
  * Seed definitions use these values too, but this keeps existing databases
@@ -93,6 +101,12 @@ const CANONICAL_LATERALITY: Readonly<Record<string, Exclude<ExerciseLaterality, 
   'single-leg-glute-bridge': 'per_side',
   'spiderman-plank': 'alternating',
   'windshield-wipers': 'alternating',
+  'cross-crunch': 'alternating',
+  'sprinter-sit-up': 'alternating',
+  'plank-knee-to-elbow': 'alternating',
+  'plank-hip-dips': 'alternating',
+  'cross-body-mountain-climbers': 'alternating',
+  'standing-cross-crunch': 'alternating',
 };
 
 export function resolveExerciseLaterality(

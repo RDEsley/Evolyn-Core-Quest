@@ -1,36 +1,40 @@
 import {
   ArrowDownCircle,
-  ArrowUpCircle,
+  Activity,
   MoveHorizontal,
   Anchor,
-  PersonStanding,
+  Zap,
   TrendingDown,
   TrendingUp,
   type LucideIcon,
 } from 'lucide-react';
-import type { MusculoPrincipal } from '@/types';
-import { MUSCULO_TAG_LABELS } from '@/types';
+import {
+  ABDOMINAL_TRAINING_FOCUS_LABELS,
+  ABDOMINAL_TRAINING_FOCUS_ORDER,
+  type AbdominalTrainingFocus,
+} from '@shared/abdominal-training-catalog';
 import { usePageEntranceReady } from '@/hooks/usePageEntranceReady';
 
 interface Props {
-  muscles: Record<MusculoPrincipal, number>;
+  muscles: Record<AbdominalTrainingFocus, number>;
 }
 
-const MUSCLE_ORDER: MusculoPrincipal[] = ['superior', 'inferior', 'obliquos', 'core', 'completo'];
-
-const MUSCLE_ICONS: Record<MusculoPrincipal, LucideIcon> = {
-  superior: ArrowUpCircle,
-  inferior: ArrowDownCircle,
+const MUSCLE_ICONS: Record<AbdominalTrainingFocus, LucideIcon> = {
+  flexao: Activity,
+  lower_emphasis: ArrowDownCircle,
   obliquos: MoveHorizontal,
-  core: Anchor,
-  completo: PersonStanding,
+  estabilizacao: Anchor,
+  dynamic_core: Zap,
 };
 
 export function MuscleBarChart({ muscles }: Props) {
   const pageReady = usePageEntranceReady();
   const total = Object.values(muscles).reduce((sum, count) => sum + count, 0);
   const maxMuscle = Math.max(...Object.values(muscles), 1);
-  const entries = MUSCLE_ORDER.map((muscle) => ({ muscle, count: muscles[muscle] }));
+  const entries = ABDOMINAL_TRAINING_FOCUS_ORDER.map((muscle) => ({
+    muscle,
+    count: muscles[muscle],
+  }));
   const mostTrained = entries.reduce(
     (best, item) => (item.count > best.count ? item : best),
     entries[0],
@@ -42,7 +46,7 @@ export function MuscleBarChart({ muscles }: Props) {
   if (total === 0) {
     return (
       <div className="rounded-2xl border border-dashed border-emerald-200 bg-emerald-50/70 px-4 py-5 text-center">
-        <PersonStanding className="mx-auto text-emerald-600" size={24} aria-hidden />
+        <Activity className="mx-auto text-emerald-600" size={24} aria-hidden />
         <p className="mt-2 text-sm font-extrabold text-stone-700">
           Seu mapa começa no próximo treino
         </p>
@@ -59,19 +63,19 @@ export function MuscleBarChart({ muscles }: Props) {
         <div className="flex flex-wrap gap-2">
           <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 text-[0.65rem] font-extrabold text-emerald-800">
             <TrendingUp size={12} aria-hidden />
-            {MUSCULO_TAG_LABELS[mostTrained.muscle]}
+            {ABDOMINAL_TRAINING_FOCUS_LABELS[mostTrained.muscle]}
           </span>
           {leastTrained && leastTrained.muscle !== mostTrained.muscle && (
             <span className="inline-flex items-center gap-1 rounded-full bg-stone-100 px-2.5 py-1 text-[0.65rem] font-extrabold text-stone-600">
               <TrendingDown size={12} aria-hidden />
-              {MUSCULO_TAG_LABELS[leastTrained.muscle]}
+              {ABDOMINAL_TRAINING_FOCUS_LABELS[leastTrained.muscle]}
             </span>
           )}
         </div>
       )}
 
       <div className="flex flex-col gap-2.5">
-        {MUSCLE_ORDER.map((muscle) => {
+        {ABDOMINAL_TRAINING_FOCUS_ORDER.map((muscle) => {
           const count = muscles[muscle];
           const pct = (count / maxMuscle) * 100;
           const isMost = muscle === mostTrained.muscle && count > 0;
@@ -94,7 +98,7 @@ export function MuscleBarChart({ muscles }: Props) {
               <div className="min-w-0 flex-1">
                 <div className="mb-1 flex items-center justify-between gap-2 text-xs">
                   <span className="truncate font-bold text-stone-700">
-                    {MUSCULO_TAG_LABELS[muscle]}
+                    {ABDOMINAL_TRAINING_FOCUS_LABELS[muscle]}
                   </span>
                   <span className="shrink-0 font-bold text-stone-400">{count}x</span>
                 </div>
