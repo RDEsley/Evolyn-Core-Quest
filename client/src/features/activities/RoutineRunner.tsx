@@ -19,6 +19,9 @@ import { showGameToast } from '@/lib/game-toast';
 import { restoreRoutine } from '@/lib/api/activities';
 import { getErrorMessage } from '@/lib/api-errors';
 
+/** Voltar do runner deve reabrir a aba Rotinas (não o fallback Hoje). */
+const ACTIVITIES_ROUTINES = '/atividades?tab=rotinas';
+
 export function RoutineRunnerPage() {
   const { routineId } = useParams();
   const navigate = useNavigate();
@@ -62,7 +65,7 @@ export function RoutineRunnerPage() {
   const total = items.length;
 
   useEffect(() => {
-    if (!data.loading && !routine) navigate('/atividades', { replace: true });
+    if (!data.loading && !routine) navigate(ACTIVITIES_ROUTINES, { replace: true });
   }, [data.loading, routine, navigate]);
 
   useEffect(() => {
@@ -110,7 +113,7 @@ export function RoutineRunnerPage() {
       <div className="routine-runner game-app fixed inset-x-0 top-[var(--top-navbar-height)] bottom-[calc(4.85rem+env(safe-area-inset-bottom,0px))] z-40 flex flex-col overflow-hidden md:right-0 md:bottom-0 md:left-64">
         <div className="routine-runner__ambient" aria-hidden />
         <header className="routine-runner__header relative z-10 flex items-center justify-between">
-          <button type="button" onClick={() => navigate('/atividades')} aria-label="Voltar">
+          <button type="button" onClick={() => navigate(ACTIVITIES_ROUTINES)} aria-label="Voltar">
             <X size={24} />
           </button>
           <p className="text-sm font-extrabold">{routine.name}</p>
@@ -127,7 +130,7 @@ export function RoutineRunnerPage() {
           <div className="flex w-full max-w-sm flex-col gap-2">
             <GameButton
               onClick={() =>
-                navigate('/atividades', { state: { editRoutineId: routine.id }, replace: true })
+                navigate(ACTIVITIES_ROUTINES, { state: { editRoutineId: routine.id }, replace: true })
               }
             >
               Editar rotina
@@ -149,7 +152,7 @@ export function RoutineRunnerPage() {
                         void restoreRoutine(routine.id).then(() => data.reload());
                       },
                     });
-                    navigate('/atividades', { replace: true });
+                    navigate(ACTIVITIES_ROUTINES, { replace: true });
                   })
                   .catch((error) => {
                     showGameToast(getErrorMessage(error, 'Não foi possível arquivar.'), {
@@ -161,7 +164,7 @@ export function RoutineRunnerPage() {
             >
               {archiving ? 'Arquivando…' : 'Arquivar rotina'}
             </GameButton>
-            <GameButton variant="ghost" onClick={() => navigate('/atividades')}>
+            <GameButton variant="ghost" onClick={() => navigate(ACTIVITIES_ROUTINES)}>
               Voltar
             </GameButton>
           </div>
@@ -176,7 +179,7 @@ export function RoutineRunnerPage() {
   const allDone = total > 0 && doneNow === total;
   const progressPct = total > 0 ? Math.round((doneNow / total) * 100) : 0;
 
-  const leaveRunner = () => navigate('/atividades');
+  const leaveRunner = () => navigate(ACTIVITIES_ROUTINES);
 
   const handleComplete = async (activityId: string, activityName: string) => {
     if (

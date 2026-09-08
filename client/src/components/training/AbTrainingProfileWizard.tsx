@@ -40,7 +40,7 @@ import {
   effortFromTargetReps,
   estimateSessionMinutesForProfile,
   exerciseCountForProfile,
-  isAllCustomControlsMaxIntensity,
+  isCustomControlAtMaxIntensity,
   normalizeAbTrainingCustom,
   resolveCustomControlIntensity,
   type AbCustomControlIntensity,
@@ -152,7 +152,7 @@ function emptyDraft(): WizardDraft {
     customReps: 12,
     customRest: 30,
     training_days: [],
-    rest_seconds: null,
+    rest_seconds: 30,
   };
 }
 
@@ -186,13 +186,13 @@ function validationMessage(step: NumberedStep, draft: WizardDraft, soundId: stri
 function toProfile(draft: WizardDraft, existing: AbTrainingProfileV2 | null): AbTrainingProfileV2 {
   const base = existing ?? createDefaultAbTrainingProfile();
   const intensity = draft.mode === 'custom' ? 'moderado' : (draft.intensity ?? 'moderado');
-  const customRest = clampCustomRest(draft.customRest);
+  const restSeconds = clampCustomRest(draft.rest_seconds ?? draft.customRest);
   return {
     ...base,
     intensity,
     training_days: draft.training_days,
     volume: base.volume ?? 'equilibrado',
-    rest_seconds: draft.mode === 'custom' ? customRest : (draft.rest_seconds ?? 30),
+    rest_seconds: restSeconds,
     mode: draft.mode === 'custom' ? 'custom' : 'preset',
     custom:
       draft.mode === 'custom'
@@ -200,7 +200,7 @@ function toProfile(draft: WizardDraft, existing: AbTrainingProfileV2 | null): Ab
             exercise_count: clampCustomExerciseCount(draft.customCount),
             series: clampCustomSeries(draft.customSeries),
             target_reps: clampCustomReps(draft.customReps),
-            rest_seconds: customRest,
+            rest_seconds: restSeconds,
             effort: effortFromTargetReps(draft.customReps),
           }
         : null,
@@ -243,12 +243,9 @@ export function AbTrainingProfileWizard({
   const customScreen = draft.mode === 'custom' && step === 0;
   const evolynMaxAll =
     customScreen &&
-    isAllCustomControlsMaxIntensity({
-      exercises: draft.customCount,
-      series: draft.customSeries,
-      reps: draft.customReps,
-      rest: draft.customRest,
-    });
+    isCustomControlAtMaxIntensity('exercises', draft.customCount) &&
+    isCustomControlAtMaxIntensity('series', draft.customSeries) &&
+    isCustomControlAtMaxIntensity('reps', draft.customReps);
 
   useEffect(() => {
     if (!open) return;
@@ -347,9 +344,6 @@ export function AbTrainingProfileWizard({
       setShakeNonce((value) => value + 1);
       void errorHaptic();
       return;
-    }
-    if (step === 0 && draft.mode === 'custom') {
-      choose({ rest_seconds: clampCustomRest(draft.customRest) });
     }
     if (!reduceMotion) setLeafBurst((value) => value + 1);
     setHint(null);
@@ -531,7 +525,7 @@ export function AbTrainingProfileWizard({
                       <SlidersHorizontal size={22} aria-hidden />
                     </span>
                     <strong>Personalizada</strong>
-                    <small>Defina exercícios, séries, alvo e descanso.</small>
+                    <small>Defina exercícios, séries e meta de repetições.</small>
                   </motion.button>
                 </div>
               )}
@@ -576,15 +570,6 @@ export function AbTrainingProfileWizard({
                         max: AB_CUSTOM_REPS_MAX,
                         display: String(draft.customReps),
                       },
-                      {
-                        key: 'rest' as const,
-                        label: 'Descanso entre séries',
-                        value: draft.customRest,
-                        min: AB_CUSTOM_REST_MIN,
-                        max: AB_CUSTOM_REST_MAX,
-                        step: 5,
-                        display: `${draft.customRest}s`,
-                      },
                     ] as const
                   ).map((control) => {
                     const percent = rangePercent(control.value, control.min, control.max);
@@ -622,7 +607,7 @@ export function AbTrainingProfileWizard({
                             type="range"
                             min={control.min}
                             max={control.max}
-                            step={'step' in control ? control.step : 1}
+                            step={1}
                             value={control.value}
                             aria-label={control.label}
                             onPointerDown={() => beginSliderDrag(control.key)}
@@ -634,9 +619,7 @@ export function AbTrainingProfileWizard({
                                   ? { customCount: nextValue }
                                   : control.key === 'series'
                                     ? { customSeries: nextValue }
-                                    : control.key === 'reps'
-                                      ? { customReps: nextValue }
-                                      : { customRest: nextValue };
+                                    : { customReps: nextValue };
                               setCustomRange(control.key, nextValue, patch);
                             }}
                           />
@@ -734,15 +717,17 @@ export function AbTrainingProfileWizard({
               )}
 
               {step === 3 && (
-                <div className="ab-plan-rest-step" role="radiogroup" aria-label="Descanso entre séries">
+                <div className="ab-plan-rest-step">
                   <p className="ab-plan-helper">
-                    {draft.mode === 'custom'
-                      ? 'Você já definiu um descanso na personalizada. Pode confirmar ou ajustar aqui.'
-                      : 'Esse tempo será respeitado pelo Player e poderá ser ajustado durante o treino.'}
+                    Defina o seu descanso entre as séries aqui.
                   </p>
-                  <div className="ab-plan-rest-options">
+                  <div
+                    className="ab-plan-rest-options"
+                    role="radiogroup"
+                    aria-label="Atalhos de descanso"
+                  >
                     {REST_OPTIONS.map((seconds) => {
-                      const selected = draft.rest_seconds === seconds;
+                      const selected = (draft.rest_seconds ?? draft.customRest) === seconds;
                       return (
                         <motion.button
                           type="button"
@@ -769,6 +754,59 @@ export function AbTrainingProfileWizard({
                       );
                     })}
                   </div>
+
+                  {(() => {
+                    const restValue = clampCustomRest(draft.rest_seconds ?? draft.customRest);
+                    const percent = rangePercent(restValue, AB_CUSTOM_REST_MIN, AB_CUSTOM_REST_MAX);
+                    const intensity = resolveCustomControlIntensity('rest', restValue);
+                    const atMax = intensity === 'max';
+                    const showFlame = intensity === 'high' || intensity === 'max';
+                    return (
+                      <div className={`ab-plan-custom-control ab-plan-rest-step__fine is-${intensity}`}>
+                        <div className="ab-plan-custom-control__label">
+                          <span>Descanso entre séries</span>
+                          <button
+                            type="button"
+                            className="ab-plan-custom-control__info"
+                            aria-label="Sobre descanso entre séries"
+                            onClick={() => setFieldTip('rest')}
+                          >
+                            <Info size={14} aria-hidden />
+                          </button>
+                        </div>
+                        <strong className={`ab-plan-custom-control__value is-${intensity}`}>
+                          {showFlame ? <Flame size={14} aria-hidden /> : null}
+                          {atMax ? 'MAX' : `${restValue}s`}
+                        </strong>
+                        <div
+                          className={`ab-plan-custom-slider is-${intensity}${reduceMotion ? ' is-static' : ''}`}
+                          style={{ '--range-pct': `${percent}%` } as CSSProperties}
+                        >
+                          <input
+                            type="range"
+                            min={AB_CUSTOM_REST_MIN}
+                            max={AB_CUSTOM_REST_MAX}
+                            step={5}
+                            value={restValue}
+                            aria-label="Descanso entre séries"
+                            onPointerDown={() => beginSliderDrag('rest')}
+                            onTouchStart={() => beginSliderDrag('rest')}
+                            onChange={(event) => {
+                              const nextValue = Number(event.target.value);
+                              setCustomRange('rest', nextValue, {
+                                customRest: nextValue,
+                                rest_seconds: nextValue,
+                              });
+                            }}
+                          />
+                        </div>
+                        <p className="ab-plan-rest-step__fine-hint">
+                          Ajuste fino de {AB_CUSTOM_REST_MIN}s a {AB_CUSTOM_REST_MAX}s. Os atalhos
+                          acima atualizam este valor.
+                        </p>
+                      </div>
+                    );
+                  })()}
                 </div>
               )}
 

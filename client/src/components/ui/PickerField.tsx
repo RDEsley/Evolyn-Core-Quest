@@ -2,7 +2,7 @@ import type { InputHTMLAttributes, ReactNode } from 'react';
 
 interface PickerFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> {
   type: 'time' | 'date';
-  label: string;
+  label: ReactNode;
   emptyLabel: string;
   display?: string;
   hint?: string;
@@ -26,17 +26,24 @@ export function PickerField({
   hint,
   icon,
   value,
+  disabled,
   ...inputProps
 }: PickerFieldProps) {
   const raw = typeof value === 'string' ? value : '';
   const shown = display ?? formatDisplay(type, raw);
   return (
-    <label className="picker-field">
+    <label className={`picker-field${disabled ? ' is-disabled' : ''}`}>
       <span className="picker-field__label">{label}</span>
-      <span className={`picker-field__trigger${raw ? ' is-filled' : ''}`}>
+      <span className={`picker-field__trigger${raw ? ' is-filled' : ''}${disabled ? ' is-disabled' : ''}`}>
         {icon}
         <span>{shown || emptyLabel}</span>
-        <input type={type} value={raw} className="picker-field__native" {...inputProps} />
+        <input
+          type={type}
+          value={raw}
+          className="picker-field__native"
+          disabled={disabled}
+          {...inputProps}
+        />
       </span>
       {hint ? <small className="picker-field__hint">{hint}</small> : null}
     </label>

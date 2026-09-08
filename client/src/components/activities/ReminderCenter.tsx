@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { BellRing, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
@@ -10,6 +10,8 @@ import { showGameToast } from '@/lib/game-toast';
 import { Modal } from '@/components/ui/Modal';
 import { GameButton } from '@/components/ui/GameButton';
 import {
+  PERSONAL_NOTIFICATION_COLORS,
+  PERSONAL_NOTIFICATION_ICONS,
   PERSONAL_NOTIFICATION_VERSION,
   summarizePersonalNotificationSchedule,
   normalizePersonalizedReminders,
@@ -18,6 +20,10 @@ import {
   normalizeReminderWeekdays,
   deriveActivityReminders,
   deriveNutritionReminders,
+  buildOnceScheduleAt,
+  localTimeKey,
+  minOnceDateKeyForTime,
+  rescheduleOnceReminderIfSpent,
   type PersonalNotificationColor,
   type PersonalNotificationIcon,
   type PersonalizedReminder,
@@ -30,7 +36,7 @@ import type { NutritionMealReminder } from '@shared/nutrition';
 import { ReminderIcon } from './reminder-icons';
 import { ReminderNotificationPreview } from './ReminderNotificationPreview';
 import { ReminderPersonalizePanel } from './ReminderPersonalizePanel';
-import type { RecurrenceDraft } from './reminder-form-types';
+import type { RecurrenceDraft, ReminderDraftSlice } from './reminder-form-types';
 
 const SOURCE_BADGE: Record<
   ReturnType<typeof normalizeReminderSource>,
@@ -78,7 +84,7 @@ function emptyDraft(): Draft {
     message: '',
     recurrence: 'daily',
     onceDate: '',
-    times: ['19:00'],
+    times: [localTimeKey()],
     weekdays: [],
     icon: 'neutral',
     color: 'neutral',
@@ -163,6 +169,8 @@ export function ReminderCenter() {
   const [pendingDelete, setPendingDelete] = useState<PersonalizedReminder | null>(null);
   const [skipConfirmChecked, setSkipConfirmChecked] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [colorFilter, setColorFilter] = useState<PersonalNotificationColor | 'all'>('all');
+  const [iconFilter, setIconFilter] = useState<PersonalNotificationIcon | 'all'>('all');
 
   useEffect(() => {
     if (!user) return undefined;
@@ -187,6 +195,26 @@ export function ReminderCenter() {
     ],
     [activities, routines, mealReminders],
   );
+
+  const filteredReminders = useMemo(
+    () =>
+      reminders.filter((reminder) => {
+        if (colorFilter !== 'all' && reminder.color !== colorFilter) return false;
+        if (iconFilter !== 'all' && reminder.icon !== iconFilter) return false;
+        return true;
+      }),
+    [reminders, colorFilter, iconFilter],
+  );
+
+  const usedColors = useMemo(() => {
+    const ids = new Set(reminders.map((item) => item.color));
+    return PERSONAL_NOTIFICATION_COLORS.filter((entry) => ids.has(entry.id));
+  }, [reminders]);
+
+  const usedIcons = useMemo(() => {
+    const ids = new Set(reminders.map((item) => item.icon));
+    return PERSONAL_NOTIFICATION_ICONS.filter((entry) => ids.has(entry.id));
+  }, [reminders]);
 
   const closeForm = () => {
     setEditing(false);
@@ -220,14 +248,13 @@ export function ReminderCenter() {
 
     let schedule: PersonalizedReminder['schedule'];
     if (draft.recurrence === 'once') {
-      if (!draft.onceDate) {
-        setError('Escolha a data da notificação.');
-        return null;
-      }
-      const at = new Date(`${draft.onceDate}T${times[0]}:00`);
-      const nowMs = new Date().getTime();
-      if (!Number.isFinite(at.getTime()) || at.getTime() <= nowMs) {
-        setError('Escolha uma data e horário futuros.');
+      const at = buildOnceScheduleAt(draft.onceDate, times[0]);
+      if (!at) {
+        setError(
+          draft.onceDate
+            ? 'Escolha uma data e horário futuros.'
+            : 'Escolha um horário válido para o aviso único.',
+        );
         return null;
       }
       schedule = { kind: 'once', at: at.toISOString() };
@@ -316,13 +343,33 @@ export function ReminderCenter() {
       const ok = await ensureCanEnableReminder();
       if (!ok) return;
     }
-    const next = reminders.map((item) =>
-      item.id === reminder.id
-        ? { ...item, enabled: !item.enabled, updatedAt: new Date().toISOString() }
-        : item,
-    );
+    const next = reminders.map((item) => {
+      if (item.id !== reminder.id) return item;
+      if (turningOn && item.schedule.kind === 'once') {
+        return rescheduleOnceReminderIfSpent(item);
+      }
+      return { ...item, enabled: !item.enabled, updatedAt: new Date().toISOString() };
+    });
     await selectionHaptic();
     await replace(next);
+  };
+
+  const applyDraftPatch = (patch: Partial<ReminderDraftSlice>) => {
+    setDraft((current) => {
+      const next = { ...current, ...patch };
+      if (next.recurrence === 'once') {
+        const time = next.times[0] ?? '';
+        if (time) {
+          const minDate = minOnceDateKeyForTime(time);
+          if (next.onceDate && next.onceDate < minDate) {
+            next.onceDate = minDate;
+          }
+        } else {
+          next.onceDate = '';
+        }
+      }
+      return next;
+    });
   };
 
   const remove = async (
@@ -431,14 +478,14 @@ export function ReminderCenter() {
             <ReminderNotificationPreview
               draft={draft}
               unlockedPacks={unlockedPacks}
-              onChange={(patch) => setDraft((current) => ({ ...current, ...patch }))}
+              onChange={applyDraftPatch}
               titleInvalid={Boolean(error) && !draft.title.trim()}
               errorId={error ? 'personal-notification-error' : undefined}
             />
 
             <ReminderPersonalizePanel
               draft={draft}
-              onChange={(patch) => setDraft((current) => ({ ...current, ...patch }))}
+              onChange={applyDraftPatch}
             />
 
             {error && (
@@ -468,6 +515,69 @@ export function ReminderCenter() {
         {editing && reminders.length > 0 ? (
           <p className="personal-notifications__list-label">Seus lembretes</p>
         ) : null}
+        {reminders.length > 0 && (usedColors.length > 1 || usedIcons.length > 1) ? (
+          <div className="reminder-list-filters" aria-label="Filtrar lembretes">
+            {usedColors.length > 1 ? (
+              <div className="reminder-list-filters__row" role="group" aria-label="Filtrar por cor">
+                <span className="reminder-list-filters__label">Cor</span>
+                <div className="reminder-list-filters__chips">
+                  <button
+                    type="button"
+                    className={`reminder-list-filters__chip${colorFilter === 'all' ? ' is-on' : ''}`}
+                    aria-pressed={colorFilter === 'all'}
+                    onClick={() => setColorFilter('all')}
+                  >
+                    Todas
+                  </button>
+                  {usedColors.map((entry) => (
+                    <button
+                      key={entry.id}
+                      type="button"
+                      className={`reminder-list-filters__swatch${colorFilter === entry.id ? ' is-on' : ''}`}
+                      style={{ '--reminder-filter-color': entry.hex } as CSSProperties}
+                      title={entry.label}
+                      aria-label={entry.label}
+                      aria-pressed={colorFilter === entry.id}
+                      onClick={() =>
+                        setColorFilter((current) => (current === entry.id ? 'all' : entry.id))
+                      }
+                    />
+                  ))}
+                </div>
+              </div>
+            ) : null}
+            {usedIcons.length > 1 ? (
+              <div className="reminder-list-filters__row" role="group" aria-label="Filtrar por ícone">
+                <span className="reminder-list-filters__label">Ícone</span>
+                <div className="reminder-list-filters__chips">
+                  <button
+                    type="button"
+                    className={`reminder-list-filters__chip${iconFilter === 'all' ? ' is-on' : ''}`}
+                    aria-pressed={iconFilter === 'all'}
+                    onClick={() => setIconFilter('all')}
+                  >
+                    Todos
+                  </button>
+                  {usedIcons.map((entry) => (
+                    <button
+                      key={entry.id}
+                      type="button"
+                      className={`reminder-list-filters__icon${iconFilter === entry.id ? ' is-on' : ''}`}
+                      title={entry.label}
+                      aria-label={entry.label}
+                      aria-pressed={iconFilter === entry.id}
+                      onClick={() =>
+                        setIconFilter((current) => (current === entry.id ? 'all' : entry.id))
+                      }
+                    >
+                      <ReminderIcon icon={entry.id} size={14} />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+          </div>
+        ) : null}
         {reminders.length === 0 && !editing && (
           <div className="personal-notifications__empty">
             <BellRing size={24} aria-hidden />
@@ -475,7 +585,10 @@ export function ReminderCenter() {
             <small>Crie quando quiser receber um toque do Evolyn.</small>
           </div>
         )}
-        {reminders.map((reminder) => (
+        {filteredReminders.length === 0 && reminders.length > 0 ? (
+          <p className="reminder-list-filters__empty">Nenhum lembrete com este filtro.</p>
+        ) : null}
+        {filteredReminders.map((reminder) => (
           <article
             key={reminder.id}
             className={`personal-notification-card personal-notification-card--${reminder.color}`}

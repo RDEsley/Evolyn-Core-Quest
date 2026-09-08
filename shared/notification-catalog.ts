@@ -10,7 +10,18 @@
  */
 
 export type PersonalNotificationIcon =
-  'neutral' | 'water' | 'leaf' | 'workout' | 'study' | 'health' | 'alarm' | 'heart' | 'star';
+  | 'neutral'
+  | 'water'
+  | 'leaf'
+  | 'workout'
+  | 'study'
+  | 'health'
+  | 'alarm'
+  | 'heart'
+  | 'star'
+  | 'moon'
+  | 'coffee'
+  | 'brain';
 
 /** Ícone colorido (tray / large icon) — broto-assistente. */
 export const EVOLYN_NOTIFICATION_ICON = '/media/notifications/icons/evolyn-192.png';

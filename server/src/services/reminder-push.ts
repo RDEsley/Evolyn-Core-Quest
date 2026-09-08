@@ -5,6 +5,7 @@ import {
   deriveNutritionReminders,
   derivedReminderSource,
   isFollowUpReminderId,
+  isPersonalReminderId,
   listReminderOccurrencesInLookback,
   normalizePersonalizedReminders,
   type PersonalizedReminder,
@@ -25,6 +26,28 @@ import {
 } from '../repositories/push-subscription-repository.js';
 
 export { ReminderPushMisconfiguredError } from './reminder-push-config.js';
+
+async function disableSpentPersonalOnceReminder(
+  userId: string,
+  reminderId: string,
+  now: Date,
+): Promise<void> {
+  const user = await User.findById(userId);
+  if (!user?.preferencias) return;
+  const personal = normalizePersonalizedReminders(user.preferencias.lembretes_personalizados);
+  let changed = false;
+  const next = personal.map((item) => {
+    if (item.id !== reminderId || !item.enabled || item.schedule.kind !== 'once') return item;
+    changed = true;
+    return { ...item, enabled: false, updatedAt: now.toISOString() };
+  });
+  if (!changed) return;
+  user.preferencias = {
+    ...user.preferencias,
+    lembretes_personalizados: next,
+  };
+  await user.saveColumns(['preferencias']);
+}
 
 async function sendPush(
   subscription: PushSubscriptionRow,
@@ -142,6 +165,19 @@ export async function dispatchDuePersonalReminders(now = new Date()): Promise<{
         await sendPush(subscription, occurrence.reminder, occurrence.occurrenceKey);
         await PushDeliveryLog.markSent(subscription.id, occurrence.occurrenceKey, now);
         sent += 1;
+
+        if (
+          occurrence.reminder.schedule.kind === 'once' &&
+          isPersonalReminderId(occurrence.reminder.id)
+        ) {
+          await disableSpentPersonalOnceReminder(
+            subscription.user_id,
+            occurrence.reminder.id,
+            now,
+          ).catch((error) => {
+            console.error('Falha ao auto-desativar lembrete único:', error);
+          });
+        }
       } catch (error) {
         const statusCode = readPushErrorStatus(error);
         if (isExpiredPushSubscriptionStatus(statusCode)) {

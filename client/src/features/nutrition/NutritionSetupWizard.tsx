@@ -834,7 +834,8 @@ export function NutritionSetupWizard({
                   <div>
                     <small>Rotina</small>
                     <strong>
-                      {enabledMeals.length} refeição{enabledMeals.length === 1 ? '' : 'ões'}
+                      {enabledMeals.length}{' '}
+                      {enabledMeals.length === 1 ? 'refeição' : 'refeições'}
                     </strong>
                     {enabledMeals.length > 0 && (
                       <span>

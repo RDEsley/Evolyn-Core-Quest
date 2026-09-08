@@ -919,8 +919,6 @@ export function TrainingPage() {
         </div>
       </GamePageHeader>
 
-      <CoreJourneySection workoutDates={history.map((entry) => entry.concluido_em)} />
-
       <BuilderTabs active={activeTab} onChange={handleTabChange} />
 
       {activeTab === 'train' && (
@@ -957,6 +955,40 @@ export function TrainingPage() {
             onSwapWorkout={() => void handleSwapWorkout()}
             onDismissCard={setDismissedCardKey}
           />
+
+          <section id="builder-queue-preview">
+            {activeQueue.length === 0 ? (
+              <div className="builder-recommend-empty" role="status">
+                <p className="builder-recommend-empty__title">
+                  Não conseguimos montar seu treino agora.
+                </p>
+                <p className="builder-recommend-empty__copy">
+                  Tente de novo ou monte a fila do seu jeito.
+                </p>
+                <div className="builder-recommend-empty__actions">
+                  <GameButton
+                    onClick={() => {
+                      void runRecommendLoad('background');
+                    }}
+                  >
+                    Tentar novamente
+                  </GameButton>
+                  <GameButton variant="secondary" onClick={() => handleTabChange('customize')}>
+                    Montar meu treino
+                  </GameButton>
+                </div>
+              </div>
+            ) : (
+              <WorkoutQueueList
+                queue={activeQueue}
+                sortableIds={sortableIds}
+                exerciseMap={exerciseMap}
+                emptyMessage="Adicione exercícios para começar."
+                onDragEnd={handleDragEnd}
+                onConfigureExercise={setConfigExerciseIndex}
+              />
+            )}
+          </section>
 
           <details className="builder-advanced rounded-2xl border border-stone-200 bg-white/80 p-3">
             <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-extrabold text-stone-700">
@@ -1017,40 +1049,6 @@ export function TrainingPage() {
               })}
             </div>
           </details>
-
-          <section id="builder-queue-preview">
-            {activeQueue.length === 0 ? (
-              <div className="builder-recommend-empty" role="status">
-                <p className="builder-recommend-empty__title">
-                  Não conseguimos montar seu treino agora.
-                </p>
-                <p className="builder-recommend-empty__copy">
-                  Tente de novo ou monte a fila do seu jeito.
-                </p>
-                <div className="builder-recommend-empty__actions">
-                  <GameButton
-                    onClick={() => {
-                      void runRecommendLoad('background');
-                    }}
-                  >
-                    Tentar novamente
-                  </GameButton>
-                  <GameButton variant="secondary" onClick={() => handleTabChange('customize')}>
-                    Montar meu treino
-                  </GameButton>
-                </div>
-              </div>
-            ) : (
-              <WorkoutQueueList
-                queue={activeQueue}
-                sortableIds={sortableIds}
-                exerciseMap={exerciseMap}
-                emptyMessage="Adicione exercícios para começar."
-                onDragEnd={handleDragEnd}
-                onConfigureExercise={setConfigExerciseIndex}
-              />
-            )}
-          </section>
         </div>
       )}
 
@@ -1145,6 +1143,8 @@ export function TrainingPage() {
           <MuscleBarChart muscles={stats.musculos_semana} />
         </section>
       )}
+
+      <CoreJourneySection workoutDates={history.map((entry) => entry.concluido_em)} />
 
       <CreateSchemeModal
         open={showCreateScheme}

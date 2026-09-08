@@ -68,6 +68,9 @@ export const PERSONAL_NOTIFICATION_ICONS: ReadonlyArray<{
   { id: 'alarm', label: 'Alarme' },
   { id: 'heart', label: 'Coração' },
   { id: 'star', label: 'Estrela' },
+  { id: 'moon', label: 'Noite' },
+  { id: 'coffee', label: 'Café' },
+  { id: 'brain', label: 'Foco' },
 ] as const;
 
 export const PERSONAL_NOTIFICATION_COLORS: ReadonlyArray<{
@@ -302,6 +305,114 @@ export function buildReminderOccurrenceKey(
   if (reminder.schedule.kind === 'once') return `${reminder.id}:once:${minuteKey}`;
   const time = minuteKey.slice(11);
   return `${reminder.id}:recurring:${time}:${minuteKey}`;
+}
+
+function pad2(value: number): string {
+  return String(value).padStart(2, '0');
+}
+
+/** `HH:MM` local do instante. */
+export function localTimeKey(date = new Date()): string {
+  return `${pad2(date.getHours())}:${pad2(date.getMinutes())}`;
+}
+
+/** `YYYY-MM-DD` local do instante. */
+export function localDateKey(date = new Date()): string {
+  return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`;
+}
+
+/**
+ * Próximo disparo único a partir de um horário civil (sem data).
+ * Se o horário de hoje já passou, usa amanhã.
+ */
+export function resolveNextOnceAt(timeHHMM: string, from = new Date()): Date {
+  const [hours, minutes] = timeHHMM.split(':').map(Number);
+  const candidate = new Date(from);
+  candidate.setSeconds(0, 0);
+  candidate.setMilliseconds(0);
+  candidate.setHours(hours, minutes, 0, 0);
+  if (candidate.getTime() <= from.getTime()) {
+    candidate.setDate(candidate.getDate() + 1);
+  }
+  return candidate;
+}
+
+/**
+ * Menor data selecionável para "uma vez" dado o horário.
+ * Se hoje + horário já passou, o mínimo é amanhã.
+ */
+export function minOnceDateKeyForTime(timeHHMM: string, from = new Date()): string {
+  if (!isTime(timeHHMM)) return localDateKey(from);
+  const [hours, minutes] = timeHHMM.split(':').map(Number);
+  const todayAt = new Date(from);
+  todayAt.setSeconds(0, 0);
+  todayAt.setMilliseconds(0);
+  todayAt.setHours(hours, minutes, 0, 0);
+  if (todayAt.getTime() > from.getTime()) return localDateKey(from);
+  const tomorrow = new Date(from);
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  return localDateKey(tomorrow);
+}
+
+/**
+ * Monta o `at` de um lembrete único.
+ * Sem data → próximo horário marcado; com data → data + horário (deve ser futuro).
+ */
+export function buildOnceScheduleAt(
+  onceDate: string,
+  timeHHMM: string,
+  from = new Date(),
+): Date | null {
+  if (!isTime(timeHHMM)) return null;
+  if (!onceDate) return resolveNextOnceAt(timeHHMM, from);
+  const at = new Date(`${onceDate}T${timeHHMM}:00`);
+  if (!Number.isFinite(at.getTime()) || at.getTime() <= from.getTime()) return null;
+  return at;
+}
+
+/** Lembrete pessoal (não derivado de atividade/rotina/alimentação). */
+export function isPersonalReminderId(id: string): boolean {
+  return !/^(activity|routine|routine-item|nutrition):/.test(id);
+}
+
+/**
+ * Desliga lembretes "uma vez" cujo horário absoluto já passou.
+ * Usado após o disparo (ou no resume) para auto-desativar o toggle.
+ */
+export function withSpentOnceRemindersDisabled(
+  reminders: PersonalizedReminder[],
+  now = new Date(),
+): { reminders: PersonalizedReminder[]; changed: boolean } {
+  const nowMs = now.getTime();
+  let changed = false;
+  const next = reminders.map((reminder) => {
+    if (!reminder.enabled || reminder.schedule.kind !== 'once') return reminder;
+    if (new Date(reminder.schedule.at).getTime() > nowMs) return reminder;
+    changed = true;
+    return { ...reminder, enabled: false, updatedAt: now.toISOString() };
+  });
+  return { reminders: next, changed };
+}
+
+/**
+ * Ao reativar um "uma vez" já gasto, agenda o próximo horário civil equivalente.
+ */
+export function rescheduleOnceReminderIfSpent(
+  reminder: PersonalizedReminder,
+  now = new Date(),
+): PersonalizedReminder {
+  if (reminder.schedule.kind !== 'once') return reminder;
+  const at = new Date(reminder.schedule.at);
+  if (at.getTime() > now.getTime()) {
+    return { ...reminder, enabled: true, updatedAt: now.toISOString() };
+  }
+  const time = `${pad2(at.getHours())}:${pad2(at.getMinutes())}`;
+  return {
+    ...reminder,
+    enabled: true,
+    schedule: { kind: 'once', at: resolveNextOnceAt(time, now).toISOString() },
+    updatedAt: now.toISOString(),
+  };
 }
 
 export interface ReminderOccurrence {
