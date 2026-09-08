@@ -1,7 +1,7 @@
 /** Nomes em português por slug — fonte única para exibição na interface. */
 export const EXERCISE_NOME_PT: Record<string, string> = {
-  crunch: 'Abdominal',
-  'reverse-crunch': 'Abdominal invertido',
+  crunch: 'Abdominal curto',
+  'reverse-crunch': 'Abdominal reverso',
   'bicycle-crunch': 'Abdominal bicicleta',
   'mountain-climbers': 'Escalador',
   'leg-raises': 'Elevação de pernas',
@@ -58,6 +58,16 @@ export const EXERCISE_NOME_PT: Record<string, string> = {
   'pike-push-up': 'Flexão pike',
   superman: 'Superman',
   'bird-dog': 'Perdigueiro',
+  'knee-tucks': 'Joelhos ao peito sentado',
+  'cross-crunch': 'Abdominal cruzado',
+  'frog-crunch': 'Abdominal sapo',
+  'reverse-crunch-hip-lift': 'Abdominal reverso com elevação de quadril',
+  'v-ups': 'Abdominal em V',
+  'sprinter-sit-up': 'Abdominal velocista',
+  'plank-knee-to-elbow': 'Prancha com joelho ao cotovelo',
+  'plank-hip-dips': 'Prancha com rotação de quadril',
+  'cross-body-mountain-climbers': 'Escalador cruzado',
+  'standing-cross-crunch': 'Abdominal cruzado em pé',
 };
 
 export function resolveExerciseNomePt(exercise: {
@@ -69,17 +79,12 @@ export function resolveExerciseNomePt(exercise: {
   return undefined;
 }
 
-/** Ex.: "Crunch (Abdominal)" */
+/** A interface prioriza português; o nome inglês permanece no catálogo e nos aliases. */
 export function formatExerciseName(exercise: {
   nome: string;
   slug?: string;
   nome_pt?: string;
 }): string {
   const pt = resolveExerciseNomePt(exercise);
-  if (!pt) return exercise.nome;
-
-  const suffix = `(${pt})`;
-  if (exercise.nome.includes(suffix)) return exercise.nome;
-
-  return `${exercise.nome} (${pt})`;
+  return pt ?? exercise.nome;
 }

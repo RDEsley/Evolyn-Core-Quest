@@ -1,88 +1,161 @@
-import type { Prioridade } from '../../types/index.js';
-import type { ExerciseLaterality } from '../../../../shared/types/index.js';
+import type { ExerciseLevelParams, ExerciseLaterality, IExercise } from '../../types/index.js';
+import { withCustomParams } from '../../utils/exercise-params.js';
 
-export interface ExerciseSeedBase {
-  slug: string;
-  nome: string;
-  nivel: 1 | 2 | 3 | 4;
-  musculo_principal: 'superior' | 'inferior' | 'obliquos' | 'core' | 'completo';
-  musculos_secundarios?: ('superior' | 'inferior' | 'obliquos' | 'core' | 'completo')[];
-  tempo_recomendado: number;
-  prioridade: Prioridade;
-  descricao: string;
-  media: { gif: string };
-  ativo: boolean;
+type CoreExercise = Omit<IExercise, keyof ExerciseLevelParams> & {
   laterality?: ExerciseLaterality;
+};
+
+function prescribed(
+  exercise: CoreExercise,
+  params: Parameters<typeof withCustomParams>[1],
+): IExercise {
+  return withCustomParams(exercise, params);
 }
 
-export const prioritySExercises: ExerciseSeedBase[] = [
-  {
-    slug: 'crunch',
-    nome: 'Crunch',
-    nivel: 1,
-    musculo_principal: 'superior',
-    tempo_recomendado: 30,
-    prioridade: 'S',
-    descricao: 'Flexão de tronco clássica focada no reto abdominal superior.',
-    media: { gif: 'crunch.gif' },
-    ativo: true,
-  },
-  {
-    slug: 'reverse-crunch',
-    nome: 'Reverse Crunch',
-    nivel: 2,
-    musculo_principal: 'inferior',
-    tempo_recomendado: 30,
-    prioridade: 'S',
-    descricao: 'Elevação de quadril para ativar a porção inferior do abdômen.',
-    media: { gif: 'reverse-crunch.gif' },
-    ativo: true,
-  },
-  {
-    slug: 'bicycle-crunch',
-    nome: 'Bicycle Crunch',
-    nivel: 2,
-    musculo_principal: 'obliquos',
-    musculos_secundarios: ['completo'],
-    tempo_recomendado: 30,
-    prioridade: 'S',
-    descricao: 'Movimento alternado de cotovelo e joelho para oblíquos e core.',
-    media: { gif: 'bicycle-crunch.gif' },
-    laterality: 'alternating',
-    ativo: true,
-  },
-  {
-    slug: 'mountain-climbers',
-    nome: 'Mountain Climbers',
-    nivel: 3,
-    musculo_principal: 'completo',
-    tempo_recomendado: 30,
-    prioridade: 'S',
-    descricao: 'Cardio dinâmico que estimula todo o core com alta intensidade.',
-    media: { gif: 'mountain-climbers.gif' },
-    laterality: 'alternating',
-    ativo: true,
-  },
-  {
-    slug: 'leg-raises',
-    nome: 'Leg Raises',
-    nivel: 2,
-    musculo_principal: 'inferior',
-    tempo_recomendado: 30,
-    prioridade: 'S',
-    descricao: 'Elevação controlada das pernas para reforço do abdômen inferior.',
-    media: { gif: 'leg-raises.gif' },
-    ativo: true,
-  },
-  {
-    slug: 'plank',
-    nome: 'Plank',
-    nivel: 1,
-    musculo_principal: 'core',
-    tempo_recomendado: 30,
-    prioridade: 'S',
-    descricao: 'Isometria fundamental para estabilidade e resistência do core.',
-    media: { gif: 'plank.gif' },
-    ativo: true,
-  },
+/** Movimentos fundamentais do catálogo abdominal, todos sem equipamento. */
+export const prioritySExercises: IExercise[] = [
+  prescribed(
+    {
+      slug: 'crunch',
+      nome: 'Crunch',
+      nome_pt: 'Abdominal curto',
+      nivel: 1,
+      musculo_principal: 'superior',
+      tempo_recomendado: 30,
+      prioridade: 'S',
+      modo: 'reps',
+      descricao: 'Flexão curta e controlada do tronco com ênfase no reto abdominal.',
+      media: { gif: 'crunch.gif' },
+      ativo: true,
+    },
+    {
+      repeticoes_iniciante: 10,
+      repeticoes_intermediario: 14,
+      repeticoes_avancado: 18,
+      descanso_seg_iniciante: 45,
+      descanso_seg_intermediario: 35,
+      descanso_seg_avancado: 25,
+    },
+  ),
+  prescribed(
+    {
+      slug: 'reverse-crunch',
+      nome: 'Reverse Crunch',
+      nome_pt: 'Abdominal reverso',
+      nivel: 1,
+      musculo_principal: 'inferior',
+      musculos_secundarios: ['core'],
+      tempo_recomendado: 30,
+      prioridade: 'S',
+      modo: 'reps',
+      descricao: 'Retroversão da pelve e elevação curta do quadril, sem embalo das pernas.',
+      media: { gif: 'reverse-crunch.gif' },
+      ativo: true,
+    },
+    {
+      repeticoes_iniciante: 8,
+      repeticoes_intermediario: 12,
+      repeticoes_avancado: 15,
+      descanso_seg_iniciante: 45,
+      descanso_seg_intermediario: 35,
+      descanso_seg_avancado: 25,
+    },
+  ),
+  prescribed(
+    {
+      slug: 'bicycle-crunch',
+      nome: 'Bicycle Crunch',
+      nome_pt: 'Abdominal bicicleta',
+      nivel: 2,
+      musculo_principal: 'obliquos',
+      musculos_secundarios: ['superior'],
+      tempo_recomendado: 30,
+      prioridade: 'S',
+      modo: 'reps',
+      laterality: 'alternating',
+      descricao: 'Flexão e rotação alternadas do tronco com ritmo controlado.',
+      media: { gif: 'bicycle-crunch.gif' },
+      ativo: true,
+    },
+    {
+      repeticoes_iniciante: 10,
+      repeticoes_intermediario: 14,
+      repeticoes_avancado: 18,
+      descanso_seg_iniciante: 45,
+      descanso_seg_intermediario: 35,
+      descanso_seg_avancado: 25,
+    },
+  ),
+  prescribed(
+    {
+      slug: 'mountain-climbers',
+      nome: 'Mountain Climbers',
+      nome_pt: 'Escalador',
+      nivel: 3,
+      musculo_principal: 'completo',
+      musculos_secundarios: ['core'],
+      tempo_recomendado: 30,
+      prioridade: 'S',
+      modo: 'tempo',
+      laterality: 'alternating',
+      descricao: 'Core dinâmico em prancha alta, mantendo quadril e tronco estáveis.',
+      media: { gif: 'mountain-climbers.gif' },
+      ativo: true,
+    },
+    {
+      tempo_seg_iniciante: 15,
+      tempo_seg_intermediario: 25,
+      tempo_seg_avancado: 35,
+      descanso_seg_iniciante: 50,
+      descanso_seg_intermediario: 35,
+      descanso_seg_avancado: 25,
+    },
+  ),
+  prescribed(
+    {
+      slug: 'leg-raises',
+      nome: 'Leg Raises',
+      nome_pt: 'Elevação de pernas',
+      nivel: 3,
+      musculo_principal: 'inferior',
+      musculos_secundarios: ['core'],
+      tempo_recomendado: 30,
+      prioridade: 'S',
+      modo: 'reps',
+      descricao: 'Elevação das pernas com controle lombopélvico e sem impulso.',
+      media: { gif: 'leg-raises.gif' },
+      ativo: true,
+    },
+    {
+      repeticoes_iniciante: 6,
+      repeticoes_intermediario: 10,
+      repeticoes_avancado: 14,
+      descanso_seg_iniciante: 55,
+      descanso_seg_intermediario: 40,
+      descanso_seg_avancado: 30,
+    },
+  ),
+  prescribed(
+    {
+      slug: 'plank',
+      nome: 'Plank',
+      nome_pt: 'Prancha',
+      nivel: 1,
+      musculo_principal: 'core',
+      tempo_recomendado: 30,
+      prioridade: 'S',
+      modo: 'tempo',
+      descricao: 'Anti-extensão abdominal com o corpo alinhado sobre os antebraços.',
+      media: { gif: 'plank.gif' },
+      ativo: true,
+    },
+    {
+      tempo_seg_iniciante: 20,
+      tempo_seg_intermediario: 30,
+      tempo_seg_avancado: 45,
+      descanso_seg_iniciante: 45,
+      descanso_seg_intermediario: 35,
+      descanso_seg_avancado: 25,
+    },
+  ),
 ];

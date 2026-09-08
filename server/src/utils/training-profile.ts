@@ -19,7 +19,14 @@ const PARTES: ParteCorpo[] = [
   'pernas',
   'gluteos',
 ];
-const RESTRICOES: RestricaoFisica[] = ['lombar', 'joelhos', 'punhos', 'ombros', 'pescoco'];
+const RESTRICOES: RestricaoFisica[] = [
+  'lombar',
+  'quadril',
+  'joelhos',
+  'punhos',
+  'ombros',
+  'pescoco',
+];
 const TEMPOS: PerfilTreino['tempo_por_sessao_min'][] = [10, 20, 30, 45];
 const ORIGENS: PerfilTreino['origem'][] = ['onboarding', 'reonboarding', 'skip', 'settings'];
 

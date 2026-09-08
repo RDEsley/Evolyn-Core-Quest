@@ -16,24 +16,24 @@ export type Prioridade = 'S' | 'A' | 'B' | 'C' | 'dinamico' | 'isometrico';
 export type TreinoBase = 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G';
 
 export const CICLO_LABELS: Record<TreinoBase, string> = {
-  A: 'Abdômen superior',
-  B: 'Laterais da cintura',
-  C: 'Abdômen inferior',
-  D: 'Prancha e equilíbrio',
-  E: 'Corpo inteiro',
-  F: 'Queima rápida',
-  G: 'Alongar e soltar',
+  A: 'Fundamentos',
+  B: 'Reto abdominal',
+  C: 'Controle pélvico',
+  D: 'Oblíquos',
+  E: 'Estabilidade',
+  F: 'Core dinâmico',
+  G: 'Intensidade Evolyn',
 };
 
 /** Explicação curta de cada ciclo — usada nas Opções e no onboarding. */
 export const CICLO_HINTS: Record<TreinoBase, string> = {
-  A: 'Parte de cima da barriga',
-  B: 'Oblíquos — os músculos do lado da barriga',
-  C: 'Parte de baixo da barriga',
-  D: 'Pranchas e exercícios de sustentação',
-  E: 'Abdômen junto com o resto do corpo',
-  F: 'Curto e intenso, com pouco descanso',
-  G: 'Movimentos leves para soltar o corpo',
+  A: 'Base técnica com movimentos simples e controlados',
+  B: 'Flexões do tronco com ênfase no reto abdominal',
+  C: 'Retroversão da pelve e elevações com controle lombar',
+  D: 'Rotação e estabilidade das laterais do tronco',
+  E: 'Pranchas e controle contra extensão ou inclinação',
+  F: 'Movimentos abdominais que também elevam o ritmo',
+  G: 'Combinação avançada dos padrões do programa',
 };
 
 /** Ordem canônica dos ciclos (A → G). */
@@ -291,7 +291,7 @@ export type Foco = 'definicao' | 'forca' | 'resistencia' | 'hipertrofia' | 'saud
 export type ParteCorpo =
   'abdomen' | 'peito' | 'costas' | 'bracos' | 'ombros' | 'pernas' | 'gluteos';
 
-export type RestricaoFisica = 'lombar' | 'joelhos' | 'punhos' | 'ombros' | 'pescoco';
+export type RestricaoFisica = 'lombar' | 'quadril' | 'joelhos' | 'punhos' | 'ombros' | 'pescoco';
 
 export const ESCOPO_LABELS: Record<EscopoTreino, string> = {
   abdomen: 'Só abdômen',
@@ -336,6 +336,7 @@ export const PARTE_CORPO_ORDER: ParteCorpo[] = [
 
 export const RESTRICAO_LABELS: Record<RestricaoFisica, string> = {
   lombar: 'Lombar',
+  quadril: 'Quadril',
   joelhos: 'Joelhos',
   punhos: 'Punhos',
   ombros: 'Ombros',
@@ -1125,10 +1126,13 @@ export interface DashboardStats {
   /** Oferta ativa de "pagar pra recuperar o streak perdido" (ver shared/streak/recovery.ts). */
   streak_recovery_offer?: import('../streak/recovery.js').StreakRecoveryOffer | null;
   conquistas: Achievement[];
-  musculos_semana: Record<MusculoPrincipal, number>;
+  musculos_semana: Record<
+    import('../abdominal-training-catalog.js').AbdominalTrainingFocus,
+    number
+  >;
   evolucao_mensal: { mes: string; minutos: number }[];
-  area_mais_treinada: MusculoPrincipal | null;
-  area_menos_treinada: MusculoPrincipal | null;
+  area_mais_treinada: import('../abdominal-training-catalog.js').AbdominalTrainingFocus | null;
+  area_menos_treinada: import('../abdominal-training-catalog.js').AbdominalTrainingFocus | null;
   total_exercicios: number;
   /** Dias com pelo menos uma ação válida (treino, atividade ou rotina). */
   dias_ativos_7?: number;
@@ -1434,11 +1438,11 @@ export interface OnboardingPayload {
 
 /** Rótulos das zonas abdominais (não confundir com peito/costas de musculação). */
 export const MUSCULO_LABELS: Record<MusculoPrincipal, string> = {
-  superior: 'Abdômen superior',
-  inferior: 'Abdômen inferior',
+  superior: 'Reto abdominal · ênfase superior',
+  inferior: 'Reto abdominal · ênfase inferior',
   obliquos: 'Oblíquos (laterais)',
   core: 'Estabilidade profunda',
-  completo: 'Corpo inteiro',
+  completo: 'Core dinâmico',
 };
 
 /** Rótulos curtos para tags em listas e filas — legíveis, sem siglas obscuras. */
@@ -1447,15 +1451,15 @@ export const MUSCULO_TAG_LABELS: Record<MusculoPrincipal, string> = {
   inferior: 'Abd. inferior',
   obliquos: 'Oblíquos',
   core: 'Estabilidade',
-  completo: 'Corpo inteiro',
+  completo: 'Core dinâmico',
 };
 
 export const MUSCULO_HINTS: Record<MusculoPrincipal, string> = {
-  superior: 'Parte alta do reto abdominal — crunch, sit-up. Não é peito.',
-  inferior: 'Parte baixa do abdômen — elevações de pernas e reverse crunch.',
+  superior: 'Ênfase de movimento na parte alta do reto abdominal; não é um músculo separado.',
+  inferior: 'Ênfase lombopélvica na parte baixa do reto abdominal; não é um músculo separado.',
   obliquos: 'Laterais do tronco — rotações, bicicleta e prancha lateral.',
-  core: 'Prancha, dead bug e antebraço — estabilização profunda do tronco.',
-  completo: 'Circuitos que combinam várias zonas do abdômen e condicionamento.',
+  core: 'Pranchas e isometrias para estabilização do tronco.',
+  completo: 'Movimentos dinâmicos que exigem o abdômen e elevam o ritmo.',
 };
 
 export const PRIORIDADE_LABELS: Record<Prioridade, string> = {

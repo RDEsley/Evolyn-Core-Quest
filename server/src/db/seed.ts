@@ -6,7 +6,10 @@ import { User } from '../domain/User.js';
 import { WorkoutPreset } from '../domain/WorkoutPreset.js';
 import { allExercises } from '../db/seeds/all-exercises.js';
 import { EXERCISE_NOME_PT } from '../../../shared/types/exercise-display.js';
-import { workoutPresets } from '../db/seeds/workout-presets.js';
+import {
+  ACTIVE_WORKOUT_PRESET_NAMES,
+  workoutPresets,
+} from '../db/seeds/workout-presets.js';
 import { buildAdminUserPayload } from './admin-user-payload.js';
 import {
   LEGACY_PUSH_UP_BOARD_EXERCISE_SLUGS,
@@ -46,6 +49,17 @@ async function seed() {
     );
     if (retired.modifiedCount > 0) {
       console.log(`Exercícios desativados: ${retired.modifiedCount}`);
+    }
+  }
+
+  const activePresetNames = new Set(ACTIVE_WORKOUT_PRESET_NAMES);
+  const existingPresets = await WorkoutPreset.find();
+  for (const existing of existingPresets) {
+    if (!activePresetNames.has(existing.nome) && existing.recomendado) {
+      await WorkoutPreset.findOneAndUpdate(
+        { id: existing.id },
+        { $set: { recomendado: false } },
+      );
     }
   }
 

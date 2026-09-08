@@ -197,3 +197,13 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
 - Contas existentes recebem rewards retroativas: todos os níveis já alcançados começam como claimable e podem ser coletados em uma única operação.
 - Frozen Streak respeita o cap do inventário e converte o excedente em Folhas; cosmético já possuído também recebe fallback explícito.
 - Celebrações de Level usam tiers progressivos e uma única animação para saltos de múltiplos níveis, adotando o maior checkpoint cruzado.
+
+## Treinos Abdominais 2.0
+
+- Treino é um programa abdominal bodyweight, não um catálogo geral de calistenia. A curadoria e o manifesto de mídia ficam em `docs/internal/TRAINING_CATALOG_2.md`.
+- `superior` / `inferior` permanecem como campos legados de **ênfase**. A recomendação usa a taxonomia não persistida `flexao`, `lower_emphasis`, `obliquos`, `estabilizacao`, `dynamic_core` de `shared/abdominal-training-catalog.ts`.
+- Intensidade do Plano de Core determina dificuldade física; o Level global da conta nunca define capacidade corporal.
+- O equilíbrio semanal é derivado dos slugs concluídos na taxonomia 2.0; movimentos full-body históricos são ignorados nesse gráfico.
+- Slugs aposentados permanecem legíveis em históricos, mas ficam inativos no catálogo, nos presets e nas recomendações.
+- Os presets 2.0 são sete famílias A–G em três níveis. Presets antigos ficam arquivados (`recomendado=false`) para preservar referências.
+- Mídia nova não faz parte desta entrega; os dez GIFs pendentes usam o fallback existente até a rodada dedicada.

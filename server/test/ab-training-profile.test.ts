@@ -15,14 +15,17 @@ import {
 import { sanitizeAbTrainingProfileV2 } from '../src/utils/ab-training-profile.js';
 
 describe('perfil abdominal V2', () => {
-  it('diferencia quantidade e dose por intensidade e tipo', () => {
+  it('deixa o volume controlar a quantidade e a intensidade controlar a dose', () => {
     const moderate = createDefaultAbTrainingProfile('2026-08-29T12:00:00.000Z');
     const evolyn = { ...moderate, intensity: 'evolyn' as const, volume: 'completo' as const };
-    expect(exerciseCountForProfile(moderate)).toBe(6);
-    expect(exerciseCountForProfile(evolyn)).toBe(9);
+    expect(exerciseCountForProfile(moderate)).toBe(5);
+    expect(exerciseCountForProfile(evolyn)).toBe(6);
     expect(doseForAbProfile(evolyn, 'reps', 12)).toBe(15);
     expect(doseForAbProfile(evolyn, 'tempo', 30)).toBe(35);
     expect(doseForAbProfile(evolyn, 'tempo', 9999)).toBe(600);
+    expect(doseForAbProfile(moderate, 'reps', 12, 4)).toBeGreaterThan(
+      doseForAbProfile(moderate, 'reps', 12, 1),
+    );
   });
 
   it('normaliza a agenda, descarta equipamento legado e rejeita versões inválidas', () => {
@@ -80,7 +83,7 @@ describe('perfil abdominal V2', () => {
     });
     expect(profile?.mode).toBe('preset');
     expect(profile?.custom).toBeNull();
-    expect(exerciseCountForProfile(profile!)).toBe(6);
+    expect(exerciseCountForProfile(profile!)).toBe(5);
   });
 
   it('resolveCustomControlIntensity usa sentido (descanso invertido) e MAX no pico', () => {

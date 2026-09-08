@@ -24,6 +24,10 @@ import { ActivityLogs } from '../repositories/activities-repository.js';
 import { FoodLogs } from '../repositories/nutrition-repository.js';
 import { COSMETIC_BY_ID } from '../../../shared/cosmetics.js';
 import {
+  countAbdominalTrainingFocusSessions,
+  type AbdominalTrainingFocus,
+} from '../../../shared/abdominal-training-catalog.js';
+import {
   getTodaySaoPaulo,
   getHourSaoPaulo,
   getSaoPauloWeekday,
@@ -158,7 +162,7 @@ function weeklyTreinoTypes(histories: HistorySummary[], weekStart: Date): Set<st
 export async function getWeeklyMuscles(
   userId: string,
   resetAt: Date | string | null,
-): Promise<Record<MusculoPrincipal, number>> {
+): Promise<Record<AbdominalTrainingFocus, number>> {
   const weekStart = getWeekStart(new Date());
   const resetDate = resetAt ? new Date(resetAt) : null;
   const since = resetDate
@@ -170,21 +174,7 @@ export async function getWeeklyMuscles(
     concluido_em: { $gte: since.toISOString() },
   });
 
-  const counts: Record<MusculoPrincipal, number> = {
-    superior: 0,
-    inferior: 0,
-    obliquos: 0,
-    core: 0,
-    completo: 0,
-  };
-
-  for (const history of histories) {
-    for (const muscle of history.musculos_estimulados ?? []) {
-      counts[muscle as MusculoPrincipal] += 1;
-    }
-  }
-
-  return counts;
+  return countAbdominalTrainingFocusSessions(histories.map((history) => history.exercicios ?? []));
 }
 
 export async function getWeeklyTrainingSeconds(userId: string): Promise<number> {
