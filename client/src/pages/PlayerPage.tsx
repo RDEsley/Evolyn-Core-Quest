@@ -61,6 +61,7 @@ import type { ActiveWorkout, WorkoutQueueItem, XpBreakdown } from '@/types';
 import { readWorkoutOrLegacy, webWorkoutSessionStorage } from '@/lib/workout-session-storage';
 import { keepScreenAwake } from '@/lib/platform/screen-awake';
 import { actionHaptic } from '@/lib/platform/native-runtime';
+import { useExerciseMediaPreload } from '@/hooks/useExerciseMediaPreload';
 import {
   AB_INTENSITY_LABELS,
   isCustomAbTrainingProfile,
@@ -217,6 +218,8 @@ export function PlayerPage() {
   }, [workout, navigate]);
 
   const current: WorkoutQueueItem | undefined = workout?.queue[exerciseIndex];
+  const nextExercise = workout?.queue[exerciseIndex + 1];
+  useExerciseMediaPreload(current?.slug, nextExercise?.slug);
   const currentExerciseDefinition = current
     ? exercises.find((exercise) => exercise.slug === current.slug)
     : undefined;
@@ -845,9 +848,10 @@ export function PlayerPage() {
               >
                 <ExerciseDemo
                   name={currentName}
-                  mediaFile={currentExerciseDefinition?.media?.gif ?? `${current.slug}.gif`}
+                  slug={current.slug}
                   className="game-player-frame"
                   decorative
+                  loading="eager"
                 />
               </motion.div>
             </AnimatePresence>

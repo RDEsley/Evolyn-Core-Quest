@@ -562,11 +562,18 @@
   object-fit: cover;
 }
 
-.workout-queue-item__media img.is-missing {
-  display: none;
+.workout-queue-item__media-fallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(145deg, #e8f8f1, #f3faf7);
+  color: #047857;
+  font-size: 1.2rem;
+  font-weight: 900;
 }
 
-.workout-queue-item__media span {
+.workout-queue-item__media .workout-queue-item__index {
   position: absolute;
   bottom: 0.25rem;
   left: 0.25rem;

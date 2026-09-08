@@ -6,7 +6,7 @@ import {
   ExercisePlayButton,
   PreferenceToggleButtons,
 } from '@/components/library/PreferenceToggleButtons';
-import { exerciseMediaUrl } from '@/lib/media';
+import { ExerciseMediaThumbnail } from '@/components/exercises/ExerciseMediaThumbnail';
 import { successHaptic } from '@/lib/platform/native-runtime';
 import { playUnlock } from '@/lib/sounds';
 import type { IExerciseDocument } from '@/types';
@@ -38,7 +38,6 @@ export const ExerciseCard = memo(function ExerciseCard({
   const [unlocking, setUnlocking] = useState(false);
   const displayName = formatExerciseName(exercise);
   const [showVideo, setShowVideo] = useState(false);
-  const [mediaFailed, setMediaFailed] = useState(false);
 
   const finishUnlock = useCallback(() => {
     setUnlocking(false);
@@ -92,19 +91,11 @@ export const ExerciseCard = memo(function ExerciseCard({
         {unlocking && <UnlockCelebration onComplete={finishUnlock} />}
         <div className="library-exercise-card__main">
           <div className="library-exercise-card__media">
-            {mediaFailed ? (
-              <span className="library-exercise-card__fallback" aria-hidden>
-                {displayName[0] ?? '?'}
-              </span>
-            ) : (
-              <img
-                src={exerciseMediaUrl(exercise.slug)}
-                alt=""
-                loading="lazy"
-                decoding="async"
-                onError={() => setMediaFailed(true)}
-              />
-            )}
+            <ExerciseMediaThumbnail
+              slug={exercise.slug}
+              name={displayName}
+              fallbackClassName="library-exercise-card__fallback"
+            />
           </div>
           <div className="library-exercise-card__content">
             <h3 className="library-exercise-card__title">{displayName}</h3>

@@ -2,23 +2,15 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { getExerciseEducationDefinition } from '../../shared/exercise-education.js';
+import {
+  getExerciseMediaDefinition,
+  isExerciseMediaRenderable,
+} from '../../shared/exercise-media.js';
 import { isRetiredExerciseSlug, resolveExerciseLaterality } from '../../shared/exercises.js';
 import { allExercises } from '../src/db/seeds/all-exercises.js';
 import { workoutPresets } from '../src/db/seeds/workout-presets.js';
 
 const catalogBySlug = new Map(allExercises.map((exercise) => [exercise.slug, exercise]));
-const PENDING_MEDIA = new Set([
-  'cross-body-mountain-climbers.gif',
-  'cross-crunch.gif',
-  'frog-crunch.gif',
-  'knee-tucks.gif',
-  'plank-hip-dips.gif',
-  'plank-knee-to-elbow.gif',
-  'reverse-crunch-hip-lift.gif',
-  'sprinter-sit-up.gif',
-  'standing-cross-crunch.gif',
-  'v-ups.gif',
-]);
 const activeProgramSlugs = [
   ...new Set(
     workoutPresets
@@ -47,20 +39,18 @@ describe('catálogo educacional do programa', () => {
     }
   });
 
-  it('aponta mídias existentes para assets internos e lista exatamente as pendentes', () => {
-    const missing = new Set<string>();
+  it('mantém o manifest central alinhado aos assets internos', () => {
     for (const slug of activeProgramSlugs) {
       const exercise = catalogBySlug.get(slug);
+      const media = getExerciseMediaDefinition(slug);
       expect(exercise, `${slug}: ausente no catálogo`).toBeTruthy();
-      if (!exercise) continue;
-      const mediaPath = resolve(
-        process.cwd(),
-        '../client/public/media/exercises',
-        exercise.media.gif,
-      );
-      if (!existsSync(mediaPath)) missing.add(exercise.media.gif);
+      expect(media, `${slug}: ausente no manifest de mídia`).toBeTruthy();
+      expect(exercise?.media.gif).toBe(media?.fileName);
+      if (!media) continue;
+
+      const mediaPath = resolve(process.cwd(), '../client/public/media/exercises', media.fileName);
+      expect(existsSync(mediaPath)).toBe(isExerciseMediaRenderable(media));
     }
-    expect(missing).toEqual(PENDING_MEDIA);
   });
 
   it('declara corretamente os exercícios unilaterais', () => {

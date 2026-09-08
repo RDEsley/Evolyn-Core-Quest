@@ -4,7 +4,7 @@ import { formatExerciseName, formatExercisePrescription } from '@/types';
 import { MuscleTag } from '@/components/builder/MuscleTag';
 import { GameButton } from '@/components/ui/GameButton';
 import { Modal } from '@/components/ui/Modal';
-import { exerciseMediaUrl } from '@/lib/media';
+import { ExerciseMediaThumbnail } from '@/components/exercises/ExerciseMediaThumbnail';
 import type { SimilarExerciseRef } from '@/components/builder/similar-exercises';
 
 interface SimilarExerciseOption extends SimilarExerciseRef {
@@ -21,25 +21,14 @@ interface Props {
   onSelect: (slug: string) => void;
 }
 
-function ExerciseGifThumb({ slug, name }: { slug: string; name: string }) {
+function ExerciseMediaThumb({ slug, name }: { slug: string; name: string }) {
   return (
     <span className="game-swap-option__thumb" aria-hidden>
-      <img
-        src={exerciseMediaUrl(slug)}
-        alt=""
-        loading="lazy"
-        decoding="async"
+      <ExerciseMediaThumbnail
+        slug={slug}
+        name={name}
         className="h-full w-full object-cover"
-        onError={(e) => {
-          e.currentTarget.style.display = 'none';
-          const parent = e.currentTarget.parentElement;
-          if (parent && !parent.querySelector('.game-swap-option__thumb-fallback')) {
-            const fallback = document.createElement('span');
-            fallback.className = 'game-swap-option__thumb-fallback';
-            fallback.textContent = name[0]?.toUpperCase() ?? '?';
-            parent.appendChild(fallback);
-          }
-        }}
+        fallbackClassName="game-swap-option__thumb-fallback"
       />
     </span>
   );
@@ -108,7 +97,7 @@ export function SimilarExerciseModal({
 
               return (
                 <li key={option.slug} className="game-swap-option">
-                  <ExerciseGifThumb slug={option.slug} name={option.nome} />
+                  <ExerciseMediaThumb slug={option.slug} name={option.nome} />
                   <div className="game-swap-option__info">
                     <p className="game-swap-option__name">{displayName}</p>
                     <div className="game-swap-option__meta">

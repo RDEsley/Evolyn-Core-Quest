@@ -103,6 +103,7 @@ CLAUDE.md
 # Temporary files
 tmp/
 temp/
+artifacts/exercise-media/
 .codex-tmp/
 *.tmp
 *.bak

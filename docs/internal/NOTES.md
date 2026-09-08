@@ -206,4 +206,6 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
 - O equilíbrio semanal é derivado dos slugs concluídos na taxonomia 2.0; movimentos full-body históricos são ignorados nesse gráfico.
 - Slugs aposentados permanecem legíveis em históricos, mas ficam inativos no catálogo, nos presets e nas recomendações.
 - Os presets 2.0 são sete famílias A–G em três níveis. Presets antigos ficam arquivados (`recomendado=false`) para preservar referências.
-- Mídia nova não faz parte desta entrega; os dez GIFs pendentes usam o fallback existente até a rodada dedicada.
+- A fonte de verdade das demonstrações é `shared/exercise-media.json`; paths não devem ser inferidos pelo slug. O pipeline e o inventário ficam em `docs/internal/EXERCISE_MEDIA.md`.
+- Arquivos sem origem/licença comprovada permanecem `legacy` ou `needs_review`; somente mídia original/licenciada e revisada pode ser marcada `ready`.
+- Listas usam lazy loading; o Player aquece apenas mídia atual + próxima. `prefers-reduced-motion` impede o download do GIF e mantém instruções/fallback textual.
