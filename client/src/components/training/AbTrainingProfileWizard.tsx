@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import {
   Activity,
+  CalendarDays,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -32,6 +33,7 @@ import {
   AB_CUSTOM_SERIES_MAX,
   AB_CUSTOM_SERIES_MIN,
   AB_INTENSITY_LABELS,
+  DEFAULT_TRAINING_REMINDER_TIME,
   clampCustomExerciseCount,
   clampCustomReps,
   clampCustomRest,
@@ -42,6 +44,7 @@ import {
   exerciseCountForProfile,
   isCustomControlAtMaxIntensity,
   normalizeAbTrainingCustom,
+  normalizeTrainingReminder,
   resolveCustomControlIntensity,
   type AbCustomControlIntensity,
   type AbCustomControlKey,
@@ -67,6 +70,10 @@ import { LottieView } from '@/components/ui/LottieView';
 import { useLottieAsset } from '@/hooks/useLottieAsset';
 import { BrandMark } from '@/components/brand/BrandMark';
 import { getSfxPack, previewSfxPack, restoreSfxPack, setSfxPack } from '@/lib/sounds';
+import {
+  reminderPermissionHint,
+  useEnsureReminderPermission,
+} from '@/hooks/useEnsureReminderPermission';
 
 type FieldTipKey = AbCustomControlKey;
 
@@ -121,6 +128,8 @@ interface WizardDraft {
   customRest: number;
   training_days: number[];
   rest_seconds: number | null;
+  reminderEnabled: boolean;
+  reminderTime: string;
 }
 
 const DAYS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
@@ -153,6 +162,8 @@ function emptyDraft(): WizardDraft {
     customRest: 30,
     training_days: [],
     rest_seconds: 30,
+    reminderEnabled: false,
+    reminderTime: DEFAULT_TRAINING_REMINDER_TIME,
   };
 }
 
@@ -160,6 +171,7 @@ function draftFromProfile(user: IUserDocument | null): WizardDraft {
   const profile = user?.ab_training_profile_v2;
   if (!profile) return emptyDraft();
   const custom = profile.custom ? normalizeAbTrainingCustom(profile.custom) : null;
+  const trainingReminder = normalizeTrainingReminder(profile.training_reminder);
   return {
     mode: profile.mode === 'custom' ? 'custom' : 'preset',
     intensity: profile.intensity,
@@ -169,6 +181,8 @@ function draftFromProfile(user: IUserDocument | null): WizardDraft {
     customRest: custom?.rest_seconds ?? profile.rest_seconds ?? 30,
     training_days: profile.training_days,
     rest_seconds: profile.rest_seconds ?? user?.preferencias?.descanso_padrao_seg ?? 30,
+    reminderEnabled: trainingReminder.enabled,
+    reminderTime: trainingReminder.time,
   };
 }
 
@@ -204,6 +218,10 @@ function toProfile(draft: WizardDraft, existing: AbTrainingProfileV2 | null): Ab
             effort: effortFromTargetReps(draft.customReps),
           }
         : null,
+    training_reminder: {
+      enabled: draft.reminderEnabled,
+      time: draft.reminderTime,
+    },
   };
 }
 
@@ -216,6 +234,12 @@ export function AbTrainingProfileWizard({
 }: Props) {
   const { user, applyUser } = useAuth();
   const reduceMotion = useReducedMotion();
+  const { permission, capability, canDeliverReminders, ensureCanEnableReminder } =
+    useEnsureReminderPermission();
+  const trainingReminderHint = reminderPermissionHint(
+    capability === 'opt_out' ? 'opt_out' : permission,
+    canDeliverReminders,
+  );
   const originalPack = useRef(getSfxPack());
   const [phase, setPhase] = useState<'intro' | 'steps'>(firstVisit ? 'intro' : 'steps');
   const [step, setStep] = useState<NumberedStep>(0);
@@ -663,6 +687,53 @@ export function AbTrainingProfileWizard({
                   <p className="ab-plan-days-step__count">
                     {draft.training_days.length} dias selecionados
                   </p>
+                  <section
+                    className="ab-plan-week-organizer"
+                    aria-labelledby="ab-plan-organizer-title"
+                  >
+                    <div className="ab-plan-week-organizer__heading">
+                      <span className="ab-plan-week-organizer__icon" aria-hidden>
+                        <CalendarDays size={18} />
+                      </span>
+                      <div>
+                        <strong id="ab-plan-organizer-title">Organizar minha semana</strong>
+                        <small>
+                          O treino aparece como sugestão nos dias escolhidos, sem duplicar XP ou
+                          progresso.
+                        </small>
+                      </div>
+                    </div>
+                    <label className="ab-plan-week-organizer__toggle">
+                      <span>
+                        <strong>Lembrar de treinar</strong>
+                        <small>Os dias do lembrete acompanham seu plano automaticamente.</small>
+                      </span>
+                      <input
+                        type="checkbox"
+                        checked={draft.reminderEnabled}
+                        onChange={async (event) => {
+                          if (!event.target.checked) {
+                            choose({ reminderEnabled: false });
+                            return;
+                          }
+                          if (await ensureCanEnableReminder()) choose({ reminderEnabled: true });
+                        }}
+                      />
+                    </label>
+                    {draft.reminderEnabled ? (
+                      <label className="ab-plan-week-organizer__time">
+                        <span>Horário do lembrete</span>
+                        <input
+                          type="time"
+                          value={draft.reminderTime}
+                          onChange={(event) => choose({ reminderTime: event.target.value })}
+                        />
+                      </label>
+                    ) : null}
+                    {trainingReminderHint && draft.reminderEnabled ? (
+                      <p className="ab-plan-week-organizer__hint">{trainingReminderHint}</p>
+                    ) : null}
+                  </section>
                 </div>
               )}
 
@@ -842,7 +913,10 @@ export function AbTrainingProfileWizard({
                     <span>
                       <Activity size={16} />
                       <small>Agenda</small>
-                      <strong>{draft.training_days.length} dias/semana</strong>
+                      <strong>
+                        {draft.training_days.length} dias/semana
+                        {draft.reminderEnabled ? ` · ${draft.reminderTime}` : ''}
+                      </strong>
                     </span>
                     <span>
                       <TimerReset size={16} />

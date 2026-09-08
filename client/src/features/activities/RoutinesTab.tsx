@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { GripVertical, Pencil, Plus } from 'lucide-react';
+import { ArrowRight, Clock3, GripVertical, Pencil, Plus, Sparkles, Sprout } from 'lucide-react';
 import {
   DndContext,
   closestCenter,
@@ -17,16 +17,24 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { GameButton } from '@/components/ui/GameButton';
-import { Modal } from '@/components/ui/Modal';
-import { listArchivedRoutines, reorderRoutines, restoreRoutine } from '@/lib/api/activities';
+import { reorderRoutines, restoreRoutine } from '@/lib/api/activities';
 import { getErrorMessage } from '@/lib/api-errors';
 import { showGameToast } from '@/lib/game-toast';
 import { successHaptic } from '@/lib/platform/native-runtime';
-import { activityOccursOnDay, resolveRoutineHealth, routineItemsDoneToday } from '@shared/activities';
+import {
+  activityOccursOnDay,
+  buildRoutineSuggestions,
+  buildRoutineTemplates,
+  resolveRoutineHealth,
+  routineItemsDoneToday,
+  type RoutineDraftSuggestion,
+} from '@shared/activities';
 import { getMinutesOfDaySaoPaulo, getTodaySaoPaulo } from '@shared/utils/timezone';
 import type { ActivityLogRecord, ActivityRecord, RoutineRecord } from '@shared/activities';
 import { RoutineEditorSheet, type RoutineEditorPayload } from './RoutineEditorSheet';
 import type { useActivitiesData } from './useActivitiesData';
+import { useAuth } from '@/hooks/useAuth';
+import { EvolynEmptyState } from '@/components/ui/EvolynEmptyState';
 
 const CREATE_SUCCESS_PHRASES = [
   'Rotina plantada. Agora é só seguir o ritmo.',
@@ -40,6 +48,26 @@ const CREATE_SUCCESS_PHRASES = [
 ] as const;
 
 const PHRASE_STORAGE_KEY = 'evolyn:routine-create-phrase';
+const SHORT_WEEKDAYS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'] as const;
+
+function describeSuggestionSchedule(suggestion: RoutineDraftSuggestion): string {
+  const schedule = suggestion.schedule;
+  const days =
+    schedule.kind === 'daily'
+      ? 'Todos os dias'
+      : schedule.kind === 'weekdays'
+        ? (schedule.weekdays ?? []).map((day) => SHORT_WEEKDAYS[day]).join(', ')
+        : 'Quando quiser';
+  const time = schedule.times?.[0];
+  return [
+    days,
+    time,
+    `${suggestion.activityIds.length} atividades`,
+    suggestion.reminderEnabled ? 'com lembrete' : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
 
 function pickCreateSuccessPhrase(): string {
   let last = '';
@@ -57,17 +85,6 @@ function pickCreateSuccessPhrase(): string {
     /* ignore quota / private mode */
   }
   return next;
-}
-
-function formatArchivedApprox(iso: string | null): string {
-  if (!iso) return 'Arquivada recentemente';
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return 'Arquivada recentemente';
-  return `Arquivada em ${date.toLocaleDateString('pt-BR', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  })}`;
 }
 
 function SortableRoutineCard({
@@ -164,23 +181,15 @@ function SortableRoutineCard({
 }
 
 export function RoutinesTab({ data }: { data: ReturnType<typeof useActivitiesData> }) {
+  const { user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [editing, setEditing] = useState<
-    | { mode: 'create' }
+    | { mode: 'create'; suggestion?: RoutineDraftSuggestion }
     | { mode: 'edit'; routine: RoutineRecord }
-    | { mode: 'repair-restore'; routine: RoutineRecord }
     | null
   >(null);
-  const [archivedOpen, setArchivedOpen] = useState(false);
-  const [archived, setArchived] = useState<RoutineRecord[]>([]);
-  const [archivedLoading, setArchivedLoading] = useState(false);
-  const [restoringId, setRestoringId] = useState<string | null>(null);
   const today = getTodaySaoPaulo();
-  const liveIds = useMemo(
-    () => new Set(data.activities.map((activity) => activity.id)),
-    [data.activities],
-  );
 
   // Só a ORDEM local de arrasto é mantida em estado próprio. Nome, agenda,
   // progresso, arquivamento e criação sempre vêm direto de `data.routines`
@@ -227,42 +236,17 @@ export function RoutinesTab({ data }: { data: ReturnType<typeof useActivitiesDat
     [orderedIds, data],
   );
 
-  const openArchived = useCallback(() => {
-    setArchivedOpen(true);
-    setArchivedLoading(true);
-    void listArchivedRoutines()
-      .then((list) => setArchived(list))
-      .catch((error) => {
-        showGameToast(getErrorMessage(error, 'Não foi possível carregar rotinas arquivadas.'), {
-          variant: 'error',
-        });
-        setArchivedOpen(false);
-      })
-      .finally(() => setArchivedLoading(false));
-  }, []);
-
-  const handleRestore = useCallback(
-    async (routine: RoutineRecord) => {
-      const health = resolveRoutineHealth(routine, liveIds);
-      if (health.state !== 'healthy') {
-        setArchivedOpen(false);
-        setEditing({ mode: 'repair-restore', routine });
-        return;
-      }
-      setRestoringId(routine.id);
-      try {
-        await restoreRoutine(routine.id);
-        await data.reload();
-        setArchived((current) => current.filter((item) => item.id !== routine.id));
-        showGameToast('Rotina restaurada.', { variant: 'success' });
-        void successHaptic();
-      } catch (error) {
-        showGameToast(getErrorMessage(error, 'Não foi possível restaurar.'), { variant: 'error' });
-      } finally {
-        setRestoringId(null);
-      }
-    },
-    [data, liveIds],
+  const trainingDays = useMemo(
+    () => user?.ab_training_profile_v2?.training_days ?? [],
+    [user?.ab_training_profile_v2?.training_days],
+  );
+  const automaticSuggestions = useMemo(
+    () => buildRoutineSuggestions({ activities: data.activities, trainingDays }),
+    [data.activities, trainingDays],
+  );
+  const templates = useMemo(
+    () => buildRoutineTemplates(data.activities, trainingDays),
+    [data.activities, trainingDays],
   );
 
   useEffect(() => {
@@ -276,9 +260,11 @@ export function RoutinesTab({ data }: { data: ReturnType<typeof useActivitiesDat
   return (
     <div className="flex flex-col gap-3">
       {orderedRoutines.length === 0 && (
-        <p className="text-sm font-bold text-stone-600">
-          Uma rotina é só um conjunto de atividades na ordem que você quiser.
-        </p>
+        <EvolynEmptyState
+          title="Sua rotina ainda está vazia"
+          description="Junte atividades que combinam e faça tudo em sequência."
+          action={<GameButton onClick={() => setEditing({ mode: 'create' })}>Montar rotina</GameButton>}
+        />
       )}
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
         <div className="flex flex-col gap-3" data-no-nav-swipe>
@@ -308,26 +294,86 @@ export function RoutinesTab({ data }: { data: ReturnType<typeof useActivitiesDat
         <Plus size={16} /> Nova rotina
       </GameButton>
 
-      <button type="button" className="routine-archived-trigger" onClick={openArchived}>
-        Rotinas arquivadas
-      </button>
+      {automaticSuggestions.length > 0 ? (
+        <section className="routine-starters" aria-labelledby="routine-suggestions-title">
+          <div className="routine-starters__heading">
+            <span><Sparkles size={16} aria-hidden /></span>
+            <div>
+              <h3 id="routine-suggestions-title">Montar rotina para mim</h3>
+              <p>Sugestões feitas com suas atividades. Você revisa tudo antes de criar.</p>
+            </div>
+          </div>
+          <div className="routine-starters__list">
+            {automaticSuggestions.map((suggestion) => (
+              <button
+                type="button"
+                key={suggestion.id}
+                className="routine-starter-card"
+                onClick={() => setEditing({ mode: 'create', suggestion })}
+              >
+                <span className="routine-starter-card__icon"><Clock3 size={17} aria-hidden /></span>
+                <span className="routine-starter-card__body">
+                  <strong>{suggestion.name}</strong>
+                  <small>{describeSuggestionSchedule(suggestion)}</small>
+                  <em>{suggestion.reason}</em>
+                </span>
+                <ArrowRight size={16} aria-hidden />
+              </button>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      <section className="routine-starters" aria-labelledby="routine-templates-title">
+        <div className="routine-starters__heading">
+          <span><Sprout size={16} aria-hidden /></span>
+          <div>
+            <h3 id="routine-templates-title">Modelos para começar</h3>
+            <p>Escolha um ponto de partida e adapte ao seu dia.</p>
+          </div>
+        </div>
+        <div className="routine-starters__list">
+          {templates.map((template) => {
+            const ready = template.activityIds.length > 0;
+            return (
+              <button
+                type="button"
+                key={template.id}
+                className="routine-starter-card"
+                onClick={() => {
+                  if (!ready) {
+                    showGameToast('Crie uma atividade compatível primeiro; depois o modelo aparece pronto.', { variant: 'info' });
+                    return;
+                  }
+                  setEditing({ mode: 'create', suggestion: template });
+                }}
+              >
+                <span className="routine-starter-card__body">
+                  <strong>{template.name}</strong>
+                  <small>
+                    {ready
+                      ? `${template.activityIds.length} atividade${template.activityIds.length === 1 ? '' : 's'} encontrada${template.activityIds.length === 1 ? '' : 's'}`
+                      : 'Adicione uma atividade para usar'}
+                  </small>
+                </span>
+                <ArrowRight size={16} aria-hidden />
+              </button>
+            );
+          })}
+        </div>
+      </section>
 
       <RoutineEditorSheet
         open={Boolean(editing)}
         onClose={() => setEditing(null)}
         activities={data.activities}
         routine={
-          editing?.mode === 'edit' || editing?.mode === 'repair-restore' ? editing.routine : null
+          editing?.mode === 'edit' ? editing.routine : null
         }
+        initialDraft={editing?.mode === 'create' ? editing.suggestion : null}
         onSubmit={async (payload: RoutineEditorPayload) => {
           if (editing?.mode === 'edit') {
             await data.updateRoutine(editing.routine.id, { ...payload });
-          } else if (editing?.mode === 'repair-restore') {
-            await data.updateRoutine(editing.routine.id, { ...payload });
-            await restoreRoutine(editing.routine.id);
-            await data.reload();
-            showGameToast('Rotina restaurada.', { variant: 'success' });
-            void successHaptic();
           } else {
             await data.createRoutine({ ...payload });
             showGameToast(pickCreateSuccessPhrase(), { variant: 'success' });
@@ -342,7 +388,7 @@ export function RoutinesTab({ data }: { data: ReturnType<typeof useActivitiesDat
                 const archivedRoutine = editing.routine;
                 await data.archiveRoutine(archivedRoutine.id);
                 await data.reload();
-                showGameToast('Rotina arquivada', {
+                showGameToast('Rotina removida', {
                   variant: 'info',
                   duration: 5000,
                   actionLabel: 'Desfazer',
@@ -360,61 +406,6 @@ export function RoutinesTab({ data }: { data: ReturnType<typeof useActivitiesDat
             : undefined
         }
       />
-
-      <Modal
-        open={archivedOpen}
-        onClose={() => setArchivedOpen(false)}
-        labelledBy="archived-routines-title"
-      >
-        <div className="p-4">
-          <h2 id="archived-routines-title" className="game-section-title">
-            Rotinas arquivadas
-          </h2>
-          {archivedLoading ? (
-            <p className="mt-3 text-sm font-semibold text-stone-500">Carregando…</p>
-          ) : archived.length === 0 ? (
-            <p className="mt-3 text-sm font-semibold text-stone-500">
-              Nenhuma rotina arquivada no momento.
-            </p>
-          ) : (
-            <ul className="mt-3 flex max-h-72 flex-col gap-2 overflow-y-auto">
-              {archived.map((routine) => {
-                const health = resolveRoutineHealth(routine, liveIds);
-                const needsReview = health.state !== 'healthy';
-                return (
-                  <li key={routine.id} className="routine-archived-row">
-                    <div className="min-w-0 flex-1">
-                      <strong>{routine.name}</strong>
-                      <small>
-                        {needsReview
-                          ? 'Precisa de atenção'
-                          : formatArchivedApprox(routine.archived_at)}
-                      </small>
-                    </div>
-                    <GameButton
-                      variant="secondary"
-                      size="sm"
-                      disabled={restoringId === routine.id}
-                      onClick={() => void handleRestore(routine)}
-                    >
-                      {restoringId === routine.id
-                        ? 'Restaurando…'
-                        : needsReview
-                          ? 'Revisar e restaurar'
-                          : 'Restaurar'}
-                    </GameButton>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-          <div className="mt-4">
-            <GameButton variant="secondary" className="w-full" onClick={() => setArchivedOpen(false)}>
-              Fechar
-            </GameButton>
-          </div>
-        </div>
-      </Modal>
     </div>
   );
 }

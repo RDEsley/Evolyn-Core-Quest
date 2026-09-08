@@ -9,16 +9,16 @@ function readSrc(relativePath: string): string {
 }
 
 describe('routines lifecycle UX guards', () => {
-  it('não usa window.confirm ao arquivar rotina', () => {
+  it('remove com undo sem expor central pública de arquivadas', () => {
     const editor = readSrc('client/src/features/activities/RoutineEditorSheet.tsx');
     const tab = readSrc('client/src/features/activities/RoutinesTab.tsx');
     expect(editor).not.toMatch(/window\.confirm/);
     expect(tab).not.toMatch(/window\.confirm/);
-    expect(editor).toContain('Arquivando…');
-    expect(tab).toContain('Rotina arquivada');
+    expect(editor).toContain('Removendo…');
+    expect(tab).toContain('Rotina removida');
     expect(tab).toContain('Desfazer');
-    expect(tab).toContain('repair-restore');
-    expect(tab).toContain('Revisar e restaurar');
+    expect(tab).not.toContain('Rotinas arquivadas');
+    expect(tab).not.toContain('listArchivedRoutines');
   });
 
   it('Runner bloqueia rotina quebrada sem lista vazia silenciosa', () => {
@@ -27,7 +27,7 @@ describe('routines lifecycle UX guards', () => {
     expect(runner).toContain('isRoutineFullyRunnable');
     expect(runner).toContain('Esta rotina precisa de atenção');
     expect(runner).toContain('Editar rotina');
-    expect(runner).toContain('Arquivar rotina');
+    expect(runner).toContain('Remover rotina');
     expect(runner).not.toMatch(/Excluir/);
   });
 
@@ -44,6 +44,13 @@ describe('routines lifecycle UX guards', () => {
     expect(day).toContain('runnableRoutines');
     expect(day).toContain('isRoutineFullyRunnable');
     expect(day).toContain('filterAvailableRoutineItems');
+  });
+
+  it('servidor rejeita rotina que já nasceria degradada', () => {
+    const routes = readSrc('server/src/routes/activities.ts');
+    expect(routes).toContain('validateRoutineItems');
+    expect(routes).toContain('Revise as atividades da rotina antes de salvar.');
+    expect(routes).toContain('await Activities.list(userId)');
   });
 });
 

@@ -9,6 +9,7 @@ import {
   ROUTINES_MAX,
   normalizeActivityReminder,
   normalizeActivitySchedule,
+  normalizeRoutineItems,
 } from '../../../shared/activities/index.js';
 
 export const activitiesRouter = Router();
@@ -19,6 +20,19 @@ function readErrorStatus(error: unknown): number {
     return Number((error as { status?: number }).status) || 500;
   }
   return 500;
+}
+
+async function validateRoutineItems(userId: string, raw: unknown) {
+  const items = normalizeRoutineItems(raw);
+  const activeIds = new Set((await Activities.list(userId)).map((activity) => activity.id));
+  if (items.length === 0 || items.some((item) => !activeIds.has(item.activity_id))) {
+    const error = new Error('Revise as atividades da rotina antes de salvar.') as Error & {
+      status?: number;
+    };
+    error.status = 400;
+    throw error;
+  }
+  return items;
 }
 
 activitiesRouter.get('/', async (req: AuthRequest, res) => {
@@ -243,7 +257,7 @@ routinesRouter.post('/', async (req: AuthRequest, res) => {
       res.status(400).json({ error: 'Nome obrigatório.' });
       return;
     }
-    const items = Array.isArray(req.body?.items) ? req.body.items : [];
+    const items = await validateRoutineItems(req.userId!, req.body?.items);
     const created = await Routines.create({
       user_id: req.userId!,
       name,
@@ -257,7 +271,7 @@ routinesRouter.post('/', async (req: AuthRequest, res) => {
   } catch (error) {
     console.error('POST /api/routines error:', error);
     res
-      .status(500)
+      .status(readErrorStatus(error))
       .json({ error: error instanceof Error ? error.message : 'Erro ao criar rotina.' });
   }
 });
@@ -272,12 +286,14 @@ routinesRouter.patch('/:id', async (req: AuthRequest, res) => {
     if (req.body?.schedule) patch.schedule = normalizeActivitySchedule(req.body.schedule);
     if (req.body?.reminder) patch.reminder = normalizeActivityReminder(req.body.reminder);
     if (typeof req.body?.sort_order === 'number') patch.sort_order = req.body.sort_order;
-    const items = Array.isArray(req.body?.items) ? req.body.items : undefined;
+    const items = Array.isArray(req.body?.items)
+      ? await validateRoutineItems(req.userId!, req.body.items)
+      : undefined;
     res.json(await Routines.update(req.userId!, String(req.params.id), patch, items));
   } catch (error) {
     console.error('PATCH /api/routines/:id error:', error);
     res
-      .status(500)
+      .status(readErrorStatus(error))
       .json({ error: error instanceof Error ? error.message : 'Erro ao atualizar rotina.' });
   }
 });

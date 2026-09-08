@@ -136,6 +136,7 @@ export function TrainingPage() {
   const [searchParams] = useSearchParams();
   const presetFromUrl = searchParams.get('preset');
   const modeFromUrl = searchParams.get('modo');
+  const adjustFromUrl = searchParams.get('ajustar');
 
   const [activeTab, setActiveTab] = useStickyTab<BuilderTab>(
     'evolyn:treino-tab',
@@ -192,6 +193,10 @@ export function TrainingPage() {
     setAbPlanEntryScreen(entry);
     setShowAbPlan(true);
   }, []);
+
+  useEffect(() => {
+    if (adjustFromUrl === 'plano' && hasCoreProfile) openAbPlan();
+  }, [adjustFromUrl, hasCoreProfile, openAbPlan]);
 
   const {
     fixedExerciseSlugs,
