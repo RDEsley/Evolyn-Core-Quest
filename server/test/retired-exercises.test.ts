@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
+  LEGACY_PUSH_UP_BOARD_EXERCISE_SLUGS,
   RETIRED_EXERCISE_SLUGS,
   filterRetiredExercises,
   isBodyweightExercise,
-  isPushUpExerciseSlug,
+  isRetiredExerciseSlug,
 } from '../../shared/exercises.js';
 import { allExercises } from '../src/db/seeds/all-exercises.js';
 import { workoutPresets } from '../src/db/seeds/workout-presets.js';
@@ -27,9 +28,17 @@ describe('política do catálogo de exercícios', () => {
     }
   });
 
-  it('identifica variações de flexão para a recomendação de iniciante', () => {
-    expect(isPushUpExerciseSlug('push-up')).toBe(true);
-    expect(isPushUpExerciseSlug('diamond-push-up')).toBe(true);
-    expect(isPushUpExerciseSlug('plank')).toBe(false);
+  it('mantém fora do programa movimentos aposentados e calistenia geral', () => {
+    expect(RETIRED_EXERCISE_SLUGS).toEqual(
+      expect.arrayContaining([
+        'dead-bug',
+        'bird-dog',
+        'chair-dips',
+        'push-up',
+        'bodyweight-squat',
+        'burpee',
+      ]),
+    );
+    expect(LEGACY_PUSH_UP_BOARD_EXERCISE_SLUGS.every(isRetiredExerciseSlug)).toBe(true);
   });
 });

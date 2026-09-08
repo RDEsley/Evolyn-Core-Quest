@@ -176,7 +176,7 @@ workoutsRouter.get('/stats', async (req: AuthRequest, res) => {
       countUnclaimedLevelRewards(userId, xpLevelFromTotal(user.gamificacao.nivel_xp)),
     ]);
 
-    const muscles = Object.entries(weeklyMuscles) as [MusculoPrincipal, number][];
+    const muscles = Object.entries(weeklyMuscles);
     const trained = muscles.filter(([, count]) => count > 0);
     const sorted = [...trained].sort((a, b) => b[1] - a[1]);
 
