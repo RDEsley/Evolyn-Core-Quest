@@ -738,6 +738,18 @@
   gap: 1rem;
 }
 
+.ab-plan-rest-step__fine {
+  margin-top: 0.15rem;
+}
+
+.ab-plan-rest-step__fine-hint {
+  margin: 0.15rem 0 0;
+  color: #6b7d78;
+  font-size: 0.68rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
 .ab-plan-rest-options {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

@@ -4,9 +4,14 @@ import {
   deriveActivityReminders,
   derivedReminderSource,
   isReminderDueInTimeZone,
+  localTimeKey,
+  minOnceDateKeyForTime,
   normalizePersonalizedReminder,
   normalizePersonalizedReminders,
+  resolveNextOnceAt,
+  rescheduleOnceReminderIfSpent,
   summarizePersonalNotificationSchedule,
+  withSpentOnceRemindersDisabled,
   type PersonalizedReminder,
 } from '../../shared/reminders.js';
 
@@ -96,6 +101,38 @@ describe('notificações personalizadas V2', () => {
       schedule: { kind: 'once', at: '2026-09-10T12:30:00.000Z' },
     });
     expect(schedules).toEqual([{ occurrenceKey: 'once', at: '2026-09-10T12:30:00.000Z' }]);
+  });
+
+  it('resolve próximo horário único sem data e desliga os já disparados', () => {
+    const from = new Date('2026-09-07T18:30:00');
+    const nextAt = resolveNextOnceAt('19:00', from);
+    expect(localTimeKey(nextAt)).toBe('19:00');
+    expect(nextAt.getDate()).toBe(7);
+
+    const pastAt = resolveNextOnceAt('10:00', from);
+    expect(pastAt.getDate()).toBe(8);
+
+    expect(minOnceDateKeyForTime('10:00', from)).toBe('2026-09-08');
+    expect(minOnceDateKeyForTime('19:00', from)).toBe('2026-09-07');
+
+    const spent: PersonalizedReminder = {
+      ...recurring,
+      id: 'once-spent',
+      schedule: { kind: 'once', at: '2026-09-07T15:00:00.000Z' },
+      enabled: true,
+    };
+    const { reminders, changed } = withSpentOnceRemindersDisabled(
+      [spent],
+      new Date('2026-09-07T16:00:00.000Z'),
+    );
+    expect(changed).toBe(true);
+    expect(reminders[0]?.enabled).toBe(false);
+
+    const rearmed = rescheduleOnceReminderIfSpent(spent, from);
+    expect(rearmed.enabled).toBe(true);
+    expect(new Date(rearmed.schedule.kind === 'once' ? rearmed.schedule.at : 0).getTime()).toBeGreaterThan(
+      from.getTime(),
+    );
   });
 
   it('detecta lembrete recorrente no fuso informado', () => {

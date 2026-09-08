@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
+import { useUserPreferences } from '@/hooks/useUserPreferences';
 import { notificationScheduler } from '@/lib/platform/notification-scheduler';
 import {
   deriveActivityReminders,
   deriveNutritionReminders,
   normalizePersonalizedReminders,
+  withSpentOnceRemindersDisabled,
 } from '@shared/reminders';
 import { listUnlockedReminderPacks } from '@shared/reminder-sounds';
 import { Capacitor } from '@capacitor/core';
@@ -15,6 +17,7 @@ import type { NutritionMealReminder } from '@shared/nutrition';
 
 export function usePersonalizedReminders() {
   const { user } = useAuth();
+  const { patchPreferences } = useUserPreferences();
   const optOut = user?.preferencias?.notificacoes_opt_out ?? false;
   const unlockedSoundPacks = listUnlockedReminderPacks(user?.cosmeticos?.desbloqueados);
   const personal = useMemo(
@@ -24,6 +27,7 @@ export function usePersonalizedReminders() {
   const [activities, setActivities] = useState<ActivityRecord[]>([]);
   const [routines, setRoutines] = useState<RoutineRecord[]>([]);
   const [mealReminders, setMealReminders] = useState<NutritionMealReminder[]>([]);
+  const disablingSpentRef = useRef(false);
 
   useEffect(() => {
     if (!user) return undefined;
@@ -42,6 +46,21 @@ export function usePersonalizedReminders() {
       cancelled = true;
     };
   }, [user]);
+
+  // Uma vez disparado → desliga o toggle (e ao reativar agenda o próximo horário).
+  useEffect(() => {
+    if (!user || disablingSpentRef.current) return;
+    const { reminders: next, changed } = withSpentOnceRemindersDisabled(personal);
+    if (!changed) return;
+    disablingSpentRef.current = true;
+    void patchPreferences({ lembretes_personalizados: next })
+      .catch((error) => {
+        console.error('Falha ao desativar lembretes únicos expirados:', error);
+      })
+      .finally(() => {
+        disablingSpentRef.current = false;
+      });
+  }, [personal, patchPreferences, user]);
 
   const reminders = useMemo(
     () => [
