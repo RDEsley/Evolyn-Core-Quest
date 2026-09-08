@@ -20,6 +20,7 @@ import { ActivityCreatorSheet } from './ActivityCreatorSheet';
 import { QuickNote } from './QuickNote';
 import { DailyXpMetaCard } from '@/components/activities/DailyXpMetaCard';
 import type { useActivitiesData } from './useActivitiesData';
+import { EvolynEmptyState } from '@/components/ui/EvolynEmptyState';
 
 const FILTERS: { id: ActivityListFilter; label: string }[] = [
   { id: 'todas', label: 'Todas' },
@@ -151,13 +152,19 @@ export function TodayTab({ data }: { data: ReturnType<typeof useActivitiesData> 
       <QuickNote />
       <DailyXpMetaCard />
 
-      <p className="text-sm font-bold text-stone-600">
-        {data.activities.length === 0
-          ? 'Comece com um modelo — nada é imposto.'
-          : filter === 'hoje'
+      {data.activities.length > 0 ? (
+        <p className="text-sm font-bold text-stone-600">
+          {filter === 'hoje'
             ? `${groups.done.length} de ${planned.length} hoje`
             : `${doneCount} de ${visibleCount} · ${plannedToday.length} no dia`}
-      </p>
+        </p>
+      ) : (
+        <EvolynEmptyState
+          title="Nenhuma atividade por aqui ainda"
+          description="Crie algo que você quer repetir e o Evolyn organiza o resto."
+          action={<GameButton onClick={() => setCreatorOpen(true)}>Criar atividade</GameButton>}
+        />
+      )}
 
       <div className="flex items-center gap-2">
         <label className="activities-search flex-1">

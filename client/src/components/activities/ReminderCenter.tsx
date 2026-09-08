@@ -20,6 +20,7 @@ import {
   normalizeReminderWeekdays,
   deriveActivityReminders,
   deriveNutritionReminders,
+  deriveTrainingReminder,
   buildOnceScheduleAt,
   localTimeKey,
   minOnceDateKeyForTime,
@@ -192,8 +193,9 @@ export function ReminderCenter() {
     () => [
       ...deriveActivityReminders(activities, routines),
       ...deriveNutritionReminders(mealReminders),
+      ...deriveTrainingReminder(user?.ab_training_profile_v2),
     ],
-    [activities, routines, mealReminders],
+    [activities, routines, mealReminders, user?.ab_training_profile_v2],
   );
 
   const filteredReminders = useMemo(
@@ -647,12 +649,16 @@ export function ReminderCenter() {
             const editHref =
               source === 'nutrition'
                 ? '/alimentacao'
+                : source === 'system'
+                  ? '/treino?ajustar=plano'
                 : source === 'routine'
                   ? '/atividades?tab=rotinas'
                   : '/atividades';
             const editLabel =
               source === 'nutrition'
                 ? 'Editar na Alimentação'
+                : source === 'system'
+                  ? 'Editar no plano de treino'
                 : source === 'routine'
                   ? 'Editar rotina'
                   : 'Editar atividade';

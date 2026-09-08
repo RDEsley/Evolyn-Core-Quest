@@ -104,6 +104,12 @@ export {
 export { insertActivityBySortOrder } from './list-order.js';
 export { resolveActivityCompletionFeedback } from './completion-feedback.js';
 export {
+  buildRoutineSuggestions,
+  buildRoutineTemplates,
+  type RoutineDraftSuggestion,
+  type RoutineSuggestionInput,
+} from './routine-suggestions.js';
+export {
   filterAvailableRoutineItems,
   isRoutineFullyRunnable,
   resolveRoutineHealth,

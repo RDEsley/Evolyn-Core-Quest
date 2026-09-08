@@ -5,6 +5,7 @@ import { notificationScheduler } from '@/lib/platform/notification-scheduler';
 import {
   deriveActivityReminders,
   deriveNutritionReminders,
+  deriveTrainingReminder,
   normalizePersonalizedReminders,
   withSpentOnceRemindersDisabled,
 } from '@shared/reminders';
@@ -67,8 +68,9 @@ export function usePersonalizedReminders() {
       ...personal,
       ...deriveActivityReminders(activities, routines),
       ...deriveNutritionReminders(mealReminders),
+      ...deriveTrainingReminder(user?.ab_training_profile_v2),
     ],
-    [personal, activities, routines, mealReminders],
+    [personal, activities, routines, mealReminders, user?.ab_training_profile_v2],
   );
 
   useEffect(() => {
