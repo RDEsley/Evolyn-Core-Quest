@@ -86,6 +86,9 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
 - Food log / recipe log conta como Dia Ativo (`recordValidDailyAction(..., 'nutrition')`), sem XP.
 - Receitas logadas usam `note` com prefixo `recipe:<id>` (quests/achievements leem isso).
 - Lembretes de refeição vêm de `nutrition_profiles.preferences.meal_reminders` via `deriveNutritionReminders` (ids `nutrition:meal:*`) — não materializar em `lembretes_personalizados`.
+- Pesagem mantém uma medida canônica por `user_id + day_key`; novo registro no mesmo dia atualiza peso e `recorded_at`. A UI aplica o retorno do POST imediatamente antes do refetch.
+- Cadência de pesagem vive em `nutrition_profiles.preferences.weight_reminder` (`off|daily|weekly|monthly|custom`) e é derivada por `deriveWeightReminder` no scheduler existente. Registro na janela diária, semanal ou mensal suprime novos avisos dessa janela.
+- Catálogo global atual = `evolyn_br_curated`; política e proveniência ficam em `shared/nutrition/provenance.ts` e `docs/internal/NUTRITION_DATA.md`. Importações externas exigem licença comercial compatível e referência por item.
 - Foto de alimento / barcode: **adiado**. Fase A = barcode + Open Food Facts; Fase B = candidatos por foto. Não implementar nesta entrega.
 - `support_messages`: feedback/bug/sugestão via service_role (`POST /users/me/support`); dual-write com `app_suggestions` quando kind=suggestion. Admin Inbox em `/admin`.
 

@@ -19,6 +19,7 @@ import { NutritionProgress } from '@/features/nutrition/NutritionProgress';
 import { NutritionFoodPicker } from '@/features/nutrition/NutritionFoodPicker';
 import { NutritionSkeleton } from '@/features/nutrition/NutritionSkeleton';
 import { isMealTypeParam } from '@/features/nutrition/nutrition-utils';
+import { ChartNoAxesCombined, CookingPot, Utensils } from 'lucide-react';
 
 type TabId = 'hoje' | 'receitas' | 'progresso';
 
@@ -29,7 +30,10 @@ export function NutritionPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const today = getTodaySaoPaulo();
 
-  const [tab, setTab] = useState<TabId>('hoje');
+  const initialTab = searchParams.get('tab');
+  const [tab, setTab] = useState<TabId>(
+    initialTab === 'receitas' || initialTab === 'progresso' ? initialTab : 'hoje',
+  );
   const [profile, setProfile] = useState<NutritionProfile | null>(null);
   const [day, setDay] = useState<DayPayload | null>(null);
   const [recipeSuggestion, setRecipeSuggestion] = useState<RecipeRecord | null>(null);
@@ -42,7 +46,6 @@ export function NutritionPage() {
   const [recipeId, setRecipeId] = useState<string | null>(null);
 
   const hasLoadedOnceRef = useRef(false);
-  const deepLinkHandled = useRef(false);
 
   const setupComplete = Boolean(profile?.setup_completed_at);
 
@@ -80,17 +83,22 @@ export function NutritionPage() {
   }, [reload]);
 
   useEffect(() => {
-    if (!setupComplete || deepLinkHandled.current) return;
+    if (!setupComplete) return;
     const acao = searchParams.get('acao');
     const refeicao = searchParams.get('refeicao');
     if (acao === 'registrar') {
-      deepLinkHandled.current = true;
       setTab('hoje');
       if (isMealTypeParam(refeicao)) setMealType(refeicao);
       setPickerOpen(true);
       const next = new URLSearchParams(searchParams);
       next.delete('acao');
       next.delete('refeicao');
+      setSearchParams(next, { replace: true });
+    } else if (acao === 'registrar-peso') {
+      setTab('progresso');
+      setWeightOpen(true);
+      const next = new URLSearchParams(searchParams);
+      next.delete('acao');
       setSearchParams(next, { replace: true });
     }
   }, [setupComplete, searchParams, setSearchParams]);
@@ -128,7 +136,7 @@ export function NutritionPage() {
         <NutritionSetupWizard
           open
           mode="first"
-          profile={profile}
+          profile={profile!}
           onClose={() => {
             // Fecha sem completar: setup permanece incompleto; voltar a /alimentacao reabre.
             navigate('/');
@@ -153,19 +161,26 @@ export function NutritionPage() {
       <div className="nutrition-tabs" role="tablist" aria-label="Áreas de alimentação">
         {(
           [
-            ['hoje', 'Hoje'],
-            ['receitas', 'Receitas'],
-            ['progresso', 'Progresso'],
+            ['hoje', 'Hoje', Utensils],
+            ['receitas', 'Receitas', CookingPot],
+            ['progresso', 'Progresso', ChartNoAxesCombined],
           ] as const
-        ).map(([id, label]) => (
+        ).map(([id, label, Icon]) => (
           <button
             key={id}
             type="button"
             role="tab"
             aria-selected={tab === id}
             className={tab === id ? 'is-on' : undefined}
-            onClick={() => setTab(id)}
+            onClick={() => {
+              setTab(id);
+              const next = new URLSearchParams(searchParams);
+              if (id === 'hoje') next.delete('tab');
+              else next.set('tab', id);
+              setSearchParams(next, { replace: true });
+            }}
           >
+            <Icon size={15} aria-hidden />
             {label}
           </button>
         ))}
@@ -175,7 +190,7 @@ export function NutritionPage() {
 
       {!initialLoading && setupComplete && tab === 'hoje' && (
         <NutritionToday
-          profile={profile}
+          profile={profile!}
           day={day}
           recipeSuggestion={recipeSuggestion}
           onOpenMeal={openMeal}
@@ -192,6 +207,8 @@ export function NutritionPage() {
 
       {!initialLoading && setupComplete && (
         <NutritionProgress
+          profile={profile!}
+          onProfileSaved={setProfile}
           weightOpen={weightOpen}
           onWeightOpenChange={setWeightOpen}
           showContent={tab === 'progresso'}

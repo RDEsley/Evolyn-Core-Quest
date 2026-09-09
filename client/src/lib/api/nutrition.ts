@@ -85,7 +85,7 @@ export function repeatMeal(body: {
   });
 }
 
-export function getWeightLogs(days = 30): Promise<{
+export function getWeightLogs(days: number | 'all' = 30): Promise<{
   from: string;
   to: string;
   logs: WeightLogRecord[];

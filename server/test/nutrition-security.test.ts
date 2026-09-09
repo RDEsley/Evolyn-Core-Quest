@@ -59,4 +59,14 @@ describe('Nutrition A × B visibility boundary', () => {
     expect(repository).toContain('.or(`source.eq.global,owner_user_id.eq.${userId}`)');
     expect(repository).not.toContain('replaceRecipeItems(');
   });
+
+  it('keeps weight writes canonical per day and refreshes recorded_at', () => {
+    const repository = readFileSync(
+      fileURLToPath(new URL('../src/repositories/nutrition-repository.ts', import.meta.url)),
+      'utf8',
+    );
+    expect(repository).toContain("recorded_at: new Date().toISOString()");
+    expect(repository).toContain("{ onConflict: 'user_id,day_key' }");
+    expect(repository).toContain(".order('day_key', { ascending: true })");
+  });
 });

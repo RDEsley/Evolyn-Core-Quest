@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Star } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Plus, Search, Star } from 'lucide-react';
 import { GameButton } from '@/components/ui/GameButton';
 import { Modal } from '@/components/ui/Modal';
 import { showGameToast } from '@/lib/game-toast';
@@ -62,6 +62,7 @@ export function NutritionRecipes({
   onOpenRecipe: (id: string) => void;
 }) {
   const [filter, setFilter] = useState<RecipeFilter>('all');
+  const [query, setQuery] = useState('');
   const [recipes, setRecipes] = useState<RecipeRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [createOpen, setCreateOpen] = useState(false);
@@ -70,8 +71,10 @@ export function NutritionRecipes({
   const [foodResults, setFoodResults] = useState<FoodRecord[]>([]);
   const [items, setItems] = useState<Array<{ food: FoodRecord; quantity: number }>>([]);
   const [saving, setSaving] = useState(false);
+  const requestEpoch = useRef(0);
 
-  const reload = async () => {
+  const reload = useCallback(async () => {
+    const epoch = ++requestEpoch.current;
     setLoading(true);
     try {
       const params =
@@ -87,23 +90,31 @@ export function NutritionRecipes({
                   ? { tag: 'vegetariano' }
                   : filter === 'rapidas'
                     ? { tag: 'rapido' }
-                    : undefined;
+                    : query.trim()
+                      ? { q: query.trim() }
+                      : undefined;
+      if (query.trim() && params && !('q' in params)) Object.assign(params, { q: query.trim() });
       const list = await listRecipes(params);
-      setRecipes(list.filter((recipe) => matchesFilter(recipe, filter)));
+      if (epoch === requestEpoch.current) {
+        setRecipes(list.filter((recipe) => matchesFilter(recipe, filter)));
+      }
     } catch (error) {
       showGameToast(getErrorMessage(error, 'Não foi possível carregar receitas.'), {
         variant: 'error',
       });
-      setRecipes([]);
+      if (epoch === requestEpoch.current) setRecipes([]);
     } finally {
-      setLoading(false);
+      if (epoch === requestEpoch.current) setLoading(false);
     }
-  };
+  }, [filter, query]);
 
   useEffect(() => {
-    void reload();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filter]);
+    const handle = window.setTimeout(() => void reload(), query ? 220 : 0);
+    return () => {
+      window.clearTimeout(handle);
+      requestEpoch.current += 1;
+    };
+  }, [query, reload]);
 
   useEffect(() => {
     if (!createOpen || !foodQuery.trim()) {
@@ -156,6 +167,10 @@ export function NutritionRecipes({
 
   return (
     <div className="nutrition-recipes flex flex-col gap-3">
+      <label className="nutrition-search">
+        <Search size={16} aria-hidden />
+        <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar receitas" aria-label="Buscar receitas" />
+      </label>
       <div className="nutrition-filter-row" role="tablist" aria-label="Filtros de receitas">
         {FILTERS.map((item) => (
           <button
@@ -174,20 +189,19 @@ export function NutritionRecipes({
       {loading && <p className="text-sm text-stone-500">Carregando receitas…</p>}
 
       {!loading && recipes.length === 0 && (
-        <section className="nutrition-empty">
-          <p>Nenhuma receita neste filtro.</p>
+        <section className="nutrition-empty nutrition-empty--recipes">
+          <strong>{query ? 'Nenhuma receita encontrada' : 'Sua próxima receita começa aqui'}</strong>
+          <p>{query ? 'Tente outro termo ou remova alguns filtros.' : 'Crie uma combinação com os alimentos do catálogo.'}</p>
+          <GameButton variant="secondary" onClick={() => setCreateOpen(true)}><Plus size={15} /> Criar receita</GameButton>
         </section>
       )}
 
       <ul className="nutrition-recipe-list">
         {recipes.map((recipe) => (
           <li key={recipe.id}>
-            <button
-              type="button"
-              className="nutrition-recipe-card"
-              onClick={() => onOpenRecipe(recipe.id)}
-            >
-              <span>
+            <article className="nutrition-recipe-card">
+              <button type="button" className="nutrition-recipe-card__main" onClick={() => onOpenRecipe(recipe.id)}>
+                <span>
                 <strong>{recipe.name}</strong>
                 <small>
                   {recipe.prep_minutes != null ? `${recipe.prep_minutes} min · ` : ''}
@@ -197,12 +211,13 @@ export function NutritionRecipes({
                       ? 'Sua receita'
                       : 'Receita Evolyn'}
                 </small>
-              </span>
+                </span>
+              </button>
               <button
                 type="button"
+                className="nutrition-recipe-card__favorite"
                 aria-label="Favoritar"
-                onClick={(event) => {
-                  event.stopPropagation();
+                onClick={() => {
                   void setRecipeFavorite(recipe.id, !recipe.favorited).then(() => {
                     setRecipes((prev) =>
                       prev.map((item) =>
@@ -216,7 +231,7 @@ export function NutritionRecipes({
               >
                 <Star size={14} fill={recipe.favorited ? 'currentColor' : 'none'} />
               </button>
-            </button>
+            </article>
           </li>
         ))}
       </ul>
