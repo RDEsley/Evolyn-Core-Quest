@@ -167,13 +167,13 @@ Adiados / futuro: partículas Folhas voando até pill; ciclo pós-30 da Jornada;
 
 - A documentação interna foi padronizada em `docs/internal/` para evitar a falsa impressão de que uma pasta chamada `private` seria confidencial em um repositório público.
 - Assets oficiais da identidade passam a usar `docs/internal/logos-icons/` como fonte de verdade.
-- O snapshot da antiga experiência RPG/AFK permanece somente como material histórico em `docs/internal/Exploracao-rpg-afk/`.
+- O snapshot da antiga experiência RPG/AFK foi removido após a limpeza do runtime; o histórico permanece recuperável pelo Git.
 - `NOTES.md` passa a registrar apenas decisões técnicas ativas e riscos relevantes.
 - README e guia do usuário foram alinhados à identidade Evolyn, ao domínio atual e à nomenclatura **Treino**.
 
 ### Auditoria do produto atual
 
-- A campanha narrativa, páginas de livro, feed, inventário visual e código RPG que ainda alcançavam o runtime foram removidos; o snapshot histórico continua isolado.
+- A campanha narrativa, páginas de livro, feed, inventário visual e código RPG que ainda alcançavam o runtime foram removidos.
 - A página pública passou de Missão/Construtor para **Treino**, com `/treino` canônica e redirecionamento de `/construtor`.
 - Componentes, hooks, services, endpoints, testes e assets sem consumidor foram removidos após cruzamento de referências e análise estática.
 - Contextos e hooks React foram separados para preservar Fast Refresh e reduzir exports mistos.
