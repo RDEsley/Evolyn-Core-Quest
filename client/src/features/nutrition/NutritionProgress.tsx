@@ -1,197 +1,264 @@
-import { useEffect, useState } from 'react';
-import { Activity, Scale } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Activity, BellRing, CalendarDays, Scale, TrendingDown, TrendingUp } from 'lucide-react';
 import { GameButton } from '@/components/ui/GameButton';
 import { Modal } from '@/components/ui/Modal';
 import { showGameToast } from '@/lib/game-toast';
 import { getErrorMessage } from '@/lib/api-errors';
-import { getNutritionStats, getWeightLogs, saveWeightLog } from '@/lib/api/nutrition';
+import {
+  getNutritionStats,
+  getWeightLogs,
+  saveWeightLog,
+  upsertNutritionProfile,
+} from '@/lib/api/nutrition';
 import { getTodaySaoPaulo } from '@shared/utils/timezone';
+import {
+  DEFAULT_WEIGHT_REMINDER,
+  mergeWeightLog,
+  normalizeWeightReminder,
+  summarizeWeightLogs,
+  type NutritionProfile,
+  type NutritionWeightReminder,
+  type WeightLogRecord,
+} from '@shared/nutrition';
 import { useAuth } from '@/hooks/useAuth';
+import { useEnsureReminderPermission } from '@/hooks/useEnsureReminderPermission';
 
-function WeightSparkline({
-  logs,
-}: {
-  logs: Array<{ day_key: string; weight_kg: number }>;
-}) {
-  const width = 320;
-  const height = 120;
-  const pad = 12;
+type WeightPeriod = 7 | 30 | 90 | 'all';
+
+const PERIODS: Array<{ value: WeightPeriod; label: string }> = [
+  { value: 7, label: '7d' },
+  { value: 30, label: '30d' },
+  { value: 90, label: '90d' },
+  { value: 'all', label: 'Tudo' },
+];
+const WEEKDAYS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
+
+function formatRecordedAt(value: string): string {
+  return new Intl.DateTimeFormat('pt-BR', {
+    day: '2-digit',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZone: 'America/Sao_Paulo',
+  }).format(new Date(value));
+}
+
+function WeightChart({ logs }: { logs: WeightLogRecord[] }) {
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const width = 360;
+  const height = 172;
+  const padX = 24;
+  const padY = 24;
   const values = logs.map((log) => log.weight_kg);
   const min = Math.min(...values);
   const max = Math.max(...values);
-  const span = Math.max(0.1, max - min);
-  const points = values
-    .map((value, index) => {
-      const x = pad + (index / Math.max(1, values.length - 1)) * (width - pad * 2);
-      const y = height - pad - ((value - min) / span) * (height - pad * 2);
-      return `${x},${y}`;
-    })
-    .join(' ');
-  const delta = values[values.length - 1]! - values[0]!;
+  const span = Math.max(0.5, max - min);
+  const coords = logs.map((log, index) => ({
+    log,
+    x: padX + (index / Math.max(1, logs.length - 1)) * (width - padX * 2),
+    y: height - padY - ((log.weight_kg - min) / span) * (height - padY * 2),
+  }));
+  const points = coords.map(({ x, y }) => `${x},${y}`).join(' ');
+  const selected = logs.find((log) => log.id === selectedId) ?? logs.at(-1) ?? null;
+
   return (
-    <div className="nutrition-spark">
-      <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label="Tendência de peso">
-        <polyline fill="none" stroke="#0a9875" strokeWidth="2.5" points={points} />
+    <div className="nutrition-weight-chart">
+      <div className="nutrition-weight-chart__detail" aria-live="polite">
+        <strong>{selected?.weight_kg.toFixed(1)} kg</strong>
+        <span>{selected ? formatRecordedAt(selected.recorded_at) : ''}</span>
+      </div>
+      <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`Evolução de ${logs[0]!.weight_kg.toFixed(1)} para ${logs.at(-1)!.weight_kg.toFixed(1)} quilos`}>
+        <defs>
+          <linearGradient id="weight-area" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#10b981" stopOpacity=".24" />
+            <stop offset="1" stopColor="#10b981" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        <line x1={padX} x2={width - padX} y1={height - padY} y2={height - padY} className="nutrition-weight-chart__axis" />
+        <polygon points={`${padX},${height - padY} ${points} ${width - padX},${height - padY}`} fill="url(#weight-area)" />
+        <polyline fill="none" className="nutrition-weight-chart__line" points={points} />
+        {coords.map(({ log, x, y }) => (
+          <circle
+            key={log.id}
+            cx={x}
+            cy={y}
+            r={selected?.id === log.id ? 6 : 4}
+            className="nutrition-weight-chart__point"
+            tabIndex={0}
+            role="button"
+            aria-label={`${log.weight_kg.toFixed(1)} quilos em ${formatRecordedAt(log.recorded_at)}`}
+            onClick={() => setSelectedId(log.id)}
+            onFocus={() => setSelectedId(log.id)}
+          />
+        ))}
       </svg>
-      <p className="text-xs text-stone-500">
-        Tendência no período: {delta >= 0 ? '+' : ''}
-        {delta.toFixed(1)} kg (variação bruta, não interpretação de gordura).
-      </p>
     </div>
   );
 }
 
+function describeReminder(config: NutritionWeightReminder): string {
+  if (config.cadence === 'off') return 'Desligado';
+  if (config.cadence === 'daily') return `Todos os dias · ${config.time}`;
+  if (config.cadence === 'weekly') return `${WEEKDAYS[config.weekdays[0] ?? 1]} · ${config.time}`;
+  if (config.cadence === 'monthly') return `Dia ${config.day_of_month} · ${config.time}`;
+  return `${config.weekdays.length} dias/semana · ${config.time}`;
+}
+
 export function NutritionProgress({
+  profile,
+  onProfileSaved,
   weightOpen,
   onWeightOpenChange,
   showContent = true,
 }: {
+  profile: NutritionProfile;
+  onProfileSaved: (profile: NutritionProfile) => void;
   weightOpen: boolean;
   onWeightOpenChange: (open: boolean) => void;
-  /** Quando false, só o modal de peso fica montado (ex.: aberto a partir de Hoje). */
   showContent?: boolean;
 }) {
   const { user, refreshUser } = useAuth();
+  const { ensureCanEnableReminder } = useEnsureReminderPermission();
   const today = getTodaySaoPaulo();
-  const [weightDays, setWeightDays] = useState(30);
-  const [weightSeries, setWeightSeries] = useState<Awaited<
-    ReturnType<typeof getWeightLogs>
-  > | null>(null);
-  const [stats, setStats] = useState<Awaited<ReturnType<typeof getNutritionStats>> | null>(
-    null,
-  );
+  const [period, setPeriod] = useState<WeightPeriod>(30);
+  const [weightSeries, setWeightSeries] = useState<Awaited<ReturnType<typeof getWeightLogs>> | null>(null);
+  const [stats, setStats] = useState<Awaited<ReturnType<typeof getNutritionStats>> | null>(null);
   const [weightValue, setWeightValue] = useState(String(user?.peso_kg ?? ''));
   const [saving, setSaving] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [reminderOpen, setReminderOpen] = useState(false);
+  const [reminder, setReminder] = useState(() => normalizeWeightReminder(profile.preferences.weight_reminder));
+  const requestEpoch = useRef(0);
+
+  const loadProgress = useCallback(async (nextPeriod: WeightPeriod) => {
+    const epoch = ++requestEpoch.current;
+    setLoading(true);
+    try {
+      const [weights, nextStats] = await Promise.all([
+        getWeightLogs(nextPeriod),
+        getNutritionStats(nextPeriod === 'all' ? 90 : nextPeriod),
+      ]);
+      if (epoch !== requestEpoch.current) return;
+      setWeightSeries(weights);
+      setStats(nextStats);
+    } catch {
+      if (epoch === requestEpoch.current) setWeightSeries(null);
+    } finally {
+      if (epoch === requestEpoch.current) setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     if (!showContent && !weightOpen) return;
-    void getWeightLogs(weightDays)
-      .then(setWeightSeries)
-      .catch(() => setWeightSeries(null));
-    void getNutritionStats(weightDays)
-      .then(setStats)
-      .catch(() => setStats(null));
-  }, [weightDays, showContent, weightOpen]);
+    void loadProgress(period);
+    return () => {
+      requestEpoch.current += 1;
+    };
+  }, [loadProgress, period, showContent, weightOpen]);
 
   useEffect(() => {
-    if (weightOpen) setWeightValue(String(user?.peso_kg ?? ''));
-  }, [weightOpen, user?.peso_kg]);
+    if (weightOpen) setWeightValue(String(weightSeries?.latest?.weight_kg ?? user?.peso_kg ?? ''));
+  }, [weightOpen, weightSeries?.latest?.weight_kg, user?.peso_kg]);
+
+  useEffect(() => {
+    setReminder(normalizeWeightReminder(profile.preferences.weight_reminder));
+  }, [profile.preferences.weight_reminder]);
+
+  const summary = useMemo(() => summarizeWeightLogs(weightSeries?.logs ?? []), [weightSeries?.logs]);
 
   const saveWeight = async () => {
     const value = Number(weightValue.replace(',', '.'));
-    if (!Number.isFinite(value)) {
-      showGameToast('Informe um peso válido.', { variant: 'warn' });
+    if (!Number.isFinite(value) || value < 30 || value > 300) {
+      showGameToast('Informe um peso entre 30 e 300 kg.', { variant: 'warn' });
       return;
     }
     setSaving(true);
     try {
-      await saveWeightLog({ weight_kg: value, day_key: today });
-      showGameToast('Peso registrado.', { variant: 'success' });
+      const hadToday = weightSeries?.logs.some((item) => item.day_key === today) ?? false;
+      const saved = await saveWeightLog({ weight_kg: value, day_key: today });
+      setWeightSeries((current) => current ? {
+        ...current,
+        latest: saved,
+        logs: mergeWeightLog(current.logs, saved),
+      } : { from: today, to: today, latest: saved, logs: [saved] });
       onWeightOpenChange(false);
-      await refreshUser();
-      setWeightSeries(await getWeightLogs(weightDays));
-      setStats(await getNutritionStats(weightDays));
+      window.dispatchEvent(new CustomEvent('evolyn:nutrition-weight-updated', { detail: saved }));
+      showGameToast(hadToday ? 'Peso de hoje atualizado.' : 'Peso registrado.', { variant: 'success' });
+      void refreshUser();
+      void loadProgress(period);
     } catch (error) {
-      showGameToast(getErrorMessage(error, 'Não foi possível salvar o peso.'), {
-        variant: 'error',
-      });
+      showGameToast(getErrorMessage(error, 'Não foi possível salvar o peso.'), { variant: 'error' });
     } finally {
       setSaving(false);
     }
   };
 
-  return (
-    <>
-      {showContent && (
-        <section className="nutrition-progress">
-          <header className="nutrition-section-head">
-            <h3>
-              <Scale size={15} aria-hidden /> Progresso
-            </h3>
-          </header>
+  const saveReminder = async () => {
+    if (reminder.cadence !== 'off' && !(await ensureCanEnableReminder())) return;
+    setSaving(true);
+    try {
+      const saved = await upsertNutritionProfile({
+        preferences: { ...profile.preferences, weight_reminder: reminder },
+      });
+      onProfileSaved(saved);
+      window.dispatchEvent(new Event('evolyn:nutrition-reminders-updated'));
+      setReminderOpen(false);
+      showGameToast('Lembrete de pesagem atualizado.', { variant: 'success' });
+    } catch (error) {
+      showGameToast(getErrorMessage(error, 'Não foi possível salvar o lembrete.'), { variant: 'error' });
+    } finally {
+      setSaving(false);
+    }
+  };
 
-          <div className="nutrition-day-nav" role="tablist" aria-label="Período">
-            {[7, 30, 90].map((days) => (
-              <button
-                key={days}
-                type="button"
-                className={weightDays === days ? 'is-on' : undefined}
-                onClick={() => setWeightDays(days)}
-              >
-                {days}d
-              </button>
-            ))}
-          </div>
-
-          <div className="nutrition-progress__latest">
-            <small>Último peso</small>
-            <strong>
-              {weightSeries?.latest
-                ? `${weightSeries.latest.weight_kg.toFixed(1)} kg`
-                : 'ainda não registrado'}
-            </strong>
-          </div>
-
-          {(weightSeries?.logs.length ?? 0) < 2 ? (
-            <p className="nutrition-empty-inline">Registre peso em mais dias para ver a tendência.</p>
-          ) : (
-            <WeightSparkline logs={weightSeries!.logs} />
-          )}
-
-          {stats && stats.days_with_logs > 0 && (
-            <div className="nutrition-consistency">
-              <strong>
-                <Activity size={14} aria-hidden /> Consistência
-              </strong>
-              <p>
-                {stats.days_with_logs} de {stats.days} dias com registro de refeição.
-              </p>
-            </div>
-          )}
-
-          <GameButton variant="secondary" onClick={() => onWeightOpenChange(true)}>
-            Registrar peso
-          </GameButton>
-          <p className="text-xs text-stone-500">
-            Metas são referência de bem-estar — não substituem orientação profissional.
-          </p>
-        </section>
-      )}
-
-      <Modal
-        open={weightOpen}
-        onClose={() => onWeightOpenChange(false)}
-        labelledBy="nutrition-weight-title"
-        autoFocus={false}
-      >
-        <h2 id="nutrition-weight-title" className="text-base font-extrabold text-stone-800">
-          Registrar peso
-        </h2>
-        <input
-          className="game-input mt-3 w-full"
-          inputMode="decimal"
-          value={weightValue}
-          onChange={(e) => setWeightValue(e.target.value)}
-          placeholder="kg"
-        />
-        <div className="mt-4 flex justify-end gap-2">
-          <GameButton
-            variant="ghost"
-            className="!w-auto px-4"
-            onClick={() => onWeightOpenChange(false)}
-            disabled={saving}
-          >
-            Cancelar
-          </GameButton>
-          <GameButton
-            className="!w-auto px-5"
-            onClick={() => void saveWeight()}
-            disabled={saving}
-          >
-            Salvar
-          </GameButton>
+  return <>
+    {showContent && <div className="nutrition-progress-layout">
+      <section className="nutrition-progress nutrition-surface-card">
+        <header className="nutrition-section-head">
+          <div><span>Seu progresso</span><h3><Scale size={17} aria-hidden /> Evolução do peso</h3></div>
+          <GameButton size="sm" className="!w-auto px-3" onClick={() => onWeightOpenChange(true)}>Registrar</GameButton>
+        </header>
+        <div className="nutrition-day-nav" role="tablist" aria-label="Período do gráfico">
+          {PERIODS.map(({ value, label }) => <button key={label} type="button" role="tab" aria-selected={period === value} className={period === value ? 'is-on' : undefined} onClick={() => setPeriod(value)}>{label}</button>)}
         </div>
-      </Modal>
-    </>
-  );
+        {loading && !weightSeries ? <div className="nutrition-chart-loading" aria-label="Carregando evolução" /> : null}
+        {!loading && (weightSeries?.logs.length ?? 0) === 0 ? <div className="nutrition-empty nutrition-empty--weight"><Scale size={26} aria-hidden /><strong>Comece sua linha de evolução</strong><p>Uma medida por dia é suficiente. O Evolyn usa sempre o registro mais recente do dia.</p><GameButton variant="secondary" onClick={() => onWeightOpenChange(true)}>Registrar primeiro peso</GameButton></div> : null}
+        {(weightSeries?.logs.length ?? 0) === 1 ? <div className="nutrition-single-weight"><strong>{weightSeries!.logs[0]!.weight_kg.toFixed(1)} kg</strong><span>{formatRecordedAt(weightSeries!.logs[0]!.recorded_at)}</span><p>Registre em outro dia para formar sua tendência.</p></div> : null}
+        {(weightSeries?.logs.length ?? 0) >= 2 ? <WeightChart logs={weightSeries!.logs} /> : null}
+        {summary && <div className="nutrition-weight-stats">
+          <div><small>Atual</small><strong>{summary.current.toFixed(1)} kg</strong></div>
+          <div><small>Variação</small><strong className={summary.delta > 0 ? 'is-up' : summary.delta < 0 ? 'is-down' : ''}>{summary.delta > 0 ? '+' : ''}{summary.delta.toFixed(1)} kg</strong></div>
+          <div><small>Faixa</small><strong>{summary.min.toFixed(1)}–{summary.max.toFixed(1)}</strong></div>
+        </div>}
+        {summary && <p className="nutrition-chart-summary">{summary.trend === 'stable' ? 'Peso estável no período.' : summary.trend === 'up' ? <><TrendingUp size={14} /> Tendência de alta no período.</> : <><TrendingDown size={14} /> Tendência de queda no período.</>} Variação bruta, sem interpretação clínica.</p>}
+      </section>
+
+      <section className="nutrition-progress-side nutrition-surface-card">
+        <button type="button" className="nutrition-reminder-card" onClick={() => setReminderOpen(true)}>
+          <span className="nutrition-reminder-card__icon"><BellRing size={18} aria-hidden /></span>
+          <span><strong>Lembrete de pesagem</strong><small>{describeReminder(normalizeWeightReminder(profile.preferences.weight_reminder))}</small></span><span aria-hidden>›</span>
+        </button>
+        {stats && <div className="nutrition-consistency"><strong><Activity size={15} aria-hidden /> Consistência alimentar</strong><p>{stats.days_with_logs} de {stats.days} dias com refeição registrada.</p><div className="nutrition-consistency__bar"><span style={{ width: `${Math.min(100, (stats.days_with_logs / stats.days) * 100)}%` }} /></div></div>}
+        {weightSeries?.latest && <div className="nutrition-latest-log"><CalendarDays size={16} aria-hidden /><span><strong>Última pesagem</strong><small>{formatRecordedAt(weightSeries.latest.recorded_at)}</small></span><b>{weightSeries.latest.weight_kg.toFixed(1)} kg</b></div>}
+        <p className="text-xs text-stone-500">Metas são referência de bem-estar — não substituem orientação profissional.</p>
+      </section>
+    </div>}
+
+    <Modal open={weightOpen} onClose={() => onWeightOpenChange(false)} labelledBy="nutrition-weight-title" autoFocus={false}>
+      <h2 id="nutrition-weight-title" className="text-base font-extrabold text-stone-800">Registrar peso</h2>
+      <p className="nutrition-modal-copy">Se já registrou hoje, este valor substitui o anterior e atualiza o horário.</p>
+      <label className="nutrition-weight-input"><input className="game-input" inputMode="decimal" value={weightValue} onChange={(event) => setWeightValue(event.target.value)} placeholder="70,0" /><span>kg</span></label>
+      <div className="mt-4 flex justify-end gap-2"><GameButton variant="ghost" className="!w-auto px-4" onClick={() => onWeightOpenChange(false)} disabled={saving}>Cancelar</GameButton><GameButton className="!w-auto px-5" onClick={() => void saveWeight()} disabled={saving}>{saving ? 'Salvando…' : 'Salvar'}</GameButton></div>
+    </Modal>
+
+    <Modal open={reminderOpen} onClose={() => setReminderOpen(false)} labelledBy="nutrition-weight-reminder-title" autoFocus={false}>
+      <h2 id="nutrition-weight-reminder-title" className="text-base font-extrabold text-stone-800">Lembrete de pesagem</h2>
+      <p className="nutrition-modal-copy">Se você já tiver pesado na janela escolhida, o Evolyn não envia outro aviso.</p>
+      <label className="nutrition-field-block mt-3"><span className="nutrition-field-label">Frequência</span><select className="game-input" value={reminder.cadence} onChange={(event) => setReminder((current) => ({ ...current, cadence: event.target.value as NutritionWeightReminder['cadence'] }))}><option value="off">Desligado</option><option value="daily">Diário</option><option value="weekly">Semanal</option><option value="monthly">Mensal</option><option value="custom">Personalizado</option></select></label>
+      {reminder.cadence !== 'off' && <label className="nutrition-field-block mt-3"><span className="nutrition-field-label">Horário</span><input className="game-input" type="time" value={reminder.time} onChange={(event) => setReminder((current) => ({ ...current, time: event.target.value }))} /></label>}
+      {(reminder.cadence === 'weekly' || reminder.cadence === 'custom') && <div className="nutrition-field-block mt-3"><span className="nutrition-field-label">Dias</span><div className="nutrition-weekdays">{WEEKDAYS.map((label, day) => <button key={day} type="button" aria-pressed={reminder.weekdays.includes(day)} className={reminder.weekdays.includes(day) ? 'is-on' : undefined} onClick={() => setReminder((current) => ({ ...current, weekdays: current.cadence === 'weekly' ? [day] : current.weekdays.includes(day) ? current.weekdays.filter((item) => item !== day) : [...current.weekdays, day].sort() }))}>{label}</button>)}</div></div>}
+      {reminder.cadence === 'monthly' && <label className="nutrition-field-block mt-3"><span className="nutrition-field-label">Dia do mês</span><input className="game-input" type="number" min={1} max={31} value={reminder.day_of_month} onChange={(event) => setReminder((current) => ({ ...current, day_of_month: Math.min(31, Math.max(1, Number(event.target.value) || 1)) }))} /></label>}
+      <div className="mt-4 flex justify-end gap-2"><GameButton variant="ghost" className="!w-auto px-4" onClick={() => { setReminder(normalizeWeightReminder(profile.preferences.weight_reminder ?? DEFAULT_WEIGHT_REMINDER)); setReminderOpen(false); }} disabled={saving}>Cancelar</GameButton><GameButton className="!w-auto px-5" onClick={() => void saveReminder()} disabled={saving}>Salvar</GameButton></div>
+    </Modal>
+  </>;
 }
