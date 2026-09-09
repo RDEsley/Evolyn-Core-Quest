@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Search, Star } from 'lucide-react';
 import { GameButton } from '@/components/ui/GameButton';
 import { Modal } from '@/components/ui/Modal';
@@ -43,6 +43,9 @@ export function NutritionFoodPicker({
   const [quantity, setQuantity] = useState(1);
   const [logging, setLogging] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
+  const [favoriteOverrides, setFavoriteOverrides] = useState<Record<string, boolean>>({});
+  const [favoriteBusyIds, setFavoriteBusyIds] = useState<Set<string>>(() => new Set());
+  const favoriteBusyRef = useRef(new Set<string>());
 
   useEffect(() => {
     if (!open) {
@@ -55,23 +58,31 @@ export function NutritionFoodPicker({
 
   useEffect(() => {
     if (!open) return;
+    let cancelled = false;
     const handle = window.setTimeout(() => {
       void (async () => {
         try {
           if (!query.trim()) {
             const [r, f] = await Promise.all([listRecentFoods(), listFavoriteFoods()]);
+            if (cancelled) return;
             setRecent(r);
             setFavorites(f);
             setResults([]);
             return;
           }
-          setResults(await searchFoods(query));
+          const nextResults = await searchFoods(query);
+          if (!cancelled) setResults(nextResults);
         } catch (error) {
-          showGameToast(getErrorMessage(error, 'Busca indisponível.'), { variant: 'error' });
+          if (!cancelled) {
+            showGameToast(getErrorMessage(error, 'Busca indisponível.'), { variant: 'error' });
+          }
         }
       })();
     }, 220);
-    return () => window.clearTimeout(handle);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(handle);
+    };
   }, [open, query]);
 
   const browseList = query.trim()
@@ -99,6 +110,49 @@ export function NutritionFoodPicker({
       showGameToast(getErrorMessage(error, 'Não foi possível registrar.'), { variant: 'error' });
     } finally {
       setLogging(false);
+    }
+  };
+
+  const toggleFavorite = async (food: FoodRecord) => {
+    if (favoriteBusyRef.current.has(food.id)) return;
+    favoriteBusyRef.current.add(food.id);
+    const current = favoriteOverrides[food.id] ?? Boolean(food.favorited);
+    const nextFavorite = !current;
+    setFavoriteBusyIds((ids) => new Set(ids).add(food.id));
+    setFavoriteOverrides((overrides) => ({ ...overrides, [food.id]: nextFavorite }));
+    setFavorites((items) =>
+      nextFavorite
+        ? [{ ...food, favorited: true }, ...items.filter((item) => item.id !== food.id)]
+        : items.filter((item) => item.id !== food.id),
+    );
+    try {
+      await setFoodFavorite(food.id, nextFavorite);
+      const apply = (item: FoodRecord) => item.id === food.id ? { ...item, favorited: nextFavorite } : item;
+      setResults((items) => items.map(apply));
+      setRecent((items) => items.map(apply));
+      setFavoriteOverrides((overrides) => {
+        const next = { ...overrides };
+        delete next[food.id];
+        return next;
+      });
+    } catch (error) {
+      setFavorites((items) => {
+        const withoutFood = items.filter((item) => item.id !== food.id);
+        return current ? [{ ...food, favorited: true }, ...withoutFood] : withoutFood;
+      });
+      setFavoriteOverrides((overrides) => {
+        const next = { ...overrides };
+        delete next[food.id];
+        return next;
+      });
+      showGameToast(getErrorMessage(error, 'Não foi possível atualizar o favorito.'), { variant: 'error' });
+    } finally {
+      favoriteBusyRef.current.delete(food.id);
+      setFavoriteBusyIds((ids) => {
+        const next = new Set(ids);
+        next.delete(food.id);
+        return next;
+      });
     }
   };
 
@@ -137,45 +191,39 @@ export function NutritionFoodPicker({
             {query.trim() && <p className="nutrition-picker-caption">Catálogo</p>}
 
             <div className="nutrition-food-list">
-              {browseList.map((food) => (
-                <button
-                  key={food.id}
-                  type="button"
-                  className="nutrition-food-row"
-                  onClick={() => setSelected(food)}
-                >
-                  <FoodEmojiMark
-                    className="nutrition-food-row__emoji"
-                    emoji={food.emoji}
-                    name={food.name}
-                    name_fold={food.name_fold}
-                  />
-                  <span className="nutrition-food-row__copy">
-                    <strong>{food.name}</strong>
-                    <small>
-                      {food.serving_description} · {Math.round(food.calories)} kcal · P
-                      {Math.round(food.protein_g)}/C{Math.round(food.carbs_g)}/G
-                      {Math.round(food.fat_g)}
-                    </small>
-                  </span>
+              {browseList.map((food) => {
+                const isFavorite = favoriteOverrides[food.id] ?? Boolean(food.favorited);
+                return (
+                <article key={food.id} className="nutrition-food-row">
+                  <button type="button" className="nutrition-food-row__main" onClick={() => setSelected(food)}>
+                    <FoodEmojiMark
+                      className="nutrition-food-row__emoji"
+                      emoji={food.emoji}
+                      name={food.name}
+                      name_fold={food.name_fold}
+                    />
+                    <span className="nutrition-food-row__copy">
+                      <strong>{food.name}</strong>
+                      <small>
+                        {food.serving_description} · {Math.round(food.calories)} kcal · P
+                        {Math.round(food.protein_g)}/C{Math.round(food.carbs_g)}/G
+                        {Math.round(food.fat_g)}
+                      </small>
+                    </span>
+                  </button>
                   <button
                     type="button"
-                    aria-label={food.favorited ? 'Remover favorito' : 'Favoritar'}
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      void setFoodFavorite(food.id, !food.favorited).then(() => {
-                        setFavorites((prev) =>
-                          food.favorited
-                            ? prev.filter((item) => item.id !== food.id)
-                            : [{ ...food, favorited: true }, ...prev],
-                        );
-                      });
-                    }}
+                    className="nutrition-food-row__favorite"
+                    aria-label={isFavorite ? 'Remover favorito' : 'Favoritar'}
+                    aria-pressed={isFavorite}
+                    disabled={favoriteBusyIds.has(food.id)}
+                    onClick={() => void toggleFavorite(food)}
                   >
-                    <Star size={14} fill={food.favorited ? 'currentColor' : 'none'} />
+                    <Star size={14} fill={isFavorite ? 'currentColor' : 'none'} />
                   </button>
-                </button>
-              ))}
+                </article>
+                );
+              })}
               {browseList.length === 0 && (
                 <p className="nutrition-empty-inline">Nenhum alimento por aqui ainda.</p>
               )}

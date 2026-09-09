@@ -5,7 +5,7 @@ import type { ExerciseLaterality } from './types/index.js';
 export type ExerciseMediaStatus = 'ready' | 'legacy' | 'missing' | 'needs_review';
 export type ExerciseMovementType = 'dynamic' | 'isometric';
 export type ExerciseCameraAngle = 'front' | 'side' | 'three_quarter' | 'rear_three_quarter';
-export type ExerciseMediaFormat = 'gif' | 'webp' | 'mp4' | 'webm';
+export type ExerciseMediaFormat = 'gif' | 'webp' | 'mp4' | 'webm' | 'procedural';
 
 export interface ExerciseMediaDefinition {
   slug: string;
@@ -26,6 +26,7 @@ export interface ExerciseMediaDefinition {
 export interface ExerciseMediaManifest {
   version: number;
   basePath: string;
+  provenance?: { origin: string; license: string };
   output: {
     width: number;
     height: number;
@@ -60,6 +61,12 @@ export function isExerciseMediaRenderable(
   return Boolean(definition && definition.status !== 'missing');
 }
 
+export function isExerciseMediaProcedural(
+  definition: ExerciseMediaDefinition | null | undefined,
+): definition is ExerciseMediaDefinition {
+  return Boolean(definition?.status === 'ready' && definition.format === 'procedural');
+}
+
 export function exerciseMediaFileName(slug: string): string {
   return requireExerciseMediaDefinition(slug).fileName;
 }
@@ -77,7 +84,7 @@ export function resolveExerciseMediaPreload(
   for (const slug of [currentSlug, nextSlug]) {
     if (!slug || seen.has(slug)) continue;
     const definition = getExerciseMediaDefinition(slug);
-    if (!isExerciseMediaRenderable(definition)) continue;
+    if (!isExerciseMediaRenderable(definition) || definition.format === 'procedural') continue;
     seen.add(slug);
     selected.push(definition);
   }

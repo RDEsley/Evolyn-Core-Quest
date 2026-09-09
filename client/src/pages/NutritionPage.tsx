@@ -8,9 +8,10 @@ import {
   getNutritionDay,
   getNutritionProfile,
   listRecipes,
+  repeatMeal,
 } from '@/lib/api/nutrition';
-import type { MealType, NutritionProfile, RecipeRecord } from '@shared/nutrition';
-import { getTodaySaoPaulo } from '@shared/utils/timezone';
+import { MEAL_TYPE_LABELS, type MealType, type NutritionProfile, type RecipeRecord } from '@shared/nutrition';
+import { addDaysSaoPaulo, getTodaySaoPaulo } from '@shared/utils/timezone';
 import { NutritionSetupWizard } from '@/features/nutrition/NutritionSetupWizard';
 import { NutritionToday } from '@/features/nutrition/NutritionToday';
 import { NutritionRecipes } from '@/features/nutrition/NutritionRecipes';
@@ -36,6 +37,7 @@ export function NutritionPage() {
   );
   const [profile, setProfile] = useState<NutritionProfile | null>(null);
   const [day, setDay] = useState<DayPayload | null>(null);
+  const [previousDay, setPreviousDay] = useState<DayPayload | null>(null);
   const [recipeSuggestion, setRecipeSuggestion] = useState<RecipeRecord | null>(null);
   const [initialLoading, setInitialLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -44,28 +46,38 @@ export function NutritionPage() {
   const [mealType, setMealType] = useState<MealType>('lunch');
   const [weightOpen, setWeightOpen] = useState(false);
   const [recipeId, setRecipeId] = useState<string | null>(null);
+  const [removingIds, setRemovingIds] = useState<Set<string>>(() => new Set());
+  const [repeatingMeals, setRepeatingMeals] = useState<Set<MealType>>(() => new Set());
 
   const hasLoadedOnceRef = useRef(false);
+  const reloadGenerationRef = useRef(0);
+  const removingIdsRef = useRef(new Set<string>());
+  const repeatingMealsRef = useRef(new Set<MealType>());
 
   const setupComplete = Boolean(profile?.setup_completed_at);
 
   const reload = useCallback(async () => {
+    const generation = ++reloadGenerationRef.current;
     const isInitial = !hasLoadedOnceRef.current;
     if (isInitial) setInitialLoading(true);
     else setRefreshing(true);
     try {
       const nextProfile = await getNutritionProfile();
+      if (generation !== reloadGenerationRef.current) return;
       setProfile(nextProfile);
       if (!nextProfile?.setup_completed_at) {
         setWizardMode((current) => current ?? 'first');
         setDay(null);
         return;
       }
-      const [nextDay, recipes] = await Promise.all([
+      const [nextDay, priorDay, recipes] = await Promise.all([
         getNutritionDay(today),
+        getNutritionDay(addDaysSaoPaulo(today, -1)),
         listRecipes().catch(() => [] as RecipeRecord[]),
       ]);
+      if (generation !== reloadGenerationRef.current) return;
       setDay(nextDay);
+      setPreviousDay(priorDay);
       setRecipeSuggestion(recipes[0] ?? null);
       hasLoadedOnceRef.current = true;
     } catch (error) {
@@ -73,8 +85,10 @@ export function NutritionPage() {
         variant: 'error',
       });
     } finally {
-      setInitialLoading(false);
-      setRefreshing(false);
+      if (generation === reloadGenerationRef.current) {
+        setInitialLoading(false);
+        setRefreshing(false);
+      }
     }
   }, [today]);
 
@@ -109,11 +123,77 @@ export function NutritionPage() {
   };
 
   const removeLog = async (id: string) => {
+    if (removingIdsRef.current.has(id)) return;
+    removingIdsRef.current.add(id);
+    setRemovingIds((ids) => new Set(ids).add(id));
+    const previous = day;
+    const removed = day?.meals.flatMap((meal) => meal.logs).find((log) => log.id === id);
+    if (day && removed) {
+      const subtract = (value: number, amount: number | null | undefined) => Math.max(0, value - Number(amount ?? 0));
+      setDay({
+        ...day,
+        log_count: Math.max(0, day.log_count - 1),
+        totals: {
+          calories: subtract(day.totals.calories, removed.calories),
+          protein_g: subtract(day.totals.protein_g, removed.protein_g),
+          carbs_g: subtract(day.totals.carbs_g, removed.carbs_g),
+          fat_g: subtract(day.totals.fat_g, removed.fat_g),
+          fiber_g: subtract(day.totals.fiber_g ?? 0, removed.fiber_g),
+        },
+        meals: day.meals.map((meal) =>
+          meal.meal_type !== removed.meal_type
+            ? meal
+            : {
+                ...meal,
+                logs: meal.logs.filter((log) => log.id !== id),
+                totals: {
+                  calories: subtract(meal.totals.calories, removed.calories),
+                  protein_g: subtract(meal.totals.protein_g, removed.protein_g),
+                  carbs_g: subtract(meal.totals.carbs_g, removed.carbs_g),
+                  fat_g: subtract(meal.totals.fat_g, removed.fat_g),
+                  fiber_g: subtract(meal.totals.fiber_g ?? 0, removed.fiber_g),
+                },
+              },
+        ),
+      });
+    }
     try {
       await deleteFoodLog(id);
+      showGameToast('Registro removido.', { variant: 'info' });
+    } catch (error) {
+      setDay(previous);
+      showGameToast(getErrorMessage(error, 'Não foi possível remover.'), { variant: 'error' });
+    } finally {
+      removingIdsRef.current.delete(id);
+      setRemovingIds((ids) => {
+        const next = new Set(ids);
+        next.delete(id);
+        return next;
+      });
+    }
+  };
+
+  const repeatPreviousMeal = async (meal: MealType) => {
+    if (repeatingMealsRef.current.has(meal)) return;
+    repeatingMealsRef.current.add(meal);
+    setRepeatingMeals((meals) => new Set(meals).add(meal));
+    try {
+      const created = await repeatMeal({ from_day: addDaysSaoPaulo(today, -1), to_day: today, meal_type: meal });
+      if (created.length === 0) {
+        showGameToast('Não há itens nessa refeição de ontem.', { variant: 'info' });
+        return;
+      }
+      showGameToast(`${MEAL_TYPE_LABELS[meal]} repetido com ${created.length} ${created.length === 1 ? 'item' : 'itens'}.`, { variant: 'success' });
       await reload();
     } catch (error) {
-      showGameToast(getErrorMessage(error, 'Não foi possível remover.'), { variant: 'error' });
+      showGameToast(getErrorMessage(error, 'Não foi possível repetir a refeição.'), { variant: 'error' });
+    } finally {
+      repeatingMealsRef.current.delete(meal);
+      setRepeatingMeals((meals) => {
+        const next = new Set(meals);
+        next.delete(meal);
+        return next;
+      });
     }
   };
 
@@ -192,12 +272,16 @@ export function NutritionPage() {
         <NutritionToday
           profile={profile!}
           day={day}
+          previousDay={previousDay}
           recipeSuggestion={recipeSuggestion}
           onOpenMeal={openMeal}
           onRemoveLog={(id) => void removeLog(id)}
           onOpenWeight={() => setWeightOpen(true)}
           onOpenPlan={() => setWizardMode('edit')}
           onOpenRecipe={setRecipeId}
+          onRepeatMeal={(meal) => void repeatPreviousMeal(meal)}
+          repeatingMeals={repeatingMeals}
+          removingIds={removingIds}
         />
       )}
 

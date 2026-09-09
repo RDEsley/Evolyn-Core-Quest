@@ -246,12 +246,6 @@ export interface UserPreferencias {
   sugestao_respondida?: boolean;
   /** true = não voltar a oferecer o opt-in de notificações. */
   notificacoes_opt_out?: boolean;
-  /** Lista legado de atividades em preferencias (removida no cutover). */
-  atividades?: import('../atividades.js').AtividadeExtra[];
-  /** @deprecated Fila do dia; dados vivem em `activities` / `activity_logs`. */
-  atividades_fila?: import('../atividades.js').AtividadesFila;
-  /** @deprecated Agenda global; cada atividade tem `schedule` próprio. */
-  atividades_agenda?: import('../atividades.js').AtividadesAgenda;
   /** Só admins: true = aparecer nos rankings (padrão: oculto). */
   admin_visivel_ranking?: boolean;
   /** Idioma da interface. Só 'pt' tem conteúdo hoje — campo já existe pra
@@ -680,8 +674,6 @@ export interface RedeemCodeResponse {
   mensagem?: string;
   recompensas: GiftCodeRewardLine[];
   level_up?: LevelUpCelebration | null;
-  /** Só o código de teste `streak0` (admin) preenche isso — simulação visual, sem gravar streak real. */
-  streak_celebration?: StreakCelebration | null;
 }
 
 export interface PurchaseCosmeticResponse {
@@ -1029,7 +1021,7 @@ export interface IWorkoutHistory {
   /** Dia do plano corpo-todo que este treino concluiu (modo plano). */
   plano_dia_indice?: number;
   /** Preenchido só em sessões de Atividade — métricas contextuais + OBS. */
-  atividade?: import('../atividades.js').AtividadeLog | null;
+  atividade?: import('../activities/history.js').LegacyActivityHistorySnapshot | null;
   completion_id?: string | null;
 }
 

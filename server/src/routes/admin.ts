@@ -260,7 +260,7 @@ adminRouter.patch('/users/:id', async (req: AuthRequest, res) => {
     ) {
       user.nome = nome.trim();
     }
-    if (typeof senha === 'string' && senha.length >= 6) {
+    if (typeof senha === 'string' && senha.length >= 8) {
       user.passwordHash = await bcrypt.hash(senha, 10);
     }
     if (typeof coins === 'number' && Number.isFinite(coins)) {

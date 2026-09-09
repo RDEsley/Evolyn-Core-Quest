@@ -147,7 +147,7 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
 - `quest_claims.user_id` aponta para `profiles(id)` (não `auth.users`). Claim usa RPC `claim_quest_slot` + `rewarded_at` para ser recuperável.
 - Web Push exige `VAPID_*`, `VITE_VAPID_PUBLIC_KEY`, `CRON_SECRET` (Vercel) e migration `20260902183000_push_hardening_and_supabase_cron.sql`.
 - Frozen Streak consumido no backend gera `streak_freeze_notice` / `streak_frozen_event` em `/stats` e celebração na Home — **não** cria mais item `streak_frozen` na Caixa de Entrada. A celebração usa `preserved_streak` (sequência protegida). Frozen nunca incrementa sozinho; ação válida posterior é que faz 10 → 11.
-- Código presente `streak0` (`server/src/services/shop.ts`, `redeemStreakTestCode`) é teste **admin-only** (`user.role === 'admin'`) para repetir a celebração de "streak subiu" sem risco: não grava `active_days`, não altera `gamificacao.streak_atual`/`streak_maior`, não faz `user.save()` e não entra em `codigos_resgatados` — por isso é reutilizável. Retorna `streak_celebration: { streak_anterior, streak_atual }` simulado (`streak_atual atual + 1`) só para a UI da Home. Para não-admin, cai no erro genérico "Código inválido ou expirado." (indistinguível de código inexistente) — nunca aparece em catálogo público.
+- Operações de diagnóstico não passam pelo resgate público de códigos. O endpoint aceita somente o catálogo versionado de presentes; desbloqueio completo permanece restrito a fluxos com verificação explícita de `role === 'admin'` no servidor.
 
 ## Missões
 
@@ -211,8 +211,17 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
 - Slugs aposentados permanecem legíveis em históricos, mas ficam inativos no catálogo, nos presets e nas recomendações.
 - Os presets 2.0 são sete famílias A–G em três níveis. Presets antigos ficam arquivados (`recomendado=false`) para preservar referências.
 - A fonte de verdade das demonstrações é `shared/exercise-media.json`; paths não devem ser inferidos pelo slug. O pipeline e o inventário ficam em `docs/internal/EXERCISE_MEDIA.md`.
-- Arquivos sem origem/licença comprovada permanecem `legacy` ou `needs_review`; somente mídia original/licenciada e revisada pode ser marcada `ready`.
-- Listas usam lazy loading; o Player aquece apenas mídia atual + próxima. `prefers-reduced-motion` impede o download do GIF e mantém instruções/fallback textual.
+- As 28 demonstrações ativas usam o renderer SVG procedural original do Evolyn, sem mídia de terceiros. O manifesto continua registrando movimento, lateralidade, câmera e ênfase; os GIFs legados sem proveniência foram removidos.
+- Listas renderizam previews estáticos e o Player anima somente o exercício atual. `prefers-reduced-motion` congela a demonstração sem remover instruções textuais.
+
+## Consolidação, Calendar e Nutrição
+
+- Google Agenda usa OAuth server-side com scopes mínimos de lista de agendas e eventos próprios. Refresh tokens são cifrados com AES-256-GCM e nunca entram no bundle/localStorage; `state` é de uso único e expira em 10 minutos.
+- Eventos Evolyn usam IDs determinísticos e mapping persistido para retry idempotente. Eventos externos viram apenas sugestões convertíveis, cuja conversão em atividade/rotina é transacional e idempotente; existir ou concluir algo no Google nunca concede XP ou Streak.
+- Sync importa incrementalmente com `nextSyncToken`, preserva recorrência e múltiplos horários, trata cancelamentos e reinicia após `410`. Trocar a agenda remove os eventos Evolyn da anterior antes de recriá-los; sugestões dispensadas/convertidas não reaparecem no próximo sync.
+- Desconexão revoga no Google quando possível e limpa tokens/mappings/imports localmente em uma única RPC. A exclusão da conta passa pelo mesmo fluxo antes do cascade do perfil.
+- A aba Alimentação Hoje prioriza registro rápido, repetição da refeição anterior e feedback otimista com rollback. Alimentos externos registram origem, FDC ID e licença; a expansão inicial usa USDA FoodData Central (CC0/domínio público) e receitas têm macros derivados dos ingredientes persistidos.
+- Auth público possui rate limit distribuído por endereço e endereço+identidade, recuperação sem enumeração, senha mínima uniforme de 8 caracteres, body limit, CORS explícito e headers defensivos. A sessão Bearer existente foi preservada nesta rodada para não quebrar Web/Capacitor sem um fluxo de refresh testável.
 
 ## Hardening de atomicidade e privacidade
 

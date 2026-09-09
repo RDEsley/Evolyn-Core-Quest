@@ -73,20 +73,7 @@ O card de equilíbrio semanal também usa os cinco padrões acima. Cada sessão 
 
 ## Mídia didática
 
-O inventário versionado e as especificações ficam em `shared/exercise-media.json` e `docs/internal/EXERCISE_MEDIA.md`. Ainda precisam de produção original exatamente:
-
-- `cross-body-mountain-climbers.gif`;
-- `cross-crunch.gif`;
-- `frog-crunch.gif`;
-- `knee-tucks.gif`;
-- `plank-hip-dips.gif`;
-- `plank-knee-to-elbow.gif`;
-- `reverse-crunch-hip-lift.gif`;
-- `sprinter-sit-up.gif`;
-- `standing-cross-crunch.gif`;
-- `v-ups.gif`.
-
-Até esses arquivos serem publicados, o fallback visual existente é usado. O teste de catálogo fixa essa lista para impedir que uma mídia ausente passe despercebida ou que a lista fique desatualizada.
+O inventário versionado e as especificações ficam em `shared/exercise-media.json` e `docs/internal/EXERCISE_MEDIA.md`. Todos os 28 slugs ativos são cobertos pelo renderer vetorial procedural original; não há mídia pendente nem dependência de GIF legado sem licença.
 
 ## Referências de curadoria
 

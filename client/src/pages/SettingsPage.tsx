@@ -21,6 +21,7 @@ import { TermsModal } from '@/components/legal/TermsModal';
 import { AbTrainingProfileWizard } from '@/components/training/AbTrainingProfileWizard';
 import { AboutSection } from '@/components/settings/AboutSection';
 import { GiftCodeSection } from '@/components/settings/GiftCodeSection';
+import { GoogleCalendarSection } from '@/components/settings/GoogleCalendarSection';
 import { SoundPackSection } from '@/components/settings/SoundPackSection';
 import { SettingsRow, SettingsSwitch } from '@/components/settings/SettingsRow';
 import { SettingsSection } from '@/components/settings/SettingsSection';
@@ -75,6 +76,22 @@ export function SettingsPage() {
   const [showTrainingProfile, setShowTrainingProfile] = useState(false);
   const [showXpRules, setShowXpRules] = useState(() => location.hash === '#regras-xp');
   const planHighlightHandled = useRef(false);
+  const calendarFeedbackHandled = useRef(false);
+
+  useEffect(() => {
+    if (calendarFeedbackHandled.current) return;
+    const result = new URLSearchParams(location.search).get('calendar');
+    if (!result) return;
+    calendarFeedbackHandled.current = true;
+    if (result === 'connected') {
+      showGameToast('Google Agenda conectado. Agora escolha onde sincronizar.', { variant: 'success' });
+    } else if (result === 'cancelled') {
+      showGameToast('Conexão com o Google cancelada.', { variant: 'info' });
+    } else {
+      showGameToast('Não foi possível conectar o Google Agenda.', { variant: 'error' });
+    }
+    navigate({ pathname: location.pathname, hash: '#integracoes' }, { replace: true });
+  }, [location.pathname, location.search, navigate]);
 
   useEffect(() => {
     if (location.hash !== '#regras-xp') return;
@@ -382,6 +399,10 @@ export function SettingsPage() {
             <SettingsRow title="Como ativar" description={deniedGuidance.hint} />
           )
         ) : null}
+      </SettingsSection>
+
+      <SettingsSection label="Integrações" id="integracoes">
+        <GoogleCalendarSection />
       </SettingsSection>
 
       <SettingsSection

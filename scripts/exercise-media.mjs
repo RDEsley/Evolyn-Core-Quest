@@ -118,22 +118,26 @@ function validate(inventory) {
   const files = new Set();
 
   for (const item of inventory) {
+    const procedural = item.format === 'procedural';
     if (slugs.has(item.slug)) errors.push(`slug duplicado: ${item.slug}`);
     if (files.has(item.fileName)) errors.push(`arquivo duplicado: ${item.fileName}`);
     slugs.add(item.slug);
     files.add(item.fileName);
 
-    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*\.(gif|webp|mp4|webm)$/.test(item.fileName)) {
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*\.(gif|webp|mp4|webm|svg)$/.test(item.fileName)) {
       errors.push(`${item.slug}: filename instável (${item.fileName})`);
     }
     if (item.status === 'missing' && item.exists) {
       errors.push(`${item.slug}: arquivo existe, mas o manifest ainda diz missing`);
     }
-    if (item.status !== 'missing' && !item.exists) {
+    if (!procedural && item.status !== 'missing' && !item.exists) {
       errors.push(`${item.slug}: status ${item.status}, mas o arquivo não existe`);
     }
-    if (item.status === 'ready' && (!item.origin || !item.license)) {
+    if (item.status === 'ready' && !procedural && (!item.origin || !item.license)) {
       errors.push(`${item.slug}: ready exige origem e licença registradas`);
+    }
+    if (procedural && item.status !== 'ready') {
+      errors.push(`${item.slug}: renderer procedural precisa estar ready`);
     }
     if (!item.exists) continue;
 
@@ -175,7 +179,7 @@ function summarize(inventory) {
     frames: item.frames ?? '—',
     duration: item.durationMs ? `${(item.durationMs / 1000).toFixed(2)}s` : '—',
     size: item.bytes ? `${(item.bytes / 1048576).toFixed(2)} MiB` : '—',
-    license: item.license ?? 'não documentada',
+    license: item.license ?? (item.format === 'procedural' ? manifest.provenance?.license : null) ?? 'não documentada',
   }));
 }
 

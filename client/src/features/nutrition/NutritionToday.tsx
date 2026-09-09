@@ -1,4 +1,4 @@
-import { ChefHat, Lightbulb, Plus, Scale } from 'lucide-react';
+import { ChefHat, Clock3, Lightbulb, Plus, RefreshCw, Scale } from 'lucide-react';
 import { GameButton } from '@/components/ui/GameButton';
 import {
   MEAL_TYPE_LABELS,
@@ -20,21 +20,29 @@ type DayPayload = DayNutritionSummary & {
 export function NutritionToday({
   profile,
   day,
+  previousDay,
   recipeSuggestion,
   onOpenMeal,
   onRemoveLog,
   onOpenWeight,
   onOpenPlan,
   onOpenRecipe,
+  onRepeatMeal,
+  repeatingMeals,
+  removingIds,
 }: {
   profile: NutritionProfile | null;
   day: DayPayload | null;
+  previousDay: DayPayload | null;
   recipeSuggestion: RecipeRecord | null;
   onOpenMeal: (meal: MealType) => void;
   onRemoveLog: (id: string) => void;
   onOpenWeight: () => void;
   onOpenPlan: () => void;
   onOpenRecipe: (id: string) => void;
+  onRepeatMeal: (meal: MealType) => void;
+  repeatingMeals?: ReadonlySet<MealType>;
+  removingIds?: ReadonlySet<string>;
 }) {
   const nextMeal = findNextMeal(enabledMealReminders(profile));
   const tip = day?.suggestions?.[0] ?? null;
@@ -48,10 +56,39 @@ export function NutritionToday({
     : tip?.hint
       ? tip.hint
       : null;
+  const repeatableMeals = (previousDay?.meals ?? []).filter((meal) => meal.logs.length > 0);
 
   return (
     <div className="nutrition-today flex flex-col gap-3">
       <NutritionDaySummary day={day} />
+
+      <section className="nutrition-quick-entry" aria-label="Acesso rápido">
+        <header className="nutrition-section-head">
+          <h3><Clock3 size={15} aria-hidden /> Acesso rápido</h3>
+        </header>
+        <div className="nutrition-quick-entry__meals">
+          {(['breakfast', 'lunch', 'snack', 'dinner'] as MealType[]).map((meal) => (
+            <button key={meal} type="button" onClick={() => onOpenMeal(meal)}>
+              <Plus size={13} aria-hidden /> {MEAL_TYPE_LABELS[meal]}
+            </button>
+          ))}
+        </div>
+        {repeatableMeals.length > 0 ? (
+          <div className="nutrition-repeat-row">
+            <span>Repetir de ontem</span>
+            {repeatableMeals.slice(0, 3).map((meal) => (
+              <button
+                key={meal.meal_type}
+                type="button"
+                disabled={repeatingMeals?.has(meal.meal_type)}
+                onClick={() => onRepeatMeal(meal.meal_type)}
+              >
+                <RefreshCw size={12} aria-hidden /> {repeatingMeals?.has(meal.meal_type) ? 'Repetindo…' : MEAL_TYPE_LABELS[meal.meal_type]}
+              </button>
+            ))}
+          </div>
+        ) : null}
+      </section>
 
       {nextMeal && (
         <section className="nutrition-next-meal">
@@ -87,6 +124,7 @@ export function NutritionToday({
         day={day}
         onOpenMeal={onOpenMeal}
         onRemoveLog={onRemoveLog}
+        removingIds={removingIds}
       />
 
       {tip && (

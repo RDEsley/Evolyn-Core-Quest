@@ -20,9 +20,24 @@ import { questsRouter } from './routes/quests.js';
 import { nutritionRouter } from './routes/nutrition.js';
 import { dailyGiftRouter } from './routes/daily-gift.js';
 import { levelRewardsRouter } from './routes/level-rewards.js';
+import { calendarRouter } from './routes/calendar.js';
 
 export function createApp() {
   const app = express();
+  app.disable('x-powered-by');
+  app.set('trust proxy', 1);
+
+  app.use((_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+    res.setHeader('Cross-Origin-Resource-Policy', 'same-site');
+    if (process.env.NODE_ENV === 'production') {
+      res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+    }
+    next();
+  });
 
   const configuredOrigins = (process.env.CORS_ORIGINS ?? '')
     .split(',')
@@ -38,6 +53,9 @@ export function createApp() {
 
   app.use(
     cors({
+      credentials: false,
+      methods: ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+      allowedHeaders: ['Authorization', 'Content-Type', 'Idempotency-Key'],
       origin(origin, callback) {
         if (!origin) {
           callback(null, true);
@@ -50,7 +68,7 @@ export function createApp() {
       },
     }),
   );
-  app.use(express.json());
+  app.use(express.json({ limit: '256kb' }));
 
   app.get('/api/health', async (_req, res) => {
     const probe = await probeDatabase();
@@ -94,6 +112,7 @@ export function createApp() {
   app.use('/api/nutrition', nutritionRouter);
   app.use('/api/daily-gift', dailyGiftRouter);
   app.use('/api/level-rewards', levelRewardsRouter);
+  app.use('/api/calendar', calendarRouter);
   app.use('/api/social', socialRouter);
   app.use('/api/admin', adminRouter);
 
