@@ -79,7 +79,7 @@ function sideInstruction(item: WorkoutQueueItem | undefined, sideIndex: 0 | 1): 
 export function PlayerPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { saveWorkout, exercises } = useApp();
+  const { saveWorkout, exercises, ensureExercises } = useApp();
   const { user: authUser } = useAuth();
   const [initialSnapshot] = useState(readWorkoutOrLegacy);
   const resumeRequested = Boolean(
@@ -161,6 +161,10 @@ export function PlayerPage() {
   }, [countdownEnabled]);
 
   useEffect(() => keepScreenAwake(), []);
+
+  useEffect(() => {
+    if (workout && exercises.length === 0) void ensureExercises();
+  }, [ensureExercises, exercises.length, workout]);
 
   useEffect(() => {
     return () => {

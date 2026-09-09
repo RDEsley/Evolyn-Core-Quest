@@ -549,7 +549,7 @@ function AdminEditModal({
     try {
       const res = await patchAdminUser(entry.id, {
         ...(nome.trim() !== entry.nome ? { nome: nome.trim() } : {}),
-        ...(senha.length >= 6 ? { senha } : {}),
+        ...(senha.length >= 8 ? { senha } : {}),
         ...(coins !== entry.coins ? { coins } : {}),
         ...(gems !== entry.gems ? { gems } : {}),
         ...(role !== entry.role ? { role } : {}),
@@ -583,7 +583,7 @@ function AdminEditModal({
         </label>
         <label className="block text-sm font-semibold">
           <span className="flex items-center gap-1">
-            <KeyRound size={13} aria-hidden /> Nova senha (opcional, mín. 6)
+            <KeyRound size={13} aria-hidden /> Nova senha (opcional, mín. 8)
           </span>
           <input
             type="password"

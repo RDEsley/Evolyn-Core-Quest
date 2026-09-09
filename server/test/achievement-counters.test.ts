@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { splitHistorySessions } from '../../shared/atividades.js';
+import { splitHistorySessions } from '../../shared/activities/index.js';
 
 describe('contadores de conquistas treino vs atividade', () => {
   it('identifica atividade pela coluna, não pelo prefixo do nome', () => {

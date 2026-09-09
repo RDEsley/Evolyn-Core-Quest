@@ -23,7 +23,6 @@ import type {
 } from '../types/index.js';
 import {
   MOEDA_XP_STEP,
-  MAX_ACCOUNT_LEVEL,
   CURRENCY_NAME,
   ADMIN_MOLDURA_ID,
   SHOP_HIDDEN_COSMETIC_IDS,
@@ -36,7 +35,6 @@ import {
   sortCosmeticCatalogItems,
   spendableXpForShop,
   xpLevelFromTotal,
-  xpProgressFromTotal,
 } from '../types/index.js';
 import { getTodaySaoPaulo } from '../utils/timezone.js';
 import {
@@ -384,13 +382,10 @@ export async function equipShopItem(userId: string, kind: CosmeticKind, itemId: 
   return { user, item: toCatalogItem(item, user) };
 }
 
-/** Código master de dev/dono: desbloqueia literalmente tudo (cosméticos + exercícios). */
-const MASTER_UNLOCK_CODE = 'violadearco';
-
 /**
  * Desbloqueia cosméticos, exercícios e conquistas. Não salva — quem chama decide quando dar `user.save()`.
- * Reusado pelo código master `violadearco` e pela promoção a ADM (ADM
- * sempre entra com tudo liberado, sem precisar resgatar código nenhum).
+ * Usado exclusivamente pela promoção a ADM; nunca passa pelo fluxo público
+ * de códigos-presente.
  */
 export function unlockEverythingForUser(user: UserMutable): {
   cosmeticCount: number;
@@ -417,114 +412,7 @@ export function unlockEverythingForUser(user: UserMutable): {
   };
 }
 
-/**
- * Código de dev/dono sem limite de usos: cada resgate dá exatamente o XP que
- * falta pro próximo nível. Não entra em `codigos_resgatados` (senão o
- * segundo uso seria barrado) e não passa por `awardDailyXp`, que aplicaria o
- * teto diário de XP e impediria o level up prometido.
- */
-const LEVEL_UP_CODE = 'levelup';
-
-async function redeemLevelUpCode(user: UserDoc) {
-  const antes = xpProgressFromTotal(user.gamificacao.nivel_xp);
-  if (antes.isMaxLevel) {
-    return {
-      user,
-      codigo: LEVEL_UP_CODE,
-      xp_ganho: 0,
-      abdoria_ganha: 0,
-      itens_desbloqueados: [] as string[],
-      titulo: undefined as string | undefined,
-      mensagem: `Você já alcançou o nível ${MAX_ACCOUNT_LEVEL} · Máximo.`,
-      recompensas: [],
-      streak_celebration: null,
-    };
-  }
-  const faltando = Math.max(1, antes.xpToNext - antes.xpInLevel);
-
-  user.gamificacao.nivel_xp += faltando;
-  syncGiftCodeCurrencyBlocks(user);
-  await user.save();
-
-  const nivelNovo = xpLevelFromTotal(user.gamificacao.nivel_xp);
-
-  return {
-    user,
-    codigo: LEVEL_UP_CODE,
-    xp_ganho: faltando,
-    abdoria_ganha: 0,
-    itens_desbloqueados: [] as string[],
-    titulo: undefined as string | undefined,
-    mensagem: `Level up! Você subiu para o nível ${nivelNovo} (+${faltando} XP).`,
-    recompensas: [{ tipo: 'xp' as const, valor: faltando }],
-    streak_celebration: null,
-  };
-}
-
-/**
- * Código de teste restrito a admins (`role === 'admin'`): simula a
- * celebração de "streak subiu" na Home sem tocar em `active_days` nem em
- * `gamificacao.streak_atual`/`streak_maior`. Não persiste nada (sem
- * `user.save()`) e não entra em `codigos_resgatados` — por isso é
- * reutilizável. Para contas não-admin, o código não existe: cai no mesmo
- * "Código inválido ou expirado." dos códigos desconhecidos, então nunca
- * aparece nem é distinguível publicamente.
- */
-const STREAK_TEST_CODE = 'streak0';
-
-function redeemStreakTestCode(user: UserDoc) {
-  if (user.role !== 'admin') {
-    return { error: 'Código inválido ou expirado.', status: 404 as const };
-  }
-
-  const streakAnterior = Math.max(0, user.gamificacao.streak_atual ?? 0);
-  const streakSimulado = streakAnterior + 1;
-
-  return {
-    user,
-    codigo: STREAK_TEST_CODE,
-    xp_ganho: 0,
-    abdoria_ganha: 0,
-    itens_desbloqueados: [] as string[],
-    titulo: undefined as string | undefined,
-    mensagem: 'Modo de teste (admin): celebração de streak simulada — sua sequência real não muda.',
-    recompensas: [] as ReturnType<typeof buildGiftCodeRewardLines>,
-    streak_celebration: { streak_anterior: streakAnterior, streak_atual: streakSimulado },
-  };
-}
-
-async function redeemMasterUnlockCode(user: UserDoc) {
-  const redeemed = new Set(user.cosmeticos.codigos_resgatados ?? []);
-  if (redeemed.has(MASTER_UNLOCK_CODE)) {
-    return { error: 'Você já resgatou este código nesta conta.', status: 400 as const };
-  }
-  redeemed.add(MASTER_UNLOCK_CODE);
-  user.cosmeticos.codigos_resgatados = [...redeemed];
-
-  const { cosmeticCount, exerciseCount } = unlockEverythingForUser(user);
-
-  await user.save();
-
-  return {
-    user,
-    codigo: MASTER_UNLOCK_CODE,
-    xp_ganho: 0,
-    abdoria_ganha: 0,
-    itens_desbloqueados: COSMETICS.map((item) => item.id),
-    titulo: undefined as string | undefined,
-    mensagem: `Tudo desbloqueado: ${cosmeticCount} cosméticos e ${exerciseCount} exercícios.`,
-    recompensas: [{ tipo: 'cosmetico' as const, nome: 'Absolutamente tudo' }],
-    streak_celebration: null,
-  };
-}
-
-/**
- * Nível antes/depois é medido em volta de QUALQUER caminho de resgate (não
- * só o código `levelup`) — todo código com recompensa de XP pode empurrar
- * o jogador pra outro nível, e sem isso a celebração de level up (e as
- * bolinhas de XP) nunca disparavam ao resgatar um código pelo formulário
- * de Configurações.
- */
+/** Preserva feedback de progressão se um reward público passar a conceder XP. */
 export async function redeemGiftCode(userId: string, rawCode: string) {
   const user = await loadUserForShop(userId);
   if (!user) return { error: 'Usuário não encontrado.', status: 404 as const };
@@ -549,18 +437,6 @@ export async function redeemGiftCode(userId: string, rawCode: string) {
 }
 
 async function redeemGiftCodeForUser(user: UserDoc, code: string) {
-  if (code === MASTER_UNLOCK_CODE) {
-    return redeemMasterUnlockCode(user);
-  }
-
-  if (code === LEVEL_UP_CODE) {
-    return redeemLevelUpCode(user);
-  }
-
-  if (code === STREAK_TEST_CODE) {
-    return redeemStreakTestCode(user);
-  }
-
   const definition = GIFT_CODE_BY_KEY[code];
   if (!definition || definition.active === false) {
     return { error: 'Código inválido ou expirado.', status: 404 as const };
@@ -601,7 +477,6 @@ async function redeemGiftCodeForUser(user: UserDoc, code: string) {
     titulo: tituloItem?.nome,
     mensagem: definition.mensagem,
     recompensas,
-    streak_celebration: null,
   };
 }
 

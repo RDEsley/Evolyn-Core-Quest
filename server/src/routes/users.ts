@@ -41,6 +41,7 @@ import { resolveBlocoNotas } from '../../../shared/bloco-notas.js';
 import { getTodaySaoPaulo } from '../utils/timezone.js';
 import { syncUserGamification } from '../services/gamification.js';
 import { maybeUnlockDailyGift } from '../services/daily-gift.js';
+import { disconnectGoogleCalendar } from '../services/google-calendar.js';
 import { ACTIVITY_DAILY_XP_CAP } from '../../../shared/economy/activity-xp.js';
 import { sanitizePublicProfile } from '../utils/sanitize-user.js';
 import { LeaderboardPodiumHistory } from '../repositories/leaderboard-podium-repository.js';
@@ -543,6 +544,7 @@ usersRouter.delete('/me', async (req: AuthRequest, res) => {
     if (user.avatar_url) {
       await removeAvatar(user.id);
     }
+    await disconnectGoogleCalendar(user.id);
     await User.deleteById(user.id);
 
     res.json({ ok: true });

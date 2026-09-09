@@ -11,7 +11,7 @@ import {
   applyStreakRecoveryAnchor,
   type StreakRecoveryOffer,
 } from '../../../shared/streak/recovery.js';
-import { isActivityHistoryRow, splitHistorySessions } from '../../../shared/atividades.js';
+import { isActivityHistoryRow, splitHistorySessions } from '../../../shared/activities/index.js';
 import { Notifications } from '../repositories/notification-repository.js';
 import { User, type UserRecord } from '../domain/User.js';
 import type { UserMutable } from '../repositories/user-repository.js';

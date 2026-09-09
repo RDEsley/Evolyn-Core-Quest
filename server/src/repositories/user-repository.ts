@@ -571,7 +571,7 @@ export const User = {
   },
 
   /** Apaga a conta. Todas as tabelas relacionadas usam ON DELETE CASCADE
-      (workout_history, user_afk_state, notifications, follows,
+      (workout_history, notifications, follows,
       profile_likes, leaderboard_podium_history etc.) — um delete aqui
       limpa tudo. Não remove a foto do Storage (não é coberto por cascade
       de banco); ver `removeAvatar` na rota antes de chamar isto. */
