@@ -85,12 +85,6 @@ Não importe arquivos dessa pasta diretamente no runtime. Gere ou copie as varia
 
 Ao alterar a marca, verifique favicon, manifest/PWA, Open Graph/metadata, splash, Android e iOS.
 
-## Legado
-
-`docs/internal/Exploracao-rpg-afk/` é apenas um snapshot histórico.
-
-Não registrar código desse diretório no runtime, build, lint ou testes sem decisão explícita. Reaproveitamento futuro deve respeitar a arquitetura e identidade atuais.
-
 ## Banco de dados
 
 - Migrations aplicadas são histórico imutável.
