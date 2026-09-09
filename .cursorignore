@@ -1,7 +1,4 @@
-﻿# Snapshot histórico — não usar como referência do app atual
-docs/internal/Exploracao-rpg-afk/
-
-# Build e dependências
+﻿# Build e dependências
 node_modules/
 client/dist/
 server/dist/

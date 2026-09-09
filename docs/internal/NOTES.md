@@ -18,12 +18,6 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
 - Alterações de marca devem considerar Web, PWA, Android e iOS.
 - `docs/internal/` nunca deve ser uma dependência de runtime.
 
-## Legado RPG/AFK
-
-- `docs/internal/Exploracao-rpg-afk/` é apenas histórico.
-- Não incluir esse conteúdo em runtime, lint, testes ou bundle atual.
-- Reaproveitamento exige implementação compatível com a arquitetura atual.
-
 ## Banco de dados
 
 - Migrations aplicadas são imutáveis; mudanças de schema devem criar novas migrations.
