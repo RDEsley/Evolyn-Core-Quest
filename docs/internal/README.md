@@ -32,8 +32,7 @@ docs/internal/
 ├── DEVLOG.md
 ├── TRAINING_CATALOG_2.md
 ├── EXERCISE_MEDIA.md
-├── logos-icons/
-└── Exploracao-rpg-afk/
+└── logos-icons/
 ```
 
 `TRAINING_CATALOG_2.md` registra a curadoria do catálogo abdominal, decisões de compatibilidade, presets e o manifesto de mídia ainda necessária.
@@ -79,11 +78,3 @@ splash
 ```
 
 Não importe assets de `docs/internal/` diretamente no runtime. Copie ou gere as variantes apropriadas para os diretórios consumidos pela aplicação.
-
-## Exploracao-rpg-afk/
-
-É um snapshot histórico da experiência RPG/AFK anterior.
-
-O conteúdo não faz parte da arquitetura atual e não deve entrar no runtime, build, lint ou testes por acidente.
-
-Não reintroduza conceitos antigos apenas porque existe implementação pronta. Qualquer reaproveitamento futuro deve ser reavaliado para a arquitetura e identidade atuais do Evolyn.
