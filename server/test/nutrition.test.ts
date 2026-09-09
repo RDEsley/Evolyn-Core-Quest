@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
   balanceSuggestions,
+  mergeWeightLog,
+  normalizeWeightReminder,
+  NUTRITION_DATASET_PROVENANCE_V1,
   estimateNutritionTargets,
   resolveServingMultiplier,
   scaleMacros,
   sumMacros,
+  summarizeWeightLogs,
   validateFoodMacros,
 } from '../../shared/nutrition/index.js';
 import { foldText } from '../../shared/utils/text-fold.js';
@@ -140,5 +144,51 @@ describe('balance suggestions', () => {
     const a = balanceSuggestions(input);
     const b = balanceSuggestions(input);
     expect(a.map((t) => t.message)).toEqual(b.map((t) => t.message));
+  });
+});
+
+describe('nutrition weight progression', () => {
+  const log = (day_key: string, weight_kg: number, id = day_key) => ({
+    id,
+    user_id: 'user',
+    weight_kg,
+    day_key,
+    recorded_at: `${day_key}T12:00:00.000Z`,
+    note: null,
+    created_at: `${day_key}T12:00:00.000Z`,
+  });
+
+  it('keeps one canonical point per day and refreshes its value', () => {
+    const merged = mergeWeightLog(
+      [log('2026-09-07', 70), log('2026-09-08', 69.8, 'old')],
+      log('2026-09-08', 69.5, 'same-row'),
+    );
+    expect(merged).toHaveLength(2);
+    expect(merged.at(-1)).toMatchObject({ weight_kg: 69.5, id: 'same-row' });
+  });
+
+  it('summarizes empty, one-point and multiple-point charts', () => {
+    expect(summarizeWeightLogs([])).toBeNull();
+    expect(summarizeWeightLogs([log('2026-09-08', 70)])).toMatchObject({ delta: 0, trend: 'stable' });
+    expect(summarizeWeightLogs([log('2026-09-07', 71), log('2026-09-08', 70)])).toMatchObject({
+      first: 71,
+      current: 70,
+      delta: -1,
+      trend: 'down',
+    });
+  });
+
+  it('normalizes invalid reminder preferences safely', () => {
+    expect(normalizeWeightReminder({ cadence: 'monthly', time: '08:30', day_of_month: 40 })).toMatchObject({
+      cadence: 'monthly',
+      time: '08:30',
+      day_of_month: 31,
+    });
+    expect(normalizeWeightReminder({ cadence: 'wat' }).cadence).toBe('off');
+  });
+
+  it('keeps explicit dataset provenance instead of claiming an external import', () => {
+    expect(NUTRITION_DATASET_PROVENANCE_V1.externalImportsEnabled).toBe(false);
+    expect(NUTRITION_DATASET_PROVENANCE_V1.catalog).toBe('evolyn_br_curated');
   });
 });

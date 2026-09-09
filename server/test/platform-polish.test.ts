@@ -3,6 +3,7 @@ import { ACTIVE_DAY_SOURCES } from '../../shared/active-day.js';
 import { ACHIEVEMENTS } from '../src/data/achievements.js';
 import {
   deriveNutritionReminders,
+  deriveWeightReminder,
   normalizeReminderSource,
   reminderDeepLinkUrl,
 } from '../../shared/reminders.js';
@@ -70,6 +71,30 @@ describe('deriveNutritionReminders', () => {
       times: ['12:30'],
       weekdays: [1, 2, 3, 4, 5],
     });
+  });
+});
+
+describe('deriveWeightReminder', () => {
+  it('creates daily, weekly, custom and monthly schedules', () => {
+    const daily = deriveWeightReminder({ cadence: 'daily', time: '08:00', weekdays: [1], day_of_month: 1 }, null, '2026-09-08');
+    const weekly = deriveWeightReminder({ cadence: 'weekly', time: '09:00', weekdays: [2], day_of_month: 1 }, null, '2026-09-08');
+    const custom = deriveWeightReminder({ cadence: 'custom', time: '07:30', weekdays: [1, 3, 5], day_of_month: 1 }, null, '2026-09-08');
+    const monthly = deriveWeightReminder({ cadence: 'monthly', time: '10:00', weekdays: [1], day_of_month: 15 }, null, '2026-09-08', '2026-09-08T12:00:00.000Z');
+    expect(daily[0]?.schedule).toMatchObject({ kind: 'recurring', weekdays: [0, 1, 2, 3, 4, 5, 6] });
+    expect(weekly[0]?.schedule).toMatchObject({ kind: 'recurring', weekdays: [2] });
+    expect(custom[0]?.schedule).toMatchObject({ kind: 'recurring', weekdays: [1, 3, 5] });
+    expect(monthly[0]?.schedule.kind).toBe('once');
+  });
+
+  it('suppresses the reminder after a matching weigh-in window', () => {
+    const config = { cadence: 'daily' as const, time: '08:00', weekdays: [1], day_of_month: 1 };
+    expect(deriveWeightReminder(config, '2026-09-08', '2026-09-08')).toEqual([]);
+    expect(deriveWeightReminder({ ...config, cadence: 'weekly' }, '2026-09-07', '2026-09-08')).toEqual([]);
+    expect(deriveWeightReminder({ ...config, cadence: 'monthly' }, '2026-09-01', '2026-09-08')).toEqual([]);
+  });
+
+  it('deep-links weight notifications directly to the progress modal', () => {
+    expect(reminderDeepLinkUrl('nutrition:weight')).toBe('/alimentacao?tab=progresso&acao=registrar-peso');
   });
 });
 
