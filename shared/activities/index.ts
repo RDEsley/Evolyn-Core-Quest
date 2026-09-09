@@ -68,11 +68,11 @@ export {
   computeRoutineBonusXp,
 } from './rewards.js';
 export {
-  categoryFromLegacyTipo,
-  metricFromLegacy,
-  scheduleFromLegacyAgenda,
-  templateFromLegacyTipo,
-} from './legacy.js';
+  isActivityHistoryRow,
+  isWorkoutHistoryRow,
+  splitHistorySessions,
+  type LegacyActivityHistorySnapshot,
+} from './history.js';
 export {
   consistencyLast30Days,
   mostConsistentActivity,

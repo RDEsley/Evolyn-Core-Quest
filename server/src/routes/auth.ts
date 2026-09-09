@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import { Router, type Request, type Response } from 'express';
 import bcrypt from 'bcryptjs';
 import { User, sanitizeUser } from '../domain/User.js';
 import { signToken } from '../middleware/auth.js';
@@ -11,8 +11,43 @@ import {
 } from '../types/index.js';
 import { getTodaySaoPaulo } from '../utils/timezone.js';
 import { verifyEmailIsReal } from '../services/email-verification.js';
+import { consumeAuthRateLimit, type AuthRateLimitRule } from '../services/auth-rate-limit.js';
 
 export const authRouter = Router();
+
+const AUTH_RATE_LIMITS = {
+  register: { bucket: 'register', limit: 5, windowSeconds: 3600, blockSeconds: 3600 },
+  login: { bucket: 'login', limit: 8, windowSeconds: 900, blockSeconds: 900 },
+  forgotPassword: {
+    bucket: 'forgot_password',
+    limit: 5,
+    windowSeconds: 3600,
+    blockSeconds: 3600,
+  },
+} satisfies Record<string, AuthRateLimitRule>;
+
+async function allowAuthAttempt(
+  req: Request,
+  res: Response,
+  rule: AuthRateLimitRule,
+  identity?: string,
+): Promise<boolean> {
+  const [addressResult, identityResult] = await Promise.all([
+    consumeAuthRateLimit(req, {
+      ...rule,
+      bucket: `${rule.bucket}:address`,
+      limit: rule.limit * 4,
+    }),
+    consumeAuthRateLimit(req, rule, identity),
+  ]);
+  if (addressResult.allowed && identityResult.allowed) return true;
+  res.setHeader(
+    'Retry-After',
+    String(Math.max(addressResult.retry_after_seconds, identityResult.retry_after_seconds)),
+  );
+  res.status(429).json({ error: 'Muitas tentativas. Aguarde um pouco e tente novamente.' });
+  return false;
+}
 
 authRouter.post('/register', async (req, res) => {
   try {
@@ -21,6 +56,8 @@ authRouter.post('/register', async (req, res) => {
       password?: string;
       nome?: string;
     };
+
+    if (!(await allowAuthAttempt(req, res, AUTH_RATE_LIMITS.register, email))) return;
 
     if (!email || !password || !nome) {
       res.status(400).json({ error: 'Email, senha e nome são obrigatórios.' });
@@ -78,6 +115,8 @@ authRouter.post('/login', async (req, res) => {
   try {
     const { email, password } = req.body as { email?: string; password?: string };
 
+    if (!(await allowAuthAttempt(req, res, AUTH_RATE_LIMITS.login, email))) return;
+
     if (!email || !password) {
       res.status(400).json({ error: 'Email e senha são obrigatórios.' });
       return;
@@ -122,30 +161,22 @@ authRouter.post('/logout', (_req, res) => {
   res.json({ ok: true });
 });
 
-/** Verifica email para recuperação (envio por email pendente de integração). */
+const FORGOT_PASSWORD_RESPONSE = {
+  message: 'Se a conta existir, você receberá as instruções de recuperação por email.',
+};
+
 authRouter.post('/forgot-password', async (req, res) => {
   try {
     const { email } = req.body as { email?: string };
+
+    if (!(await allowAuthAttempt(req, res, AUTH_RATE_LIMITS.forgotPassword, email))) return;
 
     if (!email?.trim()) {
       res.status(400).json({ error: 'Informe o email.' });
       return;
     }
 
-    const user = await User.findOne({ email: email.toLowerCase().trim() });
-    if (!user) {
-      res.status(404).json({ error: 'Email não encontrado.' });
-      return;
-    }
-
-    if (user.is_guest) {
-      res.status(400).json({ error: 'Contas visitante não possuem senha.' });
-      return;
-    }
-
-    res.json({
-      message: 'Conta encontrada. Em breve você receberá instruções por email.',
-    });
+    res.json(FORGOT_PASSWORD_RESPONSE);
   } catch (error) {
     console.error('POST /auth/forgot-password error:', error);
     res.status(500).json({ error: 'Erro ao processar solicitação.' });

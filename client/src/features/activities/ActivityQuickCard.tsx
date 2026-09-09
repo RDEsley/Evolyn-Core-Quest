@@ -47,8 +47,10 @@ export function ActivityQuickCard({
   const checkRef = useRef<HTMLButtonElement>(null);
   const [exiting, setExiting] = useState<'complete' | 'archive' | null>(null);
   const [burst, setBurst] = useState(false);
+  const [rollback, setRollback] = useState(false);
   const hintPlayed = useRef(false);
   const userInterrupted = useRef(false);
+  const actionPending = useRef(false);
 
   const x = useMotionValue(0);
   const completeOpacity = useTransform(x, [0, 56, 110], [0, 0.55, 1]);
@@ -81,6 +83,8 @@ export function ActivityQuickCard({
   }, [canSwipe, onHintConsumed, playHint, reduceMotion, x]);
 
   const commitComplete = (originEl?: Element | null) => {
+    if (actionPending.current) return;
+    actionPending.current = true;
     const width = containerRef.current?.offsetWidth ?? 320;
     setExiting('complete');
     setBurst(true);
@@ -96,6 +100,8 @@ export function ActivityQuickCard({
   };
 
   const commitArchive = () => {
+    if (actionPending.current) return;
+    actionPending.current = true;
     const width = containerRef.current?.offsetWidth ?? 320;
     setExiting('archive');
     markActivitySwipeHintDone();
@@ -109,19 +115,36 @@ export function ActivityQuickCard({
   };
 
   useEffect(() => {
+    if (!busy && !exiting) actionPending.current = false;
+  }, [busy, exiting]);
+
+  useEffect(() => {
     if (exiting !== 'complete') return;
     if (busy) return;
     if (occurrence.status === 'done') return;
     // Rollback: API falhou e o log otimista sumiu.
     setExiting(null);
     setBurst(false);
+    setRollback(true);
     void animate(x, 0, { type: 'spring', stiffness: 420, damping: 30 });
+    const timer = window.setTimeout(() => setRollback(false), 520);
+    return () => window.clearTimeout(timer);
   }, [busy, exiting, occurrence.status, x]);
+
+  useEffect(() => {
+    if (!done || busy || exiting !== 'complete') return;
+    const timer = window.setTimeout(() => {
+      x.set(0);
+      setExiting(null);
+      setBurst(false);
+    }, reduceMotion ? 0 : 260);
+    return () => window.clearTimeout(timer);
+  }, [busy, done, exiting, reduceMotion, x]);
 
   return (
     <article
       ref={containerRef}
-      className={`activity-quick-card${done ? ' activity-quick-card--done' : ''}${exiting ? ` activity-quick-card--exit-${exiting}` : ''}${burst ? ' activity-quick-card--burst' : ''}`}
+      className={`activity-quick-card${done ? ' activity-quick-card--done' : ''}${exiting ? ` activity-quick-card--exit-${exiting}` : ''}${burst ? ' activity-quick-card--burst' : ''}${rollback ? ' activity-quick-card--rollback' : ''}`}
       data-no-nav-swipe
     >
       {canSwipe && (
@@ -182,22 +205,18 @@ export function ActivityQuickCard({
           void animate(x, 0, { type: 'spring', stiffness: 480, damping: 34 });
         }}
       >
-        <button
-          ref={checkRef}
-          type="button"
-          className={`activity-quick-card__check${done || exiting === 'complete' ? ' activity-quick-card__check--done' : ''}`}
-          aria-label={done ? `${occurrence.name} concluída` : `Concluir ${occurrence.name}`}
-          disabled={busy || done || Boolean(exiting)}
-          onClick={() => {
-            commitComplete(checkRef.current);
-          }}
-        >
-          {done || exiting === 'complete' ? (
-            <Check size={18} strokeWidth={3} />
-          ) : (
-            <Icon size={18} />
-          )}
-        </button>
+        {!done ? (
+          <button
+            ref={checkRef}
+            type="button"
+            className={`activity-quick-card__check${exiting === 'complete' ? ' activity-quick-card__check--done' : ''}`}
+            aria-label={`Concluir ${occurrence.name}`}
+            disabled={busy || Boolean(exiting)}
+            onClick={() => commitComplete(checkRef.current)}
+          >
+            {exiting === 'complete' ? <Check size={18} strokeWidth={3} /> : <Icon size={18} />}
+          </button>
+        ) : null}
         <button
           type="button"
           className="activity-quick-card__body"
@@ -211,6 +230,11 @@ export function ActivityQuickCard({
               : (occurrence.time ?? 'Quando eu quiser')}
           </small>
         </button>
+        {done ? (
+          <span className="activity-quick-card__done-mark" role="status" aria-label={`${occurrence.name} concluída`}>
+            <Check size={15} strokeWidth={3.2} aria-hidden />
+          </span>
+        ) : null}
         {!done && (
           <button
             type="button"

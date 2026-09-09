@@ -11,7 +11,8 @@
 }
 
 .activity-quick-card--done {
-  opacity: 0.72;
+  border-color: rgb(110 231 183 / 0.72);
+  background: linear-gradient(110deg, rgb(209 250 229 / 0.96), rgb(236 253 245 / 0.9));
 }
 
 .activity-quick-card__surface {
@@ -24,6 +25,42 @@
   min-height: 3.25rem;
   padding: 0.7rem 0.85rem;
   background: rgb(255 255 255 / 0.96);
+}
+
+.activity-quick-card--done .activity-quick-card__surface {
+  gap: 0.65rem;
+  background:
+    radial-gradient(circle at 92% 18%, rgb(255 255 255 / 0.72) 0 0.18rem, transparent 0.2rem),
+    linear-gradient(110deg, rgb(209 250 229 / 0.96), rgb(236 253 245 / 0.9));
+  animation: activity-done-settle 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.activity-quick-card--done .activity-quick-card__body strong {
+  color: rgb(47 92 79);
+  text-decoration-color: rgb(5 150 105 / 0.42);
+  text-decoration-line: line-through;
+  text-decoration-thickness: 1px;
+}
+
+.activity-quick-card--done .activity-quick-card__body small {
+  color: rgb(71 121 105);
+}
+
+.activity-quick-card__done-mark {
+  display: grid;
+  inline-size: 1.75rem;
+  block-size: 1.75rem;
+  flex: none;
+  place-items: center;
+  border: 1px solid rgb(255 255 255 / 0.85);
+  border-radius: 999px;
+  color: white;
+  background: linear-gradient(145deg, rgb(16 185 129), rgb(5 128 102));
+  box-shadow: 0 4px 12px rgb(5 150 105 / 0.2);
+}
+
+.activity-quick-card--rollback {
+  animation: activity-rollback 0.48s ease-out;
 }
 
 .activity-quick-card__reveal {
@@ -92,8 +129,23 @@
   }
 }
 
+@keyframes activity-done-settle {
+  from { opacity: 0.35; transform: scale(0.985); }
+  58% { transform: scale(1.012); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes activity-rollback {
+  0%, 100% { border-color: rgb(231 229 228 / 0.9); }
+  45% { border-color: rgb(251 146 60 / 0.72); box-shadow: 0 0 0 3px rgb(254 215 170 / 0.32); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .activity-quick-card--burst .activity-quick-card__check--done {
+    animation: none;
+  }
+  .activity-quick-card--done .activity-quick-card__surface,
+  .activity-quick-card--rollback {
     animation: none;
   }
 }

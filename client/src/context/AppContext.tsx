@@ -592,7 +592,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         first_workout_today: result.first_workout_today,
       };
     },
-    [applyUser, commitStats, hydrateAccountData],
+    [applyUser, commitStats, hydrateAccountData, user?.id],
   );
 
   const value = useMemo(

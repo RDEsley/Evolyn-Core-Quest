@@ -53,4 +53,14 @@ describe('card structural namespaces', () => {
     expect(source).toContain('Fechar detalhes');
     expect(source).toContain('activity-details-header__close');
   });
+
+  it('renders a full done surface and restores it after optimistic completion settles', () => {
+    const source = readSrc('client/src/features/activities/ActivityQuickCard.tsx');
+    const css = readSrc('client/src/styles/routine.css');
+    expect(source).toContain("occurrence.status === 'done'");
+    expect(source).toContain('activity-quick-card__done-mark');
+    expect(source).toContain('x.set(0)');
+    expect(css).toMatch(/activity-quick-card--done[\s\S]*linear-gradient/);
+    expect(css).toContain('activity-quick-card--rollback');
+  });
 });

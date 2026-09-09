@@ -49,7 +49,12 @@ describe('catálogo educacional do programa', () => {
       if (!media) continue;
 
       const mediaPath = resolve(process.cwd(), '../client/public/media/exercises', media.fileName);
-      expect(existsSync(mediaPath)).toBe(isExerciseMediaRenderable(media));
+      if (media.format === 'procedural') {
+        expect(existsSync(mediaPath), `${slug}: mídia procedural não deve duplicar binário`).toBe(false);
+        expect(isExerciseMediaRenderable(media)).toBe(true);
+      } else {
+        expect(existsSync(mediaPath)).toBe(isExerciseMediaRenderable(media));
+      }
     }
   });
 

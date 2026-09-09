@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import { Activity, Pause, Play } from 'lucide-react';
 import { exerciseMediaUrl } from '@/lib/media';
+import { getExerciseMediaDefinition, isExerciseMediaProcedural } from '@shared/exercise-media';
+import { ExerciseMotionDemo } from './ExerciseMotionDemo';
 
 interface Props {
   name: string;
@@ -25,15 +27,17 @@ export function ExerciseDemo({
   onAvailabilityChange,
 }: Props) {
   const source = exerciseMediaUrl(slug);
+  const procedural = isExerciseMediaProcedural(getExerciseMediaDefinition(slug));
   const reducedMotion = Boolean(useReducedMotion());
   const [failedSource, setFailedSource] = useState<string | null>(null);
   const [pausedSource, setPausedSource] = useState<string | null>(null);
   const failed = source === failedSource;
-  const paused = source === pausedSource;
+  const pauseKey = procedural ? `procedural:${slug}` : source;
+  const paused = pauseKey === pausedSource;
 
   useEffect(() => {
-    onAvailabilityChange?.(Boolean(source));
-  }, [source, onAvailabilityChange]);
+    onAvailabilityChange?.(Boolean(source || procedural));
+  }, [source, procedural, onAvailabilityChange]);
 
   const markFailed = () => {
     setFailedSource(source);
@@ -41,7 +45,7 @@ export function ExerciseDemo({
   };
 
   const showAnimation = Boolean(source && !failed && !reducedMotion && !paused);
-  const unavailable = !source || failed;
+  const unavailable = (!source && !procedural) || failed;
   const fallbackMessage = unavailable
     ? 'Demonstração indisponível. Use os passos do guia para executar o movimento.'
     : reducedMotion
@@ -52,7 +56,9 @@ export function ExerciseDemo({
     <div
       className={`exercise-demo ${unavailable ? 'exercise-demo--fallback' : ''} ${className}`.trim()}
     >
-      {showAnimation && source ? (
+      {procedural ? (
+        <ExerciseMotionDemo slug={slug} name={name} paused={paused || reducedMotion} className={imageClassName} />
+      ) : showAnimation && source ? (
         <img
           src={source}
           alt={decorative ? '' : `Demonstração de ${name}`}
@@ -75,13 +81,13 @@ export function ExerciseDemo({
           <span>{fallbackMessage}</span>
         </div>
       )}
-      {controls && source && !failed && !reducedMotion && (
+      {controls && (source || procedural) && !failed && !reducedMotion && (
         <button
           type="button"
           className="exercise-demo__control"
           aria-pressed={paused}
           aria-label={paused ? 'Reiniciar demonstração' : 'Pausar demonstração'}
-          onClick={() => setPausedSource(paused ? null : source)}
+          onClick={() => setPausedSource(paused ? null : pauseKey)}
         >
           {paused ? (
             <Play size={15} fill="currentColor" aria-hidden />

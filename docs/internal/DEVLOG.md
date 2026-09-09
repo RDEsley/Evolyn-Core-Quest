@@ -97,7 +97,7 @@ Adiados / futuro: partículas Folhas voando até pill; ciclo pós-30 da Jornada;
 ### Limpeza comunidade + progresso
 
 - Ranking só global; seed NPC removido; limpeza one-off do banco (preservada 1 conta).
-- Rotinas com feedback otimista; /recordes; busca/filtros em Hoje; streak0 admin; DaySummary por horário SP.
+- Rotinas com feedback otimista; /recordes; busca/filtros em Hoje; DaySummary por horário SP. Os códigos auxiliares de desenvolvimento foram removidos do fluxo público.
 - Settings/About/Gift polish; boot phrases; gráfico Evolução; missões board swipe.
 
 ### Rotinas 2.0, Missões, notificações e Treino

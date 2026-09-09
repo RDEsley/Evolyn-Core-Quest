@@ -23,44 +23,22 @@ describe('manifest de mídia dos exercícios', () => {
     }
   });
 
-  it('marca exatamente dez produções novas como ausentes', () => {
-    const missing = EXERCISE_MEDIA_MANIFEST.items
-      .filter((item) => item.status === 'missing')
-      .map((item) => item.fileName)
-      .toSorted();
-
-    expect(missing).toEqual(
-      [
-        'cross-body-mountain-climbers.gif',
-        'cross-crunch.gif',
-        'frog-crunch.gif',
-        'knee-tucks.gif',
-        'plank-hip-dips.gif',
-        'plank-knee-to-elbow.gif',
-        'reverse-crunch-hip-lift.gif',
-        'sprinter-sit-up.gif',
-        'standing-cross-crunch.gif',
-        'v-ups.gif',
-      ].toSorted(),
-    );
+  it('entrega mídia própria pronta para todos os 28 exercícios ativos', () => {
+    expect(EXERCISE_MEDIA_MANIFEST.items).toHaveLength(28);
+    expect(EXERCISE_MEDIA_MANIFEST.items.every((item) => item.status === 'ready')).toBe(true);
+    expect(EXERCISE_MEDIA_MANIFEST.items.every((item) => item.format === 'procedural')).toBe(true);
+    expect(EXERCISE_MEDIA_MANIFEST.provenance?.origin).toContain('Evolyn');
   });
 
   it('não tenta carregar mídia ausente e mantém fallback para histórico aposentado', () => {
-    expect(isExerciseMediaRenderable(getExerciseMediaDefinition('knee-tucks'))).toBe(false);
+    expect(isExerciseMediaRenderable(getExerciseMediaDefinition('knee-tucks'))).toBe(true);
     expect(isExerciseMediaRenderable(getExerciseMediaDefinition('dead-bug'))).toBe(false);
   });
 
   it('pré-carrega somente o exercício atual e o próximo', () => {
-    expect(resolveExerciseMediaPreload('crunch', 'plank').map((item) => item.slug)).toEqual([
-      'crunch',
-      'plank',
-    ]);
-    expect(resolveExerciseMediaPreload('crunch', 'crunch').map((item) => item.slug)).toEqual([
-      'crunch',
-    ]);
-    expect(resolveExerciseMediaPreload('knee-tucks', 'plank').map((item) => item.slug)).toEqual([
-      'plank',
-    ]);
+    expect(resolveExerciseMediaPreload('crunch', 'plank')).toEqual([]);
+    expect(resolveExerciseMediaPreload('crunch', 'crunch')).toEqual([]);
+    expect(resolveExerciseMediaPreload('knee-tucks', 'plank')).toEqual([]);
   });
 
   it('não carrega animações com movimento reduzido', () => {

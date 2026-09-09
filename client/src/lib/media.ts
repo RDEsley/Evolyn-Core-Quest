@@ -11,11 +11,11 @@ export function exerciseMediaAssetUrl(fileName: string): string {
 /** Retorna null para mídia ausente e evita uma requisição 404 conhecida. */
 export function exerciseMediaUrl(slug: string): string | null {
   const definition = getExerciseMediaDefinition(slug);
-  return isExerciseMediaRenderable(definition)
+  return isExerciseMediaRenderable(definition) && definition.format !== 'procedural'
     ? exerciseMediaAssetUrl(definition.fileName)
     : null;
 }
 
 export function hasExerciseMedia(slug: string): boolean {
-  return exerciseMediaUrl(slug) !== null;
+  return isExerciseMediaRenderable(getExerciseMediaDefinition(slug));
 }

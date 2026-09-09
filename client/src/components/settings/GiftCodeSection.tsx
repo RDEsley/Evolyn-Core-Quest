@@ -9,7 +9,6 @@ import { useApp } from '@/hooks/useApp';
 import { type RedeemCodeResponse, resolveCosmeticos } from '@/types';
 import { setSfxPack } from '@/lib/sounds';
 import { emitXpEarned } from '@/lib/xp-orbs';
-import { queueStreakUpCelebration } from '@/lib/home-celebrations';
 
 const GIFT_CODE_PATTERN = /^[a-z0-9_-]+$/;
 const GIFT_CODE_MIN_LENGTH = 3;
@@ -75,9 +74,6 @@ export function GiftCodeSection() {
     if (reveal.xp_ganho > 0) emitXpEarned(reveal.xp_ganho);
     if (reveal.level_up) {
       window.dispatchEvent(new CustomEvent('abdoria:level-up', { detail: reveal.level_up }));
-    }
-    if (reveal.streak_celebration) {
-      queueStreakUpCelebration(reveal.streak_celebration, user?.id);
     }
   };
 

@@ -30,11 +30,13 @@ export function NutritionMealTimeline({
   day,
   onOpenMeal,
   onRemoveLog,
+  removingIds,
 }: {
   profile: NutritionProfile | null;
   day: DayNutritionSummary | null;
   onOpenMeal: (meal: MealType) => void;
   onRemoveLog: (id: string) => void;
+  removingIds?: ReadonlySet<string>;
 }) {
   const reminders = enabledMealReminders(profile);
   const rows: NutritionMealReminder[] =
@@ -102,8 +104,12 @@ export function NutritionMealTimeline({
                           {log.quantity}× · {Math.round(log.calories)} kcal
                         </small>
                       </div>
-                      <button type="button" onClick={() => onRemoveLog(log.id)}>
-                        Remover
+                      <button
+                        type="button"
+                        disabled={removingIds?.has(log.id)}
+                        onClick={() => onRemoveLog(log.id)}
+                      >
+                        {removingIds?.has(log.id) ? 'Removendo…' : 'Remover'}
                       </button>
                     </li>
                   ))}

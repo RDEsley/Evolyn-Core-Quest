@@ -667,6 +667,181 @@
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 }
 
+.calendar-integration {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.9rem;
+  background: linear-gradient(145deg, rgba(236, 253, 245, 0.9), rgba(255, 255, 255, 0.96));
+}
+
+.calendar-integration__intro,
+.calendar-integration__account,
+.calendar-integration--unavailable {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.calendar-integration__intro > div,
+.calendar-integration__account > div,
+.calendar-integration--unavailable > div {
+  display: grid;
+  min-width: 0;
+  gap: 0.12rem;
+}
+
+.calendar-integration strong {
+  color: #163d35;
+  font-size: 0.82rem;
+  font-weight: 850;
+}
+
+.calendar-integration span,
+.calendar-integration__privacy,
+.calendar-integration__last-sync {
+  color: #64746f;
+  font-size: 0.7rem;
+  line-height: 1.45;
+}
+
+.calendar-integration__icon {
+  display: grid;
+  width: 2.35rem;
+  height: 2.35rem;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid rgba(5, 150, 105, 0.18);
+  border-radius: 0.8rem;
+  color: #087f65;
+  background: white;
+  box-shadow: 0 5px 14px rgba(7, 92, 72, 0.08);
+}
+
+.calendar-integration__icon.is-connected {
+  color: white;
+  background: linear-gradient(145deg, #10b981, #087f65);
+}
+
+.calendar-integration__select {
+  display: grid;
+  gap: 0.35rem;
+  color: #31564d;
+  font-size: 0.68rem;
+  font-weight: 800;
+}
+
+.calendar-integration__select select {
+  width: 100%;
+  min-height: 2.65rem;
+  padding: 0 0.75rem;
+  border: 1px solid rgba(15, 118, 91, 0.2);
+  border-radius: 0.75rem;
+  color: #173e35;
+  background: rgba(255, 255, 255, 0.96);
+  font: inherit;
+  font-size: 0.75rem;
+}
+
+.calendar-integration__privacy {
+  margin: 0;
+  padding: 0.55rem 0.65rem;
+  border-radius: 0.65rem;
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.calendar-integration__actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.calendar-integration__disconnect {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  padding: 0.5rem;
+  color: #9f1239;
+  font-size: 0.68rem;
+  font-weight: 800;
+}
+
+.calendar-suggestions {
+  display: grid;
+  gap: 0.45rem;
+  padding-top: 0.3rem;
+  border-top: 1px solid rgba(15, 118, 91, 0.12);
+}
+
+.calendar-suggestions h3 {
+  color: #164e42;
+  font-size: 0.75rem;
+  font-weight: 850;
+}
+
+.calendar-suggestion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.55rem;
+  padding: 0.6rem;
+  border: 1px solid rgba(15, 118, 91, 0.12);
+  border-radius: 0.7rem;
+  background: white;
+}
+
+.calendar-suggestion > div:first-child {
+  display: grid;
+  min-width: 0;
+}
+
+.calendar-suggestion__actions {
+  display: flex;
+  gap: 0.3rem;
+}
+
+.calendar-suggestion__actions button {
+  padding: 0.38rem 0.48rem;
+  border-radius: 0.5rem;
+  color: #087f65;
+  background: #ecfdf5;
+  font-size: 0.62rem;
+  font-weight: 850;
+}
+
+.calendar-suggestion__actions .calendar-suggestion__dismiss {
+  flex: 0 0 2rem;
+  padding-inline: 0;
+  border-color: rgb(120 113 108 / 0.16);
+  background: #fff;
+  color: #78716c;
+}
+
+.calendar-integration-skeleton {
+  height: 7rem;
+  border-radius: 0.85rem;
+  background: linear-gradient(90deg, #f1f5f4 25%, #f8fffc 50%, #f1f5f4 75%);
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.2s linear infinite;
+}
+
+@media (max-width: 340px) {
+  .calendar-integration__actions {
+    grid-template-columns: 1fr;
+  }
+  .calendar-suggestion {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .calendar-integration-skeleton {
+    animation: none;
+  }
+}
+
 .settings-page .game-page-header__title,
 .settings-page .game-section-title {
   font-family: inherit;
@@ -1075,6 +1250,82 @@
   border-bottom: 1px solid rgb(231 229 228 / 0.85);
   background: transparent;
   text-align: left;
+}
+
+.nutrition-food-row__main {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 0.55rem;
+  text-align: left;
+}
+
+.nutrition-food-row__favorite {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  flex: none;
+  place-items: center;
+  border-radius: 999px;
+  color: #d97706;
+}
+
+.nutrition-food-row__favorite:focus-visible,
+.nutrition-food-row__main:focus-visible {
+  outline: 2px solid #10b981;
+  outline-offset: 2px;
+}
+
+.nutrition-quick-entry {
+  display: grid;
+  gap: 0.65rem;
+  padding: 0.85rem;
+  border: 1px solid rgb(15 118 110 / 0.12);
+  border-radius: 1rem;
+  background: linear-gradient(145deg, rgb(255 255 255 / 0.98), rgb(236 253 245 / 0.82));
+}
+
+.nutrition-quick-entry__meals {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+.nutrition-quick-entry__meals button,
+.nutrition-repeat-row button {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  padding: 0.58rem;
+  border: 1px solid rgb(16 185 129 / 0.16);
+  border-radius: 0.7rem;
+  color: #087f65;
+  background: rgb(255 255 255 / 0.88);
+  font-size: 0.68rem;
+  font-weight: 800;
+}
+
+.nutrition-repeat-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.nutrition-repeat-row > span {
+  flex: none;
+  color: #64756f;
+  font-size: 0.65rem;
+  font-weight: 750;
+}
+
+.nutrition-repeat-row button {
+  flex: none;
+  padding: 0.42rem 0.52rem;
+  background: #ecfdf5;
 }
 
 .nutrition-recipe-card {
