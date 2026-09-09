@@ -57,6 +57,17 @@ export interface NutritionMealReminder {
   reminder_id?: string;
 }
 
+export type WeightReminderCadence = 'off' | 'daily' | 'weekly' | 'monthly' | 'custom';
+
+export interface NutritionWeightReminder {
+  cadence: WeightReminderCadence;
+  time: string;
+  /** 0=domingo ... 6=sábado. Usado em semanal e personalizado. */
+  weekdays: number[];
+  /** 29–31 caem no último dia de meses mais curtos. */
+  day_of_month: number;
+}
+
 export interface NutritionPreferences {
   /** Preferência agregada; booleanos abaixo permanecem para compatibilidade. */
   diet_style?: DietStyle;
@@ -65,6 +76,7 @@ export interface NutritionPreferences {
   lactose_free?: boolean;
   avoid_foods?: string[];
   meal_reminders?: NutritionMealReminder[];
+  weight_reminder?: NutritionWeightReminder;
   /** Presets selecionáveis (Lactose, Amendoim, …); sem migration — jsonb. */
   allergies?: string[];
   /** Texto livre quando o usuário marca “Outro”. */

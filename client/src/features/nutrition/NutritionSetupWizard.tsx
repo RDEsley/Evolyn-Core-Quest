@@ -8,6 +8,7 @@ import {
   Leaf,
   Minus,
   Plus,
+  Scale,
   Target,
   UtensilsCrossed,
   X,
@@ -19,6 +20,7 @@ import { LottieView } from '@/components/ui/LottieView';
 import { BrandMark } from '@/components/brand/BrandMark';
 import { useLottieAsset } from '@/hooks/useLottieAsset';
 import { useAuth } from '@/hooks/useAuth';
+import { useEnsureReminderPermission } from '@/hooks/useEnsureReminderPermission';
 import { showGameToast } from '@/lib/game-toast';
 import { getErrorMessage } from '@/lib/api-errors';
 import { updateMe } from '@/lib/api/users';
@@ -27,9 +29,11 @@ import {
   DIET_STYLES,
   MEAL_TYPE_LABELS,
   estimateNutritionTargets,
+  normalizeWeightReminder,
   type DietStyle,
   type NutritionGoal,
   type NutritionMealReminder,
+  type NutritionWeightReminder,
   type NutritionProfile,
   type NutritionTargetMode,
 } from '@shared/nutrition';
@@ -85,6 +89,7 @@ interface WizardDraft {
   allergies: string[];
   allergies_other: string;
   meals: NutritionMealReminder[];
+  weight_reminder: NutritionWeightReminder;
 }
 
 type BodyField = 'idade' | 'altura_cm' | 'peso_kg';
@@ -107,6 +112,7 @@ function emptyDraft(userBody: BodyDraft): WizardDraft {
     allergies: [],
     allergies_other: '',
     meals: defaultMealReminders(),
+    weight_reminder: normalizeWeightReminder(null),
   };
 }
 
@@ -144,6 +150,7 @@ function draftFromProfile(profile: NutritionProfile | null, userBody: BodyDraft)
     allergies: allergyState.allergies,
     allergies_other: allergyState.allergies_other,
     meals: defaultMealReminders(prefs.meal_reminders),
+    weight_reminder: normalizeWeightReminder(prefs.weight_reminder),
   };
 }
 
@@ -319,6 +326,7 @@ export function NutritionSetupWizard({
   onCompleted: (profile: NutritionProfile) => void;
 }) {
   const { user, applyUser, refreshUser } = useAuth();
+  const { ensureCanEnableReminder } = useEnsureReminderPermission();
   const reduceMotion = useReducedMotion();
   const [phase, setPhase] = useState<'intro' | 'steps'>(mode === 'first' ? 'intro' : 'steps');
   const [step, setStep] = useState<NumberedStep>(0);
@@ -422,6 +430,13 @@ export function NutritionSetupWizard({
       setHint(message);
       return;
     }
+    if (
+      draft.weight_reminder.cadence !== 'off' &&
+      !(await ensureCanEnableReminder())
+    ) {
+      setHint('Ative as notificações ou deixe o lembrete de pesagem desligado.');
+      return;
+    }
     setSaving(true);
     try {
       if (needsBiometrics(draft.goal) || draft.body.peso_kg || draft.body.idade) {
@@ -463,6 +478,7 @@ export function NutritionSetupWizard({
         allergies: allergiesPayload,
         allergies_note: otherNote || undefined,
         meal_reminders: draft.meals,
+        weight_reminder: draft.weight_reminder,
       };
 
       const body =
@@ -789,6 +805,46 @@ export function NutritionSetupWizard({
                 <p className="nutrition-wizard-note">
                   Horários em America/Sao_Paulo. Você pode ajustar depois.
                 </p>
+                <div className="nutrition-weight-reminder-inline">
+                  <div>
+                    <strong>Lembrete de pesagem</strong>
+                    <small>Opcional e silencioso depois que você registrar.</small>
+                  </div>
+                  <select
+                    className="game-input"
+                    aria-label="Frequência do lembrete de pesagem"
+                    value={draft.weight_reminder.cadence}
+                    onChange={(event) =>
+                      setDraft((current) => ({
+                        ...current,
+                        weight_reminder: {
+                          ...current.weight_reminder,
+                          cadence: event.target.value as NutritionWeightReminder['cadence'],
+                        },
+                      }))
+                    }
+                  >
+                    <option value="off">Desligado</option>
+                    <option value="daily">Diário</option>
+                    <option value="weekly">Semanal</option>
+                    <option value="monthly">Mensal</option>
+                    <option value="custom">Personalizado</option>
+                  </select>
+                  {draft.weight_reminder.cadence !== 'off' && (
+                    <input
+                      className="game-input"
+                      type="time"
+                      aria-label="Horário do lembrete de pesagem"
+                      value={draft.weight_reminder.time}
+                      onChange={(event) =>
+                        setDraft((current) => ({
+                          ...current,
+                          weight_reminder: { ...current.weight_reminder, time: event.target.value },
+                        }))
+                      }
+                    />
+                  )}
+                </div>
               </div>
             )}
 
@@ -845,6 +901,17 @@ export function NutritionSetupWizard({
                           : ''}
                       </span>
                     )}
+                  </div>
+                </div>
+                <div className="nutrition-review__tile">
+                  <Scale size={16} aria-hidden />
+                  <div>
+                    <small>Pesagem</small>
+                    <strong>
+                      {draft.weight_reminder.cadence === 'off'
+                        ? 'Sem lembrete'
+                        : `${draft.weight_reminder.cadence === 'daily' ? 'Diário' : draft.weight_reminder.cadence === 'weekly' ? 'Semanal' : draft.weight_reminder.cadence === 'monthly' ? 'Mensal' : 'Personalizado'} · ${draft.weight_reminder.time}`}
+                    </strong>
                   </div>
                 </div>
                 {(preferenceChips.length > 0 || draft.allergies.length > 0) && (

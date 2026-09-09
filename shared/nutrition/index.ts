@@ -8,6 +8,7 @@ export type {
   NutritionGoal,
   NutritionMacros,
   NutritionMealReminder,
+  NutritionWeightReminder,
   NutritionPreferences,
   NutritionProfile,
   NutritionTargetMode,
@@ -18,6 +19,7 @@ export type {
   RecipeSource,
   RecipeWriteInput,
   WeightLogRecord,
+  WeightReminderCadence,
 } from './types.js';
 export {
   DIET_STYLES,
@@ -55,3 +57,11 @@ export {
   FOOD_EMOJI_FALLBACK,
   resolveFoodEmoji,
 } from './food-emoji.js';
+export {
+  DEFAULT_WEIGHT_REMINDER,
+  mergeWeightLog,
+  normalizeWeightReminder,
+  summarizeWeightLogs,
+  type WeightPeriodSummary,
+} from './weight.js';
+export { NUTRITION_DATASET_PROVENANCE_V1 } from './provenance.js';

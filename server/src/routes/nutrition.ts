@@ -388,9 +388,10 @@ nutritionRouter.post('/logs/repeat-meal', async (req: AuthRequest, res) => {
 
 nutritionRouter.get('/weight', async (req: AuthRequest, res) => {
   try {
-    const days = Math.min(90, Math.max(7, Number(req.query.days) || 30));
+    const all = req.query.days === 'all';
+    const days = all ? null : Math.min(90, Math.max(7, Number(req.query.days) || 30));
     const to = getTodaySaoPaulo();
-    const from = addDaysSaoPaulo(to, -(days - 1));
+    const from = all ? '1900-01-01' : addDaysSaoPaulo(to, -(days! - 1));
     const [logs, latest] = await Promise.all([
       WeightLogs.list(req.userId!, from, to),
       WeightLogs.latest(req.userId!),

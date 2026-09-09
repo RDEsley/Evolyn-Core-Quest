@@ -58,6 +58,9 @@ export interface WebPushNotificationPayload {
 }
 
 function deepLinkForReminderId(id: string): string | undefined {
+  if (id === 'nutrition:weight') {
+    return '/alimentacao?tab=progresso&acao=registrar-peso';
+  }
   if (id.startsWith('nutrition:meal:')) {
     const meal = id.split(':')[2];
     if (meal && meal !== 'custom') {

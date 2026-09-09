@@ -6,6 +6,7 @@ import type {
   RoutineRecord,
 } from './activities/types.js';
 import type { AbTrainingProfileV2 } from './types/index.js';
+import { normalizeWeightReminder, type NutritionWeightReminder } from './nutrition/index.js';
 import { normalizeTrainingReminder } from './ab-training-profile.js';
 import { normalizeActivitySchedule } from './activities/schedule.js';
 import { isRoutineFullyRunnable, resolveRoutineHealth } from './activities/routine-health.js';
@@ -577,6 +578,7 @@ export function normalizeReminderSource(id: string): ReminderSourceKind {
 export function reminderDeepLinkUrl(reminderId: string): string | undefined {
   const source = normalizeReminderSource(reminderId);
   if (source === 'nutrition') {
+    if (reminderId === 'nutrition:weight') return '/alimentacao?tab=progresso&acao=registrar-peso';
     const parts = reminderId.split(':');
     const meal = parts[2];
     if (meal && meal !== 'custom') {
@@ -589,6 +591,75 @@ export function reminderDeepLinkUrl(reminderId: string): string | undefined {
   }
   if (reminderId.startsWith('system:training:')) return '/treino';
   return undefined;
+}
+
+function startOfWeekKey(dateKey: string): string {
+  const date = new Date(`${dateKey}T12:00:00Z`);
+  date.setUTCDate(date.getUTCDate() - ((date.getUTCDay() + 6) % 7));
+  return date.toISOString().slice(0, 10);
+}
+
+function monthlyReminderAt(dayOfMonth: number, time: string, fromIso: string): string {
+  const from = new Date(fromIso);
+  const sp = getReminderClockParts(from, 'America/Sao_Paulo');
+  let year = Number(sp.dateKey.slice(0, 4));
+  let month = Number(sp.dateKey.slice(5, 7));
+  const today = Number(sp.dateKey.slice(8, 10));
+  const [hour, minute] = time.split(':').map(Number);
+  const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  let day = Math.min(dayOfMonth, lastDay);
+  if (today > day || (today === day && (sp.hour > hour || (sp.hour === hour && sp.minute >= minute)))) {
+    month += 1;
+    if (month === 13) {
+      month = 1;
+      year += 1;
+    }
+    day = Math.min(dayOfMonth, new Date(Date.UTC(year, month, 0)).getUTCDate());
+  }
+  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}T${time}:00-03:00`;
+}
+
+/** Lembrete de pesagem derivado do perfil nutricional, sem tabela/scheduler paralelo. */
+export function deriveWeightReminder(
+  raw: NutritionWeightReminder | null | undefined,
+  latestDayKey: string | null,
+  todayKey: string,
+  nowIso = new Date().toISOString(),
+): PersonalizedReminder[] {
+  const config = normalizeWeightReminder(raw);
+  if (config.cadence === 'off') return [];
+  const alreadyDone =
+    latestDayKey === todayKey ||
+    (config.cadence === 'weekly' && latestDayKey != null && startOfWeekKey(latestDayKey) === startOfWeekKey(todayKey)) ||
+    (config.cadence === 'monthly' && latestDayKey?.slice(0, 7) === todayKey.slice(0, 7));
+  if (alreadyDone) return [];
+
+  const schedule: PersonalNotificationSchedule =
+    config.cadence === 'monthly'
+      ? { kind: 'once', at: monthlyReminderAt(config.day_of_month, config.time, nowIso) }
+      : {
+          kind: 'recurring',
+          times: [config.time],
+          weekdays:
+            config.cadence === 'daily'
+              ? [...ALL_WEEKDAYS]
+              : config.cadence === 'weekly'
+                ? [config.weekdays[0] ?? 1]
+                : config.weekdays,
+        };
+  return [{
+    version: PERSONAL_NOTIFICATION_VERSION,
+    id: 'nutrition:weight',
+    title: 'Hora de registrar seu peso',
+    message: 'Uma medida por dia já ajuda a acompanhar sua evolução.',
+    icon: 'health',
+    color: 'emerald',
+    sound: DEFAULT_REMINDER_SOUND,
+    schedule,
+    enabled: true,
+    createdAt: nowIso,
+    updatedAt: nowIso,
+  }];
 }
 
 /** Lembrete do plano de treino, sem materializar uma Activity recompensável. */
