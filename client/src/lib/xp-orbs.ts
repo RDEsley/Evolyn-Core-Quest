@@ -2,6 +2,8 @@
     bolinhas convergindo até ela (estilo Minecraft) em vez de saltar direto
     pro valor novo — ver XpOrbLayer e GameHud. */
 export const XP_EARNED_EVENT = 'abdoria:xp-earned';
+/** Feedback visual imediato enquanto o ganho autoritativo ainda está em trânsito. */
+export const XP_PREVIEW_EVENT = 'evolyn:xp-preview';
 /** Disparado a cada bolinha que "chega" na barra — quem desenha a barra usa
     isso pra só subir o preenchimento na chegada, na ordem certa. */
 export const XP_ORB_LANDED_EVENT = 'abdoria:xp-orb-landed';
@@ -20,6 +22,10 @@ export interface XpEarnedOriginRect {
 
 export interface XpEarnedDetail {
   amount: number;
+  originRect: XpEarnedOriginRect | null;
+}
+
+export interface XpPreviewDetail {
   originRect: XpEarnedOriginRect | null;
 }
 
@@ -47,6 +53,15 @@ export function emitXpEarned(amount: number, origin?: Element | XpEarnedOriginRe
   window.dispatchEvent(
     new CustomEvent<XpEarnedDetail>(XP_EARNED_EVENT, {
       detail: { amount: rounded, originRect },
+    }),
+  );
+}
+
+export function emitXpPreview(origin?: Element | XpEarnedOriginRect | null): void {
+  const originRect = origin instanceof Element ? captureXpOrigin(origin) : (origin ?? null);
+  window.dispatchEvent(
+    new CustomEvent<XpPreviewDetail>(XP_PREVIEW_EVENT, {
+      detail: { originRect },
     }),
   );
 }

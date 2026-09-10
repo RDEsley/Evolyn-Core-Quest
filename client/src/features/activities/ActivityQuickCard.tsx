@@ -6,7 +6,7 @@ import { actionHaptic } from '@/lib/platform/native-runtime';
 import { markActivitySwipeHintDone, shouldPlayActivitySwipeHint } from '@/lib/activity-swipe-hint';
 import type { AchievementIcon } from '@/types';
 import type { ActivityOccurrence } from '@shared/activities';
-import { captureXpOrigin, type XpEarnedOriginRect } from '@/lib/xp-orbs';
+import { captureXpOrigin, emitXpPreview, type XpEarnedOriginRect } from '@/lib/xp-orbs';
 
 const COMPLETE_RATIO = 0.38;
 const ARCHIVE_RATIO = 0.38;
@@ -90,8 +90,10 @@ export function ActivityQuickCard({
     setBurst(true);
     markActivitySwipeHintDone();
     void actionHaptic();
-    // Dispara imediatamente — optimistic UI no parent; sem inventar XP.
-    onComplete(captureXpOrigin(originEl ?? checkRef.current ?? containerRef.current));
+    const origin = captureXpOrigin(originEl ?? checkRef.current ?? containerRef.current);
+    emitXpPreview(origin);
+    // Dispara imediatamente — optimistic UI no parent; XP real continua autoritativo.
+    onComplete(origin);
     void animate(x, [x.get(), 96, 0], {
       duration: reduceMotion ? 0.01 : 0.42,
       ease: [0.16, 1, 0.3, 1],
@@ -144,7 +146,7 @@ export function ActivityQuickCard({
         setExiting(null);
         setBurst(false);
       },
-      reduceMotion ? 0 : 260,
+      reduceMotion ? 0 : 680,
     );
     return () => window.clearTimeout(timer);
   }, [busy, done, exiting, reduceMotion, x]);
@@ -160,7 +162,7 @@ export function ActivityQuickCard({
           stiffness: 330,
           damping: 27,
           mass: 0.82,
-          delay: done && !reduceMotion ? 0.28 : 0,
+          delay: done && !reduceMotion ? 0.66 : 0,
         },
       }}
       className={`activity-quick-card${done ? ' activity-quick-card--done' : ''}${exiting ? ` activity-quick-card--exit-${exiting}` : ''}${burst ? ' activity-quick-card--burst' : ''}${rollback ? ' activity-quick-card--rollback' : ''}`}
