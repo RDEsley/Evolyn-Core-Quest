@@ -33,6 +33,36 @@ export interface NotificationScheduler {
   openSystemSettings?: () => Promise<void>;
 }
 
+type BadgeNavigator = Navigator & {
+  clearAppBadge?: () => Promise<void>;
+};
+
+/**
+ * Opening Evolyn acknowledges notifications already delivered by the OS.
+ * Pending schedules remain intact; only visible notifications and a stale app
+ * badge are cleared.
+ */
+export async function clearDeliveredSystemNotifications(): Promise<void> {
+  try {
+    if (Capacitor.isNativePlatform()) {
+      const { LocalNotifications } = await import('@capacitor/local-notifications');
+      await LocalNotifications.removeAllDeliveredNotifications();
+    } else if ('serviceWorker' in navigator) {
+      const registration = await navigator.serviceWorker.getRegistration('/');
+      const delivered = await registration?.getNotifications();
+      delivered?.forEach((notification) => notification.close());
+    }
+  } catch {
+    // Best effort: notification cleanup must never block app startup.
+  }
+
+  try {
+    await (navigator as BadgeNavigator).clearAppBadge?.();
+  } catch {
+    // Some installed browsers expose the API but reject it outside their PWA shell.
+  }
+}
+
 function webPermissionState(): NotificationPermissionState {
   if (!('Notification' in window)) return 'unsupported';
   return Notification.permission === 'default' ? 'prompt' : Notification.permission;

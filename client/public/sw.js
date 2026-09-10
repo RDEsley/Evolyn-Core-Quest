@@ -6,21 +6,42 @@ self.addEventListener('message', (event) => {
 });
 
 self.addEventListener('push', (event) => {
-  let payload = {
-    title: 'Evolyn',
-    body: '',
-    tag: 'evolyn-reminder',
-    icon: '/media/notifications/icons/evolyn-192.png',
-    badge: '/media/notifications/icons/evolyn-96.png',
-  };
+  if (!event.data) return;
+
+  let incoming;
   try {
-    if (event.data) {
-      const parsed = event.data.json();
-      payload = { ...payload, ...parsed };
-    }
+    incoming = event.data.json();
   } catch {
-    /* payload inválido — usa defaults */
+    return;
   }
+
+  const title = typeof incoming?.title === 'string' ? incoming.title.trim() : '';
+  const body = typeof incoming?.body === 'string' ? incoming.body.trim() : '';
+  if (!title || !body) return;
+
+  const payload = {
+    title,
+    body,
+    tag:
+      typeof incoming.tag === 'string' && incoming.tag.trim()
+        ? incoming.tag
+        : 'evolyn-reminder',
+    icon:
+      typeof incoming.icon === 'string' && incoming.icon
+        ? incoming.icon
+        : '/media/notifications/icons/evolyn-192.png',
+    badge:
+      typeof incoming.badge === 'string' && incoming.badge
+        ? incoming.badge
+        : '/media/notifications/icons/evolyn-96.png',
+    data: {
+      source: 'evolyn',
+      url:
+        typeof incoming.data?.url === 'string' && incoming.data.url.startsWith('/')
+          ? incoming.data.url
+          : '/',
+    },
+  };
 
   event.waitUntil(
     self.registration.showNotification(payload.title, {
@@ -28,7 +49,7 @@ self.addEventListener('push', (event) => {
       icon: payload.icon,
       badge: payload.badge,
       tag: payload.tag,
-      data: { url: '/' },
+      data: payload.data,
     }),
   );
 });
