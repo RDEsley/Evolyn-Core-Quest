@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   Check,
   ChevronLeft,
   ChevronRight,
   CircleHelp,
+  ArrowLeftRight,
   Hourglass,
   Pause,
   Play,
@@ -25,7 +26,7 @@ import { WorkoutRecoveryModal } from '@/components/player/WorkoutRecoveryModal';
 import { WorkoutCompanionLayer, WorkoutScene } from '@/components/player/WorkoutScene';
 import { ExerciseDemo } from '@/components/exercises/ExerciseDemo';
 import { ExerciseGuideSheet } from '@/components/exercises/ExerciseGuideSheet';
-import { shouldPauseWorkoutForGuide } from '@shared/workout-player';
+import { shouldPauseWorkoutForGuide, SIDE_TRANSITION_MS } from '@shared/workout-player';
 import { GameButton } from '@/components/ui/GameButton';
 import { useApp } from '@/hooks/useApp';
 import { useAuth } from '@/hooks/useAuth';
@@ -34,6 +35,7 @@ import {
   playCompleteSet,
   playRestStart,
   playRestEnd,
+  playSideChange,
   playTimerDone,
   playWorkoutComplete,
   setSoundSettings,
@@ -147,8 +149,11 @@ export function PlayerPage() {
   const pauseStartedRef = useRef<number | null>(null);
   const sessionStartedRef = useRef(false);
   const tickHandledRef = useRef(false);
-  const spokenSideRef = useRef('');
+  const sideTransitionSfxRef = useRef(false);
+  const sideTransitionRemainRef = useRef(SIDE_TRANSITION_MS);
   const sessionIdRef = useRef(initialSnapshot?.sessionId ?? crypto.randomUUID());
+  const reduceMotion = useReducedMotion();
+  const [sideTransitionLeftMs, setSideTransitionLeftMs] = useState(SIDE_TRANSITION_MS);
 
   useEffect(() => {
     mutedRef.current = muted;
@@ -230,16 +235,51 @@ export function PlayerPage() {
   const totalSeries = current?.series ?? 3;
   const currentSideInstruction = sideInstruction(current, sideIndex);
 
+  const continueAfterSideTransition = useCallback(() => {
+    sideTransitionSfxRef.current = false;
+    sideTransitionRemainRef.current = SIDE_TRANSITION_MS;
+    setSideTransitionLeftMs(SIDE_TRANSITION_MS);
+    setSideIndex(1);
+    setPhase('ready');
+    setSecondsLeft(0);
+    setPaused(false);
+  }, []);
+
+  // Troca de lado: SFX do pack + overlay ~3s (sem TTS). Pausa congela o tempo restante.
   useEffect(() => {
-    if (!current || !currentSideInstruction || muted || phase !== 'ready') return;
-    const key = `${current.slug}:${seriesIndex}:${sideIndex}`;
-    if (spokenSideRef.current === key || !('speechSynthesis' in window)) return;
-    spokenSideRef.current = key;
-    const utterance = new SpeechSynthesisUtterance(currentSideInstruction);
-    utterance.lang = 'pt-BR';
-    window.speechSynthesis.cancel();
-    window.speechSynthesis.speak(utterance);
-  }, [current, currentSideInstruction, muted, phase, seriesIndex, sideIndex]);
+    if (phase !== 'side_transition') {
+      sideTransitionSfxRef.current = false;
+      return;
+    }
+
+    if (!sideTransitionSfxRef.current) {
+      sideTransitionSfxRef.current = true;
+      sideTransitionRemainRef.current = SIDE_TRANSITION_MS;
+      setSideTransitionLeftMs(SIDE_TRANSITION_MS);
+      playSideChange();
+    }
+
+    if (paused) return undefined;
+
+    const startedAt = Date.now();
+    const budget = sideTransitionRemainRef.current;
+
+    const tick = () => {
+      const left = Math.max(0, budget - (Date.now() - startedAt));
+      setSideTransitionLeftMs(left);
+      if (left <= 0) {
+        continueAfterSideTransition();
+      }
+    };
+
+    tick();
+    const id = window.setInterval(tick, 80);
+    return () => {
+      window.clearInterval(id);
+      const elapsed = Date.now() - startedAt;
+      sideTransitionRemainRef.current = Math.max(0, budget - elapsed);
+    };
+  }, [phase, paused, continueAfterSideTransition]);
 
   const getTargetSeconds = useCallback(() => {
     if (!current) return 30;
@@ -271,6 +311,9 @@ export function PlayerPage() {
     playCompleteSet();
 
     if (current.laterality === 'per_side' && sideIndex === 0) {
+      sideTransitionSfxRef.current = false;
+      sideTransitionRemainRef.current = SIDE_TRANSITION_MS;
+      setSideTransitionLeftMs(SIDE_TRANSITION_MS);
       setPhase('side_transition');
       setSecondsLeft(0);
       setPaused(false);
@@ -391,13 +434,6 @@ export function PlayerPage() {
   const completeSeries = () => {
     if (phase !== 'working') return;
     advanceAfterSeries();
-  };
-
-  const continueAfterSideTransition = () => {
-    setSideIndex(1);
-    setPhase('ready');
-    setSecondsLeft(0);
-    setPaused(false);
   };
 
   const resetForNavigation = () => {
@@ -703,7 +739,10 @@ export function PlayerPage() {
           ? Math.min(100, Math.max(0, ((restTotalSec - secondsLeft) / restTotalSec) * 100))
           : 0;
 
-  const canTogglePause = phase === 'resting' || (phase === 'working' && current.modo === 'tempo');
+  const canTogglePause =
+    phase === 'resting' ||
+    phase === 'side_transition' ||
+    (phase === 'working' && current.modo === 'tempo');
 
   const phaseBadge =
     phase === 'resting' ? (
@@ -897,11 +936,36 @@ export function PlayerPage() {
             </div>
 
             {phase === 'side_transition' ? (
-              <div className="game-player-side-transition" role="status" aria-live="assertive">
-                <ChevronRight size={34} aria-hidden />
-                <strong>Troque de lado</strong>
-                <span>A série {seriesIndex + 1} continua no lado direito.</span>
-              </div>
+              <motion.div
+                className="game-player-side-transition"
+                role="status"
+                aria-live="polite"
+                aria-atomic="true"
+                initial={reduceMotion ? false : { opacity: 0, scale: 0.94, y: 10 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                transition={{ duration: reduceMotion ? 0 : 0.28 }}
+              >
+                <div className="game-player-side-transition__panel">
+                  <span className="game-player-side-transition__icon" aria-hidden>
+                    <ArrowLeftRight size={28} strokeWidth={2.25} />
+                  </span>
+                  <strong>Troque de lado</strong>
+                  <span>Prepare-se para o lado direito</span>
+                  <AnimatePresence mode="wait">
+                    <motion.em
+                      key={Math.max(1, Math.ceil(sideTransitionLeftMs / 1000))}
+                      className="game-player-side-transition__count"
+                      aria-hidden
+                      initial={reduceMotion ? false : { opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={reduceMotion ? undefined : { opacity: 0, y: -6 }}
+                      transition={{ duration: reduceMotion ? 0 : 0.18 }}
+                    >
+                      {Math.max(1, Math.ceil(sideTransitionLeftMs / 1000))}
+                    </motion.em>
+                  </AnimatePresence>
+                </div>
+              </motion.div>
             ) : (
               <div className="game-player-metric relative">
                 <div
@@ -996,13 +1060,31 @@ export function PlayerPage() {
             )}
 
             {phase === 'side_transition' && (
-              <GameButton
-                size="lg"
-                className="w-full flex items-center justify-center gap-2"
-                onClick={continueAfterSideTransition}
-              >
-                Pronto, iniciar lado direito <ChevronRight size={20} />
-              </GameButton>
+              <div className="flex flex-col gap-2">
+                <GameButton
+                  size="lg"
+                  variant="secondary"
+                  className="w-full flex items-center justify-center gap-2"
+                  onClick={togglePause}
+                >
+                  {paused ? (
+                    <>
+                      <Play size={20} fill="currentColor" /> Continuar troca
+                    </>
+                  ) : (
+                    <>
+                      <Pause size={20} /> Pausar
+                    </>
+                  )}
+                </GameButton>
+                <GameButton
+                  size="lg"
+                  className="w-full flex items-center justify-center gap-2"
+                  onClick={continueAfterSideTransition}
+                >
+                  Já troquei <ChevronRight size={20} />
+                </GameButton>
+              </div>
             )}
 
             {phase === 'working' && current.modo === 'reps' && (
