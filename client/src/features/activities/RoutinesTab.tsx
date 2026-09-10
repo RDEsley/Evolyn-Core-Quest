@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { ArrowRight, Clock3, GripVertical, Pencil, Plus, Sparkles, Sprout } from 'lucide-react';
+import { ArrowRight, Clock3, GripVertical, Pencil, Plus, Sparkles } from 'lucide-react';
 import {
   DndContext,
   closestCenter,
@@ -248,6 +248,10 @@ export function RoutinesTab({ data }: { data: ReturnType<typeof useActivitiesDat
     () => buildRoutineTemplates(data.activities, trainingDays),
     [data.activities, trainingDays],
   );
+  const starterOptions = automaticSuggestions.length > 0
+    ? automaticSuggestions
+    : templates.filter((template) => template.activityIds.length > 0);
+  const hasPersonalizedStarters = automaticSuggestions.length > 0;
 
   useEffect(() => {
     const editId = (location.state as { editRoutineId?: string } | null)?.editRoutineId;
@@ -263,7 +267,7 @@ export function RoutinesTab({ data }: { data: ReturnType<typeof useActivitiesDat
         <EvolynEmptyState
           title="Sua rotina ainda está vazia"
           description="Junte atividades que combinam e faça tudo em sequência."
-          action={<GameButton onClick={() => setEditing({ mode: 'create' })}>Montar rotina</GameButton>}
+          action={<GameButton onClick={() => setEditing({ mode: 'create' })}>Montar uma rotina</GameButton>}
         />
       )}
       <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
@@ -286,25 +290,33 @@ export function RoutinesTab({ data }: { data: ReturnType<typeof useActivitiesDat
           </SortableContext>
         </div>
       </DndContext>
-      <GameButton
-        variant="secondary"
-        className="flex items-center justify-center gap-2"
-        onClick={() => setEditing({ mode: 'create' })}
-      >
-        <Plus size={16} /> Nova rotina
-      </GameButton>
+      {orderedRoutines.length > 0 ? (
+        <GameButton
+          variant="secondary"
+          className="flex items-center justify-center gap-2"
+          onClick={() => setEditing({ mode: 'create' })}
+        >
+          <Plus size={16} /> Nova rotina
+        </GameButton>
+      ) : null}
 
-      {automaticSuggestions.length > 0 ? (
+      {starterOptions.length > 0 ? (
         <section className="routine-starters" aria-labelledby="routine-suggestions-title">
           <div className="routine-starters__heading">
             <span><Sparkles size={16} aria-hidden /></span>
             <div>
-              <h3 id="routine-suggestions-title">Montar rotina para mim</h3>
-              <p>Sugestões feitas com suas atividades. Você revisa tudo antes de criar.</p>
+              <h3 id="routine-suggestions-title">
+                {hasPersonalizedStarters ? 'Sugestões para você' : 'Modelos para começar'}
+              </h3>
+              <p>
+                {hasPersonalizedStarters
+                  ? 'Combinações prontas com suas atividades. Revise antes de criar.'
+                  : 'Escolha uma base simples e adapte ao seu dia.'}
+              </p>
             </div>
           </div>
           <div className="routine-starters__list">
-            {automaticSuggestions.map((suggestion) => (
+            {starterOptions.slice(0, 3).map((suggestion) => (
               <button
                 type="button"
                 key={suggestion.id}
@@ -323,45 +335,6 @@ export function RoutinesTab({ data }: { data: ReturnType<typeof useActivitiesDat
           </div>
         </section>
       ) : null}
-
-      <section className="routine-starters" aria-labelledby="routine-templates-title">
-        <div className="routine-starters__heading">
-          <span><Sprout size={16} aria-hidden /></span>
-          <div>
-            <h3 id="routine-templates-title">Modelos para começar</h3>
-            <p>Escolha um ponto de partida e adapte ao seu dia.</p>
-          </div>
-        </div>
-        <div className="routine-starters__list">
-          {templates.map((template) => {
-            const ready = template.activityIds.length > 0;
-            return (
-              <button
-                type="button"
-                key={template.id}
-                className="routine-starter-card"
-                onClick={() => {
-                  if (!ready) {
-                    showGameToast('Crie uma atividade compatível primeiro; depois o modelo aparece pronto.', { variant: 'info' });
-                    return;
-                  }
-                  setEditing({ mode: 'create', suggestion: template });
-                }}
-              >
-                <span className="routine-starter-card__body">
-                  <strong>{template.name}</strong>
-                  <small>
-                    {ready
-                      ? `${template.activityIds.length} atividade${template.activityIds.length === 1 ? '' : 's'} encontrada${template.activityIds.length === 1 ? '' : 's'}`
-                      : 'Adicione uma atividade para usar'}
-                  </small>
-                </span>
-                <ArrowRight size={16} aria-hidden />
-              </button>
-            );
-          })}
-        </div>
-      </section>
 
       <RoutineEditorSheet
         open={Boolean(editing)}
