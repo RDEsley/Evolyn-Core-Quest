@@ -816,6 +816,17 @@
   will-change: transform, opacity;
 }
 
+.xp-orb-layer__orb--preview {
+  width: 0.62rem;
+  height: 0.62rem;
+  margin-left: -0.31rem;
+  margin-top: -0.31rem;
+  background: radial-gradient(circle at 35% 30%, #fffde7 0%, #86efac 52%, #10b981 100%);
+  box-shadow:
+    0 0 5px rgb(134 239 172 / 0.9),
+    0 0 11px rgb(16 185 129 / 0.42);
+}
+
 .level-up-overlay__backdrop {
   position: absolute;
   inset: 0;

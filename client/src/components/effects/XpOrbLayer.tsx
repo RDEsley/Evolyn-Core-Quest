@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import {
   XP_EARNED_EVENT,
+  XP_PREVIEW_EVENT,
   XP_ORB_LANDED_EVENT,
   XP_PER_ORB,
   XP_BAR_TARGET_ATTR,
   type XpEarnedDetail,
+  type XpPreviewDetail,
 } from '@/lib/xp-orbs';
 import { resolveXpBarTargetEl } from '@/lib/xp-bar-target-registry';
 
@@ -27,6 +29,7 @@ interface OrbSpec {
   arcDy: number;
   delay: number;
   value: number;
+  preview?: boolean;
 }
 
 let seq = 0;
@@ -56,12 +59,17 @@ function resolveTargetPoint(): { x: number; y: number } {
  */
 export function XpOrbLayer() {
   const [orbs, setOrbs] = useState<OrbSpec[]>([]);
+  const reduceMotion = Boolean(useReducedMotion());
 
   useEffect(() => {
     const onXpEarned = (event: Event) => {
       const detail = (event as CustomEvent<XpEarnedDetail>).detail;
       const amount = detail?.amount ?? 0;
       if (amount <= 0) return;
+      if (reduceMotion) {
+        window.dispatchEvent(new CustomEvent(XP_ORB_LANDED_EVENT, { detail: { amount } }));
+        return;
+      }
 
       const origin = detail.originRect
         ? {
@@ -96,11 +104,47 @@ export function XpOrbLayer() {
       setOrbs((prev) => [...prev, ...spawned]);
     };
 
+    const onXpPreview = (event: Event) => {
+      if (reduceMotion) return;
+      const detail = (event as CustomEvent<XpPreviewDetail>).detail;
+      const origin = detail?.originRect
+        ? {
+            x: detail.originRect.left + detail.originRect.width / 2,
+            y: detail.originRect.top + detail.originRect.height / 2,
+          }
+        : { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+      const target = resolveTargetPoint();
+      const preview = Array.from({ length: 3 }, (_, index): OrbSpec => {
+        seq += 1;
+        return {
+          id: `xp-preview-${seq}`,
+          originX: origin.x + (index - 1) * 9,
+          originY: origin.y + (index % 2) * 5,
+          dx: target.x - origin.x,
+          dy: target.y - origin.y,
+          arcDx: (index - 1) * 34,
+          arcDy: -42 - index * 13,
+          delay: index * 0.07,
+          value: 0,
+          preview: true,
+        };
+      });
+      setOrbs((current) => [...current, ...preview]);
+    };
+
     window.addEventListener(XP_EARNED_EVENT, onXpEarned);
-    return () => window.removeEventListener(XP_EARNED_EVENT, onXpEarned);
-  }, []);
+    window.addEventListener(XP_PREVIEW_EVENT, onXpPreview);
+    return () => {
+      window.removeEventListener(XP_EARNED_EVENT, onXpEarned);
+      window.removeEventListener(XP_PREVIEW_EVENT, onXpPreview);
+    };
+  }, [reduceMotion]);
 
   const handleArrive = (orb: OrbSpec) => {
+    if (orb.preview) {
+      setOrbs((prev) => prev.filter((item) => item.id !== orb.id));
+      return;
+    }
     window.dispatchEvent(new CustomEvent(XP_ORB_LANDED_EVENT, { detail: { amount: orb.value } }));
     setOrbs((prev) => prev.filter((o) => o.id !== orb.id));
   };
@@ -113,7 +157,7 @@ export function XpOrbLayer() {
         {orbs.map((orb) => (
           <motion.span
             key={orb.id}
-            className="xp-orb-layer__orb"
+            className={`xp-orb-layer__orb${orb.preview ? ' xp-orb-layer__orb--preview' : ''}`}
             style={{ left: orb.originX, top: orb.originY }}
             initial={{ x: 0, y: 0, opacity: 0, scale: 0.4 }}
             animate={{
@@ -123,7 +167,7 @@ export function XpOrbLayer() {
               scale: [0.4, 1, 0.7],
             }}
             transition={{
-              duration: ORB_TRAVEL_SEC,
+              duration: orb.preview ? 0.9 : ORB_TRAVEL_SEC,
               delay: orb.delay,
               ease: ['easeOut', 'easeIn'],
             }}

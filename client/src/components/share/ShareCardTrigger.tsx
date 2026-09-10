@@ -6,9 +6,11 @@ import { getErrorMessage } from '@/lib/api-errors';
 import { buildShareMessage, exportShareCardBlob, shareOrDownloadImage } from '@/lib/share-card';
 import { useAuth } from '@/hooks/useAuth';
 import { ShareCard, type ShareCardData } from '@/components/share/ShareCard';
+import type { IUserDocument } from '@/types';
 
 interface Props {
   data: ShareCardData;
+  user?: IUserDocument | null;
   label?: string;
   variant?: 'primary' | 'secondary' | 'ghost';
   className?: string;
@@ -17,11 +19,13 @@ interface Props {
 /** Botão que gera e compartilha o ShareCard correspondente — o card é renderizado off-screen. */
 export function ShareCardTrigger({
   data,
+  user: userOverride,
   label = 'Compartilhar',
   variant = 'secondary',
   className = '',
 }: Props) {
   const { user } = useAuth();
+  const resolvedUser = userOverride ?? user;
   const cardRef = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(false);
 
@@ -58,7 +62,7 @@ export function ShareCardTrigger({
 
       <div style={{ position: 'fixed', top: 0, left: -9999, pointerEvents: 'none' }} aria-hidden>
         <div ref={cardRef}>
-          <ShareCard data={data} user={user} />
+          <ShareCard data={data} user={resolvedUser} />
         </div>
       </div>
     </>

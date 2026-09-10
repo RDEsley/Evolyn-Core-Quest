@@ -1,148 +1,143 @@
-/* Card de compartilhamento (Fase 10) — proporção 9:16, capturado off-screen via html-to-image.
-   Linguagem de celebração (mesma paleta âmbar do achievement-toast--record), não do design
-   minimalista da base do app — este card é sempre o resultado de uma conquista. */
 .share-card {
   position: relative;
+  isolation: isolate;
   width: 270px;
   height: 480px;
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  align-items: center;
   justify-content: space-between;
-  padding: 22px 18px;
-  background: linear-gradient(160deg, #0f172a 0%, #1e1b4b 55%, #312e81 100%);
+  padding: 22px 19px 18px;
+  border: 1px solid rgb(15 118 91 / 0.14);
+  background:
+    radial-gradient(circle at 95% 0%, rgb(253 230 138 / 0.55), transparent 29%),
+    radial-gradient(circle at 2% 62%, rgb(167 243 208 / 0.5), transparent 34%),
+    linear-gradient(156deg, #f8fffc 0%, #eafaf4 56%, #fffaf0 100%);
+  box-shadow: inset 0 0 0 5px rgb(255 255 255 / 0.42);
   font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-  color: #f8fafc;
-  text-align: center;
+  color: #12372e;
+  text-align: left;
 }
 
-.share-card__glow {
+.share-card::before {
+  content: '';
   position: absolute;
-  inset: -20% -30% auto -30%;
-  height: 65%;
-  background: radial-gradient(circle, rgba(251, 191, 36, 0.4), transparent 68%);
+  z-index: -1;
+  inset: 8px;
+  border: 1px solid rgb(15 118 91 / 0.09);
+  border-radius: 24px;
   pointer-events: none;
 }
 
-.share-card__brand {
+.share-card__ambient { position: absolute; z-index: -1; inset: 0; overflow: hidden; pointer-events: none; }
+.share-card__ambient span {
+  position: absolute;
+  width: 28px;
+  height: 14px;
+  border-radius: 100% 0 100% 0;
+  background: linear-gradient(135deg, rgb(16 185 129 / 0.22), rgb(5 150 105 / 0.05));
+  transform: rotate(-28deg);
+}
+.share-card__ambient span:nth-child(1) { top: 88px; right: -5px; }
+.share-card__ambient span:nth-child(2) { top: 250px; left: -11px; transform: rotate(145deg) scale(.78); }
+.share-card__ambient span:nth-child(3) { right: 23px; bottom: 91px; transform: rotate(24deg) scale(.55); }
+
+.share-card__header,
+.share-card__identity { position: relative; z-index: 1; display: flex; align-items: center; }
+.share-card__header { gap: 9px; }
+.share-card__logo {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 12px;
+  color: #fff;
+  background: linear-gradient(145deg, #10b981, #047857);
+  box-shadow: 0 7px 18px rgb(5 150 105 / 0.2);
+}
+.share-card__header div { display: grid; gap: 1px; }
+.share-card__header strong { font-size: 13px; letter-spacing: -.025em; }
+.share-card__header small { font-size: 7px; font-weight: 700; color: #568074; }
+
+.share-card__content {
   position: relative;
   z-index: 1;
   display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #fde68a;
-}
-
-.share-card__avatar {
-  position: relative;
-  z-index: 1;
-  transform: scale(1.15);
-}
-
-.share-card__badge-icon {
-  position: relative;
-  z-index: 1;
-  display: flex;
+  flex: 1;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  width: 56px;
-  height: 56px;
+  padding: 15px 0 12px;
+  text-align: center;
+}
+.share-card__eyebrow { margin: 0 0 5px; color: #078260; font-size: 7px; font-weight: 800; letter-spacing: .11em; text-transform: uppercase; }
+.share-card__title { margin: 0; color: #153b31; font-size: 24px; font-weight: 850; letter-spacing: -.055em; line-height: 1.05; }
+.share-card__name { max-width: 225px; margin: 7px 0 0; color: #456b60; font-size: 11px; font-weight: 700; line-height: 1.35; }
+
+.share-card__hero-icon {
+  display: grid;
+  width: 58px;
+  height: 58px;
+  margin: 17px 0 14px;
+  place-items: center;
+  border: 1px solid rgb(5 150 105 / 0.16);
+  border-radius: 22px;
+  color: #fff;
+  background: linear-gradient(145deg, #34d399, #078260);
+  box-shadow: 0 12px 28px rgb(5 150 105 / 0.24), inset 0 1px 0 rgb(255 255 255 / 0.34);
+  transform: rotate(-4deg);
+}
+.share-card--record .share-card__hero-icon { color: #6b3d00; background: linear-gradient(145deg, #fde68a, #f59e0b); box-shadow: 0 12px 28px rgb(245 158 11 / 0.23); }
+.share-card--streak .share-card__hero-icon { background: linear-gradient(145deg, #fb923c, #ea580c); box-shadow: 0 12px 28px rgb(234 88 12 / 0.22); }
+
+.share-card__reward-row { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.share-card__reward-row strong {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 7px 9px;
+  border: 1px solid rgb(15 118 91 / 0.12);
   border-radius: 999px;
-  background: radial-gradient(circle, #fde68a 0%, #fbbf24 60%, #d97706 100%);
-  color: #78350f;
-  box-shadow: 0 0 24px rgba(251, 191, 36, 0.55);
-}
-
-.share-card__badge-icon--flame {
-  background: radial-gradient(circle, #fed7aa 0%, #f97316 60%, #c2410c 100%);
-  color: #7c2d12;
-  box-shadow: 0 0 24px rgba(249, 115, 22, 0.55);
-}
-
-.share-card__title {
-  position: relative;
-  z-index: 1;
-  margin: 0;
-  font-family: 'Press Start 2P', monospace;
-  font-size: 13px;
-  line-height: 1.5;
-  color: #fde68a;
-}
-
-.share-card__name {
-  position: relative;
-  z-index: 1;
-  margin: 4px 0 0;
-  font-size: 15px;
-  font-weight: 800;
-  line-height: 1.3;
-  color: #f8fafc;
-}
-
-.share-card__value-row {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-}
-
-.share-card__value {
-  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-  font-weight: 800;
-  font-size: 34px;
-  line-height: 1.2;
-  color: #fde68a;
-}
-
-.share-card__value-arrow {
-  font-size: 20px;
-  color: #a8a29e;
-}
-
-.share-card__stats {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  gap: 18px;
-}
-
-.share-card__stat {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-}
-
-.share-card__stat-value {
-  font-weight: 800;
-  font-size: 20px;
-  color: #f8fafc;
-}
-
-.share-card__stat-label {
+  color: #075f49;
+  background: rgb(255 255 255 / 0.74);
+  box-shadow: 0 5px 14px rgb(15 118 91 / 0.07);
   font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: #a5b4fc;
 }
 
-.share-card__footer {
-  position: relative;
-  z-index: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: rgba(248, 250, 252, 0.6);
+.share-card__session-stats { display: grid; width: 100%; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 15px; }
+.share-card__session-stats > span {
+  display: grid;
+  min-height: 54px;
+  place-items: center;
+  align-content: center;
+  gap: 1px;
+  border: 1px solid rgb(15 118 91 / 0.1);
+  border-radius: 14px;
+  color: #0b7d5c;
+  background: rgb(255 255 255 / 0.62);
 }
+.share-card__session-stats strong { color: #173e34; font-size: 10px; }
+.share-card__session-stats small { color: #69877f; font-size: 6px; font-weight: 700; }
+
+.share-card__record-value { display: grid; grid-template-columns: auto auto auto; align-items: baseline; gap: 7px; color: #789088; font-size: 20px; }
+.share-card__record-value strong { color: #078260; font-size: 33px; }
+.share-card__record-value small { grid-column: 1 / -1; font-size: 8px; font-weight: 700; text-transform: uppercase; }
+.share-card__streak-value { display: flex; align-items: baseline; gap: 5px; color: #078260; font-size: 48px; letter-spacing: -.06em; }
+.share-card__streak-value small { color: #58786f; font-size: 12px; letter-spacing: 0; }
+
+.share-card__identity {
+  gap: 9px;
+  min-height: 55px;
+  padding: 9px 10px;
+  border: 1px solid rgb(15 118 91 / 0.12);
+  border-radius: 17px;
+  background: rgb(255 255 255 / 0.74);
+  box-shadow: 0 8px 20px rgb(15 118 91 / 0.08);
+}
+.share-card__identity > :first-child { flex: none; transform: scale(.72); margin: -7px; }
+.share-card__identity > div:not(.share-card__identity-meta) { display: grid; min-width: 0; gap: 1px; }
+.share-card__identity strong { overflow: hidden; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+.share-card__identity span,
+.share-card__identity small { color: #638078; font-size: 6px; font-weight: 700; }
+.share-card__identity-meta { display: grid; gap: 3px; margin-left: auto; text-align: right; }
+.share-card__identity-meta span { display: flex; align-items: center; justify-content: flex-end; gap: 2px; color: #b45309; }

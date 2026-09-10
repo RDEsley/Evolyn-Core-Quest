@@ -291,11 +291,16 @@ export function WorkoutVictoryScreen({
             {firstWorkoutToday && (
               <ShareCardTrigger
                 className="mt-5 w-full"
+                user={user ?? null}
                 data={{
                   kind: 'workout',
                   workoutName,
                   dateLabel: todayLabel(),
                   xpGained,
+                  leavesGained: abdoriaGained,
+                  durationLabel: durationSeconds != null ? formatTime(durationSeconds) : undefined,
+                  exerciseCount: exerciseCount ?? undefined,
+                  setCount: setCount ?? undefined,
                   streakAtual: streakShown || undefined,
                 }}
               />
