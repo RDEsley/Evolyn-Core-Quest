@@ -35,6 +35,27 @@
   animation: activity-done-settle 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+.activity-quick-card--exit-complete .activity-quick-card__surface {
+  background:
+    radial-gradient(circle at 10% 20%, rgb(255 255 255 / 0.78) 0 0.14rem, transparent 0.16rem),
+    linear-gradient(110deg, rgb(209 250 229), rgb(236 253 245));
+}
+
+.activity-quick-card__strike {
+  position: absolute;
+  z-index: 3;
+  top: 50%;
+  left: 0.8rem;
+  width: calc(100% - 1.6rem);
+  height: 2px;
+  border-radius: 999px;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgb(5 150 105 / 0), rgb(5 150 105 / 0.8) 12%, rgb(5 150 105 / 0.55));
+  transform: scaleX(0);
+  transform-origin: left;
+  animation: activity-strike-through 0.36s 0.08s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+
 .activity-quick-card--done .activity-quick-card__body strong {
   color: rgb(47 92 79);
   text-decoration-color: rgb(5 150 105 / 0.42);
@@ -57,6 +78,7 @@
   color: white;
   background: linear-gradient(145deg, rgb(16 185 129), rgb(5 128 102));
   box-shadow: 0 4px 12px rgb(5 150 105 / 0.2);
+  animation: activity-done-check 0.4s 0.06s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .activity-quick-card--rollback {
@@ -95,10 +117,11 @@
 .activity-quick-card__check {
   display: grid;
   place-items: center;
-  inline-size: 2.5rem;
-  block-size: 2.5rem;
+  inline-size: 2rem;
+  block-size: 2rem;
   flex: none;
-  border-radius: 0.85rem;
+  border: 1px solid rgb(16 185 129 / 0.22);
+  border-radius: 999px;
   background: rgb(236 253 245);
   color: rgb(6 95 70);
   transition:
@@ -129,10 +152,22 @@
   }
 }
 
+@keyframes activity-strike-through {
+  0% { opacity: 0; transform: scaleX(0); }
+  18% { opacity: 1; }
+  100% { opacity: 1; transform: scaleX(1); }
+}
+
 @keyframes activity-done-settle {
   from { opacity: 0.35; transform: scale(0.985); }
-  58% { transform: scale(1.012); }
+  48% { transform: translateY(-5px) scale(1.012); }
   to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes activity-done-check {
+  0% { opacity: 0; transform: scale(.35) rotate(-18deg); }
+  62% { opacity: 1; transform: scale(1.16) rotate(4deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0); }
 }
 
 @keyframes activity-rollback {
@@ -145,9 +180,12 @@
     animation: none;
   }
   .activity-quick-card--done .activity-quick-card__surface,
-  .activity-quick-card--rollback {
+  .activity-quick-card--rollback,
+  .activity-quick-card__strike,
+  .activity-quick-card__done-mark {
     animation: none;
   }
+  .activity-quick-card__strike { transform: scaleX(1); }
 }
 
 .activity-quick-card__body {

@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ABDOMINAL_TRAINING_META } from '../../shared/abdominal-training-catalog.js';
 import {
@@ -43,5 +45,17 @@ describe('manifest de mídia dos exercícios', () => {
 
   it('não carrega animações com movimento reduzido', () => {
     expect(resolveExerciseMediaPreload('crunch', 'plank', true)).toEqual([]);
+  });
+
+  it('tem regra de movimento para os 28 slugs, incluindo gestos específicos', () => {
+    const css = readFileSync(resolve(import.meta.dirname, '../../client/src/styles/library.css'), 'utf8');
+    for (const slug of activeSlugs) {
+      expect(css, `${slug}: sem motion mapping`).toContain(`.exercise-motion--${slug}`);
+    }
+    expect(css).toMatch(/exercise-motion--sprinter-sit-up[\s\S]*exercise-sprinter-upper/);
+    expect(css).toMatch(/exercise-motion--cross-body-mountain-climbers[\s\S]*exercise-cross-climber/);
+    expect(css).toMatch(/exercise-motion--spiderman-plank[\s\S]*exercise-spiderman/);
+    expect(css).toMatch(/exercise-motion--plank-knee-to-elbow[\s\S]*exercise-knee-to-elbow/);
+    expect(css).toContain('@media (prefers-reduced-motion: reduce)');
   });
 });
