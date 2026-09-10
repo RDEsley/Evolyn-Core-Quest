@@ -11,7 +11,7 @@ export const XP_BAR_TARGET_ATTR = 'data-xp-bar-target';
     dividem certinho vai todo pra última bolinha da leva. */
 export const XP_PER_ORB = 5;
 
-interface XpEarnedOriginRect {
+export interface XpEarnedOriginRect {
   left: number;
   top: number;
   width: number;
@@ -33,16 +33,20 @@ export interface XpOrbLandedDetail {
  * tela quando omitido, e convergem pra barra de XP no topo. A barra só sobe
  * conforme cada bolinha chega (XpOrbLayer dispara XP_ORB_LANDED_EVENT).
  */
-export function emitXpEarned(amount: number, originEl?: Element | null): void {
+export function captureXpOrigin(originEl?: Element | null): XpEarnedOriginRect | null {
+  const rect = originEl?.getBoundingClientRect();
+  return rect ? { left: rect.left, top: rect.top, width: rect.width, height: rect.height } : null;
+}
+
+export function emitXpEarned(amount: number, origin?: Element | XpEarnedOriginRect | null): void {
   const rounded = Math.round(amount);
   if (rounded <= 0) return;
 
-  const rect = originEl?.getBoundingClientRect();
-  const originRect: XpEarnedOriginRect | null = rect
-    ? { left: rect.left, top: rect.top, width: rect.width, height: rect.height }
-    : null;
+  const originRect = origin instanceof Element ? captureXpOrigin(origin) : (origin ?? null);
 
   window.dispatchEvent(
-    new CustomEvent<XpEarnedDetail>(XP_EARNED_EVENT, { detail: { amount: rounded, originRect } }),
+    new CustomEvent<XpEarnedDetail>(XP_EARNED_EVENT, {
+      detail: { amount: rounded, originRect },
+    }),
   );
 }

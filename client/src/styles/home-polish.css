@@ -742,6 +742,64 @@
   font-size: 0.75rem;
 }
 
+.calendar-integration__preferences {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45rem;
+  padding: 0.65rem;
+  border: 1px solid rgba(15, 118, 91, 0.14);
+  border-radius: 0.8rem;
+  background: rgba(255, 255, 255, 0.74);
+}
+
+.calendar-integration__preferences legend {
+  padding-inline: 0.2rem;
+  color: #234d43;
+  font-size: 0.7rem;
+  font-weight: 850;
+}
+
+.calendar-integration__preferences > p,
+.calendar-integration__auto-sync { grid-column: 1 / -1; }
+
+.calendar-integration__preferences > p {
+  margin: 0 0 0.15rem;
+  color: #64746f;
+  font-size: 0.67rem;
+}
+
+.calendar-integration__preferences label {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  padding: 0.5rem 0.58rem;
+  border-radius: 0.6rem;
+  color: #31564d;
+  background: #f5fbf8;
+  font-size: 0.68rem;
+  font-weight: 800;
+}
+
+.calendar-integration__preferences input {
+  width: 1rem;
+  height: 1rem;
+  accent-color: #059669;
+}
+
+.calendar-integration__auto-sync > span { display: grid; gap: 0.08rem; }
+.calendar-integration__auto-sync small { color: #70817c; font-size: 0.6rem; font-weight: 650; }
+
+.calendar-integration__reauthorize {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.7rem;
+  border: 1px solid rgba(225, 29, 72, 0.18);
+  border-radius: 0.75rem;
+  background: #fff1f2;
+}
+
 .calendar-integration__privacy {
   margin: 0;
   padding: 0.55rem 0.65rem;
@@ -802,6 +860,9 @@
 }
 
 .calendar-suggestion__actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
   padding: 0.38rem 0.48rem;
   border-radius: 0.5rem;
   color: #087f65;
@@ -834,6 +895,9 @@
     align-items: stretch;
     flex-direction: column;
   }
+  .calendar-integration__preferences { grid-template-columns: 1fr; }
+  .calendar-integration__preferences > p,
+  .calendar-integration__auto-sync { grid-column: auto; }
 }
 
 @media (prefers-reduced-motion: reduce) {
