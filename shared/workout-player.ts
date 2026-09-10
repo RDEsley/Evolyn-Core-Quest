@@ -3,6 +3,9 @@ import type { ExerciseLaterality, ModoExercicio } from './types/index.js';
 export type WorkoutPlayerPhase = 'ready' | 'working' | 'side_transition' | 'resting' | 'done';
 export type WorkoutSideIndex = 0 | 1;
 
+/** Tempo da transição visual entre lados (`per_side`), em milissegundos. */
+export const SIDE_TRANSITION_MS = 3000;
+
 export interface WorkoutPlayerState {
   exerciseIndex: number;
   setIndex: number;

@@ -904,10 +904,18 @@ body {
 }
 
 .game-player-side-transition {
-  border: 1px solid rgb(8 124 102 / 12%);
-  border-radius: 1.25rem;
-  background: #eef9f6;
+  border: 0;
+  background: transparent;
   box-shadow: none;
+}
+
+.game-player-side-transition__panel {
+  border: 1px solid rgb(8 124 102 / 14%);
+  border-radius: 1.35rem;
+  background:
+    radial-gradient(circle at 50% 0%, rgb(167 243 208 / 28%), transparent 55%),
+    linear-gradient(160deg, #f4faf8, #fff 65%);
+  box-shadow: 0 20px 50px rgb(15 23 42 / 12%);
 }
 
 .game-player-pause-panel,

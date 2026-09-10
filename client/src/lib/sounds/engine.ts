@@ -137,6 +137,19 @@ export function playRestEnd() {
   }
 }
 
+/**
+ * Alerta curto de troca de lado — identidade do pack equipado
+ * (`restEnd` suavizado), sem voz e sem fanfarra de conclusão.
+ */
+export function playSideChange() {
+  const steps = getPack().restEnd.map((step) => ({
+    ...step,
+    gain: Math.min(step.gain ?? 0.05, 0.055),
+    dur: Math.min((step.dur ?? 0.12) + 0.02, 0.16),
+  }));
+  playSequence(steps.slice(0, 2), 'triangle');
+}
+
 export function playTimerDone() {
   playSequence(getPack().timerDone, 'triangle');
 }
