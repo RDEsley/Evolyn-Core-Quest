@@ -1,10 +1,30 @@
 import { toBlob } from 'html-to-image';
 import type { ShareCardData } from '@/components/share/ShareCard';
 
-/** Espera as webfonts carregarem (Press Start 2P é remota) antes de capturar o nó. */
+async function waitForShareImages(node: HTMLElement): Promise<void> {
+  await Promise.all(
+    Array.from(node.querySelectorAll('img')).map(async (image) => {
+      if (!image.complete) {
+        await new Promise<void>((resolve) => {
+          image.addEventListener('load', () => resolve(), { once: true });
+          image.addEventListener('error', () => resolve(), { once: true });
+        });
+      }
+      await image.decode?.().catch(() => undefined);
+    }),
+  );
+}
+
+/** Espera fontes e avatar/cosméticos antes de capturar o nó. */
 export async function exportShareCardBlob(node: HTMLElement): Promise<Blob> {
   await document.fonts.ready;
-  const blob = await toBlob(node, { pixelRatio: 4 });
+  await waitForShareImages(node);
+  const blob = await toBlob(node, {
+    pixelRatio: 4,
+    width: 270,
+    height: 480,
+    backgroundColor: '#f8fffc',
+  });
   if (!blob) throw new Error('Não foi possível gerar a imagem.');
   return blob;
 }
@@ -16,16 +36,16 @@ export async function exportShareCardBlob(node: HTMLElement): Promise<Blob> {
  */
 export function buildShareMessage(data: ShareCardData): string {
   if (data.kind === 'streak') {
-    return `${data.streakAtual} dias treinando sem parar — a ofensiva tá pegando fogo 🔥`;
+    return `${data.streakAtual} dias mantendo minha sequência no Evolyn.`;
   }
   if (data.kind === 'record') {
-    return `Novo recorde pessoal em ${data.exerciseName}: ${data.previousValue} → ${data.newValue} 🏆`;
+    return `Novo recorde pessoal em ${data.exerciseName}: ${data.previousValue} → ${data.newValue}.`;
   }
   const streakSuffix =
     typeof data.streakAtual === 'number' && data.streakAtual > 0
       ? ` (${data.streakAtual} dias seguidos)`
       : '';
-  return `Mais um treino concluído: ${data.workoutName}, +${data.xpGained} XP${streakSuffix} 💪`;
+  return `Mais um treino concluído: ${data.workoutName}, +${data.xpGained} XP${streakSuffix}.`;
 }
 
 /** Compartilha via Web Share API (com arquivo) quando disponível; senão baixa o PNG. */

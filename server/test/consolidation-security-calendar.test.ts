@@ -1,13 +1,18 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  GoogleApiError,
   activityScheduleFromGoogleEvent,
   addMinutesToLocalDateTime,
   buildGoogleCalendarEvent,
   buildGoogleCalendarSources,
   deterministicGoogleEventId,
+  googleRequest,
+  isGoogleAuthError,
   isGoogleCalendarConfigured,
+  isMissingGoogleEventError,
+  isTransientGoogleError,
   shouldSyncGoogleSource,
 } from '../src/services/google-calendar.js';
 
@@ -16,6 +21,12 @@ const root = resolve(import.meta.dirname, '../..');
 function readSrc(relativePath: string): string {
   return readFileSync(resolve(root, relativePath), 'utf8');
 }
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  vi.useRealTimers();
+});
 
 describe('gift-code and auth hardening', () => {
   it('keeps former debug operations out of the public redemption path', () => {
@@ -139,6 +150,62 @@ describe('Google Calendar mapping', () => {
     expect(deterministicGoogleEventId('user-1', 'primary', source)).toBe(first);
     expect(first).toMatch(/^[0-9a-v]{5,1024}$/);
     expect(deterministicGoogleEventId('user-2', 'primary', source)).not.toBe(first);
+    expect(deterministicGoogleEventId('user-1', 'primary', source, 1)).not.toBe(first);
+  });
+
+  it('preserves Google error details without treating quota or organizer errors as revoked OAuth', () => {
+    const quota = new GoogleApiError(403, {
+      error: {
+        code: 403,
+        message: 'Rate Limit Exceeded',
+        errors: [{ domain: 'usageLimits', reason: 'userRateLimitExceeded' }],
+      },
+    });
+    expect(quota.status).toBe(403);
+    expect(quota.code).toBe(403);
+    expect(quota.reasons).toEqual(['userRateLimitExceeded']);
+    expect(quota.domains).toEqual(['usageLimits']);
+    expect(isTransientGoogleError(quota)).toBe(true);
+    expect(isGoogleAuthError(quota)).toBe(false);
+
+    const nonOrganizer = new GoogleApiError(403, {
+      error: { errors: [{ reason: 'forbiddenForNonOrganizer' }] },
+    });
+    expect(nonOrganizer.message).toContain('organizador');
+    expect(isTransientGoogleError(nonOrganizer)).toBe(false);
+    expect(isGoogleAuthError(nonOrganizer)).toBe(false);
+    expect(isGoogleAuthError(new GoogleApiError(401))).toBe(true);
+    expect(isMissingGoogleEventError(new GoogleApiError(410))).toBe(true);
+  });
+
+  it('retries transient Google failures with a bounded backoff', async () => {
+    vi.useFakeTimers();
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            error: {
+              code: 403,
+              errors: [{ domain: 'usageLimits', reason: 'rateLimitExceeded' }],
+            },
+          }),
+          { status: 403, headers: { 'Content-Type': 'application/json' } },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ id: 'event-1' }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const request = googleRequest<{ id: string }>('/calendar/v3/test', 'token');
+    await vi.advanceTimersByTimeAsync(220);
+    await expect(request).resolves.toEqual({ id: 'event-1' });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it('maps one-off and recurring schedules with Evolyn ownership metadata', () => {
@@ -184,6 +251,8 @@ describe('Google Calendar mapping', () => {
     const client = readSrc('client/src/lib/api/calendar.ts');
     expect(service).toContain('aes-256-gcm');
     expect(service).toContain('calendar.events.owned');
+    expect(service).not.toContain('calendar.events.readonly');
+    expect(service).toContain("'/oauth2/v3/userinfo'");
     expect(service).toContain('next_sync_token');
     expect(service).toMatch(/["']convert_google_calendar_import["']/);
     expect(service).toMatch(/previousStatus === ["']converted["']/);
@@ -234,5 +303,21 @@ describe('consolidation migration', () => {
     expect(sql).toContain('for update');
     expect(sql).toContain("if imported.status = 'converted'");
     expect(sql).toContain('to service_role');
+  });
+
+  it('tracks Google identity changes and event tombstone generations', () => {
+    const sql = readSrc('supabase/migrations/20260910181715_harden_google_calendar_identity_and_events.sql');
+    expect(sql).toContain('google_account_sub text');
+    expect(sql).toContain('event_generation integer not null default 0');
+    expect(sql).toContain('replace_google_calendar_connection_identity');
+    expect(sql).toContain('for update');
+    expect(sql).toContain('delete from public.google_calendar_imports');
+    expect(sql).toContain('delete from public.google_calendar_event_links');
+    expect(sql).toContain('to service_role');
+
+    const service = readSrc('server/src/services/google-calendar.ts');
+    expect(service).toContain('isMissingGoogleEventError');
+    expect(service).toContain('event_generation');
+    expect(service).not.toMatch(/status\s*===\s*403\s*\|\|\s*error instanceof GoogleReconnectRequiredError/);
   });
 });

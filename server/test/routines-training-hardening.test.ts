@@ -52,6 +52,14 @@ describe('routines lifecycle UX guards', () => {
     expect(routes).toContain('Revise as atividades da rotina antes de salvar.');
     expect(routes).toContain('await Activities.list(userId)');
   });
+
+  it('reduz escolhas concorrentes e só mostra Nova rotina após a primeira', () => {
+    const tab = readSrc('client/src/features/activities/RoutinesTab.tsx');
+    expect(tab).toContain('Montar uma rotina');
+    expect(tab).toContain('orderedRoutines.length > 0');
+    expect(tab).toContain('starterOptions.slice(0, 3)');
+    expect(tab).not.toContain('Montar rotina para mim');
+  });
 });
 
 describe('lazy route white-screen resilience', () => {

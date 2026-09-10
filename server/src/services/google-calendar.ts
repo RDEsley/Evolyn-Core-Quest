@@ -12,7 +12,6 @@ const GOOGLE_SCOPES = [
   'openid',
   'email',
   'https://www.googleapis.com/auth/calendar.calendarlist.readonly',
-  'https://www.googleapis.com/auth/calendar.events.readonly',
   'https://www.googleapis.com/auth/calendar.events.owned',
 ] as const;
 const APP_TIME_ZONE = 'America/Sao_Paulo';
@@ -20,6 +19,7 @@ const WEEKDAYS = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'] as const;
 
 interface GoogleConnectionRow {
   user_id: string;
+  google_account_sub: string | null;
   google_account_email: string;
   encrypted_refresh_token: string;
   selected_calendar_id: string | null;
@@ -71,6 +71,75 @@ export class GoogleReconnectRequiredError extends Error {
   constructor() {
     super('O acesso ao Google Agenda expirou. Reconecte sua conta.');
   }
+}
+
+export interface GoogleErrorDetail {
+  domain?: string;
+  reason?: string;
+  message?: string;
+}
+
+export interface GoogleErrorPayload {
+  error?: {
+    code?: number;
+    message?: string;
+    errors?: GoogleErrorDetail[];
+  };
+}
+
+export class GoogleApiError extends Error {
+  readonly status: number;
+  readonly code: number;
+  readonly reasons: string[];
+  readonly domains: string[];
+
+  constructor(status: number, payload?: GoogleErrorPayload) {
+    const details = payload?.error?.errors ?? [];
+    const reasons = details.flatMap((item) => (item.reason ? [item.reason] : []));
+    const googleMessage = payload?.error?.message ?? details[0]?.message;
+    const friendlyMessage = reasons.includes('forbiddenForNonOrganizer')
+      ? 'Este evento só pode ser alterado pelo organizador no Google Agenda.'
+      : reasons.some((reason) => ['userRateLimitExceeded', 'rateLimitExceeded', 'quotaExceeded'].includes(reason))
+        ? 'O Google Agenda está temporariamente ocupado. Tente novamente em instantes.'
+        : status === 403
+          ? 'A conta não tem acesso suficiente a esta agenda.'
+          : googleMessage || `Google Calendar respondeu ${status}.`;
+    super(friendlyMessage);
+    this.name = 'GoogleApiError';
+    this.status = status;
+    this.code = payload?.error?.code ?? status;
+    this.reasons = reasons;
+    this.domains = details.flatMap((item) => (item.domain ? [item.domain] : []));
+  }
+}
+
+const TRANSIENT_GOOGLE_REASONS = new Set([
+  'userRateLimitExceeded',
+  'rateLimitExceeded',
+  'quotaExceeded',
+  'backendError',
+  'internalError',
+]);
+const GOOGLE_AUTH_REASONS = new Set([
+  'authError',
+  'invalidCredentials',
+  'unauthorized',
+]);
+
+export function isTransientGoogleError(error: unknown): boolean {
+  if (!(error instanceof GoogleApiError)) return false;
+  return error.status === 429 || error.status >= 500 || error.reasons.some((reason) => TRANSIENT_GOOGLE_REASONS.has(reason));
+}
+
+export function isGoogleAuthError(error: unknown): boolean {
+  if (error instanceof GoogleReconnectRequiredError) return true;
+  if (!(error instanceof GoogleApiError)) return false;
+  return error.status === 401 || error.reasons.some((reason) => GOOGLE_AUTH_REASONS.has(reason));
+}
+
+export function isMissingGoogleEventError(error: unknown): boolean {
+  if (!(error instanceof GoogleApiError)) return false;
+  return error.status === 404 || error.status === 410 || error.reasons.some((reason) => ['notFound', 'deleted'].includes(reason));
 }
 
 interface GoogleTokenResponse {
@@ -168,25 +237,54 @@ function hashState(state: string): string {
   return createHash('sha256').update(state).digest('hex');
 }
 
-async function googleRequest<T>(path: string, accessToken: string, init: RequestInit = {}): Promise<T> {
-  const response = await fetch(`${GOOGLE_API}${path}`, {
-    ...init,
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-      Accept: 'application/json',
-      ...(init.body ? { 'Content-Type': 'application/json' } : {}),
-      ...init.headers,
-    },
-  });
-  if (!response.ok) {
-    const error = new Error(`Google Calendar respondeu ${response.status}.`) as Error & {
-      status?: number;
-    };
-    error.status = response.status;
-    throw error;
+const GOOGLE_REQUEST_ATTEMPTS = 3;
+
+function retryDelayMs(attempt: number): number {
+  return 220 * 2 ** attempt + Math.floor(Math.random() * 180);
+}
+
+async function readGoogleError(response: Response): Promise<GoogleApiError> {
+  let payload: GoogleErrorPayload | undefined;
+  try {
+    payload = (await response.json()) as GoogleErrorPayload;
+  } catch {
+    payload = undefined;
   }
-  if (response.status === 204) return undefined as T;
-  return response.json() as Promise<T>;
+  return new GoogleApiError(response.status, payload);
+}
+
+export async function googleRequest<T>(
+  path: string,
+  accessToken: string,
+  init: RequestInit = {},
+): Promise<T> {
+  for (let attempt = 0; attempt < GOOGLE_REQUEST_ATTEMPTS; attempt += 1) {
+    let response: Response;
+    try {
+      response = await fetch(`${GOOGLE_API}${path}`, {
+        ...init,
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          Accept: 'application/json',
+          ...(init.body ? { 'Content-Type': 'application/json' } : {}),
+          ...init.headers,
+        },
+      });
+    } catch (error) {
+      if (attempt === GOOGLE_REQUEST_ATTEMPTS - 1) throw error;
+      await new Promise((resolve) => setTimeout(resolve, retryDelayMs(attempt)));
+      continue;
+    }
+    if (response.ok) {
+      if (response.status === 204) return undefined as T;
+      return response.json() as Promise<T>;
+    }
+
+    const error = await readGoogleError(response);
+    if (!isTransientGoogleError(error) || attempt === GOOGLE_REQUEST_ATTEMPTS - 1) throw error;
+    await new Promise((resolve) => setTimeout(resolve, retryDelayMs(attempt)));
+  }
+  throw new Error('Google Agenda indisponível.');
 }
 
 async function exchangeToken(params: URLSearchParams): Promise<GoogleTokenResponse> {
@@ -255,8 +353,7 @@ async function withReconnectHandling<T>(userId: string, operation: () => Promise
   try {
     return await operation();
   } catch (error) {
-    const status = (error as { status?: number }).status;
-    if (status === 401 || status === 403 || error instanceof GoogleReconnectRequiredError) {
+    if (isGoogleAuthError(error)) {
       await markReconnectRequired(userId);
       throw new GoogleReconnectRequiredError();
     }
@@ -316,26 +413,17 @@ export async function finishGoogleAuthorization(code: string, state: string): Pr
   if (!token.access_token || !token.refresh_token) {
     throw new Error('O Google não retornou permissão offline. Reconecte a conta.');
   }
-  const identity = await googleRequest<{ email?: string }>('/oauth2/v2/userinfo', token.access_token);
-  if (!identity.email) throw new Error('Não foi possível identificar a conta Google.');
+  const identity = await googleRequest<{ sub?: string; email?: string }>(
+    '/oauth2/v3/userinfo',
+    token.access_token,
+  );
+  if (!identity.sub || !identity.email) throw new Error('Não foi possível identificar a conta Google.');
 
-  const existing = await loadConnection(String(consumed.user_id));
-
-  const { error } = await sb.from('google_calendar_connections').upsert({
-    user_id: String(consumed.user_id),
-    google_account_email: identity.email,
-    encrypted_refresh_token: encryptToken(token.refresh_token),
-    selected_calendar_id: existing?.selected_calendar_id ?? null,
-    selected_calendar_name: existing?.selected_calendar_name ?? null,
-    next_sync_token: null,
-    sync_enabled: existing?.sync_enabled ?? false,
-    sync_activities: existing?.sync_activities ?? false,
-    sync_routines: existing?.sync_routines ?? false,
-    sync_workout: existing?.sync_workout ?? false,
-    sync_reminders: existing?.sync_reminders ?? false,
-    reauthorization_required: false,
-    connected_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
+  const { error } = await sb.rpc('replace_google_calendar_connection_identity', {
+    p_user_id: String(consumed.user_id),
+    p_google_account_sub: identity.sub,
+    p_google_account_email: identity.email,
+    p_encrypted_refresh_token: encryptToken(token.refresh_token),
   });
   if (error) throw error;
   return String(consumed.user_id);
@@ -437,13 +525,15 @@ export async function selectGoogleCalendar(userId: string, calendarId: string) {
     if (linksError) throw linksError;
     for (const link of oldLinks ?? []) {
       try {
-        await googleRequest<void>(
-          `/calendar/v3/calendars/${encodeURIComponent(String(link.calendar_id))}/events/${encodeURIComponent(String(link.google_event_id))}`,
-          accessToken,
-          { method: 'DELETE' },
+        await withReconnectHandling(userId, () =>
+          googleRequest<void>(
+            `/calendar/v3/calendars/${encodeURIComponent(String(link.calendar_id))}/events/${encodeURIComponent(String(link.google_event_id))}`,
+            accessToken,
+            { method: 'DELETE' },
+          ),
         );
       } catch (error) {
-        if ((error as { status?: number }).status !== 404) throw error;
+        if (!isMissingGoogleEventError(error)) throw error;
       }
     }
     const movedAt = new Date().toISOString();
@@ -482,10 +572,15 @@ function appDate(): string {
   }).format(new Date());
 }
 
-export function deterministicGoogleEventId(userId: string, calendarId: string, source: EvolynCalendarSource): string {
+export function deterministicGoogleEventId(
+  userId: string,
+  calendarId: string,
+  source: EvolynCalendarSource,
+  generation = 0,
+): string {
   // Google accepts lower-case base32hex IDs; a SHA-256 hex prefix is stable and valid.
   return createHash('sha256')
-    .update(`${userId}:${calendarId}:${source.sourceType}:${source.sourceId}`)
+    .update(`${userId}:${calendarId}:${source.sourceType}:${source.sourceId}:${generation}`)
     .digest('hex')
     .slice(0, 32);
 }
@@ -623,37 +718,106 @@ export async function syncEvolynToGoogle(userId: string) {
     .from('google_calendar_event_links')
     .select('*')
     .eq('user_id', userId)
-    .eq('calendar_id', calendarId)
-    .is('deleted_at', null);
+    .eq('calendar_id', calendarId);
   if (linksError) throw linksError;
   const links = new Map(
     (currentLinks ?? []).map((link) => [`${link.source_type}:${link.source_id}`, link as Record<string, unknown>]),
   );
   let created = 0;
   let updated = 0;
+
+  const reserveLink = async (
+    source: EvolynCalendarSource,
+    eventId: string,
+    generation: number,
+  ) => {
+    const now = new Date().toISOString();
+    const { error } = await sb.from('google_calendar_event_links').upsert(
+      {
+        user_id: userId,
+        source_type: source.sourceType,
+        source_id: source.sourceId,
+        calendar_id: calendarId,
+        google_event_id: eventId,
+        google_etag: null,
+        event_generation: generation,
+        deleted_at: null,
+        updated_at: now,
+      },
+      { onConflict: 'user_id,source_type,source_id,calendar_id' },
+    );
+    if (error) throw error;
+  };
+
+  const createOrRecoverEvent = async (
+    source: EvolynCalendarSource,
+    initialGeneration: number,
+  ): Promise<{ event: GoogleEvent; generation: number }> => {
+    const pathBase = `/calendar/v3/calendars/${encodeURIComponent(calendarId)}/events`;
+    for (let generation = initialGeneration; generation < initialGeneration + 3; generation += 1) {
+      const eventId = deterministicGoogleEventId(userId, calendarId, source, generation);
+      await reserveLink(source, eventId, generation);
+      try {
+        const event = await googleRequest<GoogleEvent>(pathBase, token, {
+          method: 'POST',
+          body: JSON.stringify({ ...source.body, id: eventId }),
+        });
+        return { event, generation };
+      } catch (error) {
+        if (!(error instanceof GoogleApiError) || error.status !== 409) throw error;
+        try {
+          const existing = await googleRequest<GoogleEvent>(
+            `${pathBase}/${encodeURIComponent(eventId)}`,
+            token,
+          );
+          if (existing.status === 'cancelled') continue;
+          const event = await googleRequest<GoogleEvent>(
+            `${pathBase}/${encodeURIComponent(eventId)}`,
+            token,
+            { method: 'PATCH', body: JSON.stringify(source.body) },
+          );
+          return { event, generation };
+        } catch (readError) {
+          if (isMissingGoogleEventError(readError)) continue;
+          throw readError;
+        }
+      }
+    }
+    throw new Error('Não foi possível recriar o evento no Google Agenda.');
+  };
+
   for (const source of sources) {
     const key = `${source.sourceType}:${source.sourceId}`;
     const link = links.get(key);
     const pathBase = `/calendar/v3/calendars/${encodeURIComponent(calendarId)}/events`;
     let event: GoogleEvent;
-    if (link) {
-      event = await googleRequest<GoogleEvent>(
-        `${pathBase}/${encodeURIComponent(String(link.google_event_id))}`,
-        token,
-        { method: 'PATCH', body: JSON.stringify(source.body) },
-      );
-    } else {
-      const eventId = deterministicGoogleEventId(userId, calendarId, source);
+    let eventGeneration = Number(link?.event_generation ?? 0);
+    const activeLink = link && !link.deleted_at ? link : null;
+    if (activeLink) {
       try {
-        event = await googleRequest<GoogleEvent>(pathBase, token, {
-          method: 'POST',
-          body: JSON.stringify({ ...source.body, id: eventId }),
-        });
+        event = await googleRequest<GoogleEvent>(
+          `${pathBase}/${encodeURIComponent(String(activeLink.google_event_id))}`,
+          token,
+          { method: 'PATCH', body: JSON.stringify(source.body) },
+        );
       } catch (error) {
-        if ((error as { status?: number }).status !== 409) throw error;
-        // A primeira tentativa pode ter sido aceita pelo Google e perdido a resposta.
-        event = await googleRequest<GoogleEvent>(`${pathBase}/${encodeURIComponent(eventId)}`, token);
+        if (!isMissingGoogleEventError(error)) throw error;
+        const recreated = await createOrRecoverEvent(
+          source,
+          Number(activeLink.event_generation ?? 0) + 1,
+        );
+        event = recreated.event;
+        eventGeneration = recreated.generation;
+        created += 1;
       }
+    } else {
+      const recreated = await createOrRecoverEvent(
+        source,
+        link ? Number(link.event_generation ?? 0) + 1 : 0,
+      );
+      event = recreated.event;
+      eventGeneration = recreated.generation;
+      created += 1;
     }
     const { error: linkError } = await sb.from('google_calendar_event_links').upsert(
       {
@@ -663,18 +827,19 @@ export async function syncEvolynToGoogle(userId: string) {
         calendar_id: calendarId,
         google_event_id: event.id,
         google_etag: event.etag ?? null,
+        event_generation: eventGeneration,
         deleted_at: null,
         updated_at: new Date().toISOString(),
       },
       { onConflict: 'user_id,source_type,source_id,calendar_id' },
     );
     if (linkError) throw linkError;
-    if (link) updated += 1;
-    else created += 1;
+    if (activeLink && event.id === activeLink.google_event_id) updated += 1;
     links.delete(key);
   }
   let removed = 0;
   for (const link of links.values()) {
+    if (link.deleted_at) continue;
     try {
       await googleRequest<void>(
         `/calendar/v3/calendars/${encodeURIComponent(calendarId)}/events/${encodeURIComponent(String(link.google_event_id))}`,
@@ -682,7 +847,7 @@ export async function syncEvolynToGoogle(userId: string) {
         { method: 'DELETE' },
       );
     } catch (error) {
-      if ((error as { status?: number }).status !== 404) throw error;
+      if (!isMissingGoogleEventError(error)) throw error;
     }
     const { error: removeLinkError } = await sb
       .from('google_calendar_event_links')
