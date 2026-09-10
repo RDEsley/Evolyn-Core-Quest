@@ -57,7 +57,7 @@ describe('card structural namespaces', () => {
   it('renders a full done surface and restores it after optimistic completion settles', () => {
     const source = readSrc('client/src/features/activities/ActivityQuickCard.tsx');
     const css = readSrc('client/src/styles/routine.css');
-    expect(source).toContain("occurrence.status === 'done'");
+    expect(source).toMatch(/occurrence\.status === ["']done["']/);
     expect(source).toContain('activity-quick-card__done-mark');
     expect(source).toContain('x.set(0)');
     expect(css).toMatch(/activity-quick-card--done[\s\S]*linear-gradient/);

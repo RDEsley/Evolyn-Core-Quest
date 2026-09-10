@@ -1,24 +1,25 @@
 import { useEffect, useRef, useState } from 'react';
 import { Archive, Check } from 'lucide-react';
-import {
-  animate,
-  motion,
-  useMotionValue,
-  useReducedMotion,
-  useTransform,
-} from 'framer-motion';
+import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'framer-motion';
 import { ACHIEVEMENT_ICON_COMPONENTS } from '@/components/gamification/achievement-icons';
 import { actionHaptic } from '@/lib/platform/native-runtime';
-import {
-  markActivitySwipeHintDone,
-  shouldPlayActivitySwipeHint,
-} from '@/lib/activity-swipe-hint';
+import { markActivitySwipeHintDone, shouldPlayActivitySwipeHint } from '@/lib/activity-swipe-hint';
 import type { AchievementIcon } from '@/types';
 import type { ActivityOccurrence } from '@shared/activities';
+import { captureXpOrigin, type XpEarnedOriginRect } from '@/lib/xp-orbs';
 
 const COMPLETE_RATIO = 0.38;
 const ARCHIVE_RATIO = 0.38;
 const VELOCITY = 520;
+const detailsSuppressedUntil = new Map<string, number>();
+
+function suppressDetails(key: string): void {
+  const until = Date.now() + 800;
+  detailsSuppressedUntil.set(key, until);
+  window.setTimeout(() => {
+    if (detailsSuppressedUntil.get(key) === until) detailsSuppressedUntil.delete(key);
+  }, 850);
+}
 
 export function ActivityQuickCard({
   occurrence,
@@ -33,17 +34,15 @@ export function ActivityQuickCard({
   busy?: boolean;
   /** Primeiro card elegível pode receber a micro-dica. */
   playHint?: boolean;
-  onComplete: (originEl?: Element | null) => void;
+  onComplete: (origin?: XpEarnedOriginRect | null) => void;
   onArchive: () => void;
   onDetails: () => void;
   onHintConsumed?: () => void;
 }) {
-  const Icon =
-    ACHIEVEMENT_ICON_COMPONENTS[occurrence.icon as AchievementIcon] ??
-    ACHIEVEMENT_ICON_COMPONENTS.star;
+  const Icon = ACHIEVEMENT_ICON_COMPONENTS[occurrence.icon as AchievementIcon] ?? ACHIEVEMENT_ICON_COMPONENTS.star;
   const done = occurrence.status === 'done';
   const reduceMotion = Boolean(useReducedMotion());
-  const containerRef = useRef<HTMLDivElement>(null);
+  const containerRef = useRef<HTMLElement>(null);
   const checkRef = useRef<HTMLButtonElement>(null);
   const [exiting, setExiting] = useState<'complete' | 'archive' | null>(null);
   const [burst, setBurst] = useState(false);
@@ -51,6 +50,7 @@ export function ActivityQuickCard({
   const hintPlayed = useRef(false);
   const userInterrupted = useRef(false);
   const actionPending = useRef(false);
+  const occurrenceKey = `${occurrence.activity_id}:${occurrence.occurrence_key}`;
 
   const x = useMotionValue(0);
   const completeOpacity = useTransform(x, [0, 56, 110], [0, 0.55, 1]);
@@ -85,17 +85,16 @@ export function ActivityQuickCard({
   const commitComplete = (originEl?: Element | null) => {
     if (actionPending.current) return;
     actionPending.current = true;
-    const width = containerRef.current?.offsetWidth ?? 320;
+    suppressDetails(occurrenceKey);
     setExiting('complete');
     setBurst(true);
     markActivitySwipeHintDone();
     void actionHaptic();
     // Dispara imediatamente — optimistic UI no parent; sem inventar XP.
-    onComplete(originEl ?? checkRef.current ?? containerRef.current);
-    void animate(x, width, {
-      type: 'spring',
-      stiffness: 380,
-      damping: 32,
+    onComplete(captureXpOrigin(originEl ?? checkRef.current ?? containerRef.current));
+    void animate(x, [x.get(), 96, 0], {
+      duration: reduceMotion ? 0.01 : 0.42,
+      ease: [0.16, 1, 0.3, 1],
     });
   };
 
@@ -112,6 +111,12 @@ export function ActivityQuickCard({
       stiffness: 380,
       damping: 32,
     });
+  };
+
+  const openDetails = () => {
+    if (Date.now() < (detailsSuppressedUntil.get(occurrenceKey) ?? 0)) return;
+    detailsSuppressedUntil.delete(occurrenceKey);
+    onDetails();
   };
 
   useEffect(() => {
@@ -133,17 +138,31 @@ export function ActivityQuickCard({
 
   useEffect(() => {
     if (!done || busy || exiting !== 'complete') return;
-    const timer = window.setTimeout(() => {
-      x.set(0);
-      setExiting(null);
-      setBurst(false);
-    }, reduceMotion ? 0 : 260);
+    const timer = window.setTimeout(
+      () => {
+        x.set(0);
+        setExiting(null);
+        setBurst(false);
+      },
+      reduceMotion ? 0 : 260,
+    );
     return () => window.clearTimeout(timer);
   }, [busy, done, exiting, reduceMotion, x]);
 
   return (
-    <article
+    <motion.article
       ref={containerRef}
+      layout="position"
+      layoutId={`activity-occurrence-${occurrence.activity_id}-${occurrence.occurrence_key}`}
+      transition={{
+        layout: {
+          type: 'spring',
+          stiffness: 330,
+          damping: 27,
+          mass: 0.82,
+          delay: done && !reduceMotion ? 0.28 : 0,
+        },
+      }}
       className={`activity-quick-card${done ? ' activity-quick-card--done' : ''}${exiting ? ` activity-quick-card--exit-${exiting}` : ''}${burst ? ' activity-quick-card--burst' : ''}${rollback ? ' activity-quick-card--rollback' : ''}`}
       data-no-nav-swipe
     >
@@ -184,15 +203,14 @@ export function ActivityQuickCard({
         }}
         onDragStart={() => {
           userInterrupted.current = true;
+          suppressDetails(occurrenceKey);
         }}
         onDragEnd={(_event, info) => {
           const width = containerRef.current?.offsetWidth ?? 320;
           const completeOk =
-            info.offset.x > width * COMPLETE_RATIO ||
-            (info.velocity.x > VELOCITY && info.offset.x > width * 0.18);
+            info.offset.x > width * COMPLETE_RATIO || (info.velocity.x > VELOCITY && info.offset.x > width * 0.18);
           const archiveOk =
-            info.offset.x < -width * ARCHIVE_RATIO ||
-            (info.velocity.x < -VELOCITY && info.offset.x < -width * 0.18);
+            info.offset.x < -width * ARCHIVE_RATIO || (info.velocity.x < -VELOCITY && info.offset.x < -width * 0.18);
           if (completeOk) {
             // Captura rect do check antes do card sair.
             commitComplete(checkRef.current ?? containerRef.current);
@@ -205,6 +223,7 @@ export function ActivityQuickCard({
           void animate(x, 0, { type: 'spring', stiffness: 480, damping: 34 });
         }}
       >
+        {done || exiting === 'complete' ? <span className="activity-quick-card__strike" aria-hidden /> : null}
         {!done ? (
           <button
             ref={checkRef}
@@ -220,15 +239,11 @@ export function ActivityQuickCard({
         <button
           type="button"
           className="activity-quick-card__body"
-          onClick={onDetails}
+          onClick={openDetails}
           aria-label={`Detalhes de ${occurrence.name}`}
         >
           <strong>{occurrence.name}</strong>
-          <small>
-            {occurrence.not_planned_today
-              ? 'Fora de hoje'
-              : (occurrence.time ?? 'Quando eu quiser')}
-          </small>
+          <small>{occurrence.not_planned_today ? 'Fora de hoje' : (occurrence.time ?? 'Quando eu quiser')}</small>
         </button>
         {done ? (
           <span className="activity-quick-card__done-mark" role="status" aria-label={`${occurrence.name} concluída`}>
@@ -239,13 +254,13 @@ export function ActivityQuickCard({
           <button
             type="button"
             className="activity-quick-card__details"
-            onClick={onDetails}
+            onClick={openDetails}
             aria-label={`Abrir detalhes de ${occurrence.name}`}
           >
             Detalhes
           </button>
         )}
       </motion.div>
-    </article>
+    </motion.article>
   );
 }

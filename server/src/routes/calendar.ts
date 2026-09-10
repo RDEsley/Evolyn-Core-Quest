@@ -7,10 +7,13 @@ import {
   dismissGoogleSuggestion,
   finishGoogleAuthorization,
   googleCalendarStatus,
+  GoogleReconnectRequiredError,
   listGoogleCalendars,
   listGoogleSuggestions,
   selectGoogleCalendar,
   syncGoogleCalendar,
+  syncGoogleCalendarIfStale,
+  updateGoogleCalendarPreferences,
 } from '../services/google-calendar.js';
 
 export const calendarRouter = Router();
@@ -49,7 +52,9 @@ calendarRouter.get('/google/status', async (req: AuthRequest, res) => {
 
 calendarRouter.post('/google/connect', async (req: AuthRequest, res) => {
   try {
-    res.json({ authorization_url: await createGoogleAuthorization(req.userId!) });
+    res.json({
+      authorization_url: await createGoogleAuthorization(req.userId!),
+    });
   } catch (error) {
     console.error('POST /api/calendar/google/connect error:', error);
     res.status(503).json({ error: 'Google Agenda indisponível neste ambiente.' });
@@ -75,7 +80,29 @@ calendarRouter.put('/google/calendar', async (req: AuthRequest, res) => {
     res.json(await selectGoogleCalendar(req.userId!, calendarId));
   } catch (error) {
     console.error('PUT /api/calendar/google/calendar error:', error);
-    res.status(400).json({ error: error instanceof Error ? error.message : 'Agenda inválida.' });
+    res.status(400).json({
+      error: error instanceof Error ? error.message : 'Agenda inválida.',
+    });
+  }
+});
+
+calendarRouter.put('/google/preferences', async (req: AuthRequest, res) => {
+  try {
+    const raw = req.body ?? {};
+    res.json(
+      await updateGoogleCalendarPreferences(req.userId!, {
+        auto_sync: raw.auto_sync === true,
+        activities: raw.activities === true,
+        routines: raw.routines === true,
+        workout: raw.workout === true,
+        reminders: raw.reminders === true,
+      }),
+    );
+  } catch (error) {
+    console.error('PUT /api/calendar/google/preferences error:', error);
+    res.status(400).json({
+      error: error instanceof Error ? error.message : 'Preferências inválidas.',
+    });
   }
 });
 
@@ -84,7 +111,24 @@ calendarRouter.post('/google/sync', async (req: AuthRequest, res) => {
     res.json(await syncGoogleCalendar(req.userId!));
   } catch (error) {
     console.error('POST /api/calendar/google/sync error:', error);
-    res.status(502).json({ error: error instanceof Error ? error.message : 'Falha na sincronização.' });
+    const reconnect = error instanceof GoogleReconnectRequiredError;
+    res.status(reconnect ? 401 : 502).json({
+      code: reconnect ? error.code : undefined,
+      error: error instanceof Error ? error.message : 'Falha na sincronização.',
+    });
+  }
+});
+
+calendarRouter.post('/google/sync-if-stale', async (req: AuthRequest, res) => {
+  try {
+    res.json(await syncGoogleCalendarIfStale(req.userId!));
+  } catch (error) {
+    console.error('POST /api/calendar/google/sync-if-stale error:', error);
+    const reconnect = error instanceof GoogleReconnectRequiredError;
+    res.status(reconnect ? 401 : 502).json({
+      code: reconnect ? error.code : undefined,
+      error: error instanceof Error ? error.message : 'Falha na sincronização automática.',
+    });
   }
 });
 
@@ -109,15 +153,17 @@ calendarRouter.post('/google/suggestions/:id/dismiss', async (req: AuthRequest, 
 
 calendarRouter.post('/google/suggestions/:id/convert', async (req: AuthRequest, res) => {
   try {
-    if (req.body?.type !== 'activity' && req.body?.type !== 'routine') {
-      res.status(400).json({ error: 'Escolha atividade ou rotina.' });
+    if (!['activity', 'routine', 'reminder'].includes(req.body?.type)) {
+      res.status(400).json({ error: 'Escolha atividade, rotina ou lembrete.' });
       return;
     }
-    const target = req.body.type;
+    const target = req.body.type as 'activity' | 'routine' | 'reminder';
     res.status(201).json(await convertGoogleSuggestion(req.userId!, String(req.params.id), target));
   } catch (error) {
     console.error('POST /api/calendar/google/suggestions/:id/convert error:', error);
-    res.status(400).json({ error: error instanceof Error ? error.message : 'Não foi possível converter.' });
+    res.status(400).json({
+      error: error instanceof Error ? error.message : 'Não foi possível converter.',
+    });
   }
 });
 
