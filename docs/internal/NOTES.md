@@ -216,11 +216,12 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
 
 ## Consolidação, Calendar e Nutrição
 
-- Google Agenda usa OAuth server-side com scopes mínimos de lista de agendas e eventos próprios. Refresh tokens são cifrados com AES-256-GCM e nunca entram no bundle/localStorage; `state` é de uso único e expira em 10 minutos.
-- Eventos Evolyn usam IDs determinísticos e mapping persistido para retry idempotente. Eventos externos viram apenas sugestões convertíveis, cuja conversão em atividade/rotina é transacional e idempotente; existir ou concluir algo no Google nunca concede XP ou Streak.
+- Google Agenda exige `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_REDIRECT_URI` e `GOOGLE_TOKEN_ENCRYPTION_KEY` (base64 de exatamente 32 bytes), todas server-only. Usa OAuth com leitura de agendas/eventos e escrita limitada aos eventos criados pelo Evolyn; refresh tokens são cifrados com AES-256-GCM e nunca entram no bundle/localStorage; `state` é de uso único e expira em 10 minutos.
+- Conectar não exporta conteúdo automaticamente. O usuário escolhe Atividades, Rotinas, Treino e/ou Lembretes; auto-sync é opt-in e, ao abrir Integrações, respeita cooldown server-side de 15 minutos.
+- Eventos Evolyn usam IDs determinísticos e mapping persistido para retry idempotente. Eventos externos viram apenas sugestões convertíveis, cuja conversão em atividade, rotina ou lembrete é transacional e idempotente; existir ou concluir algo no Google nunca concede XP ou Streak.
 - Sync importa incrementalmente com `nextSyncToken`, preserva recorrência e múltiplos horários, trata cancelamentos e reinicia após `410`. Trocar a agenda remove os eventos Evolyn da anterior antes de recriá-los; sugestões dispensadas/convertidas não reaparecem no próximo sync.
 - Desconexão revoga no Google quando possível e limpa tokens/mappings/imports localmente em uma única RPC. A exclusão da conta passa pelo mesmo fluxo antes do cascade do perfil.
-- A aba Alimentação Hoje prioriza registro rápido, repetição da refeição anterior e feedback otimista com rollback. Alimentos externos registram origem, FDC ID e licença; a expansão inicial usa USDA FoodData Central (CC0/domínio público) e receitas têm macros derivados dos ingredientes persistidos.
+- A aba Alimentação Hoje prioriza registro rápido, repetição da refeição anterior e feedback otimista com rollback. Os 7 itens adicionados na expansão rastreiam USDA FoodData Central e licença CC0/domínio público; os 55 alimentos históricos ainda não possuem proveniência retroativa declarada. Receitas têm macros derivados dos ingredientes persistidos.
 - Auth público possui rate limit distribuído por endereço e endereço+identidade, recuperação sem enumeração, senha mínima uniforme de 8 caracteres, body limit, CORS explícito e headers defensivos. A sessão Bearer existente foi preservada nesta rodada para não quebrar Web/Capacitor sem um fluxo de refresh testável.
 
 ## Hardening de atomicidade e privacidade

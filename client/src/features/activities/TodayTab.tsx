@@ -21,6 +21,8 @@ import { QuickNote } from './QuickNote';
 import { DailyXpMetaCard } from '@/components/activities/DailyXpMetaCard';
 import type { useActivitiesData } from './useActivitiesData';
 import { EvolynEmptyState } from '@/components/ui/EvolynEmptyState';
+import { LayoutGroup } from 'framer-motion';
+import type { XpEarnedOriginRect } from '@/lib/xp-orbs';
 
 const FILTERS: { id: ActivityListFilter; label: string }[] = [
   { id: 'todas', label: 'Todas' },
@@ -40,10 +42,7 @@ export function TodayTab({ data }: { data: ReturnType<typeof useActivitiesData> 
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [hintSlotUsed, setHintSlotUsed] = useState(false);
 
-  const todayLogs = useMemo(
-    () => data.logs.filter((log) => log.day_key === today),
-    [data.logs, today],
-  );
+  const todayLogs = useMemo(() => data.logs.filter((log) => log.day_key === today), [data.logs, today]);
 
   const plannedToday = useMemo(
     () => plannedOccurrencesForDay(data.activities, today, todayLogs),
@@ -65,28 +64,25 @@ export function TodayTab({ data }: { data: ReturnType<typeof useActivitiesData> 
 
   const groups = groupOccurrences(planned);
   const visibleCount = planned.length + backlog.length;
-  const doneCount =
-    groups.done.length + backlog.filter((item) => item.status === 'done').length;
+  const doneCount = groups.done.length + backlog.filter((item) => item.status === 'done').length;
   const activityById = useMemo(
     () => new Map(data.activities.map((activity) => [activity.id, activity])),
     [data.activities],
   );
 
   const firstHintKey = useMemo(() => {
-    const pending = [...groups.now, ...groups.anytime, ...groups.later].find(
-      (item) => item.status !== 'done',
-    );
+    const pending = [...groups.now, ...groups.anytime, ...groups.later].find((item) => item.status !== 'done');
     return pending ? occurrenceListKey(pending) : null;
   }, [groups.anytime, groups.later, groups.now]);
 
-  const completeOptimistic = (activityId: string, originEl?: Element | null) => {
+  const completeOptimistic = (activityId: string, origin?: XpEarnedOriginRect | null) => {
     const activity = activityById.get(activityId);
     if (!activity) return;
     markActivitySwipeHintDone();
     void data.complete(activity, {
       optimisticUi: true,
       suppressHaptic: true,
-      originEl: originEl ?? null,
+      origin: origin ?? null,
     });
   };
 
@@ -118,7 +114,9 @@ export function TodayTab({ data }: { data: ReturnType<typeof useActivitiesData> 
           },
         );
       } catch (error) {
-        showGameToast(getErrorMessage(error, 'Não foi possível remover.'), { variant: 'error' });
+        showGameToast(getErrorMessage(error, 'Não foi possível remover.'), {
+          variant: 'error',
+        });
       }
     })();
   };
@@ -126,9 +124,7 @@ export function TodayTab({ data }: { data: ReturnType<typeof useActivitiesData> 
   const renderList = (title: string, items: ActivityOccurrence[]) =>
     items.length === 0 ? null : (
       <section className="flex flex-col gap-2">
-        <h3 className="text-[0.7rem] font-extrabold uppercase tracking-wide text-stone-400">
-          {title}
-        </h3>
+        <h3 className="text-[0.7rem] font-extrabold uppercase tracking-wide text-stone-400">{title}</h3>
         {items.map((item) => {
           const cardKey = occurrenceListKey(item);
           return (
@@ -205,11 +201,13 @@ export function TodayTab({ data }: { data: ReturnType<typeof useActivitiesData> 
         </div>
       )}
 
-      {renderList('Agora', groups.now)}
-      {renderList('Quando eu quiser', groups.anytime)}
-      {renderList('Mais tarde', groups.later)}
-      {renderList('Concluídas', groups.done)}
-      {renderList('Outras atividades', backlog)}
+      <LayoutGroup id="today-activities">
+        {renderList('Agora', groups.now)}
+        {renderList('Quando eu quiser', groups.anytime)}
+        {renderList('Mais tarde', groups.later)}
+        {renderList('Concluídas', groups.done)}
+        {renderList('Outras atividades', backlog)}
+      </LayoutGroup>
 
       {visibleCount === 0 && data.activities.length > 0 && (
         <p className="text-sm font-bold text-stone-500">Nenhuma atividade com esse filtro.</p>

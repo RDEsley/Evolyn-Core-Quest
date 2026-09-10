@@ -3,9 +3,12 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   activityScheduleFromGoogleEvent,
+  addMinutesToLocalDateTime,
   buildGoogleCalendarEvent,
   buildGoogleCalendarSources,
   deterministicGoogleEventId,
+  isGoogleCalendarConfigured,
+  shouldSyncGoogleSource,
 } from '../src/services/google-calendar.js';
 
 const root = resolve(import.meta.dirname, '../..');
@@ -48,6 +51,79 @@ describe('gift-code and auth hardening', () => {
 });
 
 describe('Google Calendar mapping', () => {
+  it('keeps recurring start and end in the same civil timezone even when CI runs in UTC', () => {
+    const previousTz = process.env.TZ;
+    process.env.TZ = 'UTC';
+    try {
+      const event = buildGoogleCalendarEvent(
+        'Treino noturno',
+        { kind: 'weekdays', times: ['19:00'], weekdays: [2, 4] },
+        'workout',
+        'core-plan',
+      )!;
+      expect(event.start.timeZone).toBe('America/Sao_Paulo');
+      expect(event.end.timeZone).toBe('America/Sao_Paulo');
+      expect(event.start.dateTime).toMatch(/T19:00:00$/);
+      expect(event.end.dateTime).toMatch(/T19:30:00$/);
+      const startInstant = Date.parse(`${event.start.dateTime}-03:00`);
+      const endInstant = Date.parse(`${event.end.dateTime}-03:00`);
+      expect(endInstant - startInstant).toBe(30 * 60_000);
+      expect(endInstant).toBeGreaterThan(startInstant);
+      expect(event.recurrence).toEqual(['RRULE:FREQ=WEEKLY;BYDAY=TU,TH']);
+      expect(addMinutesToLocalDateTime('2026-09-09T23:50:00', 30)).toBe('2026-09-10T00:20:00');
+    } finally {
+      process.env.TZ = previousTz;
+    }
+  });
+
+  it('keeps one-off offsets semantic and requires explicit export selection', () => {
+    const once = buildGoogleCalendarEvent(
+      'Consulta',
+      {
+        kind: 'once',
+        once_at: '2026-09-09T19:00:00-03:00',
+        times: [],
+        weekdays: [],
+      },
+      'activity',
+      'a1',
+    )!;
+    expect(Date.parse(once.end.dateTime!) - Date.parse(once.start.dateTime!)).toBe(30 * 60_000);
+    const conservative = {
+      auto_sync: false,
+      activities: false,
+      routines: false,
+      workout: false,
+      reminders: false,
+    };
+    expect(shouldSyncGoogleSource(conservative, 'activity')).toBe(false);
+    expect(shouldSyncGoogleSource({ ...conservative, routines: true }, 'routine')).toBe(true);
+  });
+
+  it('rejects an invalid token-encryption key before exposing Calendar as available', () => {
+    const previous = {
+      id: process.env.GOOGLE_OAUTH_CLIENT_ID,
+      secret: process.env.GOOGLE_OAUTH_CLIENT_SECRET,
+      redirect: process.env.GOOGLE_OAUTH_REDIRECT_URI,
+      key: process.env.GOOGLE_TOKEN_ENCRYPTION_KEY,
+    };
+    process.env.GOOGLE_OAUTH_CLIENT_ID = 'client';
+    process.env.GOOGLE_OAUTH_CLIENT_SECRET = 'secret';
+    process.env.GOOGLE_OAUTH_REDIRECT_URI = 'https://example.test/callback';
+    process.env.GOOGLE_TOKEN_ENCRYPTION_KEY = Buffer.alloc(12).toString('base64');
+    expect(isGoogleCalendarConfigured()).toBe(false);
+    process.env.GOOGLE_TOKEN_ENCRYPTION_KEY = Buffer.alloc(32, 7).toString('base64');
+    expect(isGoogleCalendarConfigured()).toBe(true);
+    for (const [name, value] of Object.entries({
+      GOOGLE_OAUTH_CLIENT_ID: previous.id,
+      GOOGLE_OAUTH_CLIENT_SECRET: previous.secret,
+      GOOGLE_OAUTH_REDIRECT_URI: previous.redirect,
+      GOOGLE_TOKEN_ENCRYPTION_KEY: previous.key,
+    })) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  });
   it('uses stable valid event IDs so a retry cannot create a second event', () => {
     const source = {
       sourceType: 'activity' as const,
@@ -68,12 +144,20 @@ describe('Google Calendar mapping', () => {
   it('maps one-off and recurring schedules with Evolyn ownership metadata', () => {
     const once = buildGoogleCalendarEvent(
       'Consulta',
-      { kind: 'once', once_at: '2026-09-10T15:00:00-03:00', times: [], weekdays: [] },
+      {
+        kind: 'once',
+        once_at: '2026-09-10T15:00:00-03:00',
+        times: [],
+        weekdays: [],
+      },
       'reminder',
       'reminder-1',
     );
     expect(once?.start.dateTime).toBe('2026-09-10T18:00:00.000Z');
-    expect(once?.extendedProperties.private).toMatchObject({ evolyn: '1', sourceType: 'reminder' });
+    expect(once?.extendedProperties.private).toMatchObject({
+      evolyn: '1',
+      sourceType: 'reminder',
+    });
 
     const weekly = buildGoogleCalendarEvent(
       'Treino',
@@ -101,23 +185,21 @@ describe('Google Calendar mapping', () => {
     expect(service).toContain('aes-256-gcm');
     expect(service).toContain('calendar.events.owned');
     expect(service).toContain('next_sync_token');
-    expect(service).toContain("'convert_google_calendar_import'");
-    expect(service).toContain("previousStatus === 'converted'");
+    expect(service).toMatch(/["']convert_google_calendar_import["']/);
+    expect(service).toMatch(/previousStatus === ["']converted["']/);
     expect(client).not.toMatch(/refresh_token|access_token|GOOGLE_OAUTH_CLIENT_SECRET/);
     expect(service).not.toMatch(/grantXp|addXp|streak_atual/);
   });
 
   it('preserves Google recurrence when an event becomes Evolyn planning', () => {
     expect(
-      activityScheduleFromGoogleEvent(
-        '2026-09-14T11:30:00.000Z',
-        null,
-        ['RRULE:FREQ=WEEKLY;BYDAY=MO,WE,FR'],
-      ),
+      activityScheduleFromGoogleEvent('2026-09-14T11:30:00.000Z', null, ['RRULE:FREQ=WEEKLY;BYDAY=MO,WE,FR']),
     ).toEqual({ kind: 'weekdays', times: ['08:30'], weekdays: [1, 3, 5] });
-    expect(
-      activityScheduleFromGoogleEvent(null, '2026-09-20', ['RRULE:FREQ=DAILY']),
-    ).toEqual({ kind: 'daily', times: ['09:00'], weekdays: [] });
+    expect(activityScheduleFromGoogleEvent(null, '2026-09-20', ['RRULE:FREQ=DAILY'])).toEqual({
+      kind: 'daily',
+      times: ['09:00'],
+      weekdays: [],
+    });
   });
 });
 
@@ -141,5 +223,16 @@ describe('consolidation migration', () => {
     expect(sql).toContain('insert into public.routines');
     expect(sql).toContain('to service_role');
     expect(sql).toContain('from public, anon, authenticated');
+  });
+
+  it('adds conservative sync preferences and idempotent reminder conversion', () => {
+    const sql = readSrc('supabase/migrations/20260910013514_calendar_sync_preferences_and_reminders.sql');
+    expect(sql).toContain('alter column sync_enabled set default false');
+    expect(sql).toContain('sync_activities boolean not null default false');
+    expect(sql).toContain("p_target not in ('activity', 'routine', 'reminder')");
+    expect(sql).toContain("'{lembretes_personalizados}'");
+    expect(sql).toContain('for update');
+    expect(sql).toContain("if imported.status = 'converted'");
+    expect(sql).toContain('to service_role');
   });
 });

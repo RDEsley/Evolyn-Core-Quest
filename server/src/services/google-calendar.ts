@@ -1,9 +1,4 @@
-import {
-  createCipheriv,
-  createDecipheriv,
-  createHash,
-  randomBytes,
-} from 'node:crypto';
+import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
 import { getSupabase } from '../db.js';
 import { User } from '../domain/User.js';
 import { Activities, Routines } from '../repositories/activities-repository.js';
@@ -17,6 +12,7 @@ const GOOGLE_SCOPES = [
   'openid',
   'email',
   'https://www.googleapis.com/auth/calendar.calendarlist.readonly',
+  'https://www.googleapis.com/auth/calendar.events.readonly',
   'https://www.googleapis.com/auth/calendar.events.owned',
 ] as const;
 const APP_TIME_ZONE = 'America/Sao_Paulo';
@@ -30,8 +26,51 @@ interface GoogleConnectionRow {
   selected_calendar_name: string | null;
   next_sync_token: string | null;
   sync_enabled: boolean;
+  sync_activities: boolean;
+  sync_routines: boolean;
+  sync_workout: boolean;
+  sync_reminders: boolean;
+  reauthorization_required: boolean;
   connected_at: string;
   last_synced_at: string | null;
+}
+
+export interface GoogleCalendarPreferences {
+  auto_sync: boolean;
+  activities: boolean;
+  routines: boolean;
+  workout: boolean;
+  reminders: boolean;
+}
+
+export function shouldSyncGoogleSource(
+  preferences: GoogleCalendarPreferences,
+  sourceType: EvolynCalendarSource['sourceType'],
+): boolean {
+  if (sourceType === 'activity') return preferences.activities;
+  if (sourceType === 'routine') return preferences.routines;
+  if (sourceType === 'workout') return preferences.workout;
+  return preferences.reminders;
+}
+
+function preferencesOf(connection: GoogleConnectionRow): GoogleCalendarPreferences {
+  return {
+    auto_sync: connection.sync_enabled,
+    activities: connection.sync_activities,
+    routines: connection.sync_routines,
+    workout: connection.sync_workout,
+    reminders: connection.sync_reminders,
+  };
+}
+
+const AUTO_SYNC_COOLDOWN_MS = 15 * 60_000;
+
+export class GoogleReconnectRequiredError extends Error {
+  readonly code = 'GOOGLE_RECONNECT_REQUIRED';
+
+  constructor() {
+    super('O acesso ao Google Agenda expirou. Reconecte sua conta.');
+  }
 }
 
 interface GoogleTokenResponse {
@@ -85,12 +124,19 @@ function requiredEnv(name: string): string {
 }
 
 export function isGoogleCalendarConfigured(): boolean {
-  return Boolean(
+  const configured = Boolean(
     process.env.GOOGLE_OAUTH_CLIENT_ID?.trim() &&
-      process.env.GOOGLE_OAUTH_CLIENT_SECRET?.trim() &&
-      process.env.GOOGLE_OAUTH_REDIRECT_URI?.trim() &&
-      process.env.GOOGLE_TOKEN_ENCRYPTION_KEY?.trim(),
+    process.env.GOOGLE_OAUTH_CLIENT_SECRET?.trim() &&
+    process.env.GOOGLE_OAUTH_REDIRECT_URI?.trim() &&
+    process.env.GOOGLE_TOKEN_ENCRYPTION_KEY?.trim(),
   );
+  if (!configured) return false;
+  try {
+    encryptionKey();
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function encryptionKey(): Buffer {
@@ -115,21 +161,14 @@ function decryptToken(value: string): string {
   if (version !== 'v1' || !ivRaw || !tagRaw || !ciphertextRaw) throw new Error('Token cifrado inválido.');
   const decipher = createDecipheriv('aes-256-gcm', encryptionKey(), Buffer.from(ivRaw, 'base64url'));
   decipher.setAuthTag(Buffer.from(tagRaw, 'base64url'));
-  return Buffer.concat([
-    decipher.update(Buffer.from(ciphertextRaw, 'base64url')),
-    decipher.final(),
-  ]).toString('utf8');
+  return Buffer.concat([decipher.update(Buffer.from(ciphertextRaw, 'base64url')), decipher.final()]).toString('utf8');
 }
 
 function hashState(state: string): string {
   return createHash('sha256').update(state).digest('hex');
 }
 
-async function googleRequest<T>(
-  path: string,
-  accessToken: string,
-  init: RequestInit = {},
-): Promise<T> {
+async function googleRequest<T>(path: string, accessToken: string, init: RequestInit = {}): Promise<T> {
   const response = await fetch(`${GOOGLE_API}${path}`, {
     ...init,
     headers: {
@@ -158,7 +197,13 @@ async function exchangeToken(params: URLSearchParams): Promise<GoogleTokenRespon
   });
   const body = (await response.json()) as GoogleTokenResponse;
   if (!response.ok || body.error) {
-    throw new Error(body.error_description || 'Não foi possível autenticar com o Google.');
+    const error = new Error(body.error_description || 'Não foi possível autenticar com o Google.') as Error & {
+      code?: string;
+      status?: number;
+    };
+    error.code = body.error;
+    error.status = response.status;
+    throw error;
   }
   return body;
 }
@@ -174,16 +219,49 @@ async function loadConnection(userId: string): Promise<GoogleConnectionRow | nul
 }
 
 async function accessTokenFor(connection: GoogleConnectionRow): Promise<string> {
-  const token = await exchangeToken(
-    new URLSearchParams({
-      client_id: requiredEnv('GOOGLE_OAUTH_CLIENT_ID'),
-      client_secret: requiredEnv('GOOGLE_OAUTH_CLIENT_SECRET'),
-      refresh_token: decryptToken(connection.encrypted_refresh_token),
-      grant_type: 'refresh_token',
-    }),
-  );
+  let token: GoogleTokenResponse;
+  try {
+    token = await exchangeToken(
+      new URLSearchParams({
+        client_id: requiredEnv('GOOGLE_OAUTH_CLIENT_ID'),
+        client_secret: requiredEnv('GOOGLE_OAUTH_CLIENT_SECRET'),
+        refresh_token: decryptToken(connection.encrypted_refresh_token),
+        grant_type: 'refresh_token',
+      }),
+    );
+  } catch (error) {
+    if ((error as { code?: string }).code === 'invalid_grant') {
+      await markReconnectRequired(connection.user_id);
+      throw new GoogleReconnectRequiredError();
+    }
+    throw error;
+  }
   if (!token.access_token) throw new Error('Google não retornou um access token.');
   return token.access_token;
+}
+
+async function markReconnectRequired(userId: string): Promise<void> {
+  await getSupabase()
+    .from('google_calendar_connections')
+    .update({
+      reauthorization_required: true,
+      sync_enabled: false,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('user_id', userId);
+}
+
+async function withReconnectHandling<T>(userId: string, operation: () => Promise<T>): Promise<T> {
+  try {
+    return await operation();
+  } catch (error) {
+    const status = (error as { status?: number }).status;
+    if (status === 401 || status === 403 || error instanceof GoogleReconnectRequiredError) {
+      await markReconnectRequired(userId);
+      throw new GoogleReconnectRequiredError();
+    }
+    throw error;
+  }
 }
 
 export async function createGoogleAuthorization(userId: string): Promise<string> {
@@ -191,10 +269,7 @@ export async function createGoogleAuthorization(userId: string): Promise<string>
   const state = randomBytes(32).toString('base64url');
   const stateHash = hashState(state);
   const sb = getSupabase();
-  const { error: cleanupError } = await sb
-    .from('google_calendar_oauth_states')
-    .delete()
-    .eq('user_id', userId);
+  const { error: cleanupError } = await sb.from('google_calendar_oauth_states').delete().eq('user_id', userId);
   if (cleanupError) throw cleanupError;
   const { error } = await sb.from('google_calendar_oauth_states').insert({
     state_hash: stateHash,
@@ -244,14 +319,21 @@ export async function finishGoogleAuthorization(code: string, state: string): Pr
   const identity = await googleRequest<{ email?: string }>('/oauth2/v2/userinfo', token.access_token);
   if (!identity.email) throw new Error('Não foi possível identificar a conta Google.');
 
+  const existing = await loadConnection(String(consumed.user_id));
+
   const { error } = await sb.from('google_calendar_connections').upsert({
     user_id: String(consumed.user_id),
     google_account_email: identity.email,
     encrypted_refresh_token: encryptToken(token.refresh_token),
-    selected_calendar_id: null,
-    selected_calendar_name: null,
+    selected_calendar_id: existing?.selected_calendar_id ?? null,
+    selected_calendar_name: existing?.selected_calendar_name ?? null,
     next_sync_token: null,
-    sync_enabled: true,
+    sync_enabled: existing?.sync_enabled ?? false,
+    sync_activities: existing?.sync_activities ?? false,
+    sync_routines: existing?.sync_routines ?? false,
+    sync_workout: existing?.sync_workout ?? false,
+    sync_reminders: existing?.sync_reminders ?? false,
+    reauthorization_required: false,
     connected_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
   });
@@ -268,6 +350,14 @@ export async function googleCalendarStatus(userId: string) {
       calendar_id: null,
       calendar_name: null,
       last_synced_at: null,
+      reconnect_required: false,
+      preferences: {
+        auto_sync: false,
+        activities: false,
+        routines: false,
+        workout: false,
+        reminders: false,
+      },
     };
   }
   const connection = await loadConnection(userId);
@@ -278,16 +368,47 @@ export async function googleCalendarStatus(userId: string) {
     calendar_id: connection?.selected_calendar_id ?? null,
     calendar_name: connection?.selected_calendar_name ?? null,
     last_synced_at: connection?.last_synced_at ?? null,
+    reconnect_required: connection?.reauthorization_required ?? false,
+    preferences: connection
+      ? preferencesOf(connection)
+      : {
+          auto_sync: false,
+          activities: false,
+          routines: false,
+          workout: false,
+          reminders: false,
+        },
   };
+}
+
+export async function updateGoogleCalendarPreferences(userId: string, preferences: GoogleCalendarPreferences) {
+  const connection = await loadConnection(userId);
+  if (!connection) throw new Error('Google Agenda não conectado.');
+  const now = new Date().toISOString();
+  const { error } = await getSupabase()
+    .from('google_calendar_connections')
+    .update({
+      sync_enabled: preferences.auto_sync,
+      sync_activities: preferences.activities,
+      sync_routines: preferences.routines,
+      sync_workout: preferences.workout,
+      sync_reminders: preferences.reminders,
+      updated_at: now,
+    })
+    .eq('user_id', userId);
+  if (error) throw error;
+  return googleCalendarStatus(userId);
 }
 
 export async function listGoogleCalendars(userId: string) {
   const connection = await loadConnection(userId);
   if (!connection) throw new Error('Google Agenda não conectado.');
   const accessToken = await accessTokenFor(connection);
-  const response = await googleRequest<{ items?: GoogleCalendarListItem[] }>(
-    '/calendar/v3/users/me/calendarList?minAccessRole=writer&showHidden=false',
-    accessToken,
+  const response = await withReconnectHandling(userId, () =>
+    googleRequest<{ items?: GoogleCalendarListItem[] }>(
+      '/calendar/v3/users/me/calendarList?minAccessRole=writer&showHidden=false',
+      accessToken,
+    ),
   );
   return (response.items ?? [])
     .filter((item) => item.id && item.accessRole === 'owner')
@@ -361,11 +482,7 @@ function appDate(): string {
   }).format(new Date());
 }
 
-export function deterministicGoogleEventId(
-  userId: string,
-  calendarId: string,
-  source: EvolynCalendarSource,
-): string {
+export function deterministicGoogleEventId(userId: string, calendarId: string, source: EvolynCalendarSource): string {
   // Google accepts lower-case base32hex IDs; a SHA-256 hex prefix is stable and valid.
   return createHash('sha256')
     .update(`${userId}:${calendarId}:${source.sourceType}:${source.sourceId}`)
@@ -373,13 +490,12 @@ export function deterministicGoogleEventId(
     .slice(0, 32);
 }
 
-function addMinutes(localDateTime: string, minutes: number): string {
-  const date = new Date(localDateTime);
-  if (Number.isFinite(date.getTime())) return new Date(date.getTime() + minutes * 60_000).toISOString();
-  const [datePart, timePart] = localDateTime.split('T');
-  const [hour, minute] = (timePart ?? '09:00').split(':').map(Number);
-  const total = hour * 60 + minute + minutes;
-  return `${datePart}T${String(Math.floor(total / 60) % 24).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}:00`;
+export function addMinutesToLocalDateTime(localDateTime: string, minutes: number): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(localDateTime);
+  if (!match) throw new Error('Data local inválida.');
+  const [, year, month, day, hour, minute, second = '00'] = match;
+  const civilTime = new Date(Date.UTC(+year, +month - 1, +day, +hour, +minute + minutes, +second));
+  return civilTime.toISOString().slice(0, 19);
 }
 
 export function buildGoogleCalendarEvent(
@@ -396,7 +512,10 @@ export function buildGoogleCalendarEvent(
       summary: `Evolyn · ${name}`,
       description: 'Planejado no Evolyn. Concluir este evento no Google não concede XP ou streak.',
       start: { dateTime: start.toISOString(), timeZone: APP_TIME_ZONE },
-      end: { dateTime: new Date(start.getTime() + 30 * 60_000).toISOString(), timeZone: APP_TIME_ZONE },
+      end: {
+        dateTime: new Date(start.getTime() + 30 * 60_000).toISOString(),
+        timeZone: APP_TIME_ZONE,
+      },
       extendedProperties: { private: { evolyn: '1', sourceType, sourceId } },
     };
   }
@@ -409,7 +528,10 @@ export function buildGoogleCalendarEvent(
     summary: `Evolyn · ${name}`,
     description: 'Planejado no Evolyn. Concluir este evento no Google não concede XP ou streak.',
     start: { dateTime: localStart, timeZone: APP_TIME_ZONE },
-    end: { dateTime: addMinutes(localStart, 30), timeZone: APP_TIME_ZONE },
+    end: {
+      dateTime: addMinutesToLocalDateTime(localStart, 30),
+      timeZone: APP_TIME_ZONE,
+    },
     recurrence: [`RRULE:FREQ=WEEKLY;BYDAY=${weekdays.join(',')}`],
     extendedProperties: { private: { evolyn: '1', sourceType, sourceId } },
   };
@@ -428,51 +550,65 @@ export function buildGoogleCalendarSources(
   const uniqueTimes = [...new Set(schedule.times ?? [])];
   return uniqueTimes.flatMap((time, index) => {
     const occurrenceId = index === 0 ? sourceId : `${sourceId}:time:${time.replace(':', '')}`;
-    const body = buildGoogleCalendarEvent(
-      name,
-      { ...schedule, times: [time] },
-      sourceType,
-      occurrenceId,
-    );
+    const body = buildGoogleCalendarEvent(name, { ...schedule, times: [time] }, sourceType, occurrenceId);
     return body ? [{ sourceType, sourceId: occurrenceId, body }] : [];
   });
 }
 
-async function evolynSources(userId: string): Promise<EvolynCalendarSource[]> {
+async function evolynSources(userId: string, connection: GoogleConnectionRow): Promise<EvolynCalendarSource[]> {
   const [activities, routines, user] = await Promise.all([
     Activities.list(userId),
     Routines.list(userId),
     User.findById(userId),
   ]);
   const sources: EvolynCalendarSource[] = [];
-  for (const activity of activities) {
-    sources.push(...buildGoogleCalendarSources(activity.name, activity.schedule, 'activity', activity.id));
-  }
-  for (const routine of routines) {
-    sources.push(...buildGoogleCalendarSources(routine.name, routine.schedule, 'routine', routine.id));
-  }
+  const selected = preferencesOf(connection);
+  if (shouldSyncGoogleSource(selected, 'activity'))
+    for (const activity of activities) {
+      sources.push(...buildGoogleCalendarSources(activity.name, activity.schedule, 'activity', activity.id));
+    }
+  if (shouldSyncGoogleSource(selected, 'routine'))
+    for (const routine of routines) {
+      sources.push(...buildGoogleCalendarSources(routine.name, routine.schedule, 'routine', routine.id));
+    }
   if (!user) return sources;
   const training = user.ab_training_profile_v2;
-  if (training?.training_reminder?.enabled && training.training_days.length > 0) {
-    sources.push(...buildGoogleCalendarSources(
-      'Treino de core',
-      {
-        kind: 'weekdays',
-        weekdays: training.training_days,
-        times: [training.training_reminder.time],
-      },
-      'workout',
-      'core-plan',
-    ));
+  if (
+    shouldSyncGoogleSource(selected, 'workout') &&
+    training?.training_reminder?.enabled &&
+    training.training_days.length > 0
+  ) {
+    sources.push(
+      ...buildGoogleCalendarSources(
+        'Treino de core',
+        {
+          kind: 'weekdays',
+          weekdays: training.training_days,
+          times: [training.training_reminder.time],
+        },
+        'workout',
+        'core-plan',
+      ),
+    );
   }
-  for (const reminder of normalizePersonalizedReminders(user.preferencias.lembretes_personalizados)) {
-    if (!reminder.enabled) continue;
-    const schedule: ActivitySchedule =
-      reminder.schedule.kind === 'once'
-        ? { kind: 'once', once_at: reminder.schedule.at, times: [], weekdays: [] }
-        : { kind: 'weekdays', times: reminder.schedule.times, weekdays: reminder.schedule.weekdays };
-    sources.push(...buildGoogleCalendarSources(reminder.title, schedule, 'reminder', reminder.id));
-  }
+  if (shouldSyncGoogleSource(selected, 'reminder'))
+    for (const reminder of normalizePersonalizedReminders(user.preferencias.lembretes_personalizados)) {
+      if (!reminder.enabled) continue;
+      const schedule: ActivitySchedule =
+        reminder.schedule.kind === 'once'
+          ? {
+              kind: 'once',
+              once_at: reminder.schedule.at,
+              times: [],
+              weekdays: [],
+            }
+          : {
+              kind: 'weekdays',
+              times: reminder.schedule.times,
+              weekdays: reminder.schedule.weekdays,
+            };
+      sources.push(...buildGoogleCalendarSources(reminder.title, schedule, 'reminder', reminder.id));
+    }
   return sources;
 }
 
@@ -482,7 +618,7 @@ export async function syncEvolynToGoogle(userId: string) {
   const token = await accessTokenFor(connection);
   const calendarId = connection.selected_calendar_id;
   const sb = getSupabase();
-  const sources = await evolynSources(userId);
+  const sources = await evolynSources(userId, connection);
   const { data: currentLinks, error: linksError } = await sb
     .from('google_calendar_event_links')
     .select('*')
@@ -516,10 +652,7 @@ export async function syncEvolynToGoogle(userId: string) {
       } catch (error) {
         if ((error as { status?: number }).status !== 409) throw error;
         // A primeira tentativa pode ter sido aceita pelo Google e perdido a resposta.
-        event = await googleRequest<GoogleEvent>(
-          `${pathBase}/${encodeURIComponent(eventId)}`,
-          token,
-        );
+        event = await googleRequest<GoogleEvent>(`${pathBase}/${encodeURIComponent(eventId)}`, token);
       }
     }
     const { error: linkError } = await sb.from('google_calendar_event_links').upsert(
@@ -553,7 +686,10 @@ export async function syncEvolynToGoogle(userId: string) {
     }
     const { error: removeLinkError } = await sb
       .from('google_calendar_event_links')
-      .update({ deleted_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+      .update({
+        deleted_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      })
       .eq('id', String(link.id))
       .eq('user_id', userId);
     if (removeLinkError) throw removeLinkError;
@@ -585,17 +721,18 @@ async function importGoogleEvents(userId: string, allowReset = true) {
     do {
       pages += 1;
       if (pages > 20) throw new Error('Agenda grande demais para uma sincronização.');
-      const query = new URLSearchParams({ showDeleted: 'true', singleEvents: 'false', maxResults: '2500' });
+      const query = new URLSearchParams({
+        showDeleted: 'true',
+        singleEvents: 'false',
+        maxResults: '2500',
+      });
       if (connection.next_sync_token) query.set('syncToken', connection.next_sync_token);
       if (pageToken) query.set('pageToken', pageToken);
       const response = await googleRequest<{
         items?: GoogleEvent[];
         nextPageToken?: string;
         nextSyncToken?: string;
-      }>(
-        `/calendar/v3/calendars/${encodeURIComponent(calendarId)}/events?${query}`,
-        accessToken,
-      );
+      }>(`/calendar/v3/calendars/${encodeURIComponent(calendarId)}/events?${query}`, accessToken);
       for (const event of response.items ?? []) {
         if (!event.id || event.extendedProperties?.private?.evolyn === '1') continue;
         const cancelled = event.status === 'cancelled';
@@ -617,7 +754,10 @@ async function importGoogleEvents(userId: string, allowReset = true) {
             status: retainedStatus ? previousStatus : cancelled ? 'cancelled' : 'suggested',
             updated_at: new Date().toISOString(),
           },
-          { onConflict: 'user_id,calendar_id,google_event_id', ignoreDuplicates: false },
+          {
+            onConflict: 'user_id,calendar_id,google_event_id',
+            ignoreDuplicates: false,
+          },
         );
         if (error) throw error;
         imported += 1;
@@ -627,10 +767,7 @@ async function importGoogleEvents(userId: string, allowReset = true) {
     } while (pageToken);
   } catch (error) {
     if (allowReset && connection.next_sync_token && (error as { status?: number }).status === 410) {
-      await getSupabase()
-        .from('google_calendar_connections')
-        .update({ next_sync_token: null })
-        .eq('user_id', userId);
+      await getSupabase().from('google_calendar_connections').update({ next_sync_token: null }).eq('user_id', userId);
       return importGoogleEvents(userId, false);
     }
     throw error;
@@ -638,18 +775,37 @@ async function importGoogleEvents(userId: string, allowReset = true) {
   const syncedAt = new Date().toISOString();
   const { error } = await getSupabase()
     .from('google_calendar_connections')
-    .update({ next_sync_token: nextSyncToken ?? connection.next_sync_token, last_synced_at: syncedAt, updated_at: syncedAt })
+    .update({
+      next_sync_token: nextSyncToken ?? connection.next_sync_token,
+      last_synced_at: syncedAt,
+      updated_at: syncedAt,
+    })
     .eq('user_id', userId);
   if (error) throw error;
-  return { imported, incremental: Boolean(connection.next_sync_token), synced_at: syncedAt };
+  return {
+    imported,
+    incremental: Boolean(connection.next_sync_token),
+    synced_at: syncedAt,
+  };
 }
 
 export async function syncGoogleCalendar(userId: string) {
-  const [exported, imported] = await Promise.all([
-    syncEvolynToGoogle(userId),
-    importGoogleEvents(userId),
-  ]);
-  return { exported, imported };
+  return withReconnectHandling(userId, async () => {
+    const [exported, imported] = await Promise.all([syncEvolynToGoogle(userId), importGoogleEvents(userId)]);
+    return { exported, imported };
+  });
+}
+
+export async function syncGoogleCalendarIfStale(userId: string) {
+  const connection = await loadConnection(userId);
+  if (!connection?.sync_enabled || !connection.selected_calendar_id) {
+    return { skipped: true, reason: 'disabled' as const };
+  }
+  const lastSync = connection.last_synced_at ? new Date(connection.last_synced_at).getTime() : 0;
+  if (Number.isFinite(lastSync) && Date.now() - lastSync < AUTO_SYNC_COOLDOWN_MS) {
+    return { skipped: true, reason: 'cooldown' as const };
+  }
+  return { skipped: false, result: await syncGoogleCalendar(userId) };
 }
 
 export async function listGoogleSuggestions(userId: string) {
@@ -720,11 +876,7 @@ export async function dismissGoogleSuggestion(userId: string, id: string) {
   if (!data) throw new Error('Sugestão não encontrada.');
 }
 
-export async function convertGoogleSuggestion(
-  userId: string,
-  id: string,
-  target: 'activity' | 'routine',
-) {
+export async function convertGoogleSuggestion(userId: string, id: string, target: 'activity' | 'routine' | 'reminder') {
   const sb = getSupabase();
   const { data: item, error } = await sb
     .from('google_calendar_imports')
@@ -735,20 +887,21 @@ export async function convertGoogleSuggestion(
   if (error) throw error;
   if (!item) throw new Error('Sugestão não encontrada.');
   if (item.status === 'converted') {
-    return { type: item.converted_type, id: item.converted_id, already_converted: true };
+    return {
+      type: item.converted_type,
+      id: item.converted_id,
+      already_converted: true,
+    };
   }
   if (item.status !== 'suggested') throw new Error('Sugestão indisponível para conversão.');
 
   const schedule = activityScheduleFromGoogleEvent(item.starts_at, item.all_day_date, item.recurrence);
-  const { data: converted, error: conversionError } = await sb.rpc(
-    'convert_google_calendar_import',
-    {
-      p_user_id: userId,
-      p_import_id: id,
-      p_target: target,
-      p_schedule: schedule ?? { kind: 'unscheduled', weekdays: [], times: [] },
-    },
-  );
+  const { data: converted, error: conversionError } = await sb.rpc('convert_google_calendar_import', {
+    p_user_id: userId,
+    p_import_id: id,
+    p_target: target,
+    p_schedule: schedule ?? { kind: 'unscheduled', weekdays: [], times: [] },
+  });
   if (conversionError) throw conversionError;
   return converted;
 }
@@ -766,6 +919,8 @@ export async function disconnectGoogleCalendar(userId: string) {
       // A remoção local é obrigatória mesmo se o Google estiver indisponível.
     }
   }
-  const { error } = await getSupabase().rpc('disconnect_google_calendar', { p_user_id: userId });
+  const { error } = await getSupabase().rpc('disconnect_google_calendar', {
+    p_user_id: userId,
+  });
   if (error) throw error;
 }

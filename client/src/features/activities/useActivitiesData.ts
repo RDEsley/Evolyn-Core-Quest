@@ -13,7 +13,7 @@ import {
   archiveRoutine,
 } from '@/lib/api/activities';
 import { getInsights } from '@/lib/api/day';
-import { emitXpEarned } from '@/lib/xp-orbs';
+import { emitXpEarned, type XpEarnedOriginRect } from '@/lib/xp-orbs';
 import { playCompleteSet } from '@/lib/sounds';
 import { successHaptic } from '@/lib/platform/native-runtime';
 import { notificationScheduler } from '@/lib/platform/notification-scheduler';
@@ -25,11 +25,7 @@ import { showGameToast } from '@/lib/game-toast';
 import { emitProgressionFeedback } from '@/lib/progression-feedback';
 import { getErrorMessage } from '@/lib/api-errors';
 import type { ActivityLogRecord, ActivityRecord, RoutineRecord } from '@shared/activities';
-import {
-  insertActivityBySortOrder,
-  resolveActivityCompletionFeedback,
-  type EvolynInsight,
-} from '@shared/activities';
+import { insertActivityBySortOrder, resolveActivityCompletionFeedback, type EvolynInsight } from '@shared/activities';
 import { addDaysSaoPaulo, getTodaySaoPaulo } from '@shared/utils/timezone';
 import { App as CapApp } from '@capacitor/app';
 import { emitDailyXpUpdated } from '@/lib/daily-xp-events';
@@ -62,9 +58,7 @@ export function useActivitiesData() {
     setRoutines(nextRoutines);
     setLogs((current) => {
       const received = new Set(nextLogs.map((entry) => entry.id));
-      const protectedLogs = current.filter(
-        (entry) => confirmedLogs.current.has(entry.id) && !received.has(entry.id),
-      );
+      const protectedLogs = current.filter((entry) => confirmedLogs.current.has(entry.id) && !received.has(entry.id));
       return [...protectedLogs, ...nextLogs];
     });
     setInsights(nextInsights);
@@ -127,8 +121,8 @@ export function useActivitiesData() {
         suppressHaptic?: boolean;
         /** Quando true, o caller já aplicou UI otimista (ex.: swipe). */
         optimisticUi?: boolean;
-        /** Origem visual das XP orbs (check/card). */
-        originEl?: Element | null;
+        /** Snapshot da origem antes do card mudar de grupo no layout. */
+        origin?: XpEarnedOriginRect | null;
       },
     ) => {
       if (inFlightRef.current.has(activity.id)) return null;
@@ -136,26 +130,13 @@ export function useActivitiesData() {
       setBusyIds((prev) => new Set(prev).add(activity.id));
 
       const today = getTodaySaoPaulo();
-      const completionKey = [
-        activity.id,
-        options?.routineId ?? 'quick',
-        options?.kind ?? 'full',
-        today,
-      ].join(':');
-      const clientCompletionId =
-        retryCompletionIds.current.get(completionKey) ?? crypto.randomUUID();
+      const completionKey = [activity.id, options?.routineId ?? 'quick', options?.kind ?? 'full', today].join(':');
+      const clientCompletionId = retryCompletionIds.current.get(completionKey) ?? crypto.randomUUID();
       retryCompletionIds.current.set(completionKey, clientCompletionId);
       const optimisticKey = `optimistic:${activity.id}:${today}`;
       if (options?.optimisticUi) {
         setLogs((prev) => {
-          if (
-            prev.some(
-              (entry) =>
-                entry.activity_id === activity.id &&
-                entry.day_key === today &&
-                !entry.routine_id,
-            )
-          ) {
+          if (prev.some((entry) => entry.activity_id === activity.id && entry.day_key === today && !entry.routine_id)) {
             return prev;
           }
           const optimistic: ActivityLogRecord = {
@@ -215,7 +196,7 @@ export function useActivitiesData() {
           void successHaptic();
         }
         if (feedback.emitXpSoundToast) {
-          emitXpEarned(result.xp_ganho, options?.originEl);
+          emitXpEarned(result.xp_ganho, options?.origin);
           playCompleteSet();
           const ganho = result.xp_ganho > 0 ? `+${result.xp_ganho} XP` : 'Registrado';
           showGameToast(`${activity.name}: ${ganho}`, { variant: 'success' });
@@ -236,9 +217,7 @@ export function useActivitiesData() {
           const routine = routines.find((entry) => entry.id === options.routineId);
           const item = routine?.items?.find((entry) => entry.activity_id === activity.id);
           if (item?.reminder_enabled && item.scheduled_time) {
-            void notificationScheduler.cancel(
-              `routine-item:${routine!.id}:${activity.id}:${item.scheduled_time}`,
-            );
+            void notificationScheduler.cancel(`routine-item:${routine!.id}:${activity.id}:${item.scheduled_time}`);
           }
         }
 
@@ -251,7 +230,9 @@ export function useActivitiesData() {
         if (options?.optimisticUi) {
           setLogs((prev) => prev.filter((entry) => entry.id !== optimisticKey));
         }
-        showGameToast(getErrorMessage(error, 'Não foi possível registrar.'), { variant: 'error' });
+        showGameToast(getErrorMessage(error, 'Não foi possível registrar.'), {
+          variant: 'error',
+        });
         return null;
       } finally {
         inFlightRef.current.delete(activity.id);
