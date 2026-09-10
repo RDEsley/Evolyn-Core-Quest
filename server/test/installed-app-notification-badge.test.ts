@@ -1,0 +1,87 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import vm from 'node:vm';
+import { describe, expect, it, vi } from 'vitest';
+
+const swSource = readFileSync(
+  fileURLToPath(new URL('../../client/public/sw.js', import.meta.url)),
+  'utf8',
+);
+const schedulerSource = readFileSync(
+  fileURLToPath(
+    new URL('../../client/src/lib/platform/notification-scheduler.ts', import.meta.url),
+  ),
+  'utf8',
+);
+const permissionSource = readFileSync(
+  fileURLToPath(
+    new URL('../../client/src/context/NotificationPermissionContext.tsx', import.meta.url),
+  ),
+  'utf8',
+);
+
+describe('installed app notification cleanup', () => {
+  function loadPushListener() {
+    const listeners = new Map<string, (event: Record<string, unknown>) => void>();
+    const showNotification = vi.fn(() => Promise.resolve());
+    const context = {
+      self: {
+        addEventListener: (type: string, listener: (event: Record<string, unknown>) => void) =>
+          listeners.set(type, listener),
+        registration: { showNotification },
+        clients: { matchAll: vi.fn(), openWindow: vi.fn() },
+        skipWaiting: vi.fn(),
+      },
+    };
+    vm.runInNewContext(swSource, context);
+    return { push: listeners.get('push')!, showNotification };
+  }
+
+  it('does not turn an empty or malformed push into a phantom notification', () => {
+    const { push, showNotification } = loadPushListener();
+    push({ data: null });
+    push({ data: { json: () => { throw new Error('invalid'); } } });
+    push({ data: { json: () => ({ title: 'Evolyn', body: '' }) } });
+
+    expect(showNotification).not.toHaveBeenCalled();
+  });
+
+  it('still delivers a complete reminder payload', async () => {
+    const { push, showNotification } = loadPushListener();
+    let delivery: Promise<void> | undefined;
+    push({
+      data: {
+        json: () => ({
+          title: 'Hora de beber água',
+          body: 'Seu lembrete está pronto.',
+          tag: 'water',
+          data: { url: '/atividades' },
+        }),
+      },
+      waitUntil: (promise: Promise<void>) => { delivery = promise; },
+    });
+    await delivery;
+
+    expect(showNotification).toHaveBeenCalledWith(
+      'Hora de beber água',
+      expect.objectContaining({
+        body: 'Seu lembrete está pronto.',
+        tag: 'water',
+        data: { source: 'evolyn', url: '/atividades' },
+      }),
+    );
+  });
+
+  it('clears delivered native/web notifications and stale app badges', () => {
+    expect(schedulerSource).toContain('removeAllDeliveredNotifications()');
+    expect(schedulerSource).toContain('registration?.getNotifications()');
+    expect(schedulerSource).toContain('notification.close()');
+    expect(schedulerSource).toContain('clearAppBadge?.()');
+  });
+
+  it('runs cleanup again whenever the installed app becomes active', () => {
+    expect(permissionSource).toContain('await clearDeliveredSystemNotifications()');
+    expect(permissionSource).toContain("document.visibilityState === 'visible'");
+    expect(permissionSource).toContain('if (isActive) void refresh()');
+  });
+});

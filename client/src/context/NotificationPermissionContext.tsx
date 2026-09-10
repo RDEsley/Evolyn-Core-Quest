@@ -11,6 +11,7 @@ import { App as CapApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { useAuth } from '@/hooks/useAuth';
 import {
+  clearDeliveredSystemNotifications,
   notificationScheduler,
   type NotificationPermissionState,
 } from '@/lib/platform/notification-scheduler';
@@ -45,6 +46,7 @@ export function NotificationPermissionProvider({ children }: { children: ReactNo
   const optOut = Boolean(user?.preferencias?.notificacoes_opt_out);
 
   const refresh = useCallback(async () => {
+    await clearDeliveredSystemNotifications();
     const next = await notificationScheduler.permissionState();
     setPermission(next);
     setLoading(false);
