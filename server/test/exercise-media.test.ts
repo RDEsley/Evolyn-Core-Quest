@@ -25,10 +25,13 @@ describe('manifest de mídia dos exercícios', () => {
     }
   });
 
-  it('entrega mídia própria pronta para todos os 28 exercícios ativos', () => {
-    expect(EXERCISE_MEDIA_MANIFEST.items).toHaveLength(28);
+  it('entrega mídia pronta para todos os 27 exercícios ativos', () => {
+    expect(EXERCISE_MEDIA_MANIFEST.items).toHaveLength(27);
     expect(EXERCISE_MEDIA_MANIFEST.items.every((item) => item.status === 'ready')).toBe(true);
-    expect(EXERCISE_MEDIA_MANIFEST.items.every((item) => item.format === 'procedural')).toBe(true);
+    expect(EXERCISE_MEDIA_MANIFEST.items.filter((item) => item.format === 'gif')).toHaveLength(20);
+    expect(EXERCISE_MEDIA_MANIFEST.items.filter((item) => item.format === 'procedural')).toHaveLength(7);
+    expect(EXERCISE_MEDIA_MANIFEST.items.some((item) => item.slug === 'jackknife-sit-up')).toBe(false);
+    expect(EXERCISE_MEDIA_MANIFEST.items.some((item) => item.slug === 'v-ups')).toBe(true);
     expect(EXERCISE_MEDIA_MANIFEST.provenance?.origin).toContain('Evolyn');
   });
 
@@ -38,24 +41,26 @@ describe('manifest de mídia dos exercícios', () => {
   });
 
   it('pré-carrega somente o exercício atual e o próximo', () => {
-    expect(resolveExerciseMediaPreload('crunch', 'plank')).toEqual([]);
-    expect(resolveExerciseMediaPreload('crunch', 'crunch')).toEqual([]);
-    expect(resolveExerciseMediaPreload('knee-tucks', 'plank')).toEqual([]);
+    expect(resolveExerciseMediaPreload('crunch', 'plank').map((item) => item.slug)).toEqual(['crunch']);
+    expect(resolveExerciseMediaPreload('crunch', 'crunch').map((item) => item.slug)).toEqual(['crunch']);
+    expect(resolveExerciseMediaPreload('knee-tucks', 'plank').map((item) => item.slug)).toEqual(['knee-tucks']);
   });
 
   it('não carrega animações com movimento reduzido', () => {
     expect(resolveExerciseMediaPreload('crunch', 'plank', true)).toEqual([]);
   });
 
-  it('tem regra de movimento para os 28 slugs, incluindo gestos específicos', () => {
+  it('tem GIF ou regra procedural para os 27 slugs ativos', () => {
     const css = readFileSync(resolve(import.meta.dirname, '../../client/src/styles/library.css'), 'utf8');
     for (const slug of activeSlugs) {
-      expect(css, `${slug}: sem motion mapping`).toContain(`.exercise-motion--${slug}`);
+      const media = getExerciseMediaDefinition(slug);
+      expect(
+        media?.format === 'gif' || css.includes(`.exercise-motion--${slug}`),
+        `${slug}: sem mídia renderizável`,
+      ).toBe(true);
     }
-    expect(css).toMatch(/exercise-motion--sprinter-sit-up[\s\S]*exercise-sprinter-upper/);
-    expect(css).toMatch(/exercise-motion--cross-body-mountain-climbers[\s\S]*exercise-cross-climber/);
-    expect(css).toMatch(/exercise-motion--spiderman-plank[\s\S]*exercise-spiderman/);
-    expect(css).toMatch(/exercise-motion--plank-knee-to-elbow[\s\S]*exercise-knee-to-elbow/);
+    expect(css).toContain('@keyframes exercise-v-ups-upper');
+    expect(css).not.toContain('exercise-jackknife');
     expect(css).toContain('@media (prefers-reduced-motion: reduce)');
   });
 });

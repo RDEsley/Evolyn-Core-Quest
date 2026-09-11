@@ -65,6 +65,19 @@ function preferencesOf(connection: GoogleConnectionRow): GoogleCalendarPreferenc
 
 const AUTO_SYNC_COOLDOWN_MS = 15 * 60_000;
 
+type GoogleAutoSyncConnection = Pick<
+  GoogleConnectionRow,
+  'sync_enabled' | 'selected_calendar_id' | 'reauthorization_required'
+>;
+
+export function googleAutoSyncBlockReason(
+  connection: GoogleAutoSyncConnection | null,
+): 'disabled' | 'reconnect_required' | null {
+  if (connection?.reauthorization_required) return 'reconnect_required';
+  if (!connection?.sync_enabled || !connection.selected_calendar_id) return 'disabled';
+  return null;
+}
+
 export class GoogleReconnectRequiredError extends Error {
   readonly code = 'GOOGLE_RECONNECT_REQUIRED';
 
@@ -317,6 +330,7 @@ async function loadConnection(userId: string): Promise<GoogleConnectionRow | nul
 }
 
 async function accessTokenFor(connection: GoogleConnectionRow): Promise<string> {
+  if (connection.reauthorization_required) throw new GoogleReconnectRequiredError();
   let token: GoogleTokenResponse;
   try {
     token = await exchangeToken(
@@ -343,7 +357,6 @@ async function markReconnectRequired(userId: string): Promise<void> {
     .from('google_calendar_connections')
     .update({
       reauthorization_required: true,
-      sync_enabled: false,
       updated_at: new Date().toISOString(),
     })
     .eq('user_id', userId);
@@ -472,6 +485,7 @@ export async function googleCalendarStatus(userId: string) {
 export async function updateGoogleCalendarPreferences(userId: string, preferences: GoogleCalendarPreferences) {
   const connection = await loadConnection(userId);
   if (!connection) throw new Error('Google Agenda não conectado.');
+  if (connection.reauthorization_required) throw new GoogleReconnectRequiredError();
   const now = new Date().toISOString();
   const { error } = await getSupabase()
     .from('google_calendar_connections')
@@ -511,6 +525,7 @@ export async function listGoogleCalendars(userId: string) {
 export async function selectGoogleCalendar(userId: string, calendarId: string) {
   const connection = await loadConnection(userId);
   if (!connection) throw new Error('Google Agenda não conectado.');
+  if (connection.reauthorization_required) throw new GoogleReconnectRequiredError();
   const calendars = await listGoogleCalendars(userId);
   const selected = calendars.find((calendar) => calendar.id === calendarId);
   if (!selected) throw new Error('Agenda sem permissão de escrita ou inexistente.');
@@ -955,6 +970,9 @@ async function importGoogleEvents(userId: string, allowReset = true) {
 }
 
 export async function syncGoogleCalendar(userId: string) {
+  const connection = await loadConnection(userId);
+  if (!connection) throw new Error('Google Agenda não conectado.');
+  if (connection.reauthorization_required) throw new GoogleReconnectRequiredError();
   return withReconnectHandling(userId, async () => {
     const [exported, imported] = await Promise.all([syncEvolynToGoogle(userId), importGoogleEvents(userId)]);
     return { exported, imported };
@@ -963,9 +981,9 @@ export async function syncGoogleCalendar(userId: string) {
 
 export async function syncGoogleCalendarIfStale(userId: string) {
   const connection = await loadConnection(userId);
-  if (!connection?.sync_enabled || !connection.selected_calendar_id) {
-    return { skipped: true, reason: 'disabled' as const };
-  }
+  if (!connection) return { skipped: true, reason: 'disabled' as const };
+  const blocked = googleAutoSyncBlockReason(connection);
+  if (blocked) return { skipped: true, reason: blocked };
   const lastSync = connection.last_synced_at ? new Date(connection.last_synced_at).getTime() : 0;
   if (Number.isFinite(lastSync) && Date.now() - lastSync < AUTO_SYNC_COOLDOWN_MS) {
     return { skipped: true, reason: 'cooldown' as const };
