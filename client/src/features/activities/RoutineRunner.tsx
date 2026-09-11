@@ -18,6 +18,10 @@ import { selectionHaptic } from '@/lib/platform/native-runtime';
 import { showGameToast } from '@/lib/game-toast';
 import { restoreRoutine } from '@/lib/api/activities';
 import { getErrorMessage } from '@/lib/api-errors';
+import {
+  acquireActivityCompletionLock,
+  releaseActivityCompletionLock,
+} from '@/lib/activity-completion-lock';
 
 /** Voltar do runner deve reabrir a aba Rotinas (não o fallback Hoje). */
 const ACTIVITIES_ROUTINES = '/atividades?tab=rotinas';
@@ -193,6 +197,10 @@ export function RoutineRunnerPage() {
 
     const activity = data.activities.find((item) => item.id === activityId);
     if (!activity) return;
+    if (!acquireActivityCompletionLock()) {
+      showGameToast('Aguarde a conclusão anterior.', { variant: 'info' });
+      return;
+    }
 
     const completingLast =
       openedCompleteRef.current !== true && doneNow + 1 >= total && total > 0;
@@ -202,32 +210,36 @@ export function RoutineRunnerPage() {
     setPendingIds((prev) => new Set(prev).add(activityId));
     void selectionHaptic();
 
-    const result = await data.complete(activity, {
-      routineId: routine.id,
-      silentFeedback: true,
-    });
+    try {
+      const result = await data.complete(activity, {
+        routineId: routine.id,
+        silentFeedback: true,
+      });
 
-    setPendingIds((prev) => {
-      const next = new Set(prev);
-      next.delete(activityId);
-      return next;
-    });
-
-    if (!result) {
-      setOptimisticDone((prev) => {
+      setPendingIds((prev) => {
         const next = new Set(prev);
         next.delete(activityId);
         return next;
       });
-      return;
+
+      if (!result) {
+        setOptimisticDone((prev) => {
+          const next = new Set(prev);
+          next.delete(activityId);
+          return next;
+        });
+        return;
+      }
+
+      if (result.xp_ganho > 0) emitXpEarned(result.xp_ganho, originEl);
+      playCompleteSet();
+      const ganho = result.xp_ganho > 0 ? `+${result.xp_ganho} XP` : 'Registrado';
+      showGameToast(`${activityName}: ${ganho}`, { variant: 'success' });
+
+      if (completingLast) setCelebrate(true);
+    } finally {
+      releaseActivityCompletionLock();
     }
-
-    if (result.xp_ganho > 0) emitXpEarned(result.xp_ganho, originEl);
-    playCompleteSet();
-    const ganho = result.xp_ganho > 0 ? `+${result.xp_ganho} XP` : 'Registrado';
-    showGameToast(`${activityName}: ${ganho}`, { variant: 'success' });
-
-    if (completingLast) setCelebrate(true);
   };
 
   if (celebrate) {

@@ -77,7 +77,12 @@ export function TransientRewardHud() {
     const onWalletChanged = (event: Event) => {
       if (!visible) return;
       const detail = (event as CustomEvent<WalletChangedDetail>).detail;
-      if (!detail || detail.currency !== 'leaves' || detail.delta === 0) return;
+      if (!detail || detail.delta === 0) return;
+      if (detail.currency !== 'leaves' && detail.currency !== 'golden_leaves') return;
+      if (detail.currency === 'golden_leaves') {
+        // TopNavbar real/transient já recebe gems via applyUser; pulso visual no pouso.
+        return;
+      }
 
       if (walletAnimationFrame.current != null) {
         window.cancelAnimationFrame(walletAnimationFrame.current);

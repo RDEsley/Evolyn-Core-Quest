@@ -827,15 +827,30 @@
     0 0 11px rgb(16 185 129 / 0.42);
 }
 
-.xp-orb-layer__orb--meta {
-  width: 1rem;
-  height: 1rem;
-  margin-left: -0.5rem;
-  margin-top: -0.5rem;
-  background: radial-gradient(circle at 35% 28%, #fce7f3 0%, #e879f9 48%, #a855f7 100%);
-  box-shadow:
-    0 0 8px rgb(232 121 249 / 0.9),
-    0 0 18px rgb(168 85 247 / 0.45);
+.leaf-flight-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 140;
+  pointer-events: none;
+}
+
+.leaf-flight-layer__orb {
+  position: fixed;
+  width: 0.95rem;
+  height: 0.95rem;
+  margin-left: -0.475rem;
+  margin-top: -0.475rem;
+  border-radius: 999px;
+}
+
+.leaf-flight-layer__orb--leaf {
+  background: radial-gradient(circle at 35% 30%, #bbf7d0 0%, #22c55e 55%, #15803d 100%);
+  box-shadow: 0 0 10px rgb(34 197 94 / 0.55);
+}
+
+.leaf-flight-layer__orb--golden {
+  background: radial-gradient(circle at 35% 30%, #fef08a 0%, #f59e0b 55%, #d97706 100%);
+  box-shadow: 0 0 10px rgb(245 158 11 / 0.6);
 }
 
 .level-up-overlay__backdrop {

@@ -226,10 +226,21 @@
 }
 
 .activities-toolbar__count {
-  margin: -0.35rem 0 0;
+  margin: 0;
+  margin-inline-start: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 1.55rem;
+  block-size: 1.55rem;
+  padding-inline: 0.4rem;
+  border-radius: 999px;
+  border: 1px solid rgb(231 229 228 / 0.95);
+  background: rgb(250 250 249 / 0.92);
   color: #78716c;
-  font-size: 0.68rem;
-  font-weight: 750;
+  font-size: 0.65rem;
+  font-weight: 800;
+  line-height: 1;
 }
 
 @keyframes activities-search-in {

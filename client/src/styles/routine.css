@@ -69,7 +69,12 @@
   background: linear-gradient(90deg, rgb(124 58 237 / 0), rgb(124 58 237 / 0.72) 12%, rgb(167 139 250 / 0.5));
   transform: scaleX(0);
   transform-origin: left;
-  animation: activity-strike-through 0.72s 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  animation: activity-strike-through 0.62s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+
+.activity-quick-card--striking .activity-quick-card__check {
+  /* Check ainda oculto visualmente até a fase checked */
+  opacity: 0.55;
 }
 
 .activity-quick-card--done .activity-quick-card__body strong {

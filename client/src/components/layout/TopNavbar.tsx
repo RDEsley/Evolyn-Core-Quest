@@ -50,18 +50,22 @@ function ResourcePill({ icon, amount, label, pulse, tone }: ResourcePillProps) {
   const reduceMotion = Boolean(useReducedMotion());
 
   useEffect(() => {
-    if (tone !== 'leaf') return;
-    const onPulse = () => {
+    const onPulse = (event: Event) => {
+      const detail = (event as CustomEvent<{ amount?: number; tone?: string }>).detail;
+      if (detail?.tone && detail.tone !== tone) return;
       const el = pillRef.current;
-      if (!el) return;
+      if (!el || reduceMotion) return;
       el.classList.remove('top-navbar__pill--leaf-hit');
-      // force reflow so the animation can restart
       void el.offsetWidth;
       el.classList.add('top-navbar__pill--leaf-hit');
     };
     window.addEventListener('evolyn:leaf-pulse', onPulse);
-    return () => window.removeEventListener('evolyn:leaf-pulse', onPulse);
-  }, [tone]);
+    window.addEventListener('evolyn:leaf-flight-landed', onPulse);
+    return () => {
+      window.removeEventListener('evolyn:leaf-pulse', onPulse);
+      window.removeEventListener('evolyn:leaf-flight-landed', onPulse);
+    };
+  }, [reduceMotion, tone]);
 
   return (
     <div
@@ -69,7 +73,11 @@ function ResourcePill({ icon, amount, label, pulse, tone }: ResourcePillProps) {
       className={`top-navbar__pill top-navbar__pill--${tone}`}
       role="group"
       aria-label={`${formatAmount(amount)} ${label}`}
-      {...(tone === 'leaf' ? { 'data-leaf-target': '' } : {})}
+      {...(tone === 'leaf'
+        ? { 'data-leaf-target': '' }
+        : tone === 'golden'
+          ? { 'data-golden-leaf-target': '' }
+          : {})}
     >
       <div className="top-navbar__pill-icon" aria-hidden>
         {icon}
