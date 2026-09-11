@@ -16,18 +16,19 @@ describe('push endpoint ownership', () => {
     expect(sql).toMatch(/delete from public\.push_subscriptions/i);
   });
 
-  it('repository transfere ownership e limpa dono anterior', () => {
+  it('repository faz upsert atômico via RPC', () => {
     const source = read('server/src/repositories/push-subscription-repository.ts');
-    expect(source).toContain("onConflict: 'endpoint'");
-    expect(source).toMatch(/existing\.user_id !== userId/);
-    expect(source).toMatch(/\.delete\(\)[\s\S]*\.eq\('endpoint'/);
+    expect(source).toContain('upsert_push_subscription_atomic');
+    expect(source).not.toMatch(/existing\.user_id !== userId/);
   });
 
-  it('logout limpa web push / schedules nativos antes do token', () => {
+  it('logout e unauthorized limpam web push / schedules nativos', () => {
     const auth = read('client/src/context/AuthContext.tsx');
     expect(auth).toContain('removeWebPushSubscription');
     expect(auth).toContain('clearDeliveredSystemNotifications');
     expect(auth).toContain('notificationScheduler.sync([], { optOut: true })');
+    expect(auth).toContain('abdoria:unauthorized');
+    expect(auth).toMatch(/unauthorized[\s\S]*unsubscribe|unauthorized[\s\S]*optOut/);
   });
 });
 
