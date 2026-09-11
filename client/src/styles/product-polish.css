@@ -1143,15 +1143,15 @@ body {
   opacity: 0.62;
 }
 
-/* Wizard + builder intensity cards — ambient identity, not thick borders. */
+/* Wizard + builder intensity cards — distinct atmospheres + selection motion. */
 .ab-plan-option--leve,
 .builder-level-switch--leve {
   color: #1d4ed8;
-  border-color: rgba(147, 197, 253, 0.28);
+  border-color: rgba(147, 197, 253, 0.3);
   background:
-    radial-gradient(ellipse 70% 55% at 12% 18%, rgb(191 219 254 / 55%), transparent 58%),
-    radial-gradient(ellipse 48% 40% at 88% 78%, rgb(224 242 254 / 70%), transparent 55%),
-    linear-gradient(160deg, #f8fbff 0%, #e8f2fe 48%, #f4f9ff 100%);
+    radial-gradient(ellipse 75% 60% at 10% 8%, rgb(186 230 253 / 70%), transparent 58%),
+    radial-gradient(ellipse 55% 48% at 92% 100%, rgb(224 242 254 / 75%), transparent 55%),
+    linear-gradient(165deg, #f7fbff 0%, #e0effe 46%, #f3f8ff 100%);
 }
 
 .ab-plan-option--leve::before,
@@ -1162,32 +1162,35 @@ body {
   pointer-events: none;
   border-radius: inherit;
   background:
-    radial-gradient(ellipse 42% 28% at 22% 30%, rgb(255 255 255 / 78%), transparent 70%),
-    radial-gradient(ellipse 34% 22% at 68% 22%, rgb(255 255 255 / 55%), transparent 72%);
-  opacity: 0.9;
+    radial-gradient(ellipse 48% 32% at 18% 22%, rgb(255 255 255 / 85%), transparent 72%),
+    radial-gradient(ellipse 36% 24% at 72% 18%, rgb(255 255 255 / 60%), transparent 74%),
+    radial-gradient(ellipse 28% 20% at 48% 78%, rgb(191 219 254 / 35%), transparent 70%);
+  opacity: 0.95;
+  animation: intensity-breeze 5.5s ease-in-out infinite;
 }
 
 .ab-plan-option--leve.is-selected,
 .builder-level-switch--leve.is-active {
   color: #1e40af;
-  border-color: rgba(147, 197, 253, 0.42);
+  border-color: rgba(96, 165, 250, 0.48);
   background:
-    radial-gradient(ellipse 70% 55% at 12% 18%, rgb(147 197 253 / 45%), transparent 58%),
-    radial-gradient(ellipse 48% 40% at 88% 78%, rgb(186 230 253 / 55%), transparent 55%),
-    linear-gradient(160deg, #eff6ff 0%, #dbeafe 52%, #f0f7ff 100%);
+    radial-gradient(ellipse 75% 60% at 10% 8%, rgb(147 197 253 / 55%), transparent 58%),
+    radial-gradient(ellipse 55% 48% at 92% 100%, rgb(186 230 253 / 60%), transparent 55%),
+    linear-gradient(165deg, #eff6ff 0%, #dbeafe 52%, #f0f7ff 100%);
   box-shadow:
-    0 12px 28px rgba(37, 99, 235, 0.14),
-    0 0 0 1px rgba(147, 197, 253, 0.35);
+    0 12px 28px rgba(37, 99, 235, 0.16),
+    0 0 0 1px rgba(147, 197, 253, 0.4);
+  animation: intensity-select-pop 0.32s ease-out;
 }
 
 .ab-plan-option--moderado,
 .builder-level-switch--moderado {
   color: #166534;
-  border-color: rgba(134, 239, 172, 0.3);
+  border-color: rgba(134, 239, 172, 0.32);
   background:
-    radial-gradient(ellipse 55% 48% at 14% 20%, rgb(187 247 208 / 50%), transparent 60%),
-    radial-gradient(ellipse 40% 36% at 86% 82%, rgb(220 252 231 / 65%), transparent 58%),
-    linear-gradient(155deg, #f7fdf9 0%, #e8f8ef 50%, #f4fcf7 100%);
+    radial-gradient(ellipse 58% 52% at 12% 14%, rgb(187 247 208 / 58%), transparent 60%),
+    radial-gradient(ellipse 46% 40% at 90% 88%, rgb(220 252 231 / 70%), transparent 58%),
+    linear-gradient(158deg, #f6fdf9 0%, #e4f8ec 48%, #f3fcf7 100%);
 }
 
 .ab-plan-option--moderado::before,
@@ -1198,32 +1201,35 @@ body {
   pointer-events: none;
   border-radius: inherit;
   background:
-    radial-gradient(circle at 78% 28%, rgb(74 222 128 / 16%), transparent 18%),
-    radial-gradient(circle at 62% 68%, rgb(34 197 94 / 12%), transparent 14%),
-    radial-gradient(circle at 28% 72%, rgb(22 163 74 / 10%), transparent 12%);
+    radial-gradient(circle at 82% 22%, rgb(74 222 128 / 20%), transparent 16%),
+    radial-gradient(circle at 64% 64%, rgb(34 197 94 / 14%), transparent 13%),
+    radial-gradient(circle at 24% 76%, rgb(22 163 74 / 12%), transparent 11%),
+    radial-gradient(circle at 44% 28%, rgb(134 239 172 / 14%), transparent 10%);
+  animation: intensity-leaves 6.2s ease-in-out infinite;
 }
 
 .ab-plan-option--moderado.is-selected,
 .builder-level-switch--moderado.is-active {
   color: #14532d;
-  border-color: rgba(74, 222, 128, 0.38);
+  border-color: rgba(74, 222, 128, 0.42);
   background:
-    radial-gradient(ellipse 55% 48% at 14% 20%, rgb(134 239 172 / 42%), transparent 60%),
-    radial-gradient(ellipse 40% 36% at 86% 82%, rgb(167 243 208 / 55%), transparent 58%),
-    linear-gradient(155deg, #ecfdf5 0%, #d1fae5 52%, #f0fdf4 100%);
+    radial-gradient(ellipse 58% 52% at 12% 14%, rgb(134 239 172 / 48%), transparent 60%),
+    radial-gradient(ellipse 46% 40% at 90% 88%, rgb(167 243 208 / 58%), transparent 58%),
+    linear-gradient(158deg, #ecfdf5 0%, #d1fae5 52%, #f0fdf4 100%);
   box-shadow:
-    0 12px 28px rgba(5, 150, 105, 0.14),
-    0 0 0 1px rgba(110, 231, 183, 0.35);
+    0 12px 28px rgba(5, 150, 105, 0.16),
+    0 0 0 1px rgba(110, 231, 183, 0.38);
+  animation: intensity-select-pop 0.32s ease-out;
 }
 
 .ab-plan-option--evolyn,
 .builder-level-switch--evolyn {
   color: #9f1239;
-  border-color: rgba(251, 113, 133, 0.28);
+  border-color: rgba(251, 113, 133, 0.3);
   background:
-    radial-gradient(ellipse 58% 50% at 18% 16%, rgb(254 202 202 / 48%), transparent 58%),
-    radial-gradient(ellipse 46% 40% at 88% 84%, rgb(254 215 170 / 42%), transparent 55%),
-    linear-gradient(150deg, #fff8f6 0%, #ffe4e6 48%, #fff7ed 100%);
+    radial-gradient(ellipse 62% 54% at 14% 12%, rgb(254 202 202 / 55%), transparent 58%),
+    radial-gradient(ellipse 50% 44% at 90% 90%, rgb(254 215 170 / 48%), transparent 55%),
+    linear-gradient(152deg, #fff7f5 0%, #ffe4e6 46%, #fff4e8 100%);
 }
 
 .ab-plan-option--evolyn::before,
@@ -1234,22 +1240,24 @@ body {
   pointer-events: none;
   border-radius: inherit;
   background:
-    radial-gradient(ellipse 28% 42% at 76% 78%, rgb(249 115 22 / 22%), transparent 70%),
-    radial-gradient(ellipse 18% 30% at 62% 70%, rgb(244 63 94 / 18%), transparent 68%),
-    radial-gradient(ellipse 14% 24% at 84% 62%, rgb(251 146 60 / 20%), transparent 70%);
+    radial-gradient(ellipse 30% 46% at 78% 80%, rgb(249 115 22 / 28%), transparent 70%),
+    radial-gradient(ellipse 20% 34% at 60% 68%, rgb(244 63 94 / 22%), transparent 68%),
+    radial-gradient(ellipse 16% 28% at 86% 58%, rgb(251 146 60 / 24%), transparent 70%);
+  animation: intensity-coral 4.8s ease-in-out infinite;
 }
 
 .ab-plan-option--evolyn.is-selected,
 .builder-level-switch--evolyn.is-active {
   color: #fff7ed;
-  border-color: rgba(251, 146, 60, 0.4);
+  border-color: rgba(251, 146, 60, 0.45);
   background:
-    radial-gradient(ellipse 58% 50% at 18% 16%, rgb(251 113 133 / 28%), transparent 58%),
-    radial-gradient(ellipse 46% 40% at 88% 84%, rgb(251 146 60 / 32%), transparent 55%),
-    linear-gradient(150deg, #9f1239 0%, #be123c 48%, #9a3412 100%);
+    radial-gradient(ellipse 62% 54% at 14% 12%, rgb(251 113 133 / 32%), transparent 58%),
+    radial-gradient(ellipse 50% 44% at 90% 90%, rgb(251 146 60 / 36%), transparent 55%),
+    linear-gradient(152deg, #9f1239 0%, #be123c 46%, #9a3412 100%);
   box-shadow:
-    0 12px 28px rgba(185, 28, 28, 0.22),
-    0 0 0 1px rgba(251, 146, 60, 0.28);
+    0 12px 30px rgba(185, 28, 28, 0.24),
+    0 0 0 1px rgba(251, 146, 60, 0.32);
+  animation: intensity-select-pop 0.32s ease-out;
 }
 
 .builder-level-switch--evolyn.is-active .builder-level-switch__sub {
@@ -1258,12 +1266,12 @@ body {
 
 .ab-plan-option--custom,
 .builder-level-switch--custom {
-  color: #6d28d9;
-  border-color: rgba(196, 181, 253, 0.32);
+  color: #5b21b6;
+  border-color: rgba(196, 181, 253, 0.34);
   background:
-    radial-gradient(ellipse 55% 48% at 16% 18%, rgb(221 214 254 / 48%), transparent 58%),
-    radial-gradient(ellipse 42% 38% at 86% 80%, rgb(237 233 254 / 60%), transparent 55%),
-    linear-gradient(155deg, #faf7ff 0%, #ede9fe 50%, #f5f3ff 100%);
+    radial-gradient(ellipse 58% 50% at 14% 14%, rgb(221 214 254 / 55%), transparent 58%),
+    radial-gradient(ellipse 46% 40% at 88% 86%, rgb(237 233 254 / 65%), transparent 55%),
+    linear-gradient(158deg, #faf7ff 0%, #ebe4fe 48%, #f5f3ff 100%);
 }
 
 .ab-plan-option--custom::before,
@@ -1275,24 +1283,28 @@ body {
   border-radius: inherit;
   background:
     repeating-linear-gradient(
-      -32deg,
-      transparent 0 10px,
-      rgb(167 139 250 / 6%) 10px 11px
-    );
-  mask-image: radial-gradient(ellipse 80% 70% at 78% 70%, #000 20%, transparent 75%);
+      -28deg,
+      transparent 0 9px,
+      rgb(139 92 246 / 8%) 9px 10px
+    ),
+    radial-gradient(circle at 76% 72%, rgb(167 139 250 / 16%), transparent 28%),
+    radial-gradient(circle at 28% 30%, rgb(196 181 253 / 18%), transparent 22%);
+  mask-image: radial-gradient(ellipse 85% 75% at 78% 68%, #000 18%, transparent 78%);
+  animation: intensity-controls 7s linear infinite;
 }
 
 .ab-plan-option--custom.is-selected,
 .builder-level-switch--custom.is-active {
-  color: #5b21b6;
-  border-color: rgba(167, 139, 250, 0.42);
+  color: #4c1d95;
+  border-color: rgba(167, 139, 250, 0.48);
   background:
-    radial-gradient(ellipse 55% 48% at 16% 18%, rgb(196 181 253 / 42%), transparent 58%),
-    radial-gradient(ellipse 42% 38% at 86% 80%, rgb(221 214 254 / 55%), transparent 55%),
-    linear-gradient(155deg, #f5f3ff 0%, #ddd6fe 52%, #faf5ff 100%);
+    radial-gradient(ellipse 58% 50% at 14% 14%, rgb(196 181 253 / 48%), transparent 58%),
+    radial-gradient(ellipse 46% 40% at 88% 86%, rgb(221 214 254 / 58%), transparent 55%),
+    linear-gradient(158deg, #f5f3ff 0%, #ddd6fe 52%, #faf5ff 100%);
   box-shadow:
-    0 12px 28px rgba(109, 40, 217, 0.14),
-    0 0 0 1px rgba(196, 181, 253, 0.38);
+    0 12px 28px rgba(109, 40, 217, 0.16),
+    0 0 0 1px rgba(196, 181, 253, 0.42);
+  animation: intensity-select-pop 0.32s ease-out;
 }
 
 .builder-level-switch {
@@ -1309,6 +1321,12 @@ body {
   opacity: 0.14;
   pointer-events: none;
   transform: rotate(-10deg);
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+.builder-level-switch.is-active .builder-level-switch__ambient {
+  opacity: 0.2;
+  transform: rotate(-6deg) scale(1.04);
 }
 
 .builder-level-switch__title,
@@ -1323,6 +1341,8 @@ body {
   top: 0.65rem;
   right: 0.7rem;
   z-index: 2;
+  transform-origin: center;
+  animation: intensity-check-in 0.28s ease-out;
 }
 
 .builder-level-switch--leve .builder-level-switch__check {
@@ -1341,6 +1361,79 @@ body {
   color: #7c3aed;
 }
 
+@keyframes intensity-breeze {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0.9;
+  }
+  50% {
+    transform: translate3d(1.5%, -1%, 0);
+    opacity: 1;
+  }
+}
+
+@keyframes intensity-leaves {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  40% {
+    transform: translate3d(-1%, 1.5%, 0) scale(1.02);
+  }
+  70% {
+    transform: translate3d(1%, -0.5%, 0) scale(0.99);
+  }
+}
+
+@keyframes intensity-coral {
+  0%,
+  100% {
+    opacity: 0.88;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.04);
+  }
+}
+
+@keyframes intensity-controls {
+  0% {
+    background-position: 0 0, 0 0, 0 0;
+  }
+  100% {
+    background-position: 22px 0, 0 0, 0 0;
+  }
+}
+
+@keyframes intensity-select-pop {
+  0% {
+    transform: scale(0.985);
+  }
+  55% {
+    transform: scale(1.012);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes intensity-check-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.45);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
 @media (hover: hover) and (pointer: fine) {
   .ab-plan-option:hover:not(.is-selected),
   .builder-level-switch:hover:not(.is-active):not(:disabled) {
@@ -1351,8 +1444,16 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .ab-plan-option::before,
-  .builder-level-switch::before {
-    animation: none;
+  .builder-level-switch::before,
+  .ab-plan-option.is-selected,
+  .builder-level-switch.is-active,
+  .builder-level-switch__check,
+  .ab-plan-option__check {
+    animation: none !important;
+  }
+
+  .builder-level-switch.is-active .builder-level-switch__ambient {
+    transform: rotate(-10deg);
   }
 }
 

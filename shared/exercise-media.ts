@@ -67,13 +67,13 @@ export function isExerciseMediaProcedural(
   return Boolean(definition?.status === 'ready' && definition.format === 'procedural');
 }
 
-/** Holds/isométricos com imagem estática — válidos mesmo com movimento reduzido. */
+/** Holds/isométricos — pose estática (arquivo ou procedural de primeira classe). */
 export function isExerciseMediaStaticHold(
   definition: ExerciseMediaDefinition | null | undefined,
 ): boolean {
   if (!definition || definition.status === 'missing') return false;
-  if (definition.format === 'procedural') return false;
   if (definition.movementType !== 'isometric') return false;
+  if (definition.format === 'procedural') return true;
   return definition.format === 'png' || definition.format === 'svg' || definition.format === 'webp';
 }
 
@@ -87,14 +87,20 @@ export function resolveExerciseMediaPreload(
   nextSlug?: string | null,
   reducedMotion = false,
 ): ExerciseMediaDefinition[] {
-  if (reducedMotion) return [];
-
   const selected: ExerciseMediaDefinition[] = [];
   const seen = new Set<string>();
   for (const slug of [currentSlug, nextSlug]) {
     if (!slug || seen.has(slug)) continue;
     const definition = getExerciseMediaDefinition(slug);
-    if (!isExerciseMediaRenderable(definition) || definition.format === 'procedural') continue;
+    if (!isExerciseMediaRenderable(definition)) continue;
+    if (isExerciseMediaStaticHold(definition)) {
+      // Holds (procedural ou arquivo) entram no preload — inclusive com reduced motion.
+      seen.add(slug);
+      selected.push(definition);
+      continue;
+    }
+    if (reducedMotion) continue;
+    if (definition.format === 'procedural') continue;
     seen.add(slug);
     selected.push(definition);
   }

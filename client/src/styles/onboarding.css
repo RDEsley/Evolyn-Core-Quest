@@ -1500,6 +1500,8 @@
   right: 0.75rem;
   z-index: 2;
   color: #0a9875;
+  transform-origin: center;
+  animation: intensity-check-in 0.28s ease-out;
 }
 
 .ab-plan-option--leve .ab-plan-option__check {
@@ -1512,6 +1514,10 @@
 
 .ab-plan-option--evolyn .ab-plan-option__check {
   color: #e11d48;
+}
+
+.ab-plan-option--evolyn.is-selected .ab-plan-option__check {
+  color: #ffedd5;
 }
 
 .ab-plan-option--custom .ab-plan-option__check {
@@ -1913,6 +1919,10 @@
   }
   .ab-plan-option.is-selected {
     transform: none;
+  }
+  .ab-plan-option__check,
+  .builder-level-switch__check {
+    animation: none !important;
   }
   .ab-plan-option__ambient,
   .builder-level-switch__ambient {

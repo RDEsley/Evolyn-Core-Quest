@@ -1205,13 +1205,79 @@
   font-weight: 800;
 }
 
-/* Jornada de Core (Treino) */
+/* Jornada de Core (Treino) — trilha compacta de sementes */
 .core-journey {
-  padding: 0.9rem 1rem;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  padding: 0.75rem 0.85rem 0.7rem;
   border-radius: 1.15rem;
   border: 1px solid rgb(16 185 129 / 22%);
-  background: linear-gradient(145deg, #ecfdf5, #fff);
-  box-shadow: 0 8px 20px rgb(5 150 105 / 0.05);
+  background:
+    radial-gradient(ellipse 70% 55% at 8% 12%, rgb(167 243 208 / 42%), transparent 55%),
+    radial-gradient(ellipse 50% 45% at 92% 88%, rgb(209 250 229 / 55%), transparent 58%),
+    linear-gradient(145deg, #f0fdf6 0%, #ffffff 48%, #ecfdf5 100%);
+  box-shadow: 0 8px 20px rgb(5 150 105 / 0.06);
+}
+
+.core-journey.is-complete {
+  border-color: rgb(251 191 36 / 38%);
+  background:
+    radial-gradient(ellipse 65% 50% at 12% 10%, rgb(253 230 138 / 45%), transparent 55%),
+    radial-gradient(ellipse 48% 42% at 90% 90%, rgb(167 243 208 / 50%), transparent 58%),
+    linear-gradient(145deg, #fffbeb 0%, #ffffff 46%, #ecfdf5 100%);
+}
+
+.core-journey__ambient {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.core-journey__vine {
+  position: absolute;
+  border-radius: 999px;
+  opacity: 0.22;
+  background: linear-gradient(180deg, transparent, #34d399 40%, #059669 70%, transparent);
+}
+
+.core-journey__vine--a {
+  top: -0.4rem;
+  right: 18%;
+  width: 0.18rem;
+  height: 3.2rem;
+  transform: rotate(18deg);
+}
+
+.core-journey__vine--b {
+  right: 6%;
+  bottom: -0.6rem;
+  width: 0.14rem;
+  height: 2.4rem;
+  transform: rotate(-22deg);
+  opacity: 0.16;
+}
+
+.core-journey__sprout {
+  position: absolute;
+  right: 0.55rem;
+  top: 0.45rem;
+  color: #059669;
+  opacity: 0.18;
+}
+
+.core-journey.is-complete .core-journey__sprout {
+  color: #d97706;
+  opacity: 0.28;
+}
+
+.core-journey__header,
+.core-journey__meter,
+.core-journey__trail,
+.core-journey__hint {
+  position: relative;
+  z-index: 1;
 }
 
 .core-journey__header {
@@ -1219,57 +1285,171 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 0.75rem;
-  margin-bottom: 0.7rem;
+  margin-bottom: 0.45rem;
 }
 
 .core-journey__header small {
   display: block;
-  font-size: 0.65rem;
+  font-size: 0.62rem;
   font-weight: 800;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.05em;
   text-transform: uppercase;
   color: #047857;
 }
 
+.core-journey.is-complete .core-journey__header small {
+  color: #b45309;
+}
+
 .core-journey__header strong {
   display: block;
-  margin-top: 0.15rem;
-  font-size: 0.95rem;
-  font-weight: 800;
+  margin-top: 0.1rem;
+  font-size: 0.9rem;
+  font-weight: 850;
   color: #134e4a;
+  letter-spacing: -0.01em;
 }
 
-.core-journey__header span {
-  font-size: 0.85rem;
-  font-weight: 800;
-  color: #059669;
+.core-journey__pct {
+  flex: 0 0 auto;
+  min-width: 2.4rem;
+  padding: 0.22rem 0.45rem;
+  border-radius: 999px;
+  background: rgb(209 250 229 / 75%);
+  color: #047857;
+  font-size: 0.72rem;
+  font-weight: 850;
+  text-align: center;
 }
 
-.core-journey__grid {
+.core-journey.is-complete .core-journey__pct {
+  background: rgb(254 243 199 / 85%);
+  color: #92400e;
+}
+
+.core-journey__meter {
+  height: 0.28rem;
+  margin-bottom: 0.55rem;
+  border-radius: 999px;
+  background: rgb(226 232 240 / 0.85);
+  overflow: hidden;
+}
+
+.core-journey__meter > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #34d399, #059669);
+  transition: width 0.35s ease;
+}
+
+.core-journey.is-complete .core-journey__meter > span {
+  background: linear-gradient(90deg, #fbbf24, #059669);
+}
+
+.core-journey__trail {
   display: grid;
   grid-template-columns: repeat(10, minmax(0, 1fr));
-  gap: 0.28rem;
+  gap: 0.32rem 0.28rem;
+  padding: 0.15rem 0.05rem 0.1rem;
 }
 
-.core-journey__grid > span {
+.core-journey__seed {
+  position: relative;
   aspect-ratio: 1;
-  border-radius: 0.35rem;
-  background: rgb(226 232 240 / 0.9);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 35% 30%, rgb(255 255 255 / 55%), transparent 45%),
+    #e2e8f0;
+  box-shadow: inset 0 0 0 1px rgb(148 163 184 / 28%);
 }
 
-.core-journey__grid > span.is-complete {
-  background: linear-gradient(145deg, #34d399, #059669);
+.core-journey__seed.is-complete {
+  background:
+    radial-gradient(circle at 32% 28%, rgb(255 255 255 / 45%), transparent 42%),
+    linear-gradient(145deg, #6ee7b7, #059669);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 22%),
+    0 2px 6px rgb(5 150 105 / 18%);
 }
 
-.core-journey__grid > span.is-current {
-  box-shadow: 0 0 0 2px rgb(16 185 129 / 45%);
+.core-journey__seed.is-current {
+  box-shadow:
+    0 0 0 2px rgb(16 185 129 / 55%),
+    0 0 0 4px rgb(167 243 208 / 45%),
+    0 3px 8px rgb(5 150 105 / 22%);
+  animation: core-journey-pulse 2.2s ease-in-out infinite;
+}
+
+.core-journey__seed.is-milestone {
+  border-radius: 0.4rem;
+  display: grid;
+  place-items: center;
+}
+
+.core-journey__seed.is-milestone em {
+  font-size: 0.48rem;
+  font-style: normal;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  color: #64748b;
+  line-height: 1;
+}
+
+.core-journey__seed.is-milestone.is-complete em {
+  color: #fff;
+  text-shadow: 0 1px 1px rgb(6 95 70 / 35%);
+}
+
+.core-journey__seed.is-milestone.is-complete {
+  background:
+    radial-gradient(circle at 30% 25%, rgb(255 255 255 / 40%), transparent 45%),
+    linear-gradient(145deg, #34d399, #047857);
+}
+
+.core-journey__seed[data-day='30'].is-complete {
+  background:
+    radial-gradient(circle at 30% 25%, rgb(254 243 199 / 55%), transparent 45%),
+    linear-gradient(145deg, #fbbf24, #059669);
 }
 
 .core-journey__hint {
-  margin: 0.65rem 0 0;
-  font-size: 0.72rem;
+  margin: 0.45rem 0 0;
+  font-size: 0.68rem;
   font-weight: 650;
+  line-height: 1.35;
   color: #5b716c;
+}
+
+.core-journey.is-complete .core-journey__hint {
+  color: #78716c;
+  font-weight: 700;
+}
+
+@keyframes core-journey-pulse {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 2px rgb(16 185 129 / 55%),
+      0 0 0 4px rgb(167 243 208 / 35%),
+      0 3px 8px rgb(5 150 105 / 18%);
+  }
+  50% {
+    box-shadow:
+      0 0 0 2px rgb(16 185 129 / 70%),
+      0 0 0 5px rgb(167 243 208 / 55%),
+      0 4px 10px rgb(5 150 105 / 28%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .core-journey__seed.is-current {
+    animation: none;
+  }
+
+  .core-journey__meter > span {
+    transition: none;
+  }
 }
 
 /* Transient XP HUD (rotas sem TopNavbar) */
