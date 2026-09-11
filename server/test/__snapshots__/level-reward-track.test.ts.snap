@@ -11,6 +11,7 @@ exports[`LEVEL_REWARD_TRACK_V1 > keeps checkpoint rewards stable in the publishe
           "type": "leaves",
         },
       ],
+      "lane": "free",
       "level": 1,
       "trackVersion": 1,
       "xpFloor": 0,
@@ -28,6 +29,7 @@ exports[`LEVEL_REWARD_TRACK_V1 > keeps checkpoint rewards stable in the publishe
           "type": "cosmetic",
         },
       ],
+      "lane": "free",
       "level": 5,
       "trackVersion": 1,
       "xpFloor": 700,
@@ -36,11 +38,11 @@ exports[`LEVEL_REWARD_TRACK_V1 > keeps checkpoint rewards stable in the publishe
       "checkpoint": "checkpoint",
       "items": [
         {
-          "amount": 32,
+          "amount": 43,
           "type": "leaves",
         },
         {
-          "amount": 1,
+          "amount": 2,
           "type": "golden_leaves",
         },
         {
@@ -49,6 +51,7 @@ exports[`LEVEL_REWARD_TRACK_V1 > keeps checkpoint rewards stable in the publishe
           "type": "cosmetic",
         },
       ],
+      "lane": "premium",
       "level": 10,
       "trackVersion": 1,
       "xpFloor": 2700,
@@ -70,6 +73,7 @@ exports[`LEVEL_REWARD_TRACK_V1 > keeps checkpoint rewards stable in the publishe
           "type": "frozen_streak",
         },
       ],
+      "lane": "free",
       "level": 25,
       "trackVersion": 1,
       "xpFloor": 21950,
@@ -78,11 +82,11 @@ exports[`LEVEL_REWARD_TRACK_V1 > keeps checkpoint rewards stable in the publishe
       "checkpoint": "prestige",
       "items": [
         {
-          "amount": 105,
+          "amount": 142,
           "type": "leaves",
         },
         {
-          "amount": 3,
+          "amount": 4,
           "type": "golden_leaves",
         },
         {
@@ -91,6 +95,7 @@ exports[`LEVEL_REWARD_TRACK_V1 > keeps checkpoint rewards stable in the publishe
           "type": "cosmetic",
         },
       ],
+      "lane": "premium",
       "level": 50,
       "trackVersion": 1,
       "xpFloor": 136200,
@@ -99,11 +104,11 @@ exports[`LEVEL_REWARD_TRACK_V1 > keeps checkpoint rewards stable in the publishe
       "checkpoint": "prestige",
       "items": [
         {
-          "amount": 130,
+          "amount": 176,
           "type": "leaves",
         },
         {
-          "amount": 3,
+          "amount": 4,
           "type": "golden_leaves",
         },
         {
@@ -112,6 +117,7 @@ exports[`LEVEL_REWARD_TRACK_V1 > keeps checkpoint rewards stable in the publishe
           "type": "cosmetic",
         },
       ],
+      "lane": "premium",
       "level": 100,
       "trackVersion": 1,
       "xpFloor": 953700,
@@ -120,11 +126,11 @@ exports[`LEVEL_REWARD_TRACK_V1 > keeps checkpoint rewards stable in the publishe
       "checkpoint": "prestige",
       "items": [
         {
-          "amount": 155,
+          "amount": 209,
           "type": "leaves",
         },
         {
-          "amount": 3,
+          "amount": 4,
           "type": "golden_leaves",
         },
         {
@@ -133,6 +139,7 @@ exports[`LEVEL_REWARD_TRACK_V1 > keeps checkpoint rewards stable in the publishe
           "type": "cosmetic",
         },
       ],
+      "lane": "premium",
       "level": 150,
       "trackVersion": 1,
       "xpFloor": 3077450,
@@ -141,11 +148,11 @@ exports[`LEVEL_REWARD_TRACK_V1 > keeps checkpoint rewards stable in the publishe
       "checkpoint": "prestige",
       "items": [
         {
-          "amount": 180,
+          "amount": 243,
           "type": "leaves",
         },
         {
-          "amount": 3,
+          "amount": 4,
           "type": "golden_leaves",
         },
         {
@@ -154,6 +161,7 @@ exports[`LEVEL_REWARD_TRACK_V1 > keeps checkpoint rewards stable in the publishe
           "type": "cosmetic",
         },
       ],
+      "lane": "premium",
       "level": 200,
       "trackVersion": 1,
       "xpFloor": 7132450,
@@ -162,11 +170,11 @@ exports[`LEVEL_REWARD_TRACK_V1 > keeps checkpoint rewards stable in the publishe
       "checkpoint": "final",
       "items": [
         {
-          "amount": 250,
+          "amount": 338,
           "type": "leaves",
         },
         {
-          "amount": 10,
+          "amount": 11,
           "type": "golden_leaves",
         },
         {
@@ -180,6 +188,7 @@ exports[`LEVEL_REWARD_TRACK_V1 > keeps checkpoint rewards stable in the publishe
           "type": "cosmetic",
         },
       ],
+      "lane": "premium",
       "level": 250,
       "trackVersion": 1,
       "xpFloor": 13743700,

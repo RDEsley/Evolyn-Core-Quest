@@ -11,6 +11,8 @@ export type LevelCheckpointTier =
   | 'prestige'
   | 'final';
 
+export type LevelRewardLane = 'free' | 'premium';
+
 export type LevelRewardItem =
   | { type: 'leaves'; amount: number }
   | { type: 'golden_leaves'; amount: number }
@@ -20,6 +22,8 @@ export type LevelRewardItem =
 export interface LevelRewardDefinition {
   level: number;
   trackVersion: typeof LEVEL_REWARD_TRACK_VERSION;
+  /** V2: free nos ímpares, Level Pass nos pares — claims V1 preservados. */
+  lane: LevelRewardLane;
   checkpoint: LevelCheckpointTier;
   xpFloor: number;
   items: readonly LevelRewardItem[];
@@ -45,17 +49,24 @@ export interface LevelRewardTrackNode {
   isCurrent: boolean;
   claimed: boolean;
   canClaim: boolean;
+  /** Bloqueado por falta de Level Pass (lane premium). */
+  lockedByPass: boolean;
   claimedAt: string | null;
   reward: LevelRewardDefinition;
 }
 
 export interface LevelRewardTrackResponse {
   trackVersion: number;
+  catalogRevision: 'v2-lanes';
   currentLevel: number;
   isMaxLevel: boolean;
   unclaimedCount: number;
+  unclaimedFreeCount: number;
+  unclaimedPremiumCount: number;
+  hasLevelPass: boolean;
   lastRevealedLevel: number;
   hiddenFromLevel: number | null;
+  cloudFromLevel: number | null;
   nodes: LevelRewardTrackNode[];
 }
 

@@ -1,6 +1,11 @@
 import { getSupabase } from '../db.js';
 import { User } from '../domain/User.js';
-import { LEVEL_REWARD_TRACK_V1, resolveLevelReward } from '../data/level-reward-track.js';
+import {
+  LEVEL_REWARD_TRACK_V1,
+  canClaimLevelReward,
+  resolveClaimableReward,
+  resolveLevelReward,
+} from '../data/level-reward-track.js';
 import {
   LEVEL_REWARD_TRACK_VERSION,
   lastVisibleLevelFor,
@@ -25,6 +30,12 @@ interface ClaimRpcResponse {
   summary: LevelRewardGrantSummary;
 }
 
+interface LevelPassEntitlement {
+  hasLevelPass: boolean;
+  /** Níveis ≤ este valor podem ser claimados sem pass (grandfather V1). */
+  legacyThrough: number;
+}
+
 const EMPTY_SUMMARY: LevelRewardGrantSummary = {
   leaves: 0,
   goldenLeaves: 0,
@@ -43,6 +54,39 @@ async function loadLevel(userId: string): Promise<number> {
   return xpLevelFromTotal(user.gamificacao.nivel_xp);
 }
 
+async function loadEntitlement(userId: string, currentLevel: number): Promise<LevelPassEntitlement> {
+  const { data, error } = await getSupabase()
+    .from('profiles')
+    .select('has_level_pass,level_pass_legacy_through')
+    .eq('id', userId)
+    .maybeSingle();
+
+  if (error) throw error;
+
+  const hasLevelPass = Boolean(data?.has_level_pass);
+  const rawLegacy = data?.level_pass_legacy_through;
+  if (typeof rawLegacy === 'number' && Number.isInteger(rawLegacy) && rawLegacy >= 0) {
+    return { hasLevelPass, legacyThrough: rawLegacy };
+  }
+
+  // Primeiro contato com V2: congela o nível atual para não paywallar progresso V1.
+  const legacyThrough = Math.max(0, currentLevel);
+  const { error: updateError } = await getSupabase()
+    .from('profiles')
+    .update({ level_pass_legacy_through: legacyThrough })
+    .eq('id', userId)
+    .is('level_pass_legacy_through', null);
+
+  if (updateError) {
+    // Coluna pode ainda não existir em ambientes sem migration — não derruba o track.
+    if (!/level_pass_legacy_through/i.test(updateError.message ?? '')) {
+      throw updateError;
+    }
+  }
+
+  return { hasLevelPass, legacyThrough };
+}
+
 async function listClaimRows(userId: string, maxLevel: number): Promise<LevelRewardClaimRow[]> {
   const { data, error } = await getSupabase()
     .from('level_reward_claims')
@@ -56,54 +100,117 @@ async function listClaimRows(userId: string, maxLevel: number): Promise<LevelRew
   return (data ?? []) as LevelRewardClaimRow[];
 }
 
+function countClaimable(
+  currentLevel: number,
+  claimed: ReadonlySet<number>,
+  entitlement: LevelPassEntitlement,
+): { total: number; free: number; premium: number } {
+  let free = 0;
+  let premium = 0;
+  for (let level = 1; level <= currentLevel; level += 1) {
+    if (
+      !canClaimLevelReward(level, {
+        currentLevel,
+        claimed: claimed.has(level),
+        hasLevelPass: entitlement.hasLevelPass,
+        legacyThrough: entitlement.legacyThrough,
+      })
+    ) {
+      continue;
+    }
+    const reward = resolveLevelReward(level);
+    if (!reward) continue;
+    if (reward.lane === 'free') free += 1;
+    else premium += 1;
+  }
+  return { total: free + premium, free, premium };
+}
+
 export async function countUnclaimedLevelRewards(
   userId: string,
   currentLevel?: number,
 ): Promise<number> {
   const level = currentLevel ?? (await loadLevel(userId));
-  const { count, error } = await getSupabase()
-    .from('level_reward_claims')
-    .select('level', { count: 'exact', head: true })
-    .eq('user_id', userId)
-    .eq('track_version', LEVEL_REWARD_TRACK_VERSION)
-    .lte('level', level);
-
-  if (error) throw error;
-  return Math.max(0, level - (count ?? 0));
+  const [claims, entitlement] = await Promise.all([
+    listClaimRows(userId, level),
+    loadEntitlement(userId, level),
+  ]);
+  const claimed = new Set(claims.map((row) => row.level));
+  return countClaimable(level, claimed, entitlement).total;
 }
 
 export async function getLevelRewardTrack(userId: string): Promise<LevelRewardTrackResponse> {
   const currentLevel = await loadLevel(userId);
   const lastRevealedLevel = lastVisibleLevelFor(currentLevel);
-  const claims = await listClaimRows(userId, currentLevel);
+  const [claims, entitlement] = await Promise.all([
+    listClaimRows(userId, currentLevel),
+    loadEntitlement(userId, currentLevel),
+  ]);
   const claimByLevel = new Map(claims.map((claim) => [claim.level, claim]));
+  const claimedSet = new Set(claimByLevel.keys());
+  const counts = countClaimable(currentLevel, claimedSet, entitlement);
+
+  // Nuvens cobrem a parte superior revelada (últimos ~4 níveis acima do atual).
+  const cloudFromLevel =
+    lastRevealedLevel > currentLevel
+      ? Math.min(lastRevealedLevel, Math.max(currentLevel + 1, lastRevealedLevel - 3))
+      : null;
 
   return {
     trackVersion: LEVEL_REWARD_TRACK_VERSION,
+    catalogRevision: 'v2-lanes',
     currentLevel,
     isMaxLevel: currentLevel === LEVEL_REWARD_TRACK_V1.length,
-    unclaimedCount: Math.max(0, currentLevel - claims.length),
+    unclaimedCount: counts.total,
+    unclaimedFreeCount: counts.free,
+    unclaimedPremiumCount: counts.premium,
+    hasLevelPass: entitlement.hasLevelPass,
     lastRevealedLevel,
     hiddenFromLevel:
       lastRevealedLevel < LEVEL_REWARD_TRACK_V1.length ? lastRevealedLevel + 1 : null,
+    cloudFromLevel,
     nodes: LEVEL_REWARD_TRACK_V1.slice(0, lastRevealedLevel).map((reward) => {
       const claim = claimByLevel.get(reward.level);
       const claimed = Boolean(claim);
-      const canClaim = reward.level <= currentLevel && !claimed;
+      const canClaim = canClaimLevelReward(reward.level, {
+        currentLevel,
+        claimed,
+        hasLevelPass: entitlement.hasLevelPass,
+        legacyThrough: entitlement.legacyThrough,
+      });
+      const lockedByPass =
+        !claimed &&
+        reward.level <= currentLevel &&
+        reward.lane === 'premium' &&
+        !entitlement.hasLevelPass &&
+        reward.level > entitlement.legacyThrough;
+
+      let status: 'claimed' | 'claimable' | 'current' | 'upcoming';
+      if (claimed) status = 'claimed';
+      else if (lockedByPass) status = 'upcoming';
+      else if (reward.level === currentLevel) status = 'current';
+      else if (canClaim) status = 'claimable';
+      else status = 'upcoming';
+
+      // Fog: não revelar itens detalhados de níveis muito acima (nas nuvens).
+      const inClouds =
+        cloudFromLevel !== null && reward.level >= cloudFromLevel && reward.level > currentLevel;
+      const publicReward = inClouds
+        ? {
+            ...reward,
+            items: Object.freeze([]) as typeof reward.items,
+          }
+        : reward;
+
       return {
         level: reward.level,
-        status: claimed
-          ? ('claimed' as const)
-          : reward.level === currentLevel
-            ? ('current' as const)
-            : canClaim
-              ? ('claimable' as const)
-              : ('upcoming' as const),
+        status,
         isCurrent: reward.level === currentLevel,
         claimed,
         canClaim,
+        lockedByPass,
         claimedAt: claim?.claimed_at ?? null,
-        reward,
+        reward: publicReward,
       };
     }),
   };
@@ -129,8 +236,14 @@ function normalizeRpcResult(value: unknown): LevelRewardClaimResponse {
 async function claimResolvedRewards(
   userId: string,
   levels: readonly number[],
+  entitlement: LevelPassEntitlement,
 ): Promise<LevelRewardClaimResponse> {
-  const rewards = levels.map((level) => resolveLevelReward(level));
+  const rewards = levels.map((level) =>
+    resolveClaimableReward(level, {
+      hasLevelPass: entitlement.hasLevelPass,
+      legacyThrough: entitlement.legacyThrough,
+    }),
+  );
   if (rewards.some((reward) => !reward)) {
     throw serviceError('Recompensa de nível inválida.', 400);
   }
@@ -166,15 +279,40 @@ export async function claimLevelReward(
   if (requestedLevel > currentLevel) {
     throw serviceError('Essa recompensa ainda está bloqueada.', 409);
   }
-  return claimResolvedRewards(userId, [requestedLevel]);
+
+  const [claims, entitlement] = await Promise.all([
+    listClaimRows(userId, currentLevel),
+    loadEntitlement(userId, currentLevel),
+  ]);
+  const claimed = claims.some((row) => row.level === requestedLevel);
+  if (
+    !canClaimLevelReward(requestedLevel, {
+      currentLevel,
+      claimed,
+      hasLevelPass: entitlement.hasLevelPass,
+      legacyThrough: entitlement.legacyThrough,
+    })
+  ) {
+    throw serviceError('Essa recompensa exige o Level Pass.', 403);
+  }
+
+  return claimResolvedRewards(userId, [requestedLevel], entitlement);
 }
 
 export async function claimAllLevelRewards(userId: string): Promise<LevelRewardClaimResponse> {
   const currentLevel = await loadLevel(userId);
-  const claims = await listClaimRows(userId, currentLevel);
+  const [claims, entitlement] = await Promise.all([
+    listClaimRows(userId, currentLevel),
+    loadEntitlement(userId, currentLevel),
+  ]);
   const claimed = new Set(claims.map((row) => row.level));
-  const levels = Array.from({ length: currentLevel }, (_, index) => index + 1).filter(
-    (level) => !claimed.has(level),
+  const levels = Array.from({ length: currentLevel }, (_, index) => index + 1).filter((level) =>
+    canClaimLevelReward(level, {
+      currentLevel,
+      claimed: claimed.has(level),
+      hasLevelPass: entitlement.hasLevelPass,
+      legacyThrough: entitlement.legacyThrough,
+    }),
   );
 
   if (levels.length === 0) {
@@ -187,5 +325,5 @@ export async function claimAllLevelRewards(userId: string): Promise<LevelRewardC
       summary: EMPTY_SUMMARY,
     };
   }
-  return claimResolvedRewards(userId, levels);
+  return claimResolvedRewards(userId, levels, entitlement);
 }
