@@ -22,7 +22,10 @@ export function AppBootGate({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     document.documentElement.classList.toggle('evolyn-boot-active', phase !== 'done');
-    if (phase === 'done') document.documentElement.classList.add('evolyn-booted');
+    if (phase === 'done') {
+      document.documentElement.classList.add('evolyn-booted');
+      window.dispatchEvent(new Event('evolyn:app-ready'));
+    }
     return () => {
       document.documentElement.classList.remove('evolyn-boot-active');
     };

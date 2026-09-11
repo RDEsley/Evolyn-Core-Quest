@@ -1,4 +1,4 @@
-import { ChefHat, Clock3, Lightbulb, Plus, RefreshCw, Scale } from 'lucide-react';
+import { ChefHat, Clock3, Lightbulb, Plus, RefreshCw, Scale, Utensils } from 'lucide-react';
 import { GameButton } from '@/components/ui/GameButton';
 import {
   MEAL_TYPE_LABELS,
@@ -156,9 +156,12 @@ export function NutritionToday({
       )}
 
       {(day?.log_count ?? 0) === 0 && (
-        <section className="nutrition-empty">
-          <p>Seu dia começa por aqui.</p>
-          <p>Registre sua primeira refeição quando quiser.</p>
+        <section className="nutrition-empty nutrition-empty--today">
+          <span className="nutrition-empty__icon" aria-hidden>
+            <Utensils size={20} />
+          </span>
+          <strong>Seu dia começa por aqui</strong>
+          <p>Registre sua primeira refeição quando quiser — o resumo e as metas aparecem em seguida.</p>
         </section>
       )}
 

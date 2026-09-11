@@ -103,7 +103,7 @@
     </style>
     <script>
       (function () {
-        var BOOT_MS = 10000;
+        var BOOT_MS = 12000;
         var shown = false;
         var shell = document.getElementById('evolyn-shell-boot');
         if (!shell) return;
@@ -112,6 +112,7 @@
           if (shown || document.documentElement.classList.contains('evolyn-booted')) return;
           shown = true;
           shell.className = 'evolyn-shell-boot is-recovery';
+          shell.style.display = '';
           shell.setAttribute('aria-hidden', 'false');
           shell.innerHTML =
             '<img src="/brand/app-icon-192.png" alt="" width="56" height="56" />' +
@@ -135,7 +136,8 @@
           }
         }
 
-        window.addEventListener('evolyn:react-mounted', clearBootWatch);
+        // React montou ≠ app pronto. Só cancela watchdog no boot real.
+        window.addEventListener('evolyn:app-ready', clearBootWatch);
         document.addEventListener('DOMContentLoaded', function () {
           if (document.documentElement.classList.contains('evolyn-booted')) clearBootWatch();
         });
@@ -147,7 +149,6 @@
         });
         window.addEventListener('unhandledrejection', function () {
           if (document.documentElement.classList.contains('evolyn-booted')) return;
-          /* Evita falso positivo em rejeições não fatais; o timeout cobre hang. */
         });
       })();
     </script>

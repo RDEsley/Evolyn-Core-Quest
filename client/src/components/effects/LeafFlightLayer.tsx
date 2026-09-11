@@ -48,7 +48,7 @@ export function LeafFlightLayer() {
       const detail = (event as CustomEvent<LeafFlightDetail>).detail;
       if (!detail || detail.amount <= 0) return;
       if (reduceMotion) {
-        emitLeafPulse(detail.amount);
+        emitLeafPulse(detail.amount, detail.tone);
         window.dispatchEvent(
           new CustomEvent(LEAF_FLIGHT_LANDED_EVENT, {
             detail: { amount: detail.amount, tone: detail.tone },
@@ -109,7 +109,7 @@ export function LeafFlightLayer() {
                   detail: { amount: flight.amount, tone: flight.tone },
                 }),
               );
-              if (flight.tone === 'leaf') emitLeafPulse(flight.amount);
+              emitLeafPulse(flight.amount, flight.tone);
               setFlights((prev) => prev.filter((item) => item.id !== flight.id));
             }}
           />

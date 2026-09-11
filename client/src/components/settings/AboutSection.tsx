@@ -1,13 +1,10 @@
 import { useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import {
-  DiscordIcon,
   FacebookIcon,
-  GithubIcon,
   InstagramIcon,
   YoutubeIcon,
 } from '@/components/icons/BrandIcons';
-import { SettingsRow } from '@/components/settings/SettingsRow';
 import { useAppUpdate } from '@/context/AppUpdateContext';
 import { shortBuildId } from '@shared/app-release';
 import { updateCheckButtonLabel } from '@shared/settings/copy';
@@ -28,11 +25,6 @@ const FATEEIGHT_LINKS = [
     label: 'Facebook',
     href: 'https://www.facebook.com/profile.php?id=61582108484785',
     Icon: FacebookIcon,
-  },
-  {
-    label: 'GitHub',
-    href: 'https://github.com/fateeighttech',
-    Icon: GithubIcon,
   },
 ] as const;
 
@@ -84,19 +76,6 @@ export function AboutSection() {
           {updateCheckButtonLabel(checking)}
         </button>
       </div>
-
-      <SettingsRow
-        icon={<DiscordIcon size={16} />}
-        title="Discord"
-        chevron
-        href="https://discord.gg/jPFMb3tp3W"
-      />
-      <SettingsRow
-        icon={<GithubIcon size={16} />}
-        title="Repositório GitHub"
-        chevron
-        href="https://github.com/RDEsley/Evolyn-Core-Quest"
-      />
 
       <p className="settings-about__credit">Desenvolvido pela Fate Eight</p>
       <div className="settings-about__socials" role="list">
