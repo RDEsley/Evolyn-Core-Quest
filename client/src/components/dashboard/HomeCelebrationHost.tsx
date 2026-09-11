@@ -8,7 +8,7 @@ import {
   peekNextHomeCelebration,
   type HomeCelebration,
 } from '@/lib/home-celebrations';
-import { useBlocker } from 'react-router-dom';
+import { setCelebrationNavLocked } from '@/lib/celebration-nav-lock';
 import { playStreak } from '@/lib/sounds';
 import { successHaptic } from '@/lib/platform/native-runtime';
 import {
@@ -17,6 +17,7 @@ import {
 } from '@/lib/fullscreen-celebration';
 import { prewarmLottieAsset } from '@/hooks/useLottieAsset';
 import { Snowflake } from 'lucide-react';
+import { Capacitor } from '@capacitor/core';
 
 const FIRE_STREAK_URL = '/assets/fire-streak.json';
 
@@ -48,6 +49,9 @@ async function startCelebration(
  * Celebração de Dia Ativo na Home.
  * streak_up: número + fire-streak (não dismissível).
  * frozen: overlay próprio (toque para fechar).
+ *
+ * Bloqueio de nav via celebration-nav-lock (compatível com BrowserRouter).
+ * O hook de Data Router foi removido — causava white screen na 0.3.0.
  */
 export function HomeCelebrationHost() {
   const reduceMotion = Boolean(useReducedMotion());
@@ -55,7 +59,27 @@ export function HomeCelebrationHost() {
   const showingRef = useRef(false);
   const streakBlocking = event?.kind === 'streak_up';
 
-  useBlocker(streakBlocking);
+  useEffect(() => {
+    setCelebrationNavLocked(streakBlocking);
+    return () => setCelebrationNavLocked(false);
+  }, [streakBlocking]);
+
+  useEffect(() => {
+    if (!streakBlocking || !Capacitor.isNativePlatform()) return undefined;
+    let remove: (() => void) | undefined;
+    void (async () => {
+      const { App } = await import('@capacitor/app');
+      const handle = await App.addListener('backButton', () => {
+        // Consome o back — não sai da tela durante streak_up.
+      });
+      remove = () => {
+        void handle.remove();
+      };
+    })();
+    return () => {
+      remove?.();
+    };
+  }, [streakBlocking]);
 
   useEffect(() => {
     const tryStart = () => {
@@ -74,6 +98,12 @@ export function HomeCelebrationHost() {
     return () => {
       window.removeEventListener(HOME_CELEBRATION_QUEUED_EVENT, tryStart);
       window.clearTimeout(idleTimer);
+      setCelebrationNavLocked(false);
+      if (showingRef.current) {
+        releaseFullscreenCelebration('streak');
+        releaseFullscreenCelebration('frozen');
+        showingRef.current = false;
+      }
     };
   }, []);
 
@@ -185,6 +215,8 @@ function StreakUpOverlay({ event, reduceMotion }: StreakUpOverlayProps) {
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: reduceMotion ? 0.12 : 0.28 }}
+      onClick={(e) => e.stopPropagation()}
+      onPointerDown={(e) => e.stopPropagation()}
     >
       <div className="streak-cinema__veil" aria-hidden />
       {showFire ? (

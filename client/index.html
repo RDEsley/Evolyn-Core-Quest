@@ -61,7 +61,96 @@
     <title>Evolyn — Plantando a sua evolução.</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div id="evolyn-shell-boot" class="evolyn-shell-boot" aria-hidden="true">
+        <img src="/brand/app-icon-192.png" alt="" width="56" height="56" />
+        <p>Abrindo o Evolyn…</p>
+      </div>
+    </div>
+    <style>
+      .evolyn-shell-boot {
+        min-height: 100vh;
+        min-height: 100dvh;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 0.75rem;
+        padding: 1.5rem;
+        color: #5b716c;
+        font: 600 0.95rem/1.4 system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+        background: #f4faf7;
+      }
+      .evolyn-shell-boot img {
+        border-radius: 14px;
+      }
+      .evolyn-shell-boot.is-recovery {
+        gap: 0.9rem;
+      }
+      .evolyn-shell-boot button {
+        appearance: none;
+        border: 0;
+        border-radius: 0.85rem;
+        padding: 0.75rem 1.1rem;
+        background: linear-gradient(135deg, #059669, #0d9488);
+        color: #fff;
+        font: 700 0.92rem/1 system-ui, sans-serif;
+        cursor: pointer;
+      }
+      html.evolyn-booted #evolyn-shell-boot,
+      html[data-evolyn-react-mounted='1'] #evolyn-shell-boot:not(.is-recovery) {
+        display: none;
+      }
+    </style>
+    <script>
+      (function () {
+        var BOOT_MS = 10000;
+        var shown = false;
+        var shell = document.getElementById('evolyn-shell-boot');
+        if (!shell) return;
+
+        function showRecovery(message) {
+          if (shown || document.documentElement.classList.contains('evolyn-booted')) return;
+          shown = true;
+          shell.className = 'evolyn-shell-boot is-recovery';
+          shell.setAttribute('aria-hidden', 'false');
+          shell.innerHTML =
+            '<img src="/brand/app-icon-192.png" alt="" width="56" height="56" />' +
+            '<strong style="color:#17332c;font-size:1.05rem">Não foi possível iniciar o Evolyn</strong>' +
+            '<p style="margin:0;max-width:18rem;text-align:center">' +
+            (message || 'O app demorou demais para abrir. Seus dados continuam salvos.') +
+            '</p>' +
+            '<button type="button" id="evolyn-shell-reload">Recarregar app</button>';
+          var btn = document.getElementById('evolyn-shell-reload');
+          if (btn) btn.onclick = function () { window.location.reload(); };
+        }
+
+        var timer = window.setTimeout(function () {
+          showRecovery('O Evolyn não terminou de abrir a tempo.');
+        }, BOOT_MS);
+
+        function clearBootWatch() {
+          window.clearTimeout(timer);
+          if (!shown && shell && !shell.classList.contains('is-recovery')) {
+            shell.style.display = 'none';
+          }
+        }
+
+        window.addEventListener('evolyn:react-mounted', clearBootWatch);
+        document.addEventListener('DOMContentLoaded', function () {
+          if (document.documentElement.classList.contains('evolyn-booted')) clearBootWatch();
+        });
+
+        window.addEventListener('error', function (event) {
+          if (document.documentElement.classList.contains('evolyn-booted')) return;
+          if (!event || !event.error) return;
+          showRecovery('Falha ao carregar o Evolyn.');
+        });
+        window.addEventListener('unhandledrejection', function () {
+          if (document.documentElement.classList.contains('evolyn-booted')) return;
+          /* Evita falso positivo em rejeições não fatais; o timeout cobre hang. */
+        });
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

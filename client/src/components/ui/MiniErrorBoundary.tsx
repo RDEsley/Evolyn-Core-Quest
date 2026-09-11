@@ -3,6 +3,7 @@ import { Component, type ReactNode } from 'react';
 interface Props {
   children: ReactNode;
   fallback?: ReactNode;
+  onError?: (error: unknown) => void;
 }
 
 interface State {
@@ -23,6 +24,7 @@ export class MiniErrorBoundary extends Component<Props, State> {
 
   componentDidCatch(error: unknown) {
     console.error('MiniErrorBoundary capturou um erro:', error);
+    this.props.onError?.(error);
   }
 
   render() {

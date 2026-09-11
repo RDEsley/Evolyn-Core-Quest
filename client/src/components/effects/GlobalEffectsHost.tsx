@@ -1,46 +1,57 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState, type ComponentType } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { GameToastHost } from '@/components/ui/GameToast';
+import { MiniErrorBoundary } from '@/components/ui/MiniErrorBoundary';
 import type { LevelUpCelebration as LevelUpData } from '@/types';
 import {
   acquireFullscreenCelebration,
   releaseFullscreenCelebration,
 } from '@/lib/fullscreen-celebration';
 import { peekNextHomeCelebration } from '@/lib/home-celebrations';
+import { lazyWithRecovery } from '@/lib/lazy-with-recovery';
 
-const XpOrbLayer = lazy(() =>
-  import('@/components/effects/XpOrbLayer').then((module) => ({ default: module.XpOrbLayer })),
+function recoverEffect(moduleId: string, factory: () => Promise<{ default: ComponentType<unknown> }>) {
+  return lazyWithRecovery(moduleId, factory);
+}
+
+const XpOrbLayer = recoverEffect('XpOrbLayer', () =>
+  import('@/components/effects/XpOrbLayer').then((module) => ({
+    default: module.XpOrbLayer as ComponentType<unknown>,
+  })),
 );
-const TransientRewardHud = lazy(() =>
+const LeafFlightLayer = recoverEffect('LeafFlightLayer', () =>
+  import('@/components/effects/LeafFlightLayer').then((module) => ({
+    default: module.LeafFlightLayer as ComponentType<unknown>,
+  })),
+);
+const TransientRewardHud = recoverEffect('TransientRewardHud', () =>
   import('@/components/effects/TransientRewardHud').then((module) => ({
-    default: module.TransientRewardHud,
+    default: module.TransientRewardHud as ComponentType<unknown>,
   })),
 );
+/** Tipagem de props específica — lazy comum + boundary. */
 const LevelUpOverlay = lazy(() =>
-  import('@/components/effects/LevelUpOverlay').then((module) => ({
-    default: module.LevelUpOverlay,
-  })),
+  import('@/components/effects/LevelUpOverlay').then((module) => ({ default: module.LevelUpOverlay })),
 );
-const CursorEffects = lazy(() =>
+const CursorEffects = recoverEffect('CursorEffects', () =>
   import('@/components/effects/CursorEffects').then((module) => ({
-    default: module.CursorEffects,
+    default: module.CursorEffects as ComponentType<unknown>,
   })),
 );
-const CosmeticUnlockCelebration = lazy(() =>
+const CosmeticUnlockCelebration = recoverEffect('CosmeticUnlockCelebration', () =>
   import('@/components/cosmetics/CosmeticUnlockCelebration').then((module) => ({
-    default: module.CosmeticUnlockCelebration,
+    default: module.CosmeticUnlockCelebration as ComponentType<unknown>,
   })),
 );
-const DailyGiftOverlay = lazy(() =>
+const DailyGiftOverlay = recoverEffect('DailyGiftOverlay', () =>
   import('@/components/effects/DailyGiftOverlay').then((module) => ({
-    default: module.DailyGiftOverlay,
+    default: module.DailyGiftOverlay as ComponentType<unknown>,
   })),
 );
 
 /**
- * Camadas globais de efeito — level up espera XP orbs (~1.25s) e depois
- * o slot full-screen (streak/frozen tem prioridade se já estiver na Home).
+ * Camadas globais de efeito — isoladas para não derrubar o app autenticado.
  */
 export function GlobalEffectsHost() {
   const navigate = useNavigate();
@@ -57,7 +68,6 @@ export function GlobalEffectsHost() {
       if (timer) window.clearTimeout(timer);
       timer = window.setTimeout(() => {
         void (async () => {
-          // Se houver streak/frozen pendente na Home, deixa a Home consumir primeiro.
           if (peekNextHomeCelebration()) {
             await new Promise<void>((resolve) => {
               const tick = () => {
@@ -65,11 +75,9 @@ export function GlobalEffectsHost() {
                   window.removeEventListener('evolyn:home-celebration-queued', tick);
                   window.removeEventListener('evolyn:fullscreen-celebration-idle', tick);
                   resolve();
-                  return;
                 }
               };
               window.addEventListener('evolyn:fullscreen-celebration-idle', tick);
-              // Timeout de segurança — não segurar level up para sempre.
               window.setTimeout(() => {
                 window.removeEventListener('evolyn:fullscreen-celebration-idle', tick);
                 resolve();
@@ -96,34 +104,49 @@ export function GlobalEffectsHost() {
   }, []);
 
   return (
-    <>
+    <MiniErrorBoundary>
       <Suspense fallback={null}>
         <AnimatePresence>
           {levelUp !== null && (
-            <LevelUpOverlay
-              key={levelUp.level_novo}
-              level={levelUp.level_novo}
-              previousLevel={levelUp.level_anterior}
-              onViewReward={(focusLevel) => {
-                setLevelUp(null);
-                releaseFullscreenCelebration('level_up');
-                navigate('/progresso/niveis', { state: { focusLevel, fromLevelUp: true } });
-              }}
-              onDone={() => {
-                setLevelUp(null);
-                releaseFullscreenCelebration('level_up');
-              }}
-            />
+            <MiniErrorBoundary>
+              <LevelUpOverlay
+                key={levelUp.level_novo}
+                level={levelUp.level_novo}
+                previousLevel={levelUp.level_anterior}
+                onViewReward={(focusLevel) => {
+                  setLevelUp(null);
+                  releaseFullscreenCelebration('level_up');
+                  navigate('/progresso/niveis', { state: { focusLevel, fromLevelUp: true } });
+                }}
+                onDone={() => {
+                  setLevelUp(null);
+                  releaseFullscreenCelebration('level_up');
+                }}
+              />
+            </MiniErrorBoundary>
           )}
         </AnimatePresence>
 
-        <CursorEffects />
-        <TransientRewardHud />
-        <XpOrbLayer />
-        <CosmeticUnlockCelebration />
-        <DailyGiftOverlay />
+        <MiniErrorBoundary>
+          <CursorEffects />
+        </MiniErrorBoundary>
+        <MiniErrorBoundary>
+          <TransientRewardHud />
+        </MiniErrorBoundary>
+        <MiniErrorBoundary>
+          <XpOrbLayer />
+        </MiniErrorBoundary>
+        <MiniErrorBoundary>
+          <LeafFlightLayer />
+        </MiniErrorBoundary>
+        <MiniErrorBoundary>
+          <CosmeticUnlockCelebration />
+        </MiniErrorBoundary>
+        <MiniErrorBoundary>
+          <DailyGiftOverlay />
+        </MiniErrorBoundary>
       </Suspense>
       <GameToastHost />
-    </>
+    </MiniErrorBoundary>
   );
 }
