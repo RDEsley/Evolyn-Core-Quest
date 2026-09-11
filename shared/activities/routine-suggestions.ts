@@ -82,6 +82,42 @@ function inferredPeriod(activity: ActivityRecord): ActivityPeriod | null {
   return 'noite';
 }
 
+function timeToMinutes(time: string): number {
+  const [hh, mm] = time.split(':').map(Number);
+  return hh * 60 + mm;
+}
+
+function primaryTime(activity: ActivityRecord): number | null {
+  const time = activity.schedule.times?.[0];
+  if (!time) return null;
+  return timeToMinutes(time);
+}
+
+/** Agrupa atividades com horários próximos (clusters de até ~90 min). */
+function clusterActivitiesByTime(activities: ActivityRecord[]): ActivityRecord[][] {
+  const timed = activities
+    .map((activity) => ({ activity, minutes: primaryTime(activity) }))
+    .filter((entry): entry is { activity: ActivityRecord; minutes: number } => entry.minutes != null)
+    .sort((a, b) => a.minutes - b.minutes);
+
+  const clusters: ActivityRecord[][] = [];
+  let bucket: ActivityRecord[] = [];
+  let anchor: number | null = null;
+
+  for (const entry of timed) {
+    if (anchor == null || entry.minutes - anchor > 90) {
+      if (bucket.length >= 2) clusters.push(bucket);
+      bucket = [entry.activity];
+      anchor = entry.minutes;
+      continue;
+    }
+    bucket.push(entry.activity);
+  }
+  if (bucket.length >= 2) clusters.push(bucket);
+
+  return clusters;
+}
+
 function scheduleForGroup(
   activities: ActivityRecord[],
   period: ActivityPeriod,
@@ -131,11 +167,39 @@ function automaticSuggestion(
 }
 
 /** Gera no máximo três previews previsíveis; nunca persiste nem cria Activities. */
+function suggestionFromCluster(
+  cluster: ActivityRecord[],
+  index: number,
+  trainingDays: number[],
+): RoutineDraftSuggestion | null {
+  const period = inferredPeriod(cluster[0]) ?? 'tarde';
+  const time = cluster[0].schedule.times?.[0] ?? '14:00';
+  const label =
+    period === 'manha' ? 'Manhã' : period === 'noite' ? 'Fim do dia' : 'Tarde';
+  return automaticSuggestion(
+    `auto-cluster-${index}-${time.replace(':', '')}`,
+    `Bloco ${label} · ${time}`,
+    'Organizada automaticamente com atividades que você planeja para horários próximos.',
+    cluster,
+    period,
+    time,
+    trainingDays,
+  );
+}
+
 export function buildRoutineSuggestions({
   activities,
   trainingDays = [],
 }: RoutineSuggestionInput): RoutineDraftSuggestion[] {
   const active = uniqueActive(activities);
+  const timeClusters = clusterActivitiesByTime(active)
+    .map((cluster, index) => suggestionFromCluster(cluster, index, trainingDays))
+    .filter((item): item is RoutineDraftSuggestion => item != null);
+
+  if (timeClusters.length > 0) {
+    return timeClusters.slice(0, 3);
+  }
+
   const groups: Array<RoutineDraftSuggestion | null> = [
     automaticSuggestion(
       'auto-morning',

@@ -110,7 +110,8 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
 
 ## Economy 2.0 / Presente Diário
 
-- **Pool de Atividades/Checks**: `ACTIVITY_DAILY_XP_CAP = 250` (`shared/economy/activity-xp.ts`). XP full = 25, mínimo = 10. `ACTIVITY_XP_DISTINCT_CAP` está deprecado (não limita mais).
+- **Pool de Atividades/Checks**: `ACTIVITY_DAILY_XP_CAP = 250` (`shared/economy/activity-xp.ts`). XP full = 30, mínimo = 10. `ACTIVITY_XP_DISTINCT_CAP` está deprecado (não limita mais).
+- Releases grandes lançadas aos usuários devem bumpa a `version` em `package.json` (ex.: `0.3.0`). Commits internos não precisam de bump; clientes usam a version para detectar atualização.
 - Persistência no JSON `xp_diario` (sem migration de coluna): `activity_ganho_hoje`, `workout_awarded_today`, `workout_reward_xp`, `note_rewarded_ids`. `ganho_hoje` continua como total de display do dia.
 - **Treino**: primeiro do dia = XP **uniforme aleatório 100–150** (`rollDailyWorkoutXp`, server-only). Persistência: tabela `daily_workout_rewards` (unique user+day) + `xp_diario.workout_reward_xp` / `workout_awarded_today`. Segundo+ = 0. Fora do pool 250. Flag `first_workout_today` na resposta. Folhas: regra própria `MOEDA_XP_STEP` (1 Folha / 10 XP de progresso total) — não há RNG separado de Folhas.
 - **Lembretes**: `NOTA_XP_POR_CHECK = 1`; `POST /users/me/lembrete-xp` exige `item_id` + `day_key`; ids em `note_rewarded_ids` (anti-farm de toggle). Consome o pool de atividades.

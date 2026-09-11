@@ -290,27 +290,17 @@ export function RoutinesTab({ data }: { data: ReturnType<typeof useActivitiesDat
           </SortableContext>
         </div>
       </DndContext>
-      {orderedRoutines.length > 0 ? (
-        <GameButton
-          variant="secondary"
-          className="flex items-center justify-center gap-2"
-          onClick={() => setEditing({ mode: 'create' })}
-        >
-          <Plus size={16} /> Nova rotina
-        </GameButton>
-      ) : null}
-
       {starterOptions.length > 0 ? (
         <section className="routine-starters" aria-labelledby="routine-suggestions-title">
           <div className="routine-starters__heading">
             <span><Sparkles size={16} aria-hidden /></span>
             <div>
               <h3 id="routine-suggestions-title">
-                {hasPersonalizedStarters ? 'Sugestões para você' : 'Modelos para começar'}
+                {hasPersonalizedStarters ? 'Rotinas sugeridas' : 'Modelos para começar'}
               </h3>
               <p>
                 {hasPersonalizedStarters
-                  ? 'Combinações prontas com suas atividades. Revise antes de criar.'
+                  ? 'Organizadas automaticamente com suas atividades de hoje — revise antes de criar.'
                   : 'Escolha uma base simples e adapte ao seu dia.'}
               </p>
             </div>
@@ -335,6 +325,14 @@ export function RoutinesTab({ data }: { data: ReturnType<typeof useActivitiesDat
           </div>
         </section>
       ) : null}
+
+      <GameButton
+        variant="secondary"
+        className="flex items-center justify-center gap-2"
+        onClick={() => setEditing({ mode: 'create' })}
+      >
+        <Plus size={16} /> Criar rotina manualmente
+      </GameButton>
 
       <RoutineEditorSheet
         open={Boolean(editing)}

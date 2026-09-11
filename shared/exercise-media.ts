@@ -5,7 +5,7 @@ import type { ExerciseLaterality } from './types/index.js';
 export type ExerciseMediaStatus = 'ready' | 'legacy' | 'missing' | 'needs_review';
 export type ExerciseMovementType = 'dynamic' | 'isometric';
 export type ExerciseCameraAngle = 'front' | 'side' | 'three_quarter' | 'rear_three_quarter';
-export type ExerciseMediaFormat = 'gif' | 'webp' | 'mp4' | 'webm' | 'procedural';
+export type ExerciseMediaFormat = 'gif' | 'webp' | 'mp4' | 'webm' | 'png' | 'svg' | 'procedural';
 
 export interface ExerciseMediaDefinition {
   slug: string;
@@ -65,6 +65,16 @@ export function isExerciseMediaProcedural(
   definition: ExerciseMediaDefinition | null | undefined,
 ): definition is ExerciseMediaDefinition {
   return Boolean(definition?.status === 'ready' && definition.format === 'procedural');
+}
+
+/** Holds/isométricos com imagem estática — válidos mesmo com movimento reduzido. */
+export function isExerciseMediaStaticHold(
+  definition: ExerciseMediaDefinition | null | undefined,
+): boolean {
+  if (!definition || definition.status === 'missing') return false;
+  if (definition.format === 'procedural') return false;
+  if (definition.movementType !== 'isometric') return false;
+  return definition.format === 'png' || definition.format === 'svg' || definition.format === 'webp';
 }
 
 export function exerciseMediaFileName(slug: string): string {

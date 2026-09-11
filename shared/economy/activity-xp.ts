@@ -5,11 +5,11 @@
 export const ACTIVITY_DAILY_XP_CAP = 250;
 
 /** XP por conclusão completa (primeira do dia por atividade). */
-export const ACTIVITY_XP_FULL = 25;
+export const ACTIVITY_XP_FULL = 30;
 
 /**
  * XP por conclusão mínima.
- * Escolhido 10 (número redondo): 25 full / 10 min ≈ 2.5×; 25×10 checks = 250.
+ * Escolhido 10 (número redondo): 30 full / 10 min = 3×; teto 250 ≈ 8 full + residual.
  */
 export const ACTIVITY_XP_MINIMUM = 10;
 

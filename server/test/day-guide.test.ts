@@ -71,7 +71,7 @@ describe('isRoutineRelevantToday / routineItemsDoneToday', () => {
     expect(isRoutineRelevantToday(mondayOnly, TODAY_KEY, [])).toBe(false);
   });
 
-  it('keeps completion isolated per routine when the same activity is shared', () => {
+  it('counts a shared activity for every routine that includes it when done once today', () => {
     const routineA = routine({
       id: 'rA',
       items: [{ routine_id: 'rA', activity_id: 'shared', position: 0 }],
@@ -83,31 +83,31 @@ describe('isRoutineRelevantToday / routineItemsDoneToday', () => {
     const logs = [{ routine_id: 'rA', activity_id: 'shared' }];
 
     expect(routineItemsDoneToday(routineA, logs)).toBe(1);
-    expect(routineItemsDoneToday(routineB, logs)).toBe(0);
+    expect(routineItemsDoneToday(routineB, logs)).toBe(1);
   });
 
-  it('does not let a standalone completion silently complete a routine item', () => {
+  it('counts standalone completion toward routine progress', () => {
     const r = routine({ items: [{ routine_id: 'routine-1', activity_id: 'x', position: 0 }] });
     const standaloneLog = [{ routine_id: null, activity_id: 'x' }];
-    expect(routineItemsDoneToday(r, standaloneLog)).toBe(0);
+    expect(routineItemsDoneToday(r, standaloneLog)).toBe(1);
   });
 });
 
-describe('routineDoneActivityIdsToday (isolamento do RoutineRunner)', () => {
-  it('só conta logs desta rotina, ignorando conclusões avulsas da mesma atividade', () => {
+describe('routineDoneActivityIdsToday (atividade canônica)', () => {
+  it('inclui conclusões avulsas e de qualquer rotina no mesmo dia', () => {
     const r = { id: 'routine-1' };
     const logs = [
       { routine_id: 'routine-1', activity_id: 'a' },
-      { routine_id: null, activity_id: 'b' }, // conclusão avulsa fora de qualquer rotina
-      { routine_id: 'outra-rotina', activity_id: 'c' }, // mesma atividade em outra rotina
+      { routine_id: null, activity_id: 'b' },
+      { routine_id: 'outra-rotina', activity_id: 'c' },
     ];
-    expect(routineDoneActivityIdsToday(r, logs)).toEqual(new Set(['a']));
+    expect(routineDoneActivityIdsToday(r, logs)).toEqual(new Set(['a', 'b', 'c']));
   });
 
-  it('isola a mesma atividade entre duas rotinas diferentes', () => {
+  it('reflete a mesma atividade concluída para qualquer rotina', () => {
     const logs = [{ routine_id: 'rA', activity_id: 'shared' }];
     expect(routineDoneActivityIdsToday({ id: 'rA' }, logs)).toEqual(new Set(['shared']));
-    expect(routineDoneActivityIdsToday({ id: 'rB' }, logs)).toEqual(new Set());
+    expect(routineDoneActivityIdsToday({ id: 'rB' }, logs)).toEqual(new Set(['shared']));
   });
 
   it('ignora logs sem activity_id', () => {

@@ -59,10 +59,12 @@ describe('card structural namespaces', () => {
     const css = readSrc('client/src/styles/routine.css');
     expect(source).toMatch(/occurrence\.status === ["']done["']/);
     expect(source).toContain('activity-quick-card__done-mark');
-    expect(source).toContain('emitXpPreview(origin)');
+    expect(source).not.toContain('emitXpPreview');
+    expect(source).toContain('activity-quick-card__xp');
+    expect(source).toContain('acquireActivityCompletionLock');
     expect(source).toContain("setExiting('complete')");
     expect(source).toContain('x.set(0)');
-    expect(css).toMatch(/activity-quick-card--done[\s\S]*linear-gradient/);
+    expect(css).toMatch(/activity-quick-card--done[\s\S]*196 181 253/);
     expect(css).toContain('activity-complete-sheen');
     expect(css).toContain('activity-strike-through');
     expect(css).toContain('activity-quick-card--rollback');

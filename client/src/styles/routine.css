@@ -12,11 +12,12 @@
 }
 
 .activity-quick-card--done {
-  border-color: rgb(52 211 153 / 0.48);
-  background: linear-gradient(108deg, rgb(204 251 232), rgb(236 253 245));
+  border-color: rgb(196 181 253 / 0.55);
+  background: linear-gradient(118deg, rgb(237 233 254 / 0.92), rgb(245 243 255 / 0.88));
   box-shadow:
-    0 7px 20px rgb(5 150 105 / 0.1),
-    inset 3px 0 0 rgb(16 185 129 / 0.68);
+    0 7px 20px rgb(124 58 237 / 0.08),
+    inset 3px 0 0 rgb(167 139 250 / 0.62);
+  backdrop-filter: blur(6px);
 }
 
 .activity-quick-card__surface {
@@ -34,10 +35,10 @@
 .activity-quick-card--done .activity-quick-card__surface {
   gap: 0.65rem;
   background:
-    radial-gradient(circle at 91% 17%, rgb(255 255 255 / 0.8) 0 0.18rem, transparent 0.2rem),
-    radial-gradient(circle at 86% 72%, rgb(110 231 183 / 0.26) 0 0.12rem, transparent 0.14rem),
-    linear-gradient(108deg, rgb(204 251 232 / 0.98), rgb(240 253 250 / 0.96));
-  animation: activity-done-settle 0.64s cubic-bezier(0.16, 1, 0.3, 1) both;
+    radial-gradient(circle at 91% 17%, rgb(255 255 255 / 0.75) 0 0.18rem, transparent 0.2rem),
+    radial-gradient(circle at 86% 72%, rgb(196 181 253 / 0.22) 0 0.12rem, transparent 0.14rem),
+    linear-gradient(118deg, rgb(237 233 254 / 0.94), rgb(250 245 255 / 0.9));
+  animation: activity-done-settle 0.92s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .activity-quick-card--exit-complete .activity-quick-card__surface {
@@ -65,21 +66,34 @@
   height: 2px;
   border-radius: 999px;
   pointer-events: none;
-  background: linear-gradient(90deg, rgb(5 150 105 / 0), rgb(5 150 105 / 0.8) 12%, rgb(5 150 105 / 0.55));
+  background: linear-gradient(90deg, rgb(124 58 237 / 0), rgb(124 58 237 / 0.72) 12%, rgb(167 139 250 / 0.5));
   transform: scaleX(0);
   transform-origin: left;
-  animation: activity-strike-through 0.52s 0.14s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+  animation: activity-strike-through 0.72s 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
 }
 
 .activity-quick-card--done .activity-quick-card__body strong {
-  color: rgb(53 91 80);
-  text-decoration-color: rgb(5 150 105 / 0.42);
+  color: rgb(76 63 110);
+  text-decoration-color: rgb(124 58 237 / 0.38);
   text-decoration-line: line-through;
   text-decoration-thickness: 1px;
 }
 
 .activity-quick-card--done .activity-quick-card__body small {
-  color: rgb(71 121 105);
+  color: rgb(107 92 138);
+}
+
+.activity-quick-card__xp {
+  flex: none;
+  font-size: 0.62rem;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  color: rgb(109 40 217);
+  white-space: nowrap;
+}
+
+.activity-quick-card--done .activity-quick-card__xp {
+  display: none;
 }
 
 .activity-quick-card__done-mark {
@@ -91,11 +105,11 @@
   border: 1px solid rgb(255 255 255 / 0.85);
   border-radius: 999px;
   color: white;
-  background: linear-gradient(145deg, rgb(16 185 129), rgb(5 128 102));
+  background: linear-gradient(145deg, rgb(167 139 250), rgb(124 58 237));
   box-shadow:
-    0 5px 14px rgb(5 150 105 / 0.22),
+    0 5px 14px rgb(124 58 237 / 0.2),
     0 0 0 3px rgb(255 255 255 / 0.66);
-  animation: activity-done-check 0.55s 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: activity-done-check 0.72s 0.38s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .activity-quick-card--rollback {

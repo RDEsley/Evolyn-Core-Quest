@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Gift, HelpCircle } from 'lucide-react';
+import { HelpCircle } from 'lucide-react';
 import { XpBar } from '@/components/ui/XpBar';
-import { GameButton } from '@/components/ui/GameButton';
+import { LottieView } from '@/components/ui/LottieView';
+import { useLottieAsset } from '@/hooks/useLottieAsset';
 import { useApp } from '@/hooks/useApp';
 import { getDailyGiftStatus, type DailyGiftStatus } from '@/lib/api/daily-gift';
 import { requestDailyGiftOpen } from '@/lib/daily-gift-ui';
+import { DAILY_XP_META_TARGET_ATTR, META_ORB_LANDED_EVENT } from '@/lib/xp-orbs';
 import { ACTIVITY_DAILY_XP_CAP } from '@shared/economy/activity-xp';
 import { useMidnightRefresh } from '@/context/MidnightRefreshContext';
 import {
@@ -19,6 +21,8 @@ import {
 } from '@/lib/daily-xp-state';
 import { getTodaySaoPaulo } from '@/lib/timezone';
 
+const GIFT_LOTTIE_URL = '/assets/Gift.json';
+
 /**
  * Meta diária do pool de Atividades/Checks (250 XP) — Presente Diário.
  * Treinos e missões ficam fora deste teto.
@@ -27,12 +31,14 @@ export function DailyXpMetaCard() {
   const { stats, refresh } = useApp();
   const [tipOpen, setTipOpen] = useState(false);
   const [gift, setGift] = useState<DailyGiftStatus | null>(null);
+  const [valuePulse, setValuePulse] = useState(false);
   const [liveXp, setLiveXp] = useState<DailyXpLiveState>(() => ({
     dayKey: getTodaySaoPaulo(),
     value: null,
   }));
   const liveXpRef = useRef(liveXp);
   const giftRequestId = useRef(0);
+  const giftLottie = useLottieAsset(GIFT_LOTTIE_URL);
 
   const activityXp = resolveDailyXpValue(liveXp, gift, stats?.activity_xp_hoje);
   const activityCap =
@@ -101,15 +107,24 @@ export function DailyXpMetaCard() {
           : current,
       );
     };
+    const onMetaLanded = () => {
+      setValuePulse(true);
+      window.setTimeout(() => setValuePulse(false), 420);
+    };
     window.addEventListener(DAILY_XP_UPDATED_EVENT, onUpdated);
-    return () => window.removeEventListener(DAILY_XP_UPDATED_EVENT, onUpdated);
+    window.addEventListener(META_ORB_LANDED_EVENT, onMetaLanded);
+    return () => {
+      window.removeEventListener(DAILY_XP_UPDATED_EVENT, onUpdated);
+      window.removeEventListener(META_ORB_LANDED_EVENT, onMetaLanded);
+    };
   }, []);
 
   const ready = gift
     ? Boolean(gift.unlocked && !gift.claimed)
     : activityXp >= activityCap;
   const claimed = Boolean(gift?.claimed);
-  const showReadyCta = ready && !claimed;
+  const blocked = !ready && !claimed;
+  const giftStateClass = claimed ? ' is-claimed' : ready ? ' is-ready' : blocked ? ' is-blocked' : '';
 
   return (
     <section className="daily-xp-meta glass-card p-3.5" aria-label="Meta diária de atividades">
@@ -139,33 +154,47 @@ export function DailyXpMetaCard() {
       )}
 
       <div className="daily-xp-meta__progress">
-        <XpBar
-          value={Math.min(activityXp, activityCap)}
-          max={activityCap}
-          variant="daily"
-          pulseWhenFull={showReadyCta}
-          hint={claimed ? 'Presente do dia já resgatado' : undefined}
-        />
+        <div className="daily-xp-meta__bar-col">
+          <span
+            className={`daily-xp-meta__ratio${ready ? ' is-ready' : ''}${valuePulse ? ' is-pulse' : ''}`}
+          >
+            {activityXp}/{activityCap}
+          </span>
+          <XpBar
+            value={Math.min(activityXp, activityCap)}
+            max={activityCap}
+            variant="daily"
+            showValues={false}
+            pulseWhenFull={ready && !claimed}
+            hint={claimed ? 'Presente do dia já resgatado' : undefined}
+          />
+        </div>
         <button
           type="button"
-          className={`daily-xp-meta__gift-marker${showReadyCta ? ' is-ready' : ''}${claimed ? ' is-claimed' : ''}`}
-          onClick={() => showReadyCta && requestDailyGiftOpen()}
-          disabled={!showReadyCta}
-          aria-label={showReadyCta ? 'Abrir presente diário' : claimed ? 'Presente já resgatado' : 'Presente ainda bloqueado'}
+          className={`daily-xp-meta__gift-cta${giftStateClass}`}
+          {...{ [DAILY_XP_META_TARGET_ATTR]: '' }}
+          onClick={() => ready && !claimed && requestDailyGiftOpen()}
+          disabled={!ready || claimed}
+          aria-label={
+            ready && !claimed
+              ? 'Abrir presente diário'
+              : claimed
+                ? 'Presente já resgatado'
+                : 'Presente ainda bloqueado'
+          }
         >
-          <Gift size={17} aria-hidden />
+          <span className="daily-xp-meta__gift-lottie" aria-hidden>
+            {giftLottie ? (
+              <LottieView data={giftLottie} loop={ready && !claimed} contain />
+            ) : null}
+          </span>
+          {ready && !claimed ? (
+            <span className="daily-xp-meta__gift-marker is-ready" aria-hidden>
+              ?
+            </span>
+          ) : null}
         </button>
       </div>
-
-      {showReadyCta && (
-        <GameButton
-          className="daily-xp-meta__cta mt-3 w-full"
-          onClick={() => requestDailyGiftOpen()}
-        >
-          <Gift size={16} aria-hidden />
-          Abrir presente
-        </GameButton>
-      )}
     </section>
   );
 }

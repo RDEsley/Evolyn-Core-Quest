@@ -1,9 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Capacitor } from '@capacitor/core';
 import { getMe, login as apiLogin, logoutApi, register as apiRegister } from '@/lib/api';
 import { clearToken, getToken, setSavedEmail, setToken } from '@/lib/auth-storage';
 import { flagJustRegistered } from '@/lib/welcome-storage';
 import { clearLegacyLocalData } from '@/lib/user-dados';
 import { setSfxPack, setSoundSettings } from '@/lib/sounds';
+import {
+  clearDeliveredSystemNotifications,
+  notificationScheduler,
+} from '@/lib/platform/notification-scheduler';
+import { removeWebPushSubscription } from '@/lib/platform/web-push';
 import type { IUserDocument } from '@/types';
 import { AuthContext } from '@/context/auth-context';
 
@@ -78,6 +84,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(async () => {
     const userId = user?.id;
     try {
+      // Limpar push/schedules ANTES de dropar o token (DELETE /push precisa auth).
+      if (!Capacitor.isNativePlatform()) {
+        await removeWebPushSubscription().catch(() => undefined);
+      } else {
+        await notificationScheduler.sync([], { optOut: true }).catch(() => undefined);
+      }
+      await clearDeliveredSystemNotifications();
       await logoutApi();
     } finally {
       if (userId) clearLegacyLocalData(userId);

@@ -1275,48 +1275,14 @@
 /* Transient XP HUD (rotas sem TopNavbar) */
 .transient-reward-hud {
   position: fixed;
-  top: calc(0.55rem + env(safe-area-inset-top, 0px));
-  left: 50%;
+  top: 0;
+  right: 0;
+  left: 0;
   z-index: 70;
-  width: min(18rem, calc(100vw - 2rem));
-  transform: translateX(-50%);
   pointer-events: none;
 }
 
-.transient-reward-hud__inner {
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
-  padding: 0.55rem 0.75rem;
-  border-radius: 999px;
-  background: rgb(255 255 255 / 0.94);
-  border: 1px solid rgb(16 185 129 / 28%);
-  box-shadow: 0 10px 28px rgb(15 23 42 / 0.12);
-}
-
-.transient-reward-hud__label {
-  font-size: 0.68rem;
-  font-weight: 800;
-  color: #047857;
-}
-
-.transient-reward-hud__track {
-  flex: 1;
-  height: 0.35rem;
-  overflow: hidden;
-  border-radius: 999px;
-  background: #e7e5e4;
-}
-
-.transient-reward-hud__fill {
-  height: 100%;
-  border-radius: inherit;
-  background: #10b981;
-  transition: width 0.28s ease;
-}
-
-.transient-reward-hud__value {
-  font-size: 0.78rem;
-  font-weight: 800;
-  color: #134e4a;
+.transient-reward-hud .top-navbar {
+  position: relative;
+  box-shadow: 0 10px 28px rgb(15 23 42 / 14%);
 }

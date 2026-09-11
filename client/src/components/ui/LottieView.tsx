@@ -8,14 +8,16 @@ export function LottieView({
   cover = false,
   speed = 1,
   contain = false,
+  onComplete,
 }: {
   data: unknown | null;
   loop: boolean;
   cover?: boolean;
   contain?: boolean;
   speed?: number;
+  onComplete?: () => void;
 }) {
-  const { View, setSpeed } = useLottie(
+  const { View, setSpeed, animationItem } = useLottie(
     {
       animationData: data ?? undefined,
       loop,
@@ -30,5 +32,11 @@ export function LottieView({
   useEffect(() => {
     setSpeed(speed);
   }, [setSpeed, speed]);
+  useEffect(() => {
+    if (!animationItem || !onComplete || loop) return undefined;
+    const handler = () => onComplete();
+    animationItem.addEventListener('complete', handler);
+    return () => animationItem.removeEventListener('complete', handler);
+  }, [animationItem, loop, onComplete]);
   return View;
 }

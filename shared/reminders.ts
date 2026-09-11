@@ -19,6 +19,40 @@ import {
 export const PERSONAL_NOTIFICATION_VERSION = 2 as const;
 export const PERSONAL_NOTIFICATION_MAX_REQUESTS = 64;
 
+/**
+ * Distribui o teto de slots nativos de forma justa entre lembretes (round-robin).
+ * Impede que um único reminder com muitas combinações consuma todos os 64.
+ */
+export function packNativeSchedulesFairly<T extends { reminderId: string }>(
+  planned: T[],
+  max = PERSONAL_NOTIFICATION_MAX_REQUESTS,
+): T[] {
+  if (planned.length <= max) return planned;
+  const buckets = new Map<string, T[]>();
+  for (const item of planned) {
+    const list = buckets.get(item.reminderId) ?? [];
+    list.push(item);
+    buckets.set(item.reminderId, list);
+  }
+  const keys = [...buckets.keys()];
+  const cursors = Object.fromEntries(keys.map((key) => [key, 0]));
+  const packed: T[] = [];
+  while (packed.length < max) {
+    let progressed = false;
+    for (const key of keys) {
+      const list = buckets.get(key)!;
+      const index = cursors[key]!;
+      if (index >= list.length) continue;
+      packed.push(list[index]!);
+      cursors[key] = index + 1;
+      progressed = true;
+      if (packed.length >= max) break;
+    }
+    if (!progressed) break;
+  }
+  return packed;
+}
+
 export type { PersonalNotificationIcon } from './notification-catalog.js';
 export type PersonalNotificationColor =
   'neutral' | 'emerald' | 'sky' | 'indigo' | 'violet' | 'amber' | 'coral' | 'rose';

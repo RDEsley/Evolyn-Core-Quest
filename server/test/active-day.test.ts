@@ -41,7 +41,7 @@ describe('recompensas de atividade anti-farm', () => {
         kind: 'full',
         alreadyCompletedToday: false,
       }).xp,
-    ).toBe(25);
+    ).toBe(30);
     expect(
       computeActivityReward({
         kind: 'minimum',
@@ -61,7 +61,7 @@ describe('recompensas de atividade anti-farm', () => {
         alreadyCompletedToday: false,
         distinctXpActivitiesToday: 99,
       }).xp,
-    ).toBe(25);
+    ).toBe(30);
   });
 });
 

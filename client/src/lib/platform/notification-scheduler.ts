@@ -1,7 +1,7 @@
 import {
-  PERSONAL_NOTIFICATION_MAX_REQUESTS,
   buildNativeNotificationSchedules,
   isReminderDue,
+  packNativeSchedulesFairly,
   reminderDeepLinkUrl,
   type PersonalizedReminder,
 } from '@shared/reminders';
@@ -11,6 +11,9 @@ import { ensureWebPushSubscription } from '@/lib/platform/web-push';
 import {
   androidChannelIdForSound,
   ensureAndroidNotificationChannels,
+  getDefaultChannelId,
+  openAndroidAppNotificationSettings,
+  openAndroidChannelSettings,
   resolveNativeLargeIconPath,
 } from '@/lib/notification-native';
 import {
@@ -30,7 +33,7 @@ export interface NotificationScheduler {
   requestPermission(): Promise<NotificationPermissionState>;
   sync(reminders: PersonalizedReminder[], options?: NotificationSyncOptions): Promise<void>;
   cancel(id: string): Promise<void>;
-  openSystemSettings?: () => Promise<void>;
+  openSystemSettings?: () => Promise<boolean>;
 }
 
 type BadgeNavigator = Navigator & {
@@ -96,6 +99,25 @@ async function deliverFocusedWebReminders(reminders: PersonalizedReminder[]): Pr
   }
 }
 
+/** Serializa syncs sobrepostos — latest wins. */
+function createSyncQueue() {
+  let chain: Promise<void> = Promise.resolve();
+  let generation = 0;
+  return (run: (token: number) => Promise<void>) => {
+    const token = ++generation;
+    chain = chain
+      .catch(() => undefined)
+      .then(async () => {
+        if (token !== generation) return;
+        await run(token);
+      });
+    return chain;
+  };
+}
+
+const enqueueNativeSync = createSyncQueue();
+const enqueueWebSync = createSyncQueue();
+
 const webNotificationScheduler: NotificationScheduler = {
   async permissionState() {
     return webPermissionState();
@@ -106,14 +128,16 @@ const webNotificationScheduler: NotificationScheduler = {
     return result === 'default' ? 'prompt' : result;
   },
   async sync(reminders, options) {
-    if (options?.optOut) return;
-    if (webPermissionState() !== 'granted') return;
+    await enqueueWebSync(async () => {
+      if (options?.optOut) return;
+      if (webPermissionState() !== 'granted') return;
 
-    const enabled = reminders.filter((item) => item.enabled);
-    const subscribed = await ensureWebPushSubscription().catch(() => false);
-    if (!subscribed) {
-      await deliverFocusedWebReminders(enabled);
-    }
+      const enabled = reminders.filter((item) => item.enabled);
+      const subscribed = await ensureWebPushSubscription().catch(() => false);
+      if (!subscribed) {
+        await deliverFocusedWebReminders(enabled);
+      }
+    });
   },
   async cancel(id) {
     for (let index = localStorage.length - 1; index >= 0; index -= 1) {
@@ -144,69 +168,77 @@ const nativeNotificationScheduler: NotificationScheduler = {
     return result.display === 'granted' ? 'granted' : result.display === 'denied' ? 'denied' : 'prompt';
   },
   async sync(reminders, options) {
-    const { LocalNotifications } = await import('@capacitor/local-notifications');
-    const permission = await LocalNotifications.checkPermissions();
-    const pending = await LocalNotifications.getPending();
-    const personalized = pending.notifications.filter((item) => item.extra?.reminderId);
-    if (personalized.length) await LocalNotifications.cancel({ notifications: personalized });
+    await enqueueNativeSync(async () => {
+      const { LocalNotifications } = await import('@capacitor/local-notifications');
+      const permission = await LocalNotifications.checkPermissions();
+      const pending = await LocalNotifications.getPending();
+      const personalized = pending.notifications.filter((item) => item.extra?.reminderId);
+      if (personalized.length) await LocalNotifications.cancel({ notifications: personalized });
 
-    if (options?.optOut || permission.display !== 'granted') return;
+      if (options?.optOut || permission.display !== 'granted') return;
 
-    await ensureAndroidNotificationChannels();
+      await ensureAndroidNotificationChannels();
 
-    const now = Date.now();
-    const unlocked = options?.unlockedSoundPacks ?? [];
-    const isAndroid = Capacitor.getPlatform() === 'android';
-    const isIos = Capacitor.getPlatform() === 'ios';
-    const planned = reminders
-      .filter((item) => item.enabled)
-      .flatMap((reminder) =>
-        buildNativeNotificationSchedules(reminder)
-          .filter((descriptor) => !descriptor.at || new Date(descriptor.at).getTime() > now)
-          .map((descriptor) => {
-            const resolved = resolveReminderSoundForOccurrence(
-              reminder.sound ?? 'app_default',
-              reminder.id,
-              descriptor.occurrenceKey,
-              unlocked,
-            );
-            return {
-              id: numericId(reminder.id, descriptor.occurrenceKey),
-              title: reminder.title,
-              body: reminder.message,
-              schedule: descriptor.at
-                ? { at: new Date(descriptor.at) }
-                : {
-                    on: descriptor.on as {
-                      weekday?: 1 | 2 | 3 | 4 | 5 | 6 | 7;
-                      hour: number;
-                      minute: number;
-                    },
-                  },
-              channelId: isAndroid ? androidChannelIdForSound(resolved) : undefined,
-              sound: isIos ? reminderSoundIosFile(resolved) : undefined,
-              smallIcon: isAndroid ? 'ic_stat_evolyn' : undefined,
-              largeIcon: isAndroid ? resolveNativeLargeIconPath() : undefined,
-              extra: {
+      const now = Date.now();
+      const unlocked = options?.unlockedSoundPacks ?? [];
+      const isAndroid = Capacitor.getPlatform() === 'android';
+      const isIos = Capacitor.getPlatform() === 'ios';
+      const planned = reminders
+        .filter((item) => item.enabled)
+        .flatMap((reminder) =>
+          buildNativeNotificationSchedules(reminder)
+            .filter((descriptor) => !descriptor.at || new Date(descriptor.at).getTime() > now)
+            .map((descriptor) => {
+              const resolved = resolveReminderSoundForOccurrence(
+                reminder.sound ?? 'app_default',
+                reminder.id,
+                descriptor.occurrenceKey,
+                unlocked,
+              );
+              return {
                 reminderId: reminder.id,
-                icon: reminder.icon,
-                color: reminder.color,
-                sound: resolved,
-                ...(reminderDeepLinkUrl(reminder.id)
-                  ? { url: reminderDeepLinkUrl(reminder.id) }
-                  : {}),
-              },
-            };
-          }),
-      )
-      .slice(0, PERSONAL_NOTIFICATION_MAX_REQUESTS);
+                id: numericId(reminder.id, descriptor.occurrenceKey),
+                title: reminder.title,
+                body: reminder.message,
+                schedule: descriptor.at
+                  ? { at: new Date(descriptor.at) }
+                  : {
+                      on: descriptor.on as {
+                        weekday?: 1 | 2 | 3 | 4 | 5 | 6 | 7;
+                        hour: number;
+                        minute: number;
+                      },
+                    },
+                channelId: isAndroid ? androidChannelIdForSound(resolved) : undefined,
+                sound: isIos ? reminderSoundIosFile(resolved) : undefined,
+                smallIcon: isAndroid ? 'ic_stat_evolyn' : undefined,
+                largeIcon: isAndroid ? resolveNativeLargeIconPath() : undefined,
+                extra: {
+                  reminderId: reminder.id,
+                  icon: reminder.icon,
+                  color: reminder.color,
+                  sound: resolved,
+                  ...(reminderDeepLinkUrl(reminder.id)
+                    ? { url: reminderDeepLinkUrl(reminder.id) }
+                    : {}),
+                },
+              };
+            }),
+        );
 
-    if (planned.length) {
-      const result = await LocalNotifications.schedule({ notifications: planned });
-      if (result.notifications.length !== planned.length) {
-        throw new Error('Nem todas as notificações nativas foram agendadas.');
+      const packed = packNativeSchedulesFairly(planned).map((item) => {
+        const notification = { ...item };
+        delete (notification as { reminderId?: string }).reminderId;
+        return notification;
+      });
+
+      if (packed.length) {
+        const result = await LocalNotifications.schedule({ notifications: packed });
+        if (result.notifications.length !== packed.length) {
+          throw new Error('Nem todas as notificações nativas foram agendadas.');
+        }
       }
-    }
+    });
   },
   async cancel(id) {
     const { LocalNotifications } = await import('@capacitor/local-notifications');
@@ -215,7 +247,21 @@ const nativeNotificationScheduler: NotificationScheduler = {
     if (notifications.length) await LocalNotifications.cancel({ notifications });
   },
   async openSystemSettings() {
-    /* Sem plugin de settings — o caller mostra orientação ao usuário. */
+    const platform = Capacitor.getPlatform();
+    if (platform === 'android') {
+      const openedApp = await openAndroidAppNotificationSettings();
+      if (openedApp) return true;
+      return openAndroidChannelSettings(getDefaultChannelId());
+    }
+    if (platform === 'ios') {
+      try {
+        window.location.href = 'app-settings:';
+        return true;
+      } catch {
+        return false;
+      }
+    }
+    return false;
   },
 };
 

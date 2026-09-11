@@ -13,7 +13,7 @@ import {
   archiveRoutine,
 } from '@/lib/api/activities';
 import { getInsights } from '@/lib/api/day';
-import { emitXpEarned, type XpEarnedOriginRect } from '@/lib/xp-orbs';
+import { emitXpEarned, emitMetaOrb, type XpEarnedOriginRect } from '@/lib/xp-orbs';
 import { playCompleteSet } from '@/lib/sounds';
 import { successHaptic } from '@/lib/platform/native-runtime';
 import { notificationScheduler } from '@/lib/platform/notification-scheduler';
@@ -174,11 +174,12 @@ export function useActivitiesData() {
         applyUser(result.user);
         markStreakSecuredToday(result.user);
         retryCompletionIds.current.delete(completionKey);
-        emitDailyXpUpdated({
+
+        const dailyXpDetail = {
           dayKey: result.log.day_key,
           activityXp: result.user.xp_diario.activity_ganho_hoje ?? 0,
           cap: ACTIVITY_DAILY_XP_CAP,
-        });
+        };
 
         if (result.log) {
           confirmedLogs.current.set(result.log.id, result.log);
@@ -196,10 +197,14 @@ export function useActivitiesData() {
           void successHaptic();
         }
         if (feedback.emitXpSoundToast) {
-          emitXpEarned(result.xp_ganho, options?.origin);
+          // UMA coreografia: XP → TopNavbar; bolinha roxa → Meta (atualiza no pouso).
+          emitXpEarned(result.xp_ganho, options?.origin, 'navbar');
+          emitMetaOrb(result.xp_ganho, options?.origin, dailyXpDetail);
           playCompleteSet();
           const ganho = result.xp_ganho > 0 ? `+${result.xp_ganho} XP` : 'Registrado';
           showGameToast(`${activity.name}: ${ganho}`, { variant: 'success' });
+        } else {
+          emitDailyXpUpdated(dailyXpDetail);
         }
 
         emitProgressionFeedback({

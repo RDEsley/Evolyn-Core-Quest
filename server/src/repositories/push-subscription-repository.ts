@@ -34,20 +34,42 @@ interface DeliveryRow {
 }
 
 export const PushSubscriptions = {
+  /**
+   * Associa o endpoint à conta atual.
+   * Se o endpoint já pertencia a outro usuário, transferimos ownership
+   * (delete + insert) para limpar delivery_log antigo via CASCADE.
+   */
   async upsert(userId: string, input: PushSubscriptionInput): Promise<void> {
     const sb = getSupabase();
     const now = new Date().toISOString();
-    const { error } = await sb.from('push_subscriptions').upsert(
-      {
-        user_id: userId,
-        endpoint: input.endpoint,
-        p256dh: input.keys.p256dh,
-        auth: input.keys.auth,
-        time_zone: input.time_zone?.trim() || 'America/Sao_Paulo',
-        atualizada_em: now,
-      },
-      { onConflict: 'user_id,endpoint' },
-    );
+    const endpoint = input.endpoint;
+    const payload = {
+      user_id: userId,
+      endpoint,
+      p256dh: input.keys.p256dh,
+      auth: input.keys.auth,
+      time_zone: input.time_zone?.trim() || 'America/Sao_Paulo',
+      atualizada_em: now,
+    };
+
+    const { data: existing, error: lookupError } = await sb
+      .from('push_subscriptions')
+      .select('id, user_id')
+      .eq('endpoint', endpoint)
+      .maybeSingle();
+    if (lookupError) throw lookupError;
+
+    if (existing && existing.user_id !== userId) {
+      const { error: deleteError } = await sb
+        .from('push_subscriptions')
+        .delete()
+        .eq('endpoint', endpoint);
+      if (deleteError) throw deleteError;
+    }
+
+    const { error } = await sb.from('push_subscriptions').upsert(payload, {
+      onConflict: 'endpoint',
+    });
     if (error) throw error;
   },
 

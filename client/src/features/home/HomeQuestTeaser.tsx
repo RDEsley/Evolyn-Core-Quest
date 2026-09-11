@@ -1,4 +1,4 @@
-import { useState, type MouseEvent } from 'react';
+import { useEffect, useState, type MouseEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { Gift, Sparkles } from 'lucide-react';
 import { claimQuest, type QuestStatus } from '@/lib/api/quests';
@@ -37,6 +37,12 @@ export function HomeQuestTeaser({
   const [local, setLocal] = useState<FeaturedQuest | null | undefined>(undefined);
 
   const quest = local === undefined ? featured : local;
+
+  useEffect(() => {
+    const onQuestsChanged = () => setLocal(undefined);
+    window.addEventListener('evolyn:quests-changed', onQuestsChanged);
+    return () => window.removeEventListener('evolyn:quests-changed', onQuestsChanged);
+  }, []);
 
   if (!ready) {
     return (

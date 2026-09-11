@@ -2153,6 +2153,27 @@
   color: #059669;
 }
 
+.bloco-notas__top-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 0.35rem;
+}
+
+.bloco-notas__top-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border: 0;
+  background: transparent;
+  color: #047857;
+  font-size: 0.68rem;
+  font-weight: 850;
+}
+
+.bloco-notas__top-link--danger {
+  color: #b45309;
+}
+
 .bloco-notas__resumo-row {
   display: flex;
   align-items: center;

@@ -10,6 +10,8 @@ const DEFAULT_CHANNEL_ID = 'evolyn_reminders_v1';
 
 interface EvolynNotificationsPlugin {
   openChannelSettings(options: { channelId: string }): Promise<void>;
+  openAppNotificationSettings(): Promise<void>;
+  disableChannelBadges(options: { channelIds: string[] }): Promise<void>;
 }
 
 const EvolynNotifications = registerPlugin<EvolynNotificationsPlugin>('EvolynNotifications');
@@ -92,6 +94,13 @@ export async function ensureAndroidNotificationChannels(): Promise<void> {
       visibility: 1,
     });
   }
+  try {
+    await EvolynNotifications.disableChannelBadges({
+      channelIds: specs.map((channel) => channel.id),
+    });
+  } catch {
+    // Capacitor channel API não expõe showBadge; plugin nativo é best-effort.
+  }
   channelsEnsured = true;
 }
 
@@ -132,6 +141,16 @@ export async function openAndroidChannelSettings(channelId: string): Promise<boo
   if (Capacitor.getPlatform() !== 'android') return false;
   try {
     await EvolynNotifications.openChannelSettings({ channelId });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export async function openAndroidAppNotificationSettings(): Promise<boolean> {
+  if (Capacitor.getPlatform() !== 'android') return false;
+  try {
+    await EvolynNotifications.openAppNotificationSettings();
     return true;
   } catch {
     return false;

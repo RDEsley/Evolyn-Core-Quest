@@ -1,7 +1,5 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { useReducedMotion } from 'framer-motion';
-import { Gift } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
 import { AnimatedTitleText } from '@/components/ui/AnimatedTitleText';
 import { useAuth } from '@/hooks/useAuth';
 import { useCopy } from '@/hooks/useCopy';
@@ -23,7 +21,6 @@ interface Props {
  * (incluindo a skin do fundo cosmético equipado).
  */
 export function DashboardHero({ level, xpInLevel, xpToNext, xpParaLevelUp }: Props) {
-  const navigate = useNavigate();
   const pageReady = usePageEntranceReady();
   const { user } = useAuth();
   const copy = useCopy();
@@ -119,9 +116,6 @@ export function DashboardHero({ level, xpInLevel, xpToNext, xpParaLevelUp }: Pro
                 "chicoteando" atrás dos frames do RAF em vez de acompanhar. */}
             <div className="game-xp-section__hero-bar-fill" style={{ width: `${displayPct}%` }} />
           </div>
-          <button type="button" className="dashboard-level-path-link" onClick={() => navigate('/progresso/niveis')}>
-            <Gift size={13} aria-hidden /> Ver Caminho de Evolução
-          </button>
         </div>
       </header>
     </section>
