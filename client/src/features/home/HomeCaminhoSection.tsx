@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { ChevronRight, Gift, Sprout } from 'lucide-react';
+import { Check, ChevronRight, Sprout } from 'lucide-react';
 import { useApp } from '@/hooks/useApp';
 import { xpLevelFromTotal } from '@shared/types/xp-level';
 
@@ -17,20 +17,37 @@ export function HomeCaminhoSection() {
   const badge = formatUnclaimed(unclaimed);
 
   return (
-    <section className="home-caminho glass-card" aria-labelledby="home-caminho-title">
+    <section className="home-caminho" aria-labelledby="home-caminho-title">
       <div className="home-caminho__ambient" aria-hidden>
-        <Sprout size={42} />
-        <Sprout size={28} />
+        <span className="home-caminho__vine home-caminho__vine--a" />
+        <span className="home-caminho__vine home-caminho__vine--b" />
+        <span className="home-caminho__leaf home-caminho__leaf--1" />
+        <span className="home-caminho__leaf home-caminho__leaf--2" />
+        <Sprout className="home-caminho__sprout" size={36} strokeWidth={1.4} />
       </div>
       <div className="home-caminho__copy">
-        <h2 id="home-caminho-title">Caminho de Evolução</h2>
-        <p>
-          Nível <strong>{level}</strong> · recompensas botânicas conforme você sobe.
+        <p className="home-caminho__eyebrow">Progressão</p>
+        <h2 id="home-caminho-title">Caminho da Evolução</h2>
+        <p className="home-caminho__level">
+          Nível <strong>{level}</strong>
+          {unclaimed > 0 ? (
+            <span className="home-caminho__available">
+              {' '}
+              · {unclaimed === 1 ? '1 recompensa disponível' : `${unclaimed} recompensas disponíveis`}
+            </span>
+          ) : (
+            <span className="home-caminho__next"> · continue crescendo</span>
+          )}
         </p>
       </div>
       <Link to="/progresso/niveis" className="home-caminho__cta">
-        {badge ? <span className="home-caminho__badge">{badge}</span> : null}
-        <Gift size={16} aria-hidden />
+        {badge ? (
+          <span className="home-caminho__badge" aria-label={`${unclaimed} recompensas para coletar`}>
+            {badge}
+          </span>
+        ) : (
+          <Check size={14} className="home-caminho__ok" aria-hidden />
+        )}
         Ver caminho
         <ChevronRight size={16} aria-hidden />
       </Link>

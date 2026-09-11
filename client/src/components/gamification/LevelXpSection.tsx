@@ -72,7 +72,9 @@ export function LevelXpSection({
   return (
     <section
       id={id}
-      className="game-xp-section glass-card scroll-mt-28 overflow-hidden md:scroll-mt-24"
+      className={`game-xp-section glass-card scroll-mt-28 overflow-hidden md:scroll-mt-24${
+        hideHero ? ' game-xp-section--home-ambient' : ''
+      }`}
     >
       {!hideHero && (
         <header className={heroClass}>

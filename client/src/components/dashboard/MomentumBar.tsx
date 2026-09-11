@@ -1,4 +1,4 @@
-import { Sun, Cloud, Moon } from 'lucide-react';
+import { Check, Cloud, Moon, Sun } from 'lucide-react';
 
 interface MomentumPeriod {
   planned: number;
@@ -15,9 +15,9 @@ interface Props {
 }
 
 const PERIOD_CONFIG = {
-  manha: { label: 'Manhã', Icon: Sun, accent: 'var(--accent-streak)' },
-  tarde: { label: 'Tarde', Icon: Cloud, accent: 'var(--accent-xp)' },
-  noite: { label: 'Noite', Icon: Moon, accent: 'var(--accent-rotina)' },
+  manha: { label: 'Manhã', Icon: Sun },
+  tarde: { label: 'Tarde', Icon: Cloud },
+  noite: { label: 'Noite', Icon: Moon },
 } as const;
 
 export function MomentumBar({ currentPeriod, periods }: Props) {
@@ -26,43 +26,36 @@ export function MomentumBar({ currentPeriod, periods }: Props) {
   if (totalPlanned === 0) return null;
 
   return (
-    <div className="flex gap-2">
+    <div className="momentum-bar" role="group" aria-label="Ritmo do dia">
       {keys.map((key) => {
-        const { label, Icon, accent } = PERIOD_CONFIG[key];
+        const { label, Icon } = PERIOD_CONFIG[key];
         const { planned, done } = periods[key];
         const isCurrent = key === currentPeriod;
         const complete = planned > 0 && done >= planned;
-        const pct = planned > 0 ? Math.round((done / planned) * 100) : 0;
+        const pct = planned > 0 ? Math.min(100, Math.round((done / planned) * 100)) : 0;
 
         return (
           <div
             key={key}
-            className={`flex-1 rounded-xl border p-2 text-center transition-all ${
-              isCurrent ? 'border-current shadow-sm' : 'border-stone-200'
-            } ${complete ? 'bg-emerald-50' : ''}`}
-            style={{ borderColor: isCurrent ? accent : undefined }}
+            className={`momentum-period momentum-period--${key}${isCurrent ? ' is-current' : ''}${complete ? ' is-complete' : ''}`}
           >
-            <Icon
-              size={16}
-              className="mx-auto"
-              style={{ color: complete ? 'var(--accent-treino)' : isCurrent ? accent : '#a8a29e' }}
-            />
-            <p className="mt-0.5 text-[0.6rem] font-extrabold text-stone-600">{label}</p>
-            {planned > 0 && (
+            <div className="momentum-period__ambient" aria-hidden />
+            <div className="momentum-period__icon-wrap">
+              <Icon size={16} className="momentum-period__icon" aria-hidden />
+              {complete ? <Check size={11} className="momentum-period__check" aria-hidden /> : null}
+            </div>
+            <p className="momentum-period__label">{label}</p>
+            {planned > 0 ? (
               <>
-                <div className="mx-auto mt-1 h-1 w-full max-w-[3rem] overflow-hidden rounded-full bg-stone-200">
-                  <div
-                    className="h-full rounded-full transition-all"
-                    style={{
-                      width: `${pct}%`,
-                      background: complete ? 'var(--accent-treino)' : accent,
-                    }}
-                  />
+                <div className="momentum-period__track" aria-hidden>
+                  <div className="momentum-period__fill" style={{ width: `${pct}%` }} />
                 </div>
-                <p className="mt-0.5 text-[0.55rem] font-bold text-stone-500">
+                <p className="momentum-period__count">
                   {done}/{planned}
                 </p>
               </>
+            ) : (
+              <p className="momentum-period__count momentum-period__count--empty">—</p>
             )}
           </div>
         );

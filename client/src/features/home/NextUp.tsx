@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   CalendarCheck2,
+  CheckCircle2,
   ChevronRight,
   ClipboardList,
   Dumbbell,
@@ -22,12 +24,20 @@ const KIND_ICON: Record<DayGuideEntry['kind'], LucideIcon> = {
   rest: Moon,
 };
 
-function GuideCard({ item, compact }: { item: DayGuideEntry; compact?: boolean }) {
+function GuideCard({
+  item,
+  layer,
+}: {
+  item: DayGuideEntry;
+  layer: 'primary' | 'secondary';
+}) {
   const Icon = KIND_ICON[item.kind] ?? ClipboardList;
   return (
     <Link
       to={item.href}
-      className={`next-up-card${compact ? ' next-up-card--compact' : ''}`}
+      className={`next-up-card next-up-card--${item.kind} next-up-card--${layer}`}
+      tabIndex={layer === 'secondary' ? -1 : undefined}
+      aria-hidden={layer === 'secondary' ? true : undefined}
     >
       <span className="next-up-card__icon" aria-hidden>
         <Icon size={18} />
@@ -37,7 +47,7 @@ function GuideCard({ item, compact }: { item: DayGuideEntry; compact?: boolean }
         <strong className="next-up-card__title">{item.title}</strong>
         {item.subtitle ? <span className="next-up-card__subtitle">{item.subtitle}</span> : null}
       </div>
-      {!compact && item.cta ? (
+      {layer === 'primary' && item.cta ? (
         <span className="next-up-card__cta">
           {item.cta}
           <ChevronRight size={14} aria-hidden />
@@ -49,12 +59,14 @@ function GuideCard({ item, compact }: { item: DayGuideEntry; compact?: boolean }
   );
 }
 
-function GiftReadyCard() {
+function GiftReadyCard({ layer }: { layer: 'primary' | 'secondary' }) {
   return (
     <button
       type="button"
-      className="next-up-card next-up-card--gift next-up-gift"
+      className={`next-up-card next-up-card--gift next-up-gift next-up-card--${layer}`}
       onClick={() => requestDailyGiftOpen()}
+      tabIndex={layer === 'secondary' ? -1 : undefined}
+      aria-hidden={layer === 'secondary' ? true : undefined}
     >
       <span className="next-up-card__icon" aria-hidden>
         <Gift size={18} />
@@ -77,19 +89,72 @@ export function NextUp({
   giftReady = false,
 }: {
   items: DaySnapshot['next_up'];
-  /** Quando true, mostra card opcional do Presente Diário (não é barra permanente de XP). */
   giftReady?: boolean;
 }) {
-  const [primary, secondary] = items;
-  if (!primary && !giftReady) {
-    return <p className="text-sm font-bold text-stone-500">Nada pendente — o dia está em ordem.</p>;
+  const reduceMotion = Boolean(useReducedMotion());
+  const queue: Array<{ key: string; node: 'gift' | DayGuideEntry }> = [];
+  if (giftReady) queue.push({ key: 'gift-ready', node: 'gift' });
+  for (const item of items.slice(0, giftReady ? 1 : 2)) {
+    queue.push({ key: `${item.kind}:${item.href}:${item.title}`, node: item });
   }
+
+  const primary = queue[0] ?? null;
+  const secondary = queue[1] ?? null;
+
+  if (!primary) {
+    return (
+      <section className="next-up next-up--empty" aria-label="A seguir">
+        <h3 className="game-section-title">A seguir</h3>
+        <div className="next-up-empty">
+          <CheckCircle2 size={22} aria-hidden />
+          <div>
+            <strong>Nada pendente</strong>
+            <p>O dia está em ordem.</p>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   return (
-    <section className="flex flex-col gap-2">
+    <section className="next-up" aria-label="A seguir">
       <h3 className="game-section-title">A seguir</h3>
-      {giftReady ? <GiftReadyCard /> : null}
-      {primary ? <GuideCard item={primary} /> : null}
-      {secondary ? <GuideCard item={secondary} compact /> : null}
+      <div className={`next-up-stack${secondary ? ' has-secondary' : ''}`}>
+        <AnimatePresence mode="popLayout" initial={false}>
+          {secondary ? (
+            <motion.div
+              key={`sec-${secondary.key}`}
+              className="next-up-stack__layer next-up-stack__layer--secondary"
+              initial={reduceMotion ? false : { opacity: 0, y: 10, scale: 0.96 }}
+              animate={{ opacity: 0.72, y: 0, scale: 0.96 }}
+              exit={reduceMotion ? undefined : { opacity: 0, y: -8, scale: 0.94 }}
+              transition={{ duration: reduceMotion ? 0 : 0.28 }}
+              aria-hidden
+            >
+              {secondary.node === 'gift' ? (
+                <GiftReadyCard layer="secondary" />
+              ) : (
+                <GuideCard item={secondary.node} layer="secondary" />
+              )}
+            </motion.div>
+          ) : null}
+          <motion.div
+            key={`pri-${primary.key}`}
+            className="next-up-stack__layer next-up-stack__layer--primary"
+            layout={!reduceMotion}
+            initial={reduceMotion ? false : { opacity: 0, y: 12, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={reduceMotion ? undefined : { opacity: 0, y: -16, scale: 0.97 }}
+            transition={{ type: 'spring', stiffness: 380, damping: 28 }}
+          >
+            {primary.node === 'gift' ? (
+              <GiftReadyCard layer="primary" />
+            ) : (
+              <GuideCard item={primary.node} layer="primary" />
+            )}
+          </motion.div>
+        </AnimatePresence>
+      </div>
     </section>
   );
 }
