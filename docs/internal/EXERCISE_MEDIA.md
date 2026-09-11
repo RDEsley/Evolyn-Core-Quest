@@ -2,9 +2,9 @@
 
 ## Estado atual
 
-Os 28 exercícios ativos possuem demonstração vetorial procedural original do Evolyn. Não há arquivos de terceiros, watermark ou dependência de GIF remoto. Os 18 binários antigos sem proveniência comprovada — incluindo o WebP chamado incorretamente de `.gif` do abdominal canivete — foram removidos do runtime e continuam recuperáveis pelo histórico do Git.
+Os 27 exercícios ativos possuem demonstração pronta: 20 GIFs fornecidos e autorizados pelo mantenedor do projeto e sete demonstrações procedurais do Evolyn. O Jackknife foi aposentado; V-Ups é a única progressão equivalente no catálogo atual. Não há dependência de mídia remota.
 
-`shared/exercise-media.json` é a fonte de verdade. Cada item registra slug, nome, status, tipo de movimento, lateralidade, câmera, ênfases e duração alvo. Todos os itens ativos estão em `ready` com formato `procedural`; aposentados não precisam de mapping.
+`shared/exercise-media.json` é a fonte de verdade. Cada item registra slug, nome, status, formato, tipo de movimento, lateralidade, câmera, ênfases e duração alvo. Todos os itens ativos estão em `ready`; aposentados não precisam de mapping.
 
 ## Linguagem visual
 
@@ -19,9 +19,9 @@ Os 28 exercícios ativos possuem demonstração vetorial procedural original do 
 
 ## Runtime e acessibilidade
 
-O renderer fica em `client/src/components/exercises/ExerciseMotionDemo.tsx` e é compartilhado por Player, guia, Biblioteca e previews. Thumbnails são estáticos; somente a demonstração em destaque anima. O usuário pode pausar/reiniciar no guia, e `prefers-reduced-motion` congela o movimento mantendo nome, instruções e cues acessíveis.
+`ExerciseDemo` e `ExerciseMediaThumbnail` compartilham o mesmo manifest no Player, guia, Biblioteca e previews. Os GIFs usam carregamento lazy nas listas; ao iniciar o treino, somente a mídia atual e a próxima entram em preload. As sete demonstrações procedurais cobrem isometrias e movimentos cujo GIF fornecido não atingia a qualidade mínima. O usuário pode pausar/reiniciar no guia, e `prefers-reduced-motion` desativa o movimento mantendo nome, instruções e cues acessíveis.
 
-Se um slug legado não possuir mapping, `ExerciseDemo` mantém fallback neutro e nunca esconde as instruções. Como as demonstrações são SVG no próprio bundle, não há download antecipado de dezenas de binários nem stutter de troca.
+Se um slug legado não possuir mapping, `ExerciseDemo` mantém fallback neutro e nunca esconde as instruções.
 
 ## Validação
 
@@ -31,12 +31,12 @@ Se um slug legado não possuir mapping, `ExerciseDemo` mantém fallback neutro e
 - slug duplicado;
 - status/formato incompatível;
 - binário órfão em `client/public/media/exercises/`;
-- arquivo externo ausente, inválido ou acima do limite quando um formato binário voltar a ser usado.
+- arquivo externo ausente ou com formato incompatível.
 
 A revisão técnica de postura continua manual no smoke visual. O checklist é: movimento reconhecível, alternância correta, alinhamento seguro, destaque coerente, leitura a 320 px e reduced motion funcional.
 
 ## Impacto no pacote
 
-Antes da limpeza, a pasta tinha 43 animações e 135.835.598 bytes (129,54 MiB). A rodada anterior reduziu para 18 mídias ativas e 47.339.833 bytes (45,15 MiB). Nesta consolidação, os binários restantes foram removidos: as 28 demonstrações são renderizadas pelo código vetorial compartilhado e a pasta pública não carrega mídia de exercício binária.
+Os 20 GIFs foram renomeados por slug e otimizados para no máximo 640 px. O conjunto binário fica abaixo do limite individual de 2 MiB e soma menos de 7 MiB, sem carregamento integral no boot.
 
-O pipeline `media:prepare` permanece disponível apenas para uma futura mídia externa aprovada. Qualquer retorno a GIF/WebP/vídeo exige origem/licença explícita, revisão manual e atualização do manifest; não substitui silenciosamente o renderer atual.
+O pipeline `media:prepare` permanece disponível para novas mídias aprovadas. Qualquer GIF/WebP/vídeo exige origem/licença explícita, revisão manual e atualização do manifest; não substitui silenciosamente uma demonstração atual.

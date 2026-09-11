@@ -20,7 +20,6 @@ O treino fortalece e desenvolve o abdômen. A interface não promete redução l
 - `mountain-climbers`: prescrição por tempo e categoria `dynamic_core`;
 - `leg-raises`: nível 2 → 3 por alavanca e demanda lombopélvica;
 - `plank`: modo reps → tempo;
-- `jackknife-sit-up`: nível 3 → 4;
 - `sit-up`: nível 1 → 2 e contraindicações de lombar/quadril/pescoço.
 
 ### RETIRE
@@ -33,7 +32,7 @@ Os slugs abaixo não entram em catálogo, presets ou recomendação novos. Perma
 
 ### Retirados que continuam retirados
 
-`dead-bug`, `bird-dog`, `toe-touches`, `thread-the-needle`, `bear-crawl`, `dragon-flag`, `copenhagen-plank`, `chair-dips`, `calf-raise`, `incline-push-up`, `knee-push-up`, exercícios de barra, rolinho, bola e os slugs legados da prancha de flexão continuam disponíveis somente para compatibilidade histórica.
+`dead-bug`, `bird-dog`, `toe-touches`, `thread-the-needle`, `bear-crawl`, `dragon-flag`, `copenhagen-plank`, `chair-dips`, `jackknife-sit-up`, `calf-raise`, `incline-push-up`, `knee-push-up`, exercícios de barra, rolinho, bola e os slugs legados da prancha de flexão continuam disponíveis somente para compatibilidade histórica. O snapshot dos treinos concluídos preserva o nome antigo; V-Ups é a única progressão equivalente publicada.
 
 ## Novos movimentos
 
@@ -73,7 +72,7 @@ O card de equilíbrio semanal também usa os cinco padrões acima. Cada sessão 
 
 ## Mídia didática
 
-O inventário versionado e as especificações ficam em `shared/exercise-media.json` e `docs/internal/EXERCISE_MEDIA.md`. Todos os 28 slugs ativos são cobertos pelo renderer vetorial procedural original; não há mídia pendente nem dependência de GIF legado sem licença.
+O inventário versionado e as especificações ficam em `shared/exercise-media.json` e `docs/internal/EXERCISE_MEDIA.md`. Os 27 slugs ativos possuem mídia pronta: 20 GIFs fornecidos pelo mantenedor e sete demonstrações procedurais.
 
 ## Referências de curadoria
 

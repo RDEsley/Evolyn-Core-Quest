@@ -56,11 +56,6 @@ export const ABDOMINAL_TRAINING_META = {
     minimumLevel: 'intermediario',
     aliases: ['tesoura abdominal', 'tesoura'],
   },
-  'jackknife-sit-up': {
-    focus: 'flexao',
-    minimumLevel: 'avancado',
-    aliases: ['abdominal canivete', 'jackknife'],
-  },
   'windshield-wipers': {
     focus: 'obliquos',
     minimumLevel: 'avancado',

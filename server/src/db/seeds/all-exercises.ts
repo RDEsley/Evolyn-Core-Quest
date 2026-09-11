@@ -89,27 +89,6 @@ const additionalAbdominalExercises: IExercise[] = [
   ),
   exercise(
     {
-      slug: 'jackknife-sit-up',
-      nome: 'Jackknife Sit-Up',
-      nome_pt: 'Abdominal canivete',
-      nivel: 4,
-      musculo_principal: 'superior',
-      musculos_secundarios: ['inferior'],
-      prioridade: 'B',
-      modo: 'reps',
-      descricao: 'Flexão simultânea de tronco e quadril para praticantes avançados.',
-    },
-    {
-      repeticoes_iniciante: 5,
-      repeticoes_intermediario: 8,
-      repeticoes_avancado: 12,
-      descanso_seg_iniciante: 60,
-      descanso_seg_intermediario: 45,
-      descanso_seg_avancado: 35,
-    },
-  ),
-  exercise(
-    {
       slug: 'windshield-wipers',
       nome: 'Windshield Wipers',
       nome_pt: 'Limpador de para-brisa',

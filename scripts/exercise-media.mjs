@@ -133,7 +133,9 @@ function validate(inventory) {
     if (!procedural && item.status !== 'missing' && !item.exists) {
       errors.push(`${item.slug}: status ${item.status}, mas o arquivo não existe`);
     }
-    if (item.status === 'ready' && !procedural && (!item.origin || !item.license)) {
+    const origin = item.origin ?? manifest.provenance?.origin;
+    const license = item.license ?? manifest.provenance?.license;
+    if (item.status === 'ready' && !procedural && (!origin || !license)) {
       errors.push(`${item.slug}: ready exige origem e licença registradas`);
     }
     if (procedural && item.status !== 'ready') {
@@ -179,7 +181,7 @@ function summarize(inventory) {
     frames: item.frames ?? '—',
     duration: item.durationMs ? `${(item.durationMs / 1000).toFixed(2)}s` : '—',
     size: item.bytes ? `${(item.bytes / 1048576).toFixed(2)} MiB` : '—',
-    license: item.license ?? (item.format === 'procedural' ? manifest.provenance?.license : null) ?? 'não documentada',
+    license: item.license ?? manifest.provenance?.license ?? 'não documentada',
   }));
 }
 
