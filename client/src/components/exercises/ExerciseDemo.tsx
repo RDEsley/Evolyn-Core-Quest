@@ -42,28 +42,39 @@ export function ExerciseDemo({
   const paused = pauseKey === pausedSource;
 
   useEffect(() => {
-    onAvailabilityChange?.(Boolean(source || procedural));
-  }, [source, procedural, onAvailabilityChange]);
+    onAvailabilityChange?.(Boolean(source || procedural || staticHold));
+  }, [source, procedural, staticHold, onAvailabilityChange]);
 
   const markFailed = () => {
     setFailedSource(source);
-    onAvailabilityChange?.(false);
+    onAvailabilityChange?.(Boolean(procedural || staticHold));
   };
 
-  const showAnimation = Boolean(source && !failed && (!reducedMotion || staticHold) && !paused);
-  const unavailable = (!source && !procedural) || failed;
+  const holdPose = staticHold;
+  const showAnimation = Boolean(
+    (source && !failed && (!reducedMotion || holdPose) && !paused) ||
+      (procedural && holdPose),
+  );
+  const unavailable = (!source && !procedural) || (failed && !procedural);
   const fallbackMessage = unavailable
     ? 'Demonstração indisponível. Use os passos do guia para executar o movimento.'
-    : reducedMotion
-      ? 'Animação desativada pela preferência de movimento reduzido.'
-      : 'Demonstração pausada.';
+    : holdPose
+      ? 'Posição de referência (hold).'
+      : reducedMotion
+        ? 'Animação desativada pela preferência de movimento reduzido.'
+        : 'Demonstração pausada.';
 
   return (
     <div
-      className={`exercise-demo ${unavailable ? 'exercise-demo--fallback' : ''} ${className}`.trim()}
+      className={`exercise-demo ${unavailable ? 'exercise-demo--fallback' : ''} ${holdPose ? 'exercise-demo--static-hold' : ''} ${className}`.trim()}
     >
       {procedural ? (
-        <ExerciseMotionDemo slug={slug} name={name} paused={paused || reducedMotion} className={imageClassName} />
+        <ExerciseMotionDemo
+          slug={slug}
+          name={name}
+          paused={holdPose ? false : paused || reducedMotion}
+          className={imageClassName}
+        />
       ) : showAnimation && source ? (
         <img
           src={source}
@@ -87,7 +98,7 @@ export function ExerciseDemo({
           <span>{fallbackMessage}</span>
         </div>
       )}
-      {controls && (source || procedural) && !failed && !reducedMotion && (
+      {controls && !holdPose && (source || procedural) && !failed && !reducedMotion && (
         <button
           type="button"
           className="exercise-demo__control"

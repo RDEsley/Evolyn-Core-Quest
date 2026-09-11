@@ -32,6 +32,7 @@ import {
   AB_INTENSITY_LABELS,
   isCustomAbTrainingProfile,
 } from '@shared/ab-training-profile';
+import { isPlanIntensityOptionActive } from '@shared/ab-training-active-option';
 import type { AbTrainingIntensity } from '@shared/types';
 import { GameButton } from '@/components/ui/GameButton';
 import { GamePageHeader } from '@/components/ui/GamePageHeader';
@@ -40,7 +41,7 @@ import { MuscleBarChart } from '@/components/dashboard/MuscleBarChart';
 import { useApp } from '@/hooks/useApp';
 import { useAuth } from '@/hooks/useAuth';
 import { useUserPreferences } from '@/hooks/useUserPreferences';
-import { getPresets, getRecommendWorkout, updateMe } from '@/lib/api';
+import { getPresets, getRecommendWorkout, updateAbTrainingProfileV2 } from '@/lib/api';
 import { getErrorMessage } from '@/lib/api-errors';
 import { resolveSelectedRepSchemeId } from '@/lib/user-dados';
 import { estimateWorkoutDurationSeconds } from '@/lib/workout-duration';
@@ -464,8 +465,11 @@ export function TrainingPage() {
         ...authUser.ab_training_profile_v2,
         intensity,
         mode: 'preset' as const,
+        custom: null,
+        updated_at: new Date().toISOString(),
       };
-      const updated = await updateMe({ ab_training_profile_v2: next });
+      // PATCH /users/me ignora ab_training_profile_v2 — usar rota dedicada.
+      const updated = await updateAbTrainingProfileV2(next);
       applyUser(updated);
       showGameToast(`Intensidade: ${AB_INTENSITY_LABELS[intensity]}`, { variant: 'success' });
       lastSyncedSuggestedRef.current = null;
@@ -1013,13 +1017,7 @@ export function TrainingPage() {
             <div className="builder-level-options mt-3" role="listbox" aria-label="Intensidade do plano">
               {PLAN_INTENSITY_OPTIONS.map((option) => {
                 const profile = authUser?.ab_training_profile_v2;
-                const isCustomActive = Boolean(profile && isCustomAbTrainingProfile(profile));
-                const active =
-                  option.id === 'custom'
-                    ? isCustomActive
-                    : Boolean(
-                        profile && profile.mode !== 'custom' && profile.intensity === option.id,
-                      );
+                const active = isPlanIntensityOptionActive(profile, option.id);
                 const Ambient = option.Ambient;
                 return (
                   <button

@@ -40,14 +40,23 @@ describe('manifest de mídia dos exercícios', () => {
     expect(isExerciseMediaRenderable(getExerciseMediaDefinition('dead-bug'))).toBe(false);
   });
 
-  it('pré-carrega somente o exercício atual e o próximo', () => {
-    expect(resolveExerciseMediaPreload('crunch', 'plank').map((item) => item.slug)).toEqual(['crunch']);
+  it('pré-carrega atual/próximo e inclui holds estáticos', () => {
+    expect(resolveExerciseMediaPreload('crunch', 'plank').map((item) => item.slug)).toEqual([
+      'crunch',
+      'plank',
+    ]);
     expect(resolveExerciseMediaPreload('crunch', 'crunch').map((item) => item.slug)).toEqual(['crunch']);
-    expect(resolveExerciseMediaPreload('knee-tucks', 'plank').map((item) => item.slug)).toEqual(['knee-tucks']);
+    expect(resolveExerciseMediaPreload('knee-tucks', 'plank').map((item) => item.slug)).toEqual([
+      'knee-tucks',
+      'plank',
+    ]);
   });
 
-  it('não carrega animações com movimento reduzido', () => {
-    expect(resolveExerciseMediaPreload('crunch', 'plank', true)).toEqual([]);
+  it('com movimento reduzido só pré-carrega holds estáticos', () => {
+    expect(resolveExerciseMediaPreload('crunch', 'plank', true).map((item) => item.slug)).toEqual([
+      'plank',
+    ]);
+    expect(resolveExerciseMediaPreload('crunch', 'sit-up', true)).toEqual([]);
   });
 
   it('tem GIF ou regra procedural para os 27 slugs ativos', () => {
