@@ -121,14 +121,11 @@ export function DashboardPage() {
       <HomeInboxNudge />
 
       <motion.div variants={item}>
-        <HomeCaminhoSection />
-      </motion.div>
-
-      <motion.div variants={item}>
         <DaySummary
           diaAtivo={Boolean(diaAtivo)}
           streak={stats.streak_atual}
           xpHoje={stats.xp_hoje}
+          day={day}
         />
       </motion.div>
 
@@ -195,6 +192,10 @@ export function DashboardPage() {
           }
           hint={(stats.segundos_semana ?? 0) > 0 ? 'Tempo de treino' : 'Nenhum treino ainda'}
         />
+      </motion.div>
+
+      <motion.div variants={item}>
+        <HomeCaminhoSection />
       </motion.div>
 
       <motion.div variants={item}>

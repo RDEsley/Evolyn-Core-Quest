@@ -695,7 +695,36 @@
   color: rgb(120 113 108);
 }
 
-/* Home â A seguir: card prÃ³prio (nÃ£o reutilizar activity-quick-card). */
+/* Home — A seguir: pilha primary/secondary */
+
+.next-up-stack {
+  position: relative;
+  min-height: 3.6rem;
+}
+
+.next-up-stack.has-secondary {
+  min-height: 4.85rem;
+  padding-bottom: 0.55rem;
+}
+
+.next-up-stack__layer {
+  position: relative;
+  z-index: 1;
+}
+
+.next-up-stack__layer--secondary {
+  position: absolute;
+  inset-inline: 0.55rem 0.55rem;
+  top: 1.15rem;
+  z-index: 0;
+  pointer-events: none;
+  filter: saturate(0.85);
+}
+
+.next-up-stack__layer--primary {
+  position: relative;
+  z-index: 2;
+}
 
 .next-up-card {
   display: flex;
@@ -715,6 +744,53 @@
   border-radius: 1.25rem;
   background: linear-gradient(145deg, #fff, #f4fbf8);
   box-shadow: 0 3px 0 rgb(22 51 46 / 14%);
+}
+
+.next-up-card--secondary {
+  opacity: 0.9;
+  min-height: 3.15rem;
+  padding-block: 0.55rem;
+}
+
+.next-up-card--workout .next-up-card__icon {
+  background: rgb(254 243 199);
+  color: rgb(180 83 9);
+}
+.next-up-card--activity .next-up-card__icon {
+  background: rgb(224 242 254);
+  color: rgb(3 105 161);
+}
+.next-up-card--routine .next-up-card__icon {
+  background: rgb(236 253 245);
+  color: rgb(6 95 70);
+}
+.next-up-card--quest .next-up-card__icon {
+  background: rgb(237 233 254);
+  color: rgb(91 33 182);
+}
+
+.next-up-empty {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  border-radius: 1.1rem;
+  border: 1px dashed rgb(16 185 129 / 35%);
+  background: linear-gradient(145deg, #f0fdf4, #fff);
+  color: #065f46;
+}
+
+.next-up-empty strong {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 900;
+}
+
+.next-up-empty p {
+  margin: 0.15rem 0 0;
+  font-size: 0.72rem;
+  font-weight: 650;
+  color: #64748b;
 }
 
 .next-up-card--compact {
