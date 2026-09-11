@@ -35,40 +35,17 @@ interface DeliveryRow {
 
 export const PushSubscriptions = {
   /**
-   * Associa o endpoint à conta atual.
-   * Se o endpoint já pertencia a outro usuário, transferimos ownership
-   * (delete + insert) para limpar delivery_log antigo via CASCADE.
+   * Associa o endpoint à conta atual de forma atômica (RPC).
+   * Troca de ownership limpa delivery_log via CASCADE na mesma transação.
    */
   async upsert(userId: string, input: PushSubscriptionInput): Promise<void> {
     const sb = getSupabase();
-    const now = new Date().toISOString();
-    const endpoint = input.endpoint;
-    const payload = {
-      user_id: userId,
-      endpoint,
-      p256dh: input.keys.p256dh,
-      auth: input.keys.auth,
-      time_zone: input.time_zone?.trim() || 'America/Sao_Paulo',
-      atualizada_em: now,
-    };
-
-    const { data: existing, error: lookupError } = await sb
-      .from('push_subscriptions')
-      .select('id, user_id')
-      .eq('endpoint', endpoint)
-      .maybeSingle();
-    if (lookupError) throw lookupError;
-
-    if (existing && existing.user_id !== userId) {
-      const { error: deleteError } = await sb
-        .from('push_subscriptions')
-        .delete()
-        .eq('endpoint', endpoint);
-      if (deleteError) throw deleteError;
-    }
-
-    const { error } = await sb.from('push_subscriptions').upsert(payload, {
-      onConflict: 'endpoint',
+    const { error } = await sb.rpc('upsert_push_subscription_atomic', {
+      p_user_id: userId,
+      p_endpoint: input.endpoint,
+      p_p256dh: input.keys.p256dh,
+      p_auth: input.keys.auth,
+      p_time_zone: input.time_zone?.trim() || 'America/Sao_Paulo',
     });
     if (error) throw error;
   },
