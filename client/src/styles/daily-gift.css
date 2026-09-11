@@ -83,6 +83,11 @@
   gap: 0.3rem;
 }
 
+.daily-xp-meta__bar-target {
+  position: relative;
+  min-width: 0;
+}
+
 .daily-xp-meta__ratio {
   align-self: flex-end;
   margin-right: 0.15rem;

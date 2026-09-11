@@ -25,7 +25,9 @@ import { EvolynEmptyState } from '@/components/ui/EvolynEmptyState';
 import { LayoutGroup } from 'framer-motion';
 import type { XpEarnedOriginRect } from '@/lib/xp-orbs';
 import {
+  acquireActivityCompletionLock,
   isActivityCompletionLocked,
+  releaseActivityCompletionLock,
   subscribeActivityCompletionLock,
 } from '@/lib/activity-completion-lock';
 import { useApp } from '@/hooks/useApp';
@@ -188,10 +190,6 @@ export function TodayTab({ data }: { data: ReturnType<typeof useActivitiesData> 
         />
       ) : (
         <>
-          {visibleCount > 0 ? (
-            <p className="activities-toolbar__count">{visibleCount} atividades</p>
-          ) : null}
-
           <div className="activities-toolbar">
             {searchOpen ? (
               <>
@@ -227,6 +225,11 @@ export function TodayTab({ data }: { data: ReturnType<typeof useActivitiesData> 
                 <Plus size={16} aria-hidden /> Nova atividade
               </button>
             )}
+            {visibleCount > 0 ? (
+              <span className="activities-toolbar__count" aria-label={`${visibleCount} atividades`}>
+                {visibleCount}
+              </span>
+            ) : null}
             {!searchOpen && (
               <button
                 type="button"
@@ -299,15 +302,23 @@ export function TodayTab({ data }: { data: ReturnType<typeof useActivitiesData> 
         onConfirm={(payload) => {
           const activity = details ? activityById.get(details.activity_id) : null;
           if (!activity) return;
+          if (completionLocked || !acquireActivityCompletionLock()) {
+            showGameToast('Aguarde a conclusão anterior.', { variant: 'info' });
+            return;
+          }
           void actionHaptic();
-          void data.complete(activity, {
-            kind: payload.kind,
-            note: payload.note,
-            metrics: payload.value != null ? { valor: payload.value } : undefined,
-            optimisticUi: true,
-            suppressHaptic: true,
-          });
           setDetails(null);
+          void data
+            .complete(activity, {
+              kind: payload.kind,
+              note: payload.note,
+              metrics: payload.value != null ? { valor: payload.value } : undefined,
+              optimisticUi: true,
+              suppressHaptic: true,
+            })
+            .finally(() => {
+              releaseActivityCompletionLock();
+            });
         }}
       />
     </div>

@@ -160,19 +160,20 @@ export function DailyXpMetaCard() {
           >
             {activityXp}/{activityCap}
           </span>
-          <XpBar
-            value={Math.min(activityXp, activityCap)}
-            max={activityCap}
-            variant="daily"
-            showValues={false}
-            pulseWhenFull={ready && !claimed}
-            hint={claimed ? 'Presente do dia já resgatado' : undefined}
-          />
+          <div className="daily-xp-meta__bar-target" {...{ [DAILY_XP_META_TARGET_ATTR]: '' }}>
+            <XpBar
+              value={Math.min(activityXp, activityCap)}
+              max={activityCap}
+              variant="daily"
+              showValues={false}
+              pulseWhenFull={ready && !claimed}
+              hint={claimed ? 'Presente do dia já resgatado' : undefined}
+            />
+          </div>
         </div>
         <button
           type="button"
           className={`daily-xp-meta__gift-cta${giftStateClass}`}
-          {...{ [DAILY_XP_META_TARGET_ATTR]: '' }}
           onClick={() => ready && !claimed && requestDailyGiftOpen()}
           disabled={!ready || claimed}
           aria-label={

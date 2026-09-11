@@ -5,10 +5,13 @@ import { Snowflake, Sparkles, Zap } from 'lucide-react';
 import { GameButton } from '@/components/ui/GameButton';
 import { GameLeafIcon, GoldenLeafIcon } from '@/components/ui/CurrencyIcon';
 import { LottieView } from '@/components/ui/LottieView';
+import { MiniErrorBoundary } from '@/components/ui/MiniErrorBoundary';
 import { useLottieAsset } from '@/hooks/useLottieAsset';
 import { claimDailyGift } from '@/lib/api/daily-gift';
 import { getErrorMessage } from '@/lib/api-errors';
-import { DAILY_GIFT_OPEN_EVENT, emitLeafPulse } from '@/lib/daily-gift-ui';
+import { DAILY_GIFT_OPEN_EVENT } from '@/lib/daily-gift-ui';
+import { emitLeafFlight } from '@/lib/leaf-flight';
+import { emitWalletChanged } from '@/lib/wallet-events';
 import { emitXpEarned } from '@/lib/xp-orbs';
 import { showGameToast } from '@/lib/game-toast';
 import { playSuccess, playUnlock } from '@/lib/sounds';
@@ -17,6 +20,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useApp } from '@/hooks/useApp';
 import { COSMETIC_BY_ID } from '@/lib/cosmetics-meta';
 import { emitProgressionFeedback } from '@/lib/progression-feedback';
+import { resolveCosmeticos } from '@/types';
 import type { DailyGiftRewardPayload } from '@shared/economy/daily-gift';
 import type { LevelUpCelebration } from '@/types';
 
@@ -25,6 +29,9 @@ type Phase = 'closed' | 'opening' | 'reveal';
 const OPENING_LOTTIE_URL = '/assets/OpeningGift.json';
 const REWARD_LIGHT_LOTTIE_URL = '/assets/RewardLight.json';
 const REDUCED_OPEN_MS = 450;
+/** Safety if OpeningGift never fires onComplete / fails to load. */
+const OPENING_SAFETY_MS = 3200;
+const OPENING_ASSET_FAIL_MS = 1800;
 
 function rewardLabel(reward: DailyGiftRewardPayload): string {
   if (reward.type === 'xp' && reward.xp) return `+${reward.xp} XP`;
@@ -63,7 +70,11 @@ export function DailyGiftOverlay() {
   const busyRef = useRef(false);
   const timers = useRef<number[]>([]);
   const fxDone = useRef(false);
+  const revealedRef = useRef(false);
+  const rewardCardRef = useRef<HTMLDivElement>(null);
   const pendingLevelUp = useRef<LevelUpCelebration | null>(null);
+  const pendingRewardRef = useRef<DailyGiftRewardPayload | null>(null);
+  const pendingBalanceRef = useRef<{ leaves: number; golden: number } | null>(null);
 
   const clearTimers = useCallback(() => {
     for (const id of timers.current) window.clearTimeout(id);
@@ -73,12 +84,15 @@ export function DailyGiftOverlay() {
   const close = useCallback(() => {
     const levelUp = pendingLevelUp.current;
     pendingLevelUp.current = null;
+    pendingRewardRef.current = null;
+    pendingBalanceRef.current = null;
     clearTimers();
     busyRef.current = false;
     setPhase('closed');
     setReward(null);
     setClaiming(false);
     fxDone.current = false;
+    revealedRef.current = false;
     if (levelUp) {
       timers.current.push(
         window.setTimeout(() => {
@@ -88,29 +102,86 @@ export function DailyGiftOverlay() {
     }
   }, [clearTimers]);
 
-  const applyRewardFx = useCallback((payload: DailyGiftRewardPayload) => {
-    if (fxDone.current) return;
-    fxDone.current = true;
-    playUnlock();
-    void successHaptic();
-    if (payload.xp && payload.xp > 0) {
-      emitXpEarned(payload.xp);
-    }
-    if (payload.leaves && payload.leaves > 0) {
-      emitLeafPulse(payload.leaves);
-    }
-    if (payload.golden && payload.golden > 0) {
-      emitLeafPulse(payload.golden);
-    }
-  }, []);
+  const applyRewardFx = useCallback(
+    (payload: DailyGiftRewardPayload, balance?: { leaves: number; golden: number }) => {
+      if (fxDone.current) return;
+      fxDone.current = true;
+      playUnlock();
+      void successHaptic();
+      if (payload.xp && payload.xp > 0) {
+        emitXpEarned(payload.xp);
+      }
+      const origin = rewardCardRef.current;
+      if (payload.leaves && payload.leaves > 0) {
+        emitLeafFlight(payload.leaves, 'leaf', origin);
+        if (balance) {
+          window.setTimeout(() => {
+            emitWalletChanged({
+              currency: 'leaves',
+              delta: payload.leaves!,
+              balanceAfter: balance.leaves,
+              source: 'daily_gift',
+            });
+          }, reduceMotion ? 0 : 820);
+        }
+      }
+      if (payload.golden && payload.golden > 0) {
+        emitLeafFlight(payload.golden, 'golden', origin);
+        if (balance) {
+          window.setTimeout(() => {
+            emitWalletChanged({
+              currency: 'golden_leaves',
+              delta: payload.golden!,
+              balanceAfter: balance.golden,
+              source: 'daily_gift',
+            });
+          }, reduceMotion ? 0 : 820);
+        }
+      }
+    },
+    [reduceMotion],
+  );
 
   const enterReveal = useCallback(
-    (payload: DailyGiftRewardPayload) => {
+    (payload: DailyGiftRewardPayload, balance?: { leaves: number; golden: number }) => {
+      if (revealedRef.current) return;
+      revealedRef.current = true;
+      clearTimers();
       setReward(payload);
       setPhase('reveal');
-      applyRewardFx(payload);
+      window.requestAnimationFrame(() => {
+        applyRewardFx(payload, balance);
+      });
     },
-    [applyRewardFx],
+    [applyRewardFx, clearTimers],
+  );
+
+  const scheduleOpeningFallback = useCallback(
+    (payload: DailyGiftRewardPayload, balance: { leaves: number; golden: number }) => {
+      pendingRewardRef.current = payload;
+      pendingBalanceRef.current = balance;
+      if (reduceMotion) {
+        timers.current.push(
+          window.setTimeout(() => enterReveal(payload, balance), REDUCED_OPEN_MS),
+        );
+        return;
+      }
+      timers.current.push(
+        window.setTimeout(() => {
+          if (!revealedRef.current && pendingRewardRef.current) {
+            enterReveal(pendingRewardRef.current, pendingBalanceRef.current ?? undefined);
+          }
+        }, OPENING_SAFETY_MS),
+      );
+      timers.current.push(
+        window.setTimeout(() => {
+          if (!revealedRef.current && !openingData && pendingRewardRef.current) {
+            enterReveal(pendingRewardRef.current, pendingBalanceRef.current ?? undefined);
+          }
+        }, OPENING_ASSET_FAIL_MS),
+      );
+    },
+    [enterReveal, openingData, reduceMotion],
   );
 
   const startClaim = useCallback(async () => {
@@ -118,6 +189,8 @@ export function DailyGiftOverlay() {
     busyRef.current = true;
     setClaiming(true);
     setPhase('opening');
+    revealedRef.current = false;
+    fxDone.current = false;
     try {
       const result = await claimDailyGift();
       pendingLevelUp.current = result.level_up;
@@ -126,11 +199,12 @@ export function DailyGiftOverlay() {
       void refresh();
       playSuccess();
       setReward(result.reward);
-      if (reduceMotion) {
-        timers.current.push(
-          window.setTimeout(() => enterReveal(result.reward), REDUCED_OPEN_MS),
-        );
-      }
+      const cosmeticos = resolveCosmeticos(result.user.cosmeticos, result.user.gamificacao.nivel_xp);
+      const balance = {
+        leaves: cosmeticos.moedas,
+        golden: Number(result.user.gems ?? 0),
+      };
+      scheduleOpeningFallback(result.reward, balance);
     } catch (error) {
       showGameToast(getErrorMessage(error, 'Não foi possível abrir o presente.'), {
         variant: 'error',
@@ -139,10 +213,11 @@ export function DailyGiftOverlay() {
     } finally {
       setClaiming(false);
     }
-  }, [applyUser, close, enterReveal, reduceMotion, refresh]);
+  }, [applyUser, close, refresh, scheduleOpeningFallback]);
 
   const handleOpeningComplete = useCallback(() => {
-    if (reward) enterReveal(reward);
+    const payload = pendingRewardRef.current ?? reward;
+    if (payload) enterReveal(payload, pendingBalanceRef.current ?? undefined);
   }, [enterReveal, reward]);
 
   useEffect(() => {
@@ -163,6 +238,12 @@ export function DailyGiftOverlay() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [close, phase]);
+
+  // If OpeningGift loads late but still missing after claim, fall through via timers above.
+  useEffect(() => {
+    if (phase !== 'opening' || reduceMotion || !reward || openingData) return;
+    // Asset still loading — OPENING_ASSET_FAIL_MS covers this.
+  }, [openingData, phase, reduceMotion, reward]);
 
   if (phase === 'closed') return null;
 
@@ -186,28 +267,42 @@ export function DailyGiftOverlay() {
       >
         {phase === 'opening' && !reduceMotion && reward && (
           <div className="daily-gift-overlay__lottie daily-gift-overlay__lottie--opening" aria-hidden>
-            {openingData ? (
-              <LottieView
-                data={openingData}
-                loop={false}
-                contain
-                onComplete={handleOpeningComplete}
-              />
-            ) : null}
+            <MiniErrorBoundary
+              fallback={null}
+              onError={() => {
+                if (pendingRewardRef.current) {
+                  enterReveal(pendingRewardRef.current, pendingBalanceRef.current ?? undefined);
+                }
+              }}
+            >
+              {openingData ? (
+                <LottieView
+                  data={openingData}
+                  loop={false}
+                  contain
+                  onComplete={handleOpeningComplete}
+                />
+              ) : null}
+            </MiniErrorBoundary>
           </div>
         )}
 
         {phase === 'reveal' && reward && (
           <div className="daily-gift-reveal-wrap">
             <div className="daily-gift-overlay__lottie daily-gift-overlay__lottie--reward" aria-hidden>
-              {rewardLightData ? <LottieView data={rewardLightData} loop contain /> : null}
+              <MiniErrorBoundary fallback={null}>
+                {rewardLightData ? <LottieView data={rewardLightData} loop contain /> : null}
+              </MiniErrorBoundary>
             </div>
             <div className="daily-gift-reveal">
               <p className="daily-gift-reveal__eyebrow">Presente do dia</p>
               <h2 id="daily-gift-title" className="daily-gift-reveal__title">
                 Você ganhou!
               </h2>
-              <div className={`daily-gift-reveal__reward daily-gift-reveal__reward--${reward.type}`}>
+              <div
+                ref={rewardCardRef}
+                className={`daily-gift-reveal__reward daily-gift-reveal__reward--${reward.type}`}
+              >
                 <span className="daily-gift-reveal__icon">
                   <RewardIcon reward={reward} />
                 </span>

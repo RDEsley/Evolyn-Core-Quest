@@ -18,6 +18,16 @@ const ARCHIVE_RATIO = 0.38;
 const VELOCITY = 520;
 const detailsSuppressedUntil = new Map<string, number>();
 
+/** Coreografia: strike → check → reward → settle */
+const STRIKE_MS = 620;
+const CHECK_MS = 320;
+const SETTLE_MS = 520;
+const REDUCED_STRIKE_MS = 80;
+const REDUCED_CHECK_MS = 40;
+const REDUCED_SETTLE_MS = 40;
+
+type CompletePhase = 'idle' | 'striking' | 'checked' | 'rewarding' | 'settling';
+
 function suppressDetails(key: string): void {
   const until = Date.now() + 800;
   detailsSuppressedUntil.set(key, until);
@@ -54,11 +64,13 @@ export function ActivityQuickCard({
   const containerRef = useRef<HTMLElement>(null);
   const checkRef = useRef<HTMLButtonElement>(null);
   const [exiting, setExiting] = useState<'complete' | 'archive' | null>(null);
-  const [burst, setBurst] = useState(false);
+  const [phase, setPhase] = useState<CompletePhase>('idle');
   const [rollback, setRollback] = useState(false);
   const hintPlayed = useRef(false);
   const userInterrupted = useRef(false);
   const actionPending = useRef(false);
+  const phaseTimers = useRef<number[]>([]);
+  const heldLock = useRef(false);
   const occurrenceKey = `${occurrence.activity_id}:${occurrence.occurrence_key}`;
 
   const x = useMotionValue(0);
@@ -67,7 +79,18 @@ export function ActivityQuickCard({
   const archiveOpacity = useTransform(x, [0, -56, -110], [0, 0.55, 1]);
   const archiveScale = useTransform(x, [0, -56, -110], [0.72, 0.92, 1.08]);
 
-  const canSwipe = !done && !busy && !exiting && !completionLocked;
+  const canSwipe = !done && !busy && !exiting && !completionLocked && phase === 'idle';
+
+  const clearPhaseTimers = () => {
+    for (const id of phaseTimers.current) window.clearTimeout(id);
+    phaseTimers.current = [];
+  };
+
+  const releaseHeldLock = () => {
+    if (!heldLock.current) return;
+    heldLock.current = false;
+    releaseActivityCompletionLock();
+  };
 
   useEffect(() => {
     if (!playHint || !canSwipe || reduceMotion || hintPlayed.current) return;
@@ -91,21 +114,45 @@ export function ActivityQuickCard({
     };
   }, [canSwipe, onHintConsumed, playHint, reduceMotion, x]);
 
+  useEffect(
+    () => () => {
+      clearPhaseTimers();
+      releaseHeldLock();
+    },
+    [],
+  );
+
   const commitComplete = (originEl?: Element | null) => {
     if (actionPending.current || completionLocked || isActivityCompletionLocked()) return;
     if (!acquireActivityCompletionLock()) return;
+    heldLock.current = true;
     actionPending.current = true;
     suppressDetails(occurrenceKey);
+    clearPhaseTimers();
     setExiting('complete');
-    setBurst(true);
+    setPhase('striking');
     markActivitySwipeHintDone();
     void actionHaptic();
     const origin = captureXpOrigin(originEl ?? checkRef.current ?? containerRef.current);
-    onComplete(origin);
     void animate(x, [x.get(), 96, 0], {
       duration: reduceMotion ? 0.01 : 0.58,
       ease: [0.16, 1, 0.3, 1],
     });
+
+    const strikeMs = reduceMotion ? REDUCED_STRIKE_MS : STRIKE_MS;
+    const checkMs = reduceMotion ? REDUCED_CHECK_MS : CHECK_MS;
+
+    phaseTimers.current.push(
+      window.setTimeout(() => {
+        setPhase('checked');
+      }, strikeMs),
+    );
+    phaseTimers.current.push(
+      window.setTimeout(() => {
+        setPhase('rewarding');
+        onComplete(origin);
+      }, strikeMs + checkMs),
+    );
   };
 
   const commitArchive = () => {
@@ -133,33 +180,40 @@ export function ActivityQuickCard({
     if (!busy && !exiting) actionPending.current = false;
   }, [busy, exiting]);
 
+  // Rollback: API falhou e o log otimista sumiu.
   useEffect(() => {
     if (exiting !== 'complete') return;
+    if (phase !== 'rewarding' && phase !== 'settling') return;
     if (busy) return;
     if (occurrence.status === 'done') return;
-    // Rollback: API falhou e o log otimista sumiu.
+    clearPhaseTimers();
     setExiting(null);
-    setBurst(false);
+    setPhase('idle');
     setRollback(true);
-    releaseActivityCompletionLock();
+    releaseHeldLock();
     void animate(x, 0, { type: 'spring', stiffness: 420, damping: 30 });
     const timer = window.setTimeout(() => setRollback(false), 520);
     return () => window.clearTimeout(timer);
-  }, [busy, exiting, occurrence.status, x]);
+  }, [busy, exiting, occurrence.status, phase, x]);
 
+  // Sucesso: settle e libera lock.
   useEffect(() => {
     if (!done || busy || exiting !== 'complete') return;
-    const timer = window.setTimeout(
-      () => {
-        x.set(0);
-        setExiting(null);
-        setBurst(false);
-        releaseActivityCompletionLock();
-      },
-      reduceMotion ? 0 : 1080,
-    );
+    if (phase !== 'rewarding' && phase !== 'checked') return;
+    setPhase('settling');
+    const settleMs = reduceMotion ? REDUCED_SETTLE_MS : SETTLE_MS;
+    const timer = window.setTimeout(() => {
+      x.set(0);
+      setExiting(null);
+      setPhase('idle');
+      releaseHeldLock();
+    }, settleMs);
     return () => window.clearTimeout(timer);
-  }, [busy, done, exiting, reduceMotion, x]);
+  }, [busy, done, exiting, phase, reduceMotion, x]);
+
+  const showStrike = phase === 'striking' || phase === 'checked' || phase === 'rewarding' || phase === 'settling' || done;
+  const showBurst = phase === 'checked' || phase === 'rewarding' || phase === 'settling';
+  const showCheckDone = showBurst || (exiting === 'complete' && phase !== 'striking' && phase !== 'idle');
 
   return (
     <motion.article
@@ -172,11 +226,12 @@ export function ActivityQuickCard({
           stiffness: 330,
           damping: 27,
           mass: 0.82,
-          delay: done && !reduceMotion ? 0.92 : 0,
+          delay: done && !reduceMotion ? 0.55 : 0,
         },
       }}
-      className={`activity-quick-card${done ? ' activity-quick-card--done' : ''}${exiting ? ` activity-quick-card--exit-${exiting}` : ''}${burst ? ' activity-quick-card--burst' : ''}${rollback ? ' activity-quick-card--rollback' : ''}`}
+      className={`activity-quick-card${done ? ' activity-quick-card--done' : ''}${exiting ? ` activity-quick-card--exit-${exiting}` : ''}${showBurst ? ' activity-quick-card--burst' : ''}${phase === 'striking' ? ' activity-quick-card--striking' : ''}${rollback ? ' activity-quick-card--rollback' : ''}`}
       data-no-nav-swipe
+      data-complete-phase={phase}
     >
       {canSwipe && (
         <>
@@ -224,7 +279,6 @@ export function ActivityQuickCard({
           const archiveOk =
             info.offset.x < -width * ARCHIVE_RATIO || (info.velocity.x < -VELOCITY && info.offset.x < -width * 0.18);
           if (completeOk) {
-            // Captura rect do check antes do card sair.
             commitComplete(checkRef.current ?? containerRef.current);
             return;
           }
@@ -235,17 +289,17 @@ export function ActivityQuickCard({
           void animate(x, 0, { type: 'spring', stiffness: 480, damping: 34 });
         }}
       >
-        {done || exiting === 'complete' ? <span className="activity-quick-card__strike" aria-hidden /> : null}
+        {showStrike ? <span className="activity-quick-card__strike" aria-hidden /> : null}
         {!done ? (
           <button
             ref={checkRef}
             type="button"
-            className={`activity-quick-card__check${exiting === 'complete' ? ' activity-quick-card__check--done' : ''}`}
+            className={`activity-quick-card__check${showCheckDone ? ' activity-quick-card__check--done' : ''}`}
             aria-label={`Concluir ${occurrence.name}`}
             disabled={busy || Boolean(exiting) || completionLocked}
             onClick={() => commitComplete(checkRef.current)}
           >
-            {exiting === 'complete' ? <Check size={18} strokeWidth={3} /> : <Icon size={18} />}
+            {showCheckDone ? <Check size={18} strokeWidth={3} /> : <Icon size={18} />}
           </button>
         ) : null}
         {xpLabel && !done ? (
