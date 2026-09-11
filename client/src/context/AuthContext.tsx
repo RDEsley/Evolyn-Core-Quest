@@ -57,6 +57,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const handler = () => {
+      // Best-effort local cleanup — token já inválido; DELETE remoto pode falhar.
+      void (async () => {
+        try {
+          if (Capacitor.isNativePlatform()) {
+            await notificationScheduler.sync([], { optOut: true }).catch(() => undefined);
+          } else if ('serviceWorker' in navigator) {
+            const registration = await navigator.serviceWorker.getRegistration('/');
+            const subscription = await registration?.pushManager.getSubscription();
+            await subscription?.unsubscribe().catch(() => undefined);
+          }
+        } catch {
+          /* ignore */
+        }
+        await clearDeliveredSystemNotifications();
+      })();
       clearToken();
       setUser(null);
     };
