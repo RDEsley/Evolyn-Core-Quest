@@ -10,7 +10,6 @@ export const EXERCISE_NOME_PT: Record<string, string> = {
   'dead-bug': 'Inseto morto',
   'hollow-hold': 'Posição oca',
   'scissor-kicks': 'Tesoura abdominal',
-  'jackknife-sit-up': 'Abdominal canivete',
   'windshield-wipers': 'Limpador de para-brisa',
   burpee: 'Burpee',
   'plank-jacks': 'Prancha com polichinelo',

@@ -9,6 +9,7 @@ import {
   buildGoogleCalendarSources,
   deterministicGoogleEventId,
   googleRequest,
+  googleAutoSyncBlockReason,
   isGoogleAuthError,
   isGoogleCalendarConfigured,
   isMissingGoogleEventError,
@@ -109,6 +110,28 @@ describe('Google Calendar mapping', () => {
     };
     expect(shouldSyncGoogleSource(conservative, 'activity')).toBe(false);
     expect(shouldSyncGoogleSource({ ...conservative, routines: true }, 'routine')).toBe(true);
+  });
+
+  it('preserves auto-sync preference while pausing work that requires reconnection', () => {
+    expect(
+      googleAutoSyncBlockReason({
+        sync_enabled: true,
+        selected_calendar_id: 'primary',
+        reauthorization_required: true,
+      }),
+    ).toBe('reconnect_required');
+    expect(
+      googleAutoSyncBlockReason({
+        sync_enabled: true,
+        selected_calendar_id: 'primary',
+        reauthorization_required: false,
+      }),
+    ).toBeNull();
+
+    const service = readSrc('server/src/services/google-calendar.ts');
+    const reconnectUpdate = service.match(/async function markReconnectRequired[\s\S]*?^}/m)?.[0] ?? '';
+    expect(reconnectUpdate).toContain('reauthorization_required: true');
+    expect(reconnectUpdate).not.toContain('sync_enabled');
   });
 
   it('rejects an invalid token-encryption key before exposing Calendar as available', () => {
@@ -319,5 +342,19 @@ describe('consolidation migration', () => {
     expect(service).toContain('isMissingGoogleEventError');
     expect(service).toContain('event_generation');
     expect(service).not.toMatch(/status\s*===\s*403\s*\|\|\s*error instanceof GoogleReconnectRequiredError/);
+  });
+
+  it('retires Jackknife without changing completed workout history', () => {
+    const sql = readSrc('supabase/migrations/20260911024618_retire_jackknife_exercise.sql');
+    expect(sql).toContain("where slug = 'jackknife-sit-up'");
+    expect(sql).toContain('set ativo = false');
+    expect(sql).toContain("jsonb_set(exercise.value, '{slug}', to_jsonb('v-ups'::text))");
+    expect(sql).not.toContain('workout_history');
+  });
+
+  it('blocks Calendar controls while reconnection is required', () => {
+    const section = readSrc('client/src/components/settings/GoogleCalendarSection.tsx');
+    expect(section).toMatch(/disabled=\{Boolean\(busy\) \|\| status\.reconnect_required\}/);
+    expect(section).toContain('status.reconnect_required');
   });
 });

@@ -211,7 +211,7 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
 - Slugs aposentados permanecem legíveis em históricos, mas ficam inativos no catálogo, nos presets e nas recomendações.
 - Os presets 2.0 são sete famílias A–G em três níveis. Presets antigos ficam arquivados (`recomendado=false`) para preservar referências.
 - A fonte de verdade das demonstrações é `shared/exercise-media.json`; paths não devem ser inferidos pelo slug. O pipeline e o inventário ficam em `docs/internal/EXERCISE_MEDIA.md`.
-- As 28 demonstrações ativas usam o renderer SVG procedural original do Evolyn, sem mídia de terceiros. O manifesto continua registrando movimento, lateralidade, câmera e ênfase; os GIFs legados sem proveniência foram removidos.
+- Os 27 exercícios ativos têm mídia pronta: 20 GIFs fornecidos/autorizados pelo mantenedor e sete demonstrações procedurais. Jackknife foi aposentado sem alterar os snapshots históricos; V-Ups permanece como a progressão equivalente.
 - Listas renderizam previews estáticos e o Player anima somente o exercício atual. `prefers-reduced-motion` congela a demonstração sem remover instruções textuais.
 
 ## Consolidação, Calendar e Nutrição
@@ -222,6 +222,7 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
 - Sync importa incrementalmente com `nextSyncToken`, preserva recorrência e múltiplos horários, trata cancelamentos e reinicia após `410`. Trocar a agenda remove os eventos Evolyn da anterior antes de recriá-los; sugestões dispensadas/convertidas não reaparecem no próximo sync.
 - Desconexão revoga no Google quando possível e limpa tokens/mappings/imports localmente em uma única RPC. A exclusão da conta passa pelo mesmo fluxo antes do cascade do perfil.
 - A conexão persiste o `sub` estável da conta Google. Reautorizar a mesma conta preserva agenda, preferências e mappings; trocar de conta limpa agenda, token incremental, imports e mappings locais sem tentar excluir eventos da conta anterior usando a nova credencial.
+- `reauthorization_required` pausa sync manual/automático e bloqueia mudanças de agenda/preferências, mas não apaga `sync_enabled`; ao reconectar a mesma conta, o auto-sync volta conforme a preferência anterior.
 - Erros 403 de quota, rate limit ou organizador não invalidam a conexão. Somente evidência de autenticação inválida exige reconexão; falhas transitórias usam retry curto com backoff e jitter.
 - A aba Alimentação Hoje prioriza registro rápido, repetição da refeição anterior e feedback otimista com rollback. Os 7 itens adicionados na expansão rastreiam USDA FoodData Central e licença CC0/domínio público; os 55 alimentos históricos ainda não possuem proveniência retroativa declarada. Receitas têm macros derivados dos ingredientes persistidos.
 - Auth público possui rate limit distribuído por endereço e endereço+identidade, recuperação sem enumeração, senha mínima uniforme de 8 caracteres, body limit, CORS explícito e headers defensivos. A sessão Bearer existente foi preservada nesta rodada para não quebrar Web/Capacitor sem um fluxo de refresh testável.
