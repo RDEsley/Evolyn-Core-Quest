@@ -182,23 +182,6 @@ export const EXERCISE_EDUCATION: Readonly<Record<string, ExerciseEducationDefini
       breathing: 'Expire durante a subida e inspire no retorno.',
     },
   ),
-  'jackknife-sit-up': define(
-    'Abdominal canivete',
-    'Elevação simultânea do tronco e das pernas em direção ao centro.',
-    [
-      'Deite de costas com braços e pernas estendidos.',
-      'Contraia o abdômen antes de iniciar o movimento.',
-      'Eleve tronco e pernas ao mesmo tempo, aproximando mãos e pés.',
-      'Retorne lentamente sem deixar braços ou pernas caírem.',
-    ],
-    ['Abdômen'],
-    {
-      secondaryMuscles: ['Flexores do quadril'],
-      tips: ['Dobre os joelhos para reduzir a dificuldade.'],
-      commonMistakes: ['Usar impulso', 'Despencar no retorno'],
-      breathing: 'Expire ao fechar o corpo e inspire ao estender.',
-    },
-  ),
   'russian-twist': define(
     'Rotação russa',
     'Rotação alternada do tronco com o centro do corpo firme.',

@@ -44,7 +44,11 @@ export function GoogleCalendarSection() {
     try {
       const next = await googleCalendarApi.status();
       setStatus(next);
-      if (!next.connected) return;
+      if (!next.connected || next.reconnect_required) {
+        setCalendars([]);
+        setSuggestions([]);
+        return;
+      }
       try {
         const [calendarOptions, imported] = await Promise.all([
           googleCalendarApi.calendars(),
@@ -255,7 +259,7 @@ export function GoogleCalendarSection() {
         <span>Agenda para sincronizar</span>
         <select
           value={status.calendar_id ?? ''}
-          disabled={Boolean(busy)}
+          disabled={Boolean(busy) || status.reconnect_required}
           onChange={(event) => void selectCalendar(event.target.value)}
         >
           <option value="" disabled>

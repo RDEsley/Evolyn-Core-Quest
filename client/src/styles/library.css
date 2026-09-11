@@ -264,14 +264,12 @@
   animation: exercise-sit-up 3.4s ease-in-out infinite;
 }
 
-.exercise-motion--jackknife-sit-up .exercise-motion__upper,
 .exercise-motion--v-ups .exercise-motion__upper {
-  animation: exercise-jackknife-upper 3.4s ease-in-out infinite;
+  animation: exercise-v-ups-upper 3.4s ease-in-out infinite;
 }
 
-.exercise-motion--jackknife-sit-up .exercise-motion__legs,
 .exercise-motion--v-ups .exercise-motion__legs {
-  animation: exercise-jackknife-legs 3.4s ease-in-out infinite;
+  animation: exercise-v-ups-legs 3.4s ease-in-out infinite;
 }
 
 .exercise-motion--reverse-crunch .exercise-motion__legs,
@@ -362,8 +360,8 @@
 @keyframes exercise-cross-knee { 0%,100% { transform: rotate(-8deg); } 25% { transform: rotate(-34deg) translate(-10px,-10px); } 75% { transform: rotate(18deg) translate(-2px,-7px); } }
 @keyframes exercise-frog-legs { 0%,100% { transform: rotate(8deg) scaleX(.9); } 50% { transform: rotate(-34deg) translate(-12px,-12px) scaleX(.78); } }
 @keyframes exercise-sit-up { 0%,100% { transform: rotate(0); } 50% { transform: rotate(-58deg) translate(7px,-13px); } }
-@keyframes exercise-jackknife-upper { 0%,100% { transform: rotate(0); } 50% { transform: rotate(-48deg) translate(5px,-10px); } }
-@keyframes exercise-jackknife-legs { 0%,100% { transform: rotate(0); } 50% { transform: rotate(-58deg) translate(-12px,-17px); } }
+@keyframes exercise-v-ups-upper { 0%,100% { transform: rotate(0); } 50% { transform: rotate(-48deg) translate(5px,-10px); } }
+@keyframes exercise-v-ups-legs { 0%,100% { transform: rotate(0); } 50% { transform: rotate(-58deg) translate(-12px,-17px); } }
 @keyframes exercise-reverse-crunch { 0%,100% { transform: rotate(0); } 50% { transform: rotate(-62deg) translate(-18px,-12px); } }
 @keyframes exercise-hip-lift { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
 @keyframes exercise-leg-raise { 0%,100% { transform: rotate(0); } 50% { transform: rotate(-72deg) translate(-15px,-18px); } }

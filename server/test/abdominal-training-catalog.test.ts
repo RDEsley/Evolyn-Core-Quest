@@ -18,6 +18,9 @@ const catalog = allExercises as unknown as ExerciseDocument[];
 
 describe('catálogo abdominal 2.0', () => {
   it('publica somente movimentos abdominais bodyweight com metadado de recomendação', () => {
+    expect(allExercises).toHaveLength(27);
+    expect(allExercises.some((exercise) => exercise.slug === 'jackknife-sit-up')).toBe(false);
+    expect(allExercises.some((exercise) => exercise.slug === 'v-ups')).toBe(true);
     expect(allExercises.length).toBe(Object.keys(ABDOMINAL_TRAINING_META).length);
     for (const exercise of allExercises) {
       expect(getAbdominalTrainingMeta(exercise.slug), `${exercise.slug}: sem taxonomia`).toBeTruthy();
@@ -46,7 +49,9 @@ describe('catálogo abdominal 2.0', () => {
       laterality: 'alternating',
       modo: 'tempo',
     });
-    expect(allExercises.find((item) => item.slug === 'plank')).toMatchObject({ modo: 'tempo' });
+    expect(allExercises.find((item) => item.slug === 'plank')).toMatchObject({
+      modo: 'tempo',
+    });
     for (const exercise of allExercises) {
       if (exercise.modo === 'tempo') {
         expect(exercise.tempo_seg_iniciante, exercise.slug).toBeGreaterThan(0);
@@ -82,6 +87,7 @@ describe('presets abdominais 2.0', () => {
       expect(preset.recomendado).toBe(true);
       expect(preset.exercicios.length).toBeGreaterThanOrEqual(4);
       expect(preset.exercicios.every((item) => active.has(item.slug))).toBe(true);
+      expect(preset.exercicios.some((item) => item.slug === 'jackknife-sit-up')).toBe(false);
     }
   });
 
@@ -114,7 +120,10 @@ describe('seleção recomendada', () => {
   });
 
   it('varia a sequência e reduz exercícios usados recentemente', () => {
-    const base = selectVariedAbdominalExercises(catalog, { target: 6, seed: 'dia-1' });
+    const base = selectVariedAbdominalExercises(catalog, {
+      target: 6,
+      seed: 'dia-1',
+    });
     const recent = new Map(base.map((item) => [item.slug, 6]));
     const next = selectVariedAbdominalExercises(catalog, {
       target: 6,

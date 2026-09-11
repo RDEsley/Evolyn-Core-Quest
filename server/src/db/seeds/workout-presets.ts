@@ -57,7 +57,7 @@ const BLUEPRINTS: PresetBlueprint[] = [
     slugs: {
       iniciante: ['crunch', 'frog-crunch', 'reverse-crunch', 'plank'],
       intermediario: ['crunch', 'frog-crunch', 'sit-up', 'bicycle-crunch', 'hollow-hold'],
-      avancado: ['crunch', 'sit-up', 'v-ups', 'jackknife-sit-up', 'hollow-hold'],
+      avancado: ['crunch', 'sit-up', 'v-ups', 'hollow-hold'],
     },
   },
   {

@@ -10,7 +10,6 @@ export const EXERCISE_CONTRAINDICACOES: Record<string, RestricaoFisica[]> = {
   'heel-touches': ['pescoco'],
   'hollow-hold': ['lombar', 'quadril'],
   'scissor-kicks': ['lombar', 'quadril'],
-  'jackknife-sit-up': ['lombar', 'quadril', 'pescoco'],
   'windshield-wipers': ['lombar', 'quadril'],
   'plank-jacks': ['punhos', 'ombros'],
   'v-hold': ['lombar', 'quadril'],
