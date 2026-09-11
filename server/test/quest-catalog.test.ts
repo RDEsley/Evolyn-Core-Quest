@@ -72,7 +72,7 @@ describe('quest selection', () => {
     );
   });
 
-  it('with nutrition setup picks one nutrition and one non-nutrition monthly', () => {
+  it('with nutrition setup picks one nutrition and two non-nutrition monthlies', () => {
     const now = new Date('2026-09-04T15:00:00-03:00');
     const selected = selectQuestsForUser(
       'nutrition-monthly-user',
@@ -84,12 +84,12 @@ describe('quest selection', () => {
       }),
       now,
     ).filter((q) => q.scope === 'monthly');
-    expect(selected).toHaveLength(2);
+    expect(selected).toHaveLength(QUEST_MONTHLY_COUNT);
     const domains = selected.map(
       (q) => QUEST_TEMPLATE_POOL.find((t) => t.id === q.id)?.domain ?? 'general',
     );
     expect(domains.filter((d) => d === 'nutrition')).toHaveLength(1);
-    expect(domains.filter((d) => d !== 'nutrition')).toHaveLength(1);
+    expect(domains.filter((d) => d !== 'nutrition')).toHaveLength(2);
   });
 
   it('without nutrition setup avoids nutrition monthlies', () => {
@@ -99,7 +99,7 @@ describe('quest selection', () => {
       ctx({ nutritionSetup: false }),
       now,
     ).filter((q) => q.scope === 'monthly');
-    expect(selected).toHaveLength(2);
+    expect(selected).toHaveLength(QUEST_MONTHLY_COUNT);
     expect(
       selected.every((q) => {
         const domain = QUEST_TEMPLATE_POOL.find((t) => t.id === q.id)?.domain;

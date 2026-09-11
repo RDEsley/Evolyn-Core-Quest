@@ -28,7 +28,7 @@ import { InsightCard } from '@/features/home/InsightCard';
 import { WeekStrip } from '@/features/home/WeekStrip';
 import { MomentumBar } from '@/components/dashboard/MomentumBar';
 import { HomeQuestTeaser } from '@/features/home/HomeQuestTeaser';
-import { HomeCelebrationHost } from '@/components/dashboard/HomeCelebrationHost';
+import { HomeCaminhoSection } from '@/features/home/HomeCaminhoSection';
 import { WeekRetroCard } from '@/components/dashboard/WeekRetroCard';
 import { HomeInboxNudge } from '@/components/notifications/NotificationsBell';
 import { useMidnightRefresh } from '@/context/MidnightRefreshContext';
@@ -63,6 +63,16 @@ export function DashboardPage() {
     if (daySnapshot) setDay(daySnapshot);
   }, [daySnapshot]);
 
+  useEffect(() => {
+    const onQuestsChanged = () => {
+      void getDaySnapshot()
+        .then(setDay)
+        .catch(() => setDay(null));
+    };
+    window.addEventListener('evolyn:quests-changed', onQuestsChanged);
+    return () => window.removeEventListener('evolyn:quests-changed', onQuestsChanged);
+  }, []);
+
   if (loading) return <PageLoader />;
 
   if (!stats) {
@@ -94,7 +104,6 @@ export function DashboardPage() {
       animate="show"
       className="relative flex flex-col gap-5"
     >
-      <HomeCelebrationHost />
       <StreakRecoveryPrompt />
       <RatingPrompt />
       <SuggestionPrompt />
@@ -110,6 +119,10 @@ export function DashboardPage() {
       </motion.div>
 
       <HomeInboxNudge />
+
+      <motion.div variants={item}>
+        <HomeCaminhoSection />
+      </motion.div>
 
       <motion.div variants={item}>
         <DaySummary

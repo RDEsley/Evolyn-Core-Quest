@@ -7,8 +7,18 @@ export const XP_PREVIEW_EVENT = 'evolyn:xp-preview';
 /** Disparado a cada bolinha que "chega" na barra — quem desenha a barra usa
     isso pra só subir o preenchimento na chegada, na ordem certa. */
 export const XP_ORB_LANDED_EVENT = 'abdoria:xp-orb-landed';
+/** Atributo no CTA do presente da meta diária — alvo das orbs de XP de atividade. */
+export const DAILY_XP_META_TARGET_ATTR = 'data-daily-xp-meta-target';
+
 /** Atributo no nó da barra de XP real (TopNavbar) — o alvo das bolinhas. */
 export const XP_BAR_TARGET_ATTR = 'data-xp-bar-target';
+
+export type XpOrbTarget = 'navbar' | 'daily-meta';
+
+/** Bolinha roxa da Meta diária (uma por conclusão de atividade). */
+export const META_ORB_EVENT = 'evolyn:meta-orb';
+export const META_ORB_LANDED_EVENT = 'evolyn:meta-orb-landed';
+
 /** 1 bolinha "vale" essa quantidade de XP — resto pequeno de ganhos que não
     dividem certinho vai todo pra última bolinha da leva. */
 export const XP_PER_ORB = 5;
@@ -23,6 +33,8 @@ export interface XpEarnedOriginRect {
 export interface XpEarnedDetail {
   amount: number;
   originRect: XpEarnedOriginRect | null;
+  /** Onde a animação deve pousar — padrão navbar. */
+  target?: XpOrbTarget;
 }
 
 export interface XpPreviewDetail {
@@ -31,6 +43,22 @@ export interface XpPreviewDetail {
 
 export interface XpOrbLandedDetail {
   amount: number;
+}
+
+export interface MetaOrbDetail {
+  amount: number;
+  originRect: XpEarnedOriginRect | null;
+  /** Quando a bolinha pousa, aplica o update autoritativo da meta. */
+  dailyXp?: {
+    dayKey: string;
+    activityXp: number;
+    cap: number;
+  };
+}
+
+export interface MetaOrbLandedDetail {
+  amount: number;
+  dailyXp?: MetaOrbDetail['dailyXp'];
 }
 
 /**
@@ -44,7 +72,11 @@ export function captureXpOrigin(originEl?: Element | null): XpEarnedOriginRect |
   return rect ? { left: rect.left, top: rect.top, width: rect.width, height: rect.height } : null;
 }
 
-export function emitXpEarned(amount: number, origin?: Element | XpEarnedOriginRect | null): void {
+export function emitXpEarned(
+  amount: number,
+  origin?: Element | XpEarnedOriginRect | null,
+  target: XpOrbTarget = 'navbar',
+): void {
   const rounded = Math.round(amount);
   if (rounded <= 0) return;
 
@@ -52,7 +84,22 @@ export function emitXpEarned(amount: number, origin?: Element | XpEarnedOriginRe
 
   window.dispatchEvent(
     new CustomEvent<XpEarnedDetail>(XP_EARNED_EVENT, {
-      detail: { amount: rounded, originRect },
+      detail: { amount: rounded, originRect, target },
+    }),
+  );
+}
+
+/** Uma bolinha roxa/rosa até a Meta diária — independente das orbs de XP do nível. */
+export function emitMetaOrb(
+  amount: number,
+  origin?: Element | XpEarnedOriginRect | null,
+  dailyXp?: MetaOrbDetail['dailyXp'],
+): void {
+  const rounded = Math.max(0, Math.round(amount));
+  const originRect = origin instanceof Element ? captureXpOrigin(origin) : (origin ?? null);
+  window.dispatchEvent(
+    new CustomEvent<MetaOrbDetail>(META_ORB_EVENT, {
+      detail: { amount: rounded, originRect, dailyXp },
     }),
   );
 }

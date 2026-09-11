@@ -2,7 +2,11 @@ import { useEffect, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
 import { Activity, Pause, Play } from 'lucide-react';
 import { exerciseMediaUrl } from '@/lib/media';
-import { getExerciseMediaDefinition, isExerciseMediaProcedural } from '@shared/exercise-media';
+import {
+  getExerciseMediaDefinition,
+  isExerciseMediaProcedural,
+  isExerciseMediaStaticHold,
+} from '@shared/exercise-media';
 import { ExerciseMotionDemo } from './ExerciseMotionDemo';
 
 interface Props {
@@ -26,8 +30,10 @@ export function ExerciseDemo({
   controls = false,
   onAvailabilityChange,
 }: Props) {
+  const definition = getExerciseMediaDefinition(slug);
   const source = exerciseMediaUrl(slug);
-  const procedural = isExerciseMediaProcedural(getExerciseMediaDefinition(slug));
+  const procedural = isExerciseMediaProcedural(definition);
+  const staticHold = isExerciseMediaStaticHold(definition);
   const reducedMotion = Boolean(useReducedMotion());
   const [failedSource, setFailedSource] = useState<string | null>(null);
   const [pausedSource, setPausedSource] = useState<string | null>(null);
@@ -44,7 +50,7 @@ export function ExerciseDemo({
     onAvailabilityChange?.(false);
   };
 
-  const showAnimation = Boolean(source && !failed && !reducedMotion && !paused);
+  const showAnimation = Boolean(source && !failed && (!reducedMotion || staticHold) && !paused);
   const unavailable = (!source && !procedural) || failed;
   const fallbackMessage = unavailable
     ? 'Demonstração indisponível. Use os passos do guia para executar o movimento.'

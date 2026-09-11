@@ -157,6 +157,170 @@
   color: #fff;
 }
 
+.activities-toolbar {
+  display: flex;
+  align-items: stretch;
+  gap: 0.45rem;
+}
+
+.activities-toolbar__primary {
+  display: inline-flex;
+  min-height: 2.55rem;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  border: 1px solid rgb(28 25 23 / 10%);
+  border-radius: 0.9rem;
+  background: #fff;
+  color: #1c1917;
+  font-size: 0.78rem;
+  font-weight: 850;
+}
+
+.activities-toolbar__primary.is-compact {
+  flex: 0 0 2.55rem;
+  padding: 0;
+}
+
+.activities-toolbar__search {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.55rem;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid rgb(28 25 23 / 10%);
+  border-radius: 0.9rem;
+  background: #fff;
+  animation: activities-search-in 0.22s ease-out;
+}
+
+.activities-toolbar__search input {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: #1c1917;
+  font-size: 0.82rem;
+  font-weight: 700;
+  outline: none;
+}
+
+.activities-toolbar__icon {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 2.55rem;
+  block-size: 2.55rem;
+  flex: none;
+  border: 1px solid rgb(28 25 23 / 10%);
+  border-radius: 0.9rem;
+  background: #fff;
+  color: #57534e;
+}
+
+.activities-toolbar__icon.is-on {
+  border-color: rgb(13 148 136 / 35%);
+  background: #ecfdf5;
+  color: #0f766e;
+}
+
+.activities-toolbar__count {
+  margin: -0.35rem 0 0;
+  color: #78716c;
+  font-size: 0.68rem;
+  font-weight: 750;
+}
+
+@keyframes activities-search-in {
+  from {
+    opacity: 0;
+    transform: translateX(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.home-caminho {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  overflow: hidden;
+  padding: 0.95rem 1rem;
+}
+
+.home-caminho__ambient {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  color: rgb(16 185 129 / 0.14);
+}
+
+.home-caminho__ambient svg:first-child {
+  position: absolute;
+  right: -0.35rem;
+  bottom: -0.55rem;
+  transform: rotate(18deg);
+}
+
+.home-caminho__ambient svg:last-child {
+  position: absolute;
+  top: 0.35rem;
+  right: 2.5rem;
+  transform: rotate(-12deg) scale(0.85);
+}
+
+.home-caminho__copy {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  flex: 1;
+}
+
+.home-caminho__copy h2 {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 950;
+  color: #173a31;
+}
+
+.home-caminho__copy p {
+  margin: 0.2rem 0 0;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #63756f;
+}
+
+.home-caminho__cta {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  border-radius: 999px;
+  padding: 0.55rem 0.75rem;
+  background: #ecfdf5;
+  color: #047857;
+  font-size: 0.68rem;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.home-caminho__badge {
+  display: inline-grid;
+  min-width: 1.25rem;
+  place-items: center;
+  border-radius: 999px;
+  padding: 0.1rem 0.35rem;
+  background: #f59e0b;
+  color: #fff;
+  font-size: 0.58rem;
+  font-weight: 950;
+}
+
 .app-boot-screen__tagline {
   min-height: 2.6em;
   transition: opacity 220ms ease;
@@ -1098,9 +1262,10 @@
 .nutrition-recipe-suggest,
 .nutrition-consistency {
   padding: 0.95rem;
-  border: 1px solid rgb(231 229 228 / 0.92);
+  border: 1px solid rgb(214 211 209 / 0.95);
   border-radius: 1.1rem;
   background: #fff;
+  box-shadow: 0 6px 18px rgb(28 25 23 / 0.04);
 }
 
 .nutrition-summary__calories strong {

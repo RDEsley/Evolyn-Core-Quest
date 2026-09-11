@@ -1,42 +1,156 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal, flushSync } from 'react-dom';
-import { AnimatePresence, motion } from 'framer-motion';
-import {
-  hasNavbarXpBarTarget,
-  registerXpBarTarget,
-  XP_BAR_TARGET_PRIORITY,
-} from '@/lib/xp-bar-target-registry';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { TopNavbar } from '@/components/layout/TopNavbar';
+import { UserAvatar } from '@/components/profile/UserAvatar';
+import { AnimatedTitleText } from '@/components/ui/AnimatedTitleText';
+import { useApp } from '@/hooks/useApp';
+import { useAuth } from '@/hooks/useAuth';
+import { resolveEquippedTitle } from '@/lib/cosmetic-title';
+import { resolveIdentityBorder } from '@/lib/identity-border';
+import { resolveCosmeticos, xpProgressFromTotal } from '@/types';
+import { hasNavbarXpBarTarget } from '@/lib/xp-bar-target-registry';
 import {
   XP_EARNED_EVENT,
   XP_ORB_LANDED_EVENT,
   type XpEarnedDetail,
   type XpOrbLandedDetail,
 } from '@/lib/xp-orbs';
+import { WALLET_CHANGED_EVENT, type WalletChangedDetail } from '@/lib/wallet-events';
+import {
+  resolveAuthoritativeWalletTarget,
+  walletBalanceAtProgress,
+  walletBalanceTweenDuration,
+} from '@/lib/wallet-balance-animation';
 
 /**
- * HUD temporário de XP quando a TopNavbar não está montada (player, etc.).
- * Stub: barra mínima com registry `data-xp-bar-target` — partículas de
- * Folhas ficam para a UI de gift da economy.
+ * HUD temporário espelhando a TopNavbar quando ela não está montada (player, etc.).
  */
 export function TransientRewardHud() {
+  const { stats, user: appUser } = useApp();
+  const { user: authUser } = useAuth();
+  const user = appUser ?? authUser;
+  const cosmeticos = resolveCosmeticos(user?.cosmeticos, user?.gamificacao.nivel_xp);
+  const reduceMotion = Boolean(useReducedMotion());
   const [visible, setVisible] = useState(false);
-  const [displayXp, setDisplayXp] = useState(0);
-  const [pending, setPending] = useState(0);
-  const trackRef = useRef<HTMLDivElement>(null);
   const hideTimer = useRef<number | undefined>(undefined);
   const flightRef = useRef(0);
+  const [coinsEarnedPulse, setCoinsEarnedPulse] = useState<number | null>(null);
+  const [leafBalanceOverride, setLeafBalanceOverride] = useState<number | null>(null);
+  const coinsPulseTimer = useRef<number | undefined>(undefined);
+  const walletQueueTimer = useRef<number | undefined>(undefined);
+  const walletAnimationFrame = useRef<number | undefined>(undefined);
+  const leafBalanceProp = useRef(cosmeticos.moedas);
+  const leafBalanceDisplayed = useRef<number | null>(null);
+  const authoritativeLeafBalance = useRef<number | null>(null);
+  const pendingLeafDelta = useRef(0);
+  const [xpDisplayOffset, setXpDisplayOffset] = useState(0);
+  const [xpLandPulse, setXpLandPulse] = useState(0);
+  const landPulseTimer = useRef<number | undefined>(undefined);
+  const landGroupTimer = useRef<number | undefined>(undefined);
+  const pendingLands = useRef(0);
 
   useEffect(() => {
+    leafBalanceProp.current = cosmeticos.moedas;
+    if (walletAnimationFrame.current != null || authoritativeLeafBalance.current == null) return;
+    const matchesAuthoritative = authoritativeLeafBalance.current === cosmeticos.moedas;
+    leafBalanceDisplayed.current = matchesAuthoritative ? null : authoritativeLeafBalance.current;
+    setLeafBalanceOverride(matchesAuthoritative ? null : authoritativeLeafBalance.current);
+  }, [cosmeticos.moedas]);
+
+  useEffect(() => {
+    const onCoinsEarned = (event: Event) => {
+      const amount = (event as CustomEvent<{ amount: number }>).detail?.amount ?? 0;
+      if (amount <= 0 || !visible) return;
+      if (walletAnimationFrame.current != null) {
+        window.cancelAnimationFrame(walletAnimationFrame.current);
+        walletAnimationFrame.current = undefined;
+      }
+      authoritativeLeafBalance.current = null;
+      leafBalanceDisplayed.current = null;
+      setLeafBalanceOverride(null);
+      if (coinsPulseTimer.current) window.clearTimeout(coinsPulseTimer.current);
+      setCoinsEarnedPulse(amount);
+      coinsPulseTimer.current = window.setTimeout(() => setCoinsEarnedPulse(null), 2200);
+    };
+    window.addEventListener('abdoria:coins-earned', onCoinsEarned);
+    const onWalletChanged = (event: Event) => {
+      if (!visible) return;
+      const detail = (event as CustomEvent<WalletChangedDetail>).detail;
+      if (!detail || detail.currency !== 'leaves' || detail.delta === 0) return;
+
+      if (walletAnimationFrame.current != null) {
+        window.cancelAnimationFrame(walletAnimationFrame.current);
+        walletAnimationFrame.current = undefined;
+      }
+      const from = leafBalanceDisplayed.current ?? leafBalanceProp.current;
+      const target = resolveAuthoritativeWalletTarget(authoritativeLeafBalance.current, detail);
+      authoritativeLeafBalance.current = target;
+      const duration = walletBalanceTweenDuration(reduceMotion);
+      if (duration === 0 || from === target) {
+        leafBalanceDisplayed.current = target;
+        setLeafBalanceOverride(target);
+      } else {
+        const startedAt = performance.now();
+        const animate = (now: number) => {
+          const progress = Math.min(1, (now - startedAt) / duration);
+          const next = walletBalanceAtProgress(from, target, progress);
+          leafBalanceDisplayed.current = next;
+          setLeafBalanceOverride(next);
+          if (progress < 1) {
+            walletAnimationFrame.current = window.requestAnimationFrame(animate);
+            return;
+          }
+          walletAnimationFrame.current = undefined;
+          leafBalanceDisplayed.current = target;
+          setLeafBalanceOverride(leafBalanceProp.current === target ? null : target);
+          if (leafBalanceProp.current === target) {
+            leafBalanceDisplayed.current = null;
+          }
+        };
+        walletAnimationFrame.current = window.requestAnimationFrame(animate);
+      }
+
+      pendingLeafDelta.current += detail.delta;
+      if (walletQueueTimer.current) window.clearTimeout(walletQueueTimer.current);
+      walletQueueTimer.current = window.setTimeout(() => {
+        const delta = pendingLeafDelta.current;
+        pendingLeafDelta.current = 0;
+        if (coinsPulseTimer.current) window.clearTimeout(coinsPulseTimer.current);
+        setCoinsEarnedPulse(delta);
+        coinsPulseTimer.current = window.setTimeout(() => setCoinsEarnedPulse(null), 1800);
+      }, 90);
+    };
+    window.addEventListener(WALLET_CHANGED_EVENT, onWalletChanged);
+    return () => {
+      window.removeEventListener('abdoria:coins-earned', onCoinsEarned);
+      window.removeEventListener(WALLET_CHANGED_EVENT, onWalletChanged);
+      if (coinsPulseTimer.current) window.clearTimeout(coinsPulseTimer.current);
+      if (walletQueueTimer.current) window.clearTimeout(walletQueueTimer.current);
+      if (walletAnimationFrame.current != null) {
+        window.cancelAnimationFrame(walletAnimationFrame.current);
+      }
+    };
+  }, [reduceMotion, visible]);
+
+  useEffect(() => {
+    const flashLand = () => {
+      setXpLandPulse((n) => n + 1);
+      if (landPulseTimer.current) window.clearTimeout(landPulseTimer.current);
+      landPulseTimer.current = window.setTimeout(() => setXpLandPulse(0), 420);
+    };
+
     const onXpEarned = (event: Event) => {
-      const amount = (event as CustomEvent<XpEarnedDetail>).detail?.amount ?? 0;
+      const detail = (event as CustomEvent<XpEarnedDetail>).detail;
+      const amount = detail?.amount ?? 0;
       if (amount <= 0) return;
       if (hasNavbarXpBarTarget()) return;
+      if (detail?.target === 'daily-meta') return;
 
       flightRef.current += 1;
-      // flushSync garante que o alvo existe antes do XpOrbLayer resolver.
       flushSync(() => {
         setVisible(true);
-        setPending((prev) => prev + amount);
+        setXpDisplayOffset((prev) => prev - amount);
       });
       if (hideTimer.current) window.clearTimeout(hideTimer.current);
     };
@@ -44,15 +158,23 @@ export function TransientRewardHud() {
     const onLanded = (event: Event) => {
       const amount = (event as CustomEvent<XpOrbLandedDetail>).detail?.amount ?? 0;
       if (amount <= 0) return;
-      setDisplayXp((prev) => prev + amount);
-      setPending((prev) => Math.max(0, prev - amount));
+      if (hasNavbarXpBarTarget()) return;
+
+      setXpDisplayOffset((prev) => Math.min(0, prev + amount));
+      pendingLands.current += 1;
+      if (landGroupTimer.current) window.clearTimeout(landGroupTimer.current);
+      landGroupTimer.current = window.setTimeout(() => {
+        if (pendingLands.current > 0) flashLand();
+        pendingLands.current = 0;
+      }, 70);
+
       flightRef.current = Math.max(0, flightRef.current - 1);
       if (flightRef.current === 0) {
         hideTimer.current = window.setTimeout(() => {
           setVisible(false);
-          setDisplayXp(0);
-          setPending(0);
-        }, 700);
+          setXpDisplayOffset(0);
+          setXpLandPulse(0);
+        }, 900);
       }
     };
 
@@ -62,15 +184,18 @@ export function TransientRewardHud() {
       window.removeEventListener(XP_EARNED_EVENT, onXpEarned);
       window.removeEventListener(XP_ORB_LANDED_EVENT, onLanded);
       if (hideTimer.current) window.clearTimeout(hideTimer.current);
+      if (landPulseTimer.current) window.clearTimeout(landPulseTimer.current);
+      if (landGroupTimer.current) window.clearTimeout(landGroupTimer.current);
     };
   }, []);
 
-  useEffect(() => {
-    if (!visible) return undefined;
-    return registerXpBarTarget(trackRef.current, XP_BAR_TARGET_PRIORITY.transient);
-  }, [visible]);
+  if (typeof document === 'undefined' || !user) return null;
 
-  if (typeof document === 'undefined') return null;
+  const xpTotal = (stats?.nivel_xp ?? user.gamificacao.nivel_xp ?? 0) + xpDisplayOffset;
+  const { level, xpInLevel, xpToNext, isMaxLevel } = xpProgressFromTotal(xpTotal);
+  const firstName = user.nome?.split(' ')[0] ?? 'Atleta';
+  const identityBorder = resolveIdentityBorder(cosmeticos);
+  const resolvedTitle = resolveEquippedTitle(cosmeticos.titulo_equipado);
 
   return createPortal(
     <AnimatePresence>
@@ -83,18 +208,29 @@ export function TransientRewardHud() {
           transition={{ duration: 0.22 }}
           aria-hidden
         >
-          <div className="transient-reward-hud__inner">
-            <span className="transient-reward-hud__label">XP</span>
-            <div ref={trackRef} className="transient-reward-hud__track" data-xp-bar-target>
-              <div
-                className="transient-reward-hud__fill"
-                style={{
-                  width: `${Math.min(100, 18 + (displayXp + pending) * 2)}%`,
-                }}
+          <TopNavbar
+            userName={firstName}
+            userLevel={level}
+            userXp={xpInLevel}
+            xpMax={xpToNext}
+            isMaxLevel={isMaxLevel}
+            unclaimedLevelRewards={stats?.unclaimed_level_rewards ?? 0}
+            doriasAmount={leafBalanceOverride ?? cosmeticos.moedas}
+            gemsAmount={user.gems ?? 0}
+            avatar={
+              <UserAvatar
+                nome={firstName}
+                avatarUrl={user.avatar_url}
+                moldura={identityBorder.moldura}
+                borderLoja={identityBorder.borderLoja}
+                size="sm"
+                className="top-navbar__identity-avatar"
               />
-            </div>
-            <span className="transient-reward-hud__value tabular-nums">+{displayXp}</span>
-          </div>
+            }
+            userTitle={<AnimatedTitleText title={resolvedTitle} className="top-navbar__title truncate" />}
+            coinsEarnedPulse={coinsEarnedPulse}
+            xpLandPulse={xpLandPulse}
+          />
         </motion.div>
       )}
     </AnimatePresence>,

@@ -6,7 +6,12 @@ import { actionHaptic } from '@/lib/platform/native-runtime';
 import { markActivitySwipeHintDone, shouldPlayActivitySwipeHint } from '@/lib/activity-swipe-hint';
 import type { AchievementIcon } from '@/types';
 import type { ActivityOccurrence } from '@shared/activities';
-import { captureXpOrigin, emitXpPreview, type XpEarnedOriginRect } from '@/lib/xp-orbs';
+import { captureXpOrigin, type XpEarnedOriginRect } from '@/lib/xp-orbs';
+import {
+  acquireActivityCompletionLock,
+  isActivityCompletionLocked,
+  releaseActivityCompletionLock,
+} from '@/lib/activity-completion-lock';
 
 const COMPLETE_RATIO = 0.38;
 const ARCHIVE_RATIO = 0.38;
@@ -29,11 +34,15 @@ export function ActivityQuickCard({
   onArchive,
   onDetails,
   onHintConsumed,
+  xpLabel,
+  completionLocked,
 }: {
   occurrence: ActivityOccurrence;
   busy?: boolean;
   /** Primeiro card elegível pode receber a micro-dica. */
   playHint?: boolean;
+  xpLabel?: string | null;
+  completionLocked?: boolean;
   onComplete: (origin?: XpEarnedOriginRect | null) => void;
   onArchive: () => void;
   onDetails: () => void;
@@ -58,7 +67,7 @@ export function ActivityQuickCard({
   const archiveOpacity = useTransform(x, [0, -56, -110], [0, 0.55, 1]);
   const archiveScale = useTransform(x, [0, -56, -110], [0.72, 0.92, 1.08]);
 
-  const canSwipe = !done && !busy && !exiting;
+  const canSwipe = !done && !busy && !exiting && !completionLocked;
 
   useEffect(() => {
     if (!playHint || !canSwipe || reduceMotion || hintPlayed.current) return;
@@ -83,7 +92,8 @@ export function ActivityQuickCard({
   }, [canSwipe, onHintConsumed, playHint, reduceMotion, x]);
 
   const commitComplete = (originEl?: Element | null) => {
-    if (actionPending.current) return;
+    if (actionPending.current || completionLocked || isActivityCompletionLocked()) return;
+    if (!acquireActivityCompletionLock()) return;
     actionPending.current = true;
     suppressDetails(occurrenceKey);
     setExiting('complete');
@@ -91,11 +101,9 @@ export function ActivityQuickCard({
     markActivitySwipeHintDone();
     void actionHaptic();
     const origin = captureXpOrigin(originEl ?? checkRef.current ?? containerRef.current);
-    emitXpPreview(origin);
-    // Dispara imediatamente — optimistic UI no parent; XP real continua autoritativo.
     onComplete(origin);
     void animate(x, [x.get(), 96, 0], {
-      duration: reduceMotion ? 0.01 : 0.42,
+      duration: reduceMotion ? 0.01 : 0.58,
       ease: [0.16, 1, 0.3, 1],
     });
   };
@@ -133,6 +141,7 @@ export function ActivityQuickCard({
     setExiting(null);
     setBurst(false);
     setRollback(true);
+    releaseActivityCompletionLock();
     void animate(x, 0, { type: 'spring', stiffness: 420, damping: 30 });
     const timer = window.setTimeout(() => setRollback(false), 520);
     return () => window.clearTimeout(timer);
@@ -145,8 +154,9 @@ export function ActivityQuickCard({
         x.set(0);
         setExiting(null);
         setBurst(false);
+        releaseActivityCompletionLock();
       },
-      reduceMotion ? 0 : 680,
+      reduceMotion ? 0 : 1080,
     );
     return () => window.clearTimeout(timer);
   }, [busy, done, exiting, reduceMotion, x]);
@@ -162,7 +172,7 @@ export function ActivityQuickCard({
           stiffness: 330,
           damping: 27,
           mass: 0.82,
-          delay: done && !reduceMotion ? 0.66 : 0,
+          delay: done && !reduceMotion ? 0.92 : 0,
         },
       }}
       className={`activity-quick-card${done ? ' activity-quick-card--done' : ''}${exiting ? ` activity-quick-card--exit-${exiting}` : ''}${burst ? ' activity-quick-card--burst' : ''}${rollback ? ' activity-quick-card--rollback' : ''}`}
@@ -232,11 +242,14 @@ export function ActivityQuickCard({
             type="button"
             className={`activity-quick-card__check${exiting === 'complete' ? ' activity-quick-card__check--done' : ''}`}
             aria-label={`Concluir ${occurrence.name}`}
-            disabled={busy || Boolean(exiting)}
+            disabled={busy || Boolean(exiting) || completionLocked}
             onClick={() => commitComplete(checkRef.current)}
           >
             {exiting === 'complete' ? <Check size={18} strokeWidth={3} /> : <Icon size={18} />}
           </button>
+        ) : null}
+        {xpLabel && !done ? (
+          <span className="activity-quick-card__xp" aria-label={`Recompensa ${xpLabel}`}>{xpLabel}</span>
         ) : null}
         <button
           type="button"

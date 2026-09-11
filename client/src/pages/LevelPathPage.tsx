@@ -75,7 +75,9 @@ function LevelNode({ node, busy, disabled, onClaim }: { node: LevelRewardTrackNo
           ))}
         </span>
         <span className="level-path-node__status">
-          {busy ? 'Coletando…' : node.canClaim ? 'Coletar' : node.claimed ? 'Coletada' : 'Em breve'}
+          {busy ? 'Coletando…' : node.canClaim ? 'Coletar' : node.claimed ? 'Coletada' : (
+            <span className="level-path-node__locked"><LockKeyhole size={12} aria-hidden /> Bloqueado</span>
+          )}
         </span>
       </button>
     </article>
@@ -213,9 +215,12 @@ export function LevelPathPage() {
         {track.unclaimedCount > 0 && <button type="button" onClick={() => void claimAll()} disabled={busyLevel !== null}><Gift size={18} />{busyLevel === 'all' ? 'Coletando…' : `Coletar todas · ${track.unclaimedCount}`}</button>}
       </section>
 
-      <section className="level-path-track" aria-label="Trilha de recompensas por nível">
+      <section className="level-path-track level-path-track--upward" aria-label="Trilha de recompensas por nível">
+        <div className="level-path-track__clouds" aria-hidden />
         <div className="level-path-track__stem" aria-hidden />
+        <div className="level-path-track__nodes">
         {track.nodes.map((node) => <LevelNode key={node.level} node={node} busy={busyLevel === node.level} disabled={busyLevel !== null} onClaim={(level) => void claim(level)} />)}
+        </div>
         {track.hiddenFromLevel && (
           <div className="level-path-fog" role="note" aria-label={`Recompensas a partir do nível ${track.hiddenFromLevel} ainda estão ocultas.`}>
             <LockKeyhole size={22} aria-hidden />
@@ -223,6 +228,24 @@ export function LevelPathPage() {
             <span>Continue evoluindo para revelar novas recompensas.</span>
           </div>
         )}
+      </section>
+
+      <section className="level-path-premium-scaffold" aria-labelledby="level-path-premium-title">
+        <div className="level-path-premium-scaffold__roots" aria-hidden />
+        <h2 id="level-path-premium-title">Trilha premium</h2>
+        <p>Recompensas extras ao longo do caminho — Folhas douradas, cosméticos e Frozen Streak.</p>
+        <button
+          type="button"
+          className="level-path-premium-scaffold__cta"
+          onClick={() =>
+            showGameToast('Pagamento ainda não configurado. Em breve você poderá desbloquear o passe por aqui.', {
+              variant: 'info',
+            })
+          }
+        >
+          Conhecer o Level Pass
+        </button>
+        <small>Pagamento ainda não configurado</small>
       </section>
 
       {showReturn && <button type="button" className="level-path-return" onClick={() => currentNodeRef.current?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' })}><ChevronUp size={17} /> Voltar ao meu nível</button>}

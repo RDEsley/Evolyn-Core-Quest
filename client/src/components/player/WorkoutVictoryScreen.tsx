@@ -109,17 +109,29 @@ export function WorkoutVictoryScreen({
   footnote,
   firstWorkoutToday = true,
 }: Props) {
-  const { history, stats, user } = useApp();
+  const { history, stats, user, daySnapshot } = useApp();
   const [showBreakdown, setShowBreakdown] = useState(false);
   const compact = saved && !firstWorkoutToday;
 
   const week = useMemo(() => {
     const todayKey = toLocalDateKey(new Date());
     const monday = getWeekStartSaoPaulo();
+    const frozen = new Set(user?.gamificacao?.streak_congelamentos ?? []);
+
+    if (daySnapshot?.week?.length) {
+      return daySnapshot.week.map((day, i) => ({
+        key: day.day_key,
+        label: DAY_LABELS[i] ?? DAY_LABELS[0],
+        trained: day.active || (saved && day.day_key === todayKey),
+        frozen: !day.active && day.frozen,
+        isToday: day.day_key === todayKey,
+        isFuture: day.day_key > todayKey,
+      }));
+    }
+
     const trained = new Set<string>();
     for (const entry of history) trained.add(toLocalDateKey(entry.concluido_em));
     if (saved) trained.add(todayKey);
-    const frozen = new Set(user?.gamificacao?.streak_congelamentos ?? []);
     return Array.from({ length: 7 }, (_, i) => {
       const key = addDaysSaoPaulo(monday, i);
       return {
@@ -131,7 +143,7 @@ export function WorkoutVictoryScreen({
         isFuture: key > todayKey,
       };
     });
-  }, [history, saved, user?.gamificacao?.streak_congelamentos]);
+  }, [daySnapshot, history, saved, user?.gamificacao?.streak_congelamentos]);
 
   const streakShown = streakCelebration ?? stats?.streak_atual ?? 0;
 
@@ -291,7 +303,7 @@ export function WorkoutVictoryScreen({
             {firstWorkoutToday && (
               <ShareCardTrigger
                 className="mt-5 w-full"
-                user={user ?? null}
+                user={user}
                 data={{
                   kind: 'workout',
                   workoutName,

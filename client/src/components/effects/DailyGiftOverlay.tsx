@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, useReducedMotion } from 'framer-motion';
-import { Gift, Snowflake, Sparkles, Zap } from 'lucide-react';
+import { Snowflake, Sparkles, Zap } from 'lucide-react';
 import { GameButton } from '@/components/ui/GameButton';
 import { GameLeafIcon, GoldenLeafIcon } from '@/components/ui/CurrencyIcon';
+import { LottieView } from '@/components/ui/LottieView';
+import { useLottieAsset } from '@/hooks/useLottieAsset';
 import { claimDailyGift } from '@/lib/api/daily-gift';
 import { getErrorMessage } from '@/lib/api-errors';
 import { DAILY_GIFT_OPEN_EVENT, emitLeafPulse } from '@/lib/daily-gift-ui';
@@ -18,12 +20,11 @@ import { emitProgressionFeedback } from '@/lib/progression-feedback';
 import type { DailyGiftRewardPayload } from '@shared/economy/daily-gift';
 import type { LevelUpCelebration } from '@/types';
 
-type Phase = 'closed' | 'box' | 'glow' | 'burst' | 'reveal';
+type Phase = 'closed' | 'opening' | 'reveal';
 
-const BOX_MS = 1200;
-const GLOW_MS = 1000;
-const BURST_MS = 900;
-const REDUCED_TO_REVEAL_MS = 400;
+const OPENING_LOTTIE_URL = '/assets/OpeningGift.json';
+const REWARD_LIGHT_LOTTIE_URL = '/assets/RewardLight.json';
+const REDUCED_OPEN_MS = 450;
 
 function rewardLabel(reward: DailyGiftRewardPayload): string {
   if (reward.type === 'xp' && reward.xp) return `+${reward.xp} XP`;
@@ -48,13 +49,14 @@ function RewardIcon({ reward }: { reward: DailyGiftRewardPayload }) {
 }
 
 /**
- * Celebração do Presente Diário (~5s): box shake → glow → burst → reveal.
- * Toque para fechar após o reveal. Reduced motion encurta o ritual.
+ * Celebração do Presente Diário: OpeningGift → reveal com RewardLight em loop.
  */
 export function DailyGiftOverlay() {
   const reduceMotion = Boolean(useReducedMotion());
   const { applyUser } = useAuth();
   const { refresh } = useApp();
+  const openingData = useLottieAsset(OPENING_LOTTIE_URL, !reduceMotion);
+  const rewardLightData = useLottieAsset(REWARD_LIGHT_LOTTIE_URL);
   const [phase, setPhase] = useState<Phase>('closed');
   const [reward, setReward] = useState<DailyGiftRewardPayload | null>(null);
   const [claiming, setClaiming] = useState(false);
@@ -95,7 +97,6 @@ export function DailyGiftOverlay() {
       emitXpEarned(payload.xp);
     }
     if (payload.leaves && payload.leaves > 0) {
-      // TODO: partículas de Folhas voando até a pill; por ora pulso simples se data-leaf-target existir.
       emitLeafPulse(payload.leaves);
     }
     if (payload.golden && payload.golden > 0) {
@@ -103,35 +104,20 @@ export function DailyGiftOverlay() {
     }
   }, []);
 
-  const runCeremony = useCallback(
+  const enterReveal = useCallback(
     (payload: DailyGiftRewardPayload) => {
-      clearTimers();
       setReward(payload);
-
-      if (reduceMotion) {
-        setPhase('reveal');
-        applyRewardFx(payload);
-        return;
-      }
-
-      setPhase('box');
-      timers.current.push(
-        window.setTimeout(() => setPhase('glow'), BOX_MS),
-        window.setTimeout(() => setPhase('burst'), BOX_MS + GLOW_MS),
-        window.setTimeout(() => {
-          setPhase('reveal');
-          applyRewardFx(payload);
-        }, BOX_MS + GLOW_MS + BURST_MS),
-      );
+      setPhase('reveal');
+      applyRewardFx(payload);
     },
-    [applyRewardFx, clearTimers, reduceMotion],
+    [applyRewardFx],
   );
 
   const startClaim = useCallback(async () => {
     if (busyRef.current) return;
     busyRef.current = true;
     setClaiming(true);
-    setPhase(reduceMotion ? 'reveal' : 'box');
+    setPhase('opening');
     try {
       const result = await claimDailyGift();
       pendingLevelUp.current = result.level_up;
@@ -139,15 +125,11 @@ export function DailyGiftOverlay() {
       window.dispatchEvent(new Event('evolyn:daily-gift-claimed'));
       void refresh();
       playSuccess();
+      setReward(result.reward);
       if (reduceMotion) {
         timers.current.push(
-          window.setTimeout(() => {
-            setReward(result.reward);
-            applyRewardFx(result.reward);
-          }, REDUCED_TO_REVEAL_MS),
+          window.setTimeout(() => enterReveal(result.reward), REDUCED_OPEN_MS),
         );
-      } else {
-        runCeremony(result.reward);
       }
     } catch (error) {
       showGameToast(getErrorMessage(error, 'Não foi possível abrir o presente.'), {
@@ -157,7 +139,11 @@ export function DailyGiftOverlay() {
     } finally {
       setClaiming(false);
     }
-  }, [applyRewardFx, applyUser, close, reduceMotion, refresh, runCeremony]);
+  }, [applyUser, close, enterReveal, reduceMotion, refresh]);
+
+  const handleOpeningComplete = useCallback(() => {
+    if (reward) enterReveal(reward);
+  }, [enterReveal, reward]);
 
   useEffect(() => {
     const onOpen = () => {
@@ -198,36 +184,44 @@ export function DailyGiftOverlay() {
         animate={{ opacity: 1, scale: 1 }}
         onClick={(event) => event.stopPropagation()}
       >
-        {(phase === 'box' || phase === 'glow' || phase === 'burst') && (
-          <div className={`daily-gift-box daily-gift-box--${phase}`} aria-hidden>
-            <Gift size={56} strokeWidth={1.75} />
-            {phase === 'glow' || phase === 'burst' ? (
-              <span className="daily-gift-box__glow" aria-hidden />
+        {phase === 'opening' && !reduceMotion && reward && (
+          <div className="daily-gift-overlay__lottie daily-gift-overlay__lottie--opening" aria-hidden>
+            {openingData ? (
+              <LottieView
+                data={openingData}
+                loop={false}
+                contain
+                onComplete={handleOpeningComplete}
+              />
             ) : null}
-            {phase === 'burst' ? <span className="daily-gift-box__burst" aria-hidden /> : null}
           </div>
         )}
 
         {phase === 'reveal' && reward && (
-          <div className="daily-gift-reveal">
-            <p className="daily-gift-reveal__eyebrow">Presente do dia</p>
-            <h2 id="daily-gift-title" className="daily-gift-reveal__title">
-              Você ganhou!
-            </h2>
-            <div className={`daily-gift-reveal__reward daily-gift-reveal__reward--${reward.type}`}>
-              <span className="daily-gift-reveal__icon">
-                <RewardIcon reward={reward} />
-              </span>
-              <strong>{rewardLabel(reward)}</strong>
+          <div className="daily-gift-reveal-wrap">
+            <div className="daily-gift-overlay__lottie daily-gift-overlay__lottie--reward" aria-hidden>
+              {rewardLightData ? <LottieView data={rewardLightData} loop contain /> : null}
             </div>
-            <GameButton className="mt-4 w-full" onClick={close}>
-              Continuar
-            </GameButton>
-            <p className="daily-gift-reveal__hint">Toque fora para fechar</p>
+            <div className="daily-gift-reveal">
+              <p className="daily-gift-reveal__eyebrow">Presente do dia</p>
+              <h2 id="daily-gift-title" className="daily-gift-reveal__title">
+                Você ganhou!
+              </h2>
+              <div className={`daily-gift-reveal__reward daily-gift-reveal__reward--${reward.type}`}>
+                <span className="daily-gift-reveal__icon">
+                  <RewardIcon reward={reward} />
+                </span>
+                <strong>{rewardLabel(reward)}</strong>
+              </div>
+              <GameButton className="mt-4 w-full" onClick={close}>
+                Continuar
+              </GameButton>
+              <p className="daily-gift-reveal__hint">Toque fora para fechar</p>
+            </div>
           </div>
         )}
 
-        {phase !== 'reveal' && (
+        {phase === 'opening' && (
           <p className="daily-gift-overlay__status" aria-live="polite">
             {claiming ? 'Abrindo presente…' : 'Preparando sua recompensa…'}
           </p>

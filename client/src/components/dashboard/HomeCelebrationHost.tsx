@@ -8,6 +8,7 @@ import {
   peekNextHomeCelebration,
   type HomeCelebration,
 } from '@/lib/home-celebrations';
+import { useBlocker } from 'react-router-dom';
 import { playStreak } from '@/lib/sounds';
 import { successHaptic } from '@/lib/platform/native-runtime';
 import {
@@ -40,7 +41,6 @@ async function startCelebration(
   const slot = next.kind === 'frozen' ? 'frozen' : 'streak';
   await acquireFullscreenCelebration(slot);
   if (next.kind === 'streak_up') void prewarmLottieAsset(FIRE_STREAK_URL);
-  consumeHomeCelebration(next.id);
   setEvent(next);
 }
 
@@ -53,6 +53,9 @@ export function HomeCelebrationHost() {
   const reduceMotion = Boolean(useReducedMotion());
   const [event, setEvent] = useState<HomeCelebration | null>(null);
   const showingRef = useRef(false);
+  const streakBlocking = event?.kind === 'streak_up';
+
+  useBlocker(streakBlocking);
 
   useEffect(() => {
     const tryStart = () => {
@@ -82,6 +85,7 @@ export function HomeCelebrationHost() {
       timers.push(
         window.setTimeout(() => {
           const slot = event.kind === 'frozen' ? 'frozen' : 'streak';
+          consumeHomeCelebration(event.id);
           releaseFullscreenCelebration(slot);
           showingRef.current = false;
           setEvent(null);
@@ -104,6 +108,7 @@ export function HomeCelebrationHost() {
 
   const dismissFrozen = () => {
     if (!event || event.kind !== 'frozen') return;
+    consumeHomeCelebration(event.id);
     releaseFullscreenCelebration('frozen');
     showingRef.current = false;
     setEvent(null);

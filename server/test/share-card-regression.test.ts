@@ -15,7 +15,8 @@ describe('share card identity', () => {
     expect(card).toContain('xpLevelFromTotal');
     expect(card).toContain('CosmeticAvatar');
     expect(card).toContain('Plantando a sua evolução');
-    expect(victory).toContain('user={user ?? null}');
+    expect(victory).toContain('user={user}');
+    expect(card).toContain('resolveCosmeticos');
     expect(victory).toContain('leavesGained: abdoriaGained');
     expect(victory).toContain('durationLabel');
     expect(css).toContain('linear-gradient(156deg, #f8fffc');

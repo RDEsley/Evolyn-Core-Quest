@@ -41,7 +41,11 @@
 }
 
 .game-xp-bar--daily .game-xp-bar__fill {
-  background: repeating-linear-gradient(90deg, #fcd34d 0, #fcd34d 8px, #fbbf24 8px, #fbbf24 16px);
+  background: linear-gradient(90deg, #a855f7 0%, #ec4899 48%, #f472b6 100%);
+}
+
+.game-xp-bar--daily.game-xp-bar--capped .game-xp-bar__fill {
+  background: linear-gradient(90deg, #9333ea 0%, #db2777 50%, #f472b6 100%);
 }
 
 .game-xp-bar--extra .game-xp-bar__fill {
@@ -51,7 +55,7 @@
 .game-xp-bar--capped {
   box-shadow:
     inset 2px 2px 0 rgba(0, 0, 0, 0.12),
-    0 0 0 1px #f59e0b;
+    0 0 0 1px rgb(192 132 252 / 55%);
 }
 
 .game-xp-bar-wrap--full {

@@ -3,7 +3,7 @@ import { CosmeticAvatar } from '@/components/cosmetics/CosmeticAvatar';
 import { GameLeafIcon } from '@/components/ui/CurrencyIcon';
 import { resolveEquippedTitle } from '@/lib/cosmetic-title';
 import { xpLevelFromTotal } from '@shared/types/xp-level';
-import type { IUserDocument } from '@/types';
+import { resolveCosmeticos, type IUserDocument } from '@/types';
 
 interface WorkoutShareData {
   kind: 'workout';
@@ -50,14 +50,17 @@ function shareHeading(data: ShareCardData) {
 export function ShareCard({ data, user }: Props) {
   const firstName = user?.nome?.trim().split(/\s+/)[0] || 'Atleta Evolyn';
   const level = xpLevelFromTotal(user?.gamificacao.nivel_xp ?? 0);
-  const equippedTitle = resolveEquippedTitle(user?.cosmeticos.titulo_equipado)?.name;
+  const cosmeticos = resolveCosmeticos(user?.cosmeticos, user?.gamificacao.nivel_xp);
+  const equippedTitle = resolveEquippedTitle(cosmeticos.titulo_equipado)?.name;
   const heading = shareHeading(data);
   const streak = data.kind === 'record'
     ? user?.gamificacao.streak_atual ?? 0
     : data.streakAtual ?? user?.gamificacao.streak_atual ?? 0;
 
   return (
-    <div className={`share-card share-card--${data.kind}`}>
+    <div
+      className={`share-card share-card--${data.kind}${cosmeticos.banner_equipado && cosmeticos.banner_equipado !== 'fundo_padrao' ? ` share-card--banner-${cosmeticos.banner_equipado.replace('fundo_', '')}` : ''}`}
+    >
       <div className="share-card__ambient" aria-hidden>
         <span />
         <span />

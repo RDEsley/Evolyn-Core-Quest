@@ -67,27 +67,28 @@ function makeUser(overrides: Partial<UserRecord> = {}): UserRecord {
 }
 
 describe('Economy 2.0 — activity pool', () => {
-  it('paga 25 XP full e 10 mínimo', () => {
+  it('paga 30 XP full e 10 mínimo', () => {
     expect(
       computeActivityReward({ kind: 'full', alreadyCompletedToday: false }).xp,
     ).toBe(ACTIVITY_XP_FULL);
     expect(
       computeActivityReward({ kind: 'minimum', alreadyCompletedToday: false }).xp,
     ).toBe(ACTIVITY_XP_MINIMUM);
-    expect(ACTIVITY_XP_FULL).toBe(25);
+    expect(ACTIVITY_XP_FULL).toBe(30);
     expect(ACTIVITY_XP_MINIMUM).toBe(10);
   });
 
-  it('10×25 enchem o pool; 11ª concessão = 0', () => {
+  it('enche o pool de atividade até o teto; depois = 0', () => {
     const user = makeUser();
     let total = 0;
-    for (let i = 0; i < 10; i += 1) {
+    for (let i = 0; i < 8; i += 1) {
       total += awardActivityXp(user, ACTIVITY_XP_FULL);
     }
-    expect(total).toBe(ACTIVITY_DAILY_XP_CAP);
-    expect(user.xp_diario.activity_ganho_hoje).toBe(250);
+    expect(total).toBe(240);
+    expect(awardActivityXp(user, ACTIVITY_XP_FULL)).toBe(10);
+    expect(user.xp_diario.activity_ganho_hoje).toBe(ACTIVITY_DAILY_XP_CAP);
     expect(awardActivityXp(user, ACTIVITY_XP_FULL)).toBe(0);
-    expect(user.gamificacao.nivel_xp).toBe(250);
+    expect(user.gamificacao.nivel_xp).toBe(ACTIVITY_DAILY_XP_CAP);
   });
 
   it('não confunde pool de atividade com treino', () => {

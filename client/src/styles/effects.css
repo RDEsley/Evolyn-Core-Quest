@@ -827,6 +827,17 @@
     0 0 11px rgb(16 185 129 / 0.42);
 }
 
+.xp-orb-layer__orb--meta {
+  width: 1rem;
+  height: 1rem;
+  margin-left: -0.5rem;
+  margin-top: -0.5rem;
+  background: radial-gradient(circle at 35% 28%, #fce7f3 0%, #e879f9 48%, #a855f7 100%);
+  box-shadow:
+    0 0 8px rgb(232 121 249 / 0.9),
+    0 0 18px rgb(168 85 247 / 0.45);
+}
+
 .level-up-overlay__backdrop {
   position: absolute;
   inset: 0;

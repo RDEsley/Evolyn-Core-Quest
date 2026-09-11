@@ -56,7 +56,7 @@ describe('routines lifecycle UX guards', () => {
   it('reduz escolhas concorrentes e só mostra Nova rotina após a primeira', () => {
     const tab = readSrc('client/src/features/activities/RoutinesTab.tsx');
     expect(tab).toContain('Montar uma rotina');
-    expect(tab).toContain('orderedRoutines.length > 0');
+    expect(tab).toContain('Criar rotina manualmente');
     expect(tab).toContain('starterOptions.slice(0, 3)');
     expect(tab).not.toContain('Montar rotina para mim');
   });

@@ -73,13 +73,14 @@ export interface QuestContext {
 }
 
 export const QUEST_DAILY_XP_BUDGET = 30;
-export const QUEST_WEEKLY_XP_BUDGET = 60;
-/** Por missão mensal. Com QUEST_MONTHLY_COUNT=2 o orçamento total mensal é 160 XP. */
+/** Orçamento total das 3 semanais (ex.: 3×30 XP). */
+export const QUEST_WEEKLY_XP_BUDGET = 90;
+/** Por missão mensal. Com QUEST_MONTHLY_COUNT=3 o orçamento total mensal é 240 XP. */
 export const QUEST_MONTHLY_XP_BUDGET = 80;
 
 export const QUEST_DAILY_COUNT = 3;
-export const QUEST_WEEKLY_COUNT = 2;
-export const QUEST_MONTHLY_COUNT = 2;
+export const QUEST_WEEKLY_COUNT = 3;
+export const QUEST_MONTHLY_COUNT = 3;
 
 /** Pool completo — a seleção escolhe um subconjunto elegível e estável. */
 export const QUEST_TEMPLATE_POOL: readonly QuestDefinition[] = [
@@ -600,7 +601,7 @@ function fallbackMonthly(ctx: QuestContext): QuestDefinition {
 
 /**
  * Escolhe missões estáveis para o usuário neste instante (período SP).
- * Sempre retorna 3 diárias + 2 semanais + 1 mensal quando há fallbacks.
+ * Sempre retorna 3 diárias + 3 semanais + 3 mensais quando há fallbacks.
  * Preferir `ensureQuestAssignments` no servidor para persistir o conjunto.
  */
 export function selectQuestsForUser(
@@ -677,7 +678,8 @@ export function selectQuestsForUser(
     const nutritionPool = monthlyEligible.filter((q) => q.domain === 'nutrition');
     const otherPool = monthlyEligible.filter((q) => q.domain !== 'nutrition');
     const nutritionPick = stablePick(nutritionPool, `${userId}:${monthlyKey}:nutrition`, 1);
-    const otherPick = stablePick(otherPool, `${userId}:${monthlyKey}:other`, 1);
+    const otherCount = Math.max(1, QUEST_MONTHLY_COUNT - nutritionPick.length);
+    const otherPick = stablePick(otherPool, `${userId}:${monthlyKey}:other`, otherCount);
     monthly = [...nutritionPick, ...otherPick].map((q) => materializeQuest(q, ctx));
   } else {
     const nonNutrition = monthlyEligible.filter((q) => q.domain !== 'nutrition');

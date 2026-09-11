@@ -1,6 +1,6 @@
-import { useId, useMemo, useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { CheckCircle2, History, NotebookPen, Plus, Trash2, X } from 'lucide-react';
+import { CheckCircle2, NotebookPen, Plus, Trash2, X } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { GameButton } from '@/components/ui/GameButton';
 import { showGameToast } from '@/lib/game-toast';
@@ -10,26 +10,16 @@ import { emitXpEarned } from '@/lib/xp-orbs';
 import { playClick, playSuccess } from '@/lib/sounds';
 import { getTodaySaoPaulo } from '@shared/utils/timezone';
 import {
-  BLOCO_NOTAS_HISTORICO_DIAS,
   BLOCO_NOTAS_LIMITE_MSG,
   BLOCO_NOTAS_MAX,
   NOTA_TEXTO_MAX,
   ordenarNotas,
   resolveBlocoNotas,
-  resolveBlocoNotasHistorico,
-  sanitizeBlocoNotasHistorico,
   type NotaItem,
 } from '@shared/bloco-notas';
 
-function formatDiaBR(dia: string): string {
-  return dia.split('-').reverse().join('/');
-}
-
-/** Pequeno burst de partículas ao concluir um item — só a flourish decorativa,
-    a marcação em si (check, risco, reordenar) funciona igual com "Celebrações"
-    desligado. */
 function NotaBurst() {
-  const particulas = useMemo(() => Array.from({ length: 6 }, (_, i) => i), []);
+  const particulas = Array.from({ length: 6 }, (_, i) => i);
   return (
     <span className="nota-burst" aria-hidden>
       {particulas.map((i) => {
@@ -53,22 +43,11 @@ function NotaBurst() {
   );
 }
 
-/**
- * Lembretes (ex-"Bloco de Notas") — lista de tarefas livre dentro da seção
- * Atividades: não é sobre bem-estar, é pra qualquer coisa que o jogador
- * queira anotar (afazeres, lista de compras, lembretes...). Concluir dá um
- * empurrãozinho de dopamina (som + partículas + risco animado) e o item
- * desce pro fim da lista — igual a qualquer app de tarefas que vicia de
- * usar. Nunca sustenta streak; dá XP fixo (silencioso, sem toast) por item.
- */
 export function BlocoNotasCard() {
   const { user, persist, applyServerUser } = usePreferencesPersist();
   const [novoTexto, setNovoTexto] = useState('');
   const [justCompletedId, setJustCompletedId] = useState<string | null>(null);
   const [confirmarLimparTudo, setConfirmarLimparTudo] = useState(false);
-  const [mostrarHistorico, setMostrarHistorico] = useState(false);
-  // useId (não Date.now/Math.random) — id estável e puro pra cada item novo,
-  // um contador por instância do componente garante que não repete.
   const idPrefix = useId();
   const novoIdSeqRef = useRef(0);
 
@@ -76,17 +55,6 @@ export function BlocoNotasCard() {
   const notas = ordenarNotas(resolveBlocoNotas(user?.preferencias));
   const feitas = notas.filter((n) => n.feita);
   const noLimite = notas.length >= BLOCO_NOTAS_MAX;
-  const historico = resolveBlocoNotasHistorico(user?.preferencias);
-  const historicoAgrupado = useMemo(() => {
-    const grupos = new Map<string, typeof historico>();
-    for (const item of historico) {
-      const dia = item.concluida_em.slice(0, 10);
-      const lista = grupos.get(dia) ?? [];
-      lista.push(item);
-      grupos.set(dia, lista);
-    }
-    return [...grupos.entries()];
-  }, [historico]);
 
   const adicionar = () => {
     const texto = novoTexto.trim().slice(0, NOTA_TEXTO_MAX);
@@ -130,24 +98,8 @@ export function BlocoNotasCard() {
           }
         : n,
     );
-    const patch: Record<string, unknown> = { bloco_notas: atualizado };
-    // Concluir também registra no histórico (30 dias) — sobrevive a excluir
-    // o item da lista ativa ou a "Limpar tudo", pra ficar como registro do
-    // que o jogador fez, mesmo depois de riscar a lista.
-    if (marcarFeita) {
-      patch.bloco_notas_historico = sanitizeBlocoNotasHistorico([
-        { texto: nota.texto, concluida_em: agora },
-        ...historico,
-      ]);
-    }
-    persist(patch);
+    persist({ bloco_notas: atualizado });
 
-    // XP silencioso (sem toast) por lembrete concluído — nunca ao desmarcar.
-    // Rota própria (não a fila de preferências) porque XP é sempre
-    // server-authoritative, com teto diário. `applyServerUser` (não
-    // `applyUser`) porque essa resposta carrega as `preferencias` de antes da
-    // marcação: aplicá-la crua desmarcava o item que o usuário acabou de
-    // riscar.
     if (marcarFeita) {
       void grantLembreteXp(nota.id, getTodaySaoPaulo())
         .then((res) => {
@@ -155,7 +107,7 @@ export function BlocoNotasCard() {
           if (res.xp_ganho > 0) emitXpEarned(res.xp_ganho);
         })
         .catch(() => {
-          /* XP de lembrete é um bônus discreto — falha silenciosa, sem toast de erro */
+          /* XP de lembrete é um bônus discreto */
         });
     }
   };
@@ -174,26 +126,27 @@ export function BlocoNotasCard() {
     setConfirmarLimparTudo(false);
   };
 
-  const apagarHistorico = () => {
-    persist({ bloco_notas_historico: [] }, 'Histórico apagado.');
-  };
+  const topAction =
+    feitas.length > 0
+      ? { label: 'Remover concluídas', onClick: limparConcluidas, danger: false }
+      : notas.length > 0
+        ? { label: 'Remover tudo', onClick: () => setConfirmarLimparTudo(true), danger: true }
+        : null;
 
   return (
     <div className="bloco-notas">
-      <div className="bloco-notas__resumo-row">
-        {notas.length > 0 && (
-          <p className="bloco-notas__resumo">
-            <strong>{feitas.length}</strong>/{notas.length} concluídas
-          </p>
-        )}
-        <button
-          type="button"
-          className="bloco-notas__historico-link"
-          onClick={() => setMostrarHistorico(true)}
-        >
-          <History size={12} aria-hidden /> Histórico
-        </button>
-      </div>
+      {topAction ? (
+        <div className="bloco-notas__top-actions">
+          <button
+            type="button"
+            className={`bloco-notas__top-link${topAction.danger ? ' bloco-notas__top-link--danger' : ''}`}
+            onClick={topAction.onClick}
+          >
+            {topAction.danger ? <Trash2 size={12} aria-hidden /> : null}
+            {topAction.label}
+          </button>
+        </div>
+      ) : null}
 
       <div className="bloco-notas__add">
         <input
@@ -275,75 +228,6 @@ export function BlocoNotasCard() {
           {BLOCO_NOTAS_LIMITE_MSG}
         </p>
       )}
-
-      {notas.length > 0 && (
-        <div className="bloco-notas__footer">
-          {feitas.length > 0 && (
-            <GameButton variant="secondary" className="!w-auto flex-1" onClick={limparConcluidas}>
-              Limpar concluídas
-            </GameButton>
-          )}
-          <GameButton
-            variant="danger"
-            className="!w-auto flex-1 flex items-center justify-center gap-1.5"
-            onClick={() => setConfirmarLimparTudo(true)}
-          >
-            <Trash2 size={14} aria-hidden /> Limpar tudo
-          </GameButton>
-        </div>
-      )}
-
-      <Modal
-        open={mostrarHistorico}
-        onClose={() => setMostrarHistorico(false)}
-        labelledBy="bloco-notas-historico-title"
-      >
-        <h2
-          id="bloco-notas-historico-title"
-          className="flex items-center gap-2 text-base font-extrabold text-stone-800"
-        >
-          <History size={16} aria-hidden /> Histórico de concluídas
-        </h2>
-        <p className="mt-1 text-xs font-semibold text-stone-500">
-          Fica guardado por {BLOCO_NOTAS_HISTORICO_DIAS} dias e some sozinho depois disso.
-        </p>
-
-        {historico.length === 0 ? (
-          <p className="mt-4 py-6 text-center text-sm font-bold text-stone-400">
-            Nada concluído ainda.
-          </p>
-        ) : (
-          <div className="bloco-notas-historico__scroll mt-3">
-            {historicoAgrupado.map(([dia, itens]) => (
-              <div key={dia} className="bloco-notas-historico__grupo">
-                <p className="bloco-notas-historico__data">{formatDiaBR(dia)}</p>
-                <ul>
-                  {itens.map((item, i) => (
-                    <li key={i} className="bloco-notas-historico__item">
-                      <CheckCircle2 size={13} aria-hidden /> {item.texto}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-        )}
-
-        <div className="mt-4 flex gap-2">
-          <GameButton
-            variant="secondary"
-            className="!w-auto flex-1"
-            onClick={() => setMostrarHistorico(false)}
-          >
-            Fechar
-          </GameButton>
-          {historico.length > 0 && (
-            <GameButton variant="danger" className="!w-auto flex-1" onClick={apagarHistorico}>
-              Apagar histórico
-            </GameButton>
-          )}
-        </div>
-      </Modal>
 
       <Modal
         open={confirmarLimparTudo}

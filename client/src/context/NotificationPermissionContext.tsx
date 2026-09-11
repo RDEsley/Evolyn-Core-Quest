@@ -102,10 +102,12 @@ export function NotificationPermissionProvider({ children }: { children: ReactNo
   }, [applyUser, optOut, user]);
 
   const openSettings = useCallback(async () => {
-    await notificationScheduler.openSystemSettings?.();
-    showGameToast('Abra as configurações do sistema para ativar notificações.', {
-      variant: 'info',
-    });
+    const opened = (await notificationScheduler.openSystemSettings?.()) ?? false;
+    if (!opened) {
+      showGameToast('Abra as configurações do sistema para ativar notificações.', {
+        variant: 'info',
+      });
+    }
   }, []);
 
   const markOnboardingSkipped = useCallback(() => {

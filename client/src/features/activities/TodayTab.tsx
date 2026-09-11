@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Filter, Plus, Search } from 'lucide-react';
 import { GameButton } from '@/components/ui/GameButton';
 import {
@@ -9,6 +9,7 @@ import {
   type ActivityListFilter,
   type ActivityOccurrence,
 } from '@shared/activities';
+import { ACTIVITY_DAILY_XP_CAP, ACTIVITY_XP_FULL } from '@shared/economy/activity-xp';
 import { getTodaySaoPaulo } from '@shared/utils/timezone';
 import { showGameToast } from '@/lib/game-toast';
 import { getErrorMessage } from '@/lib/api-errors';
@@ -23,6 +24,11 @@ import type { useActivitiesData } from './useActivitiesData';
 import { EvolynEmptyState } from '@/components/ui/EvolynEmptyState';
 import { LayoutGroup } from 'framer-motion';
 import type { XpEarnedOriginRect } from '@/lib/xp-orbs';
+import {
+  isActivityCompletionLocked,
+  subscribeActivityCompletionLock,
+} from '@/lib/activity-completion-lock';
+import { useApp } from '@/hooks/useApp';
 
 const FILTERS: { id: ActivityListFilter; label: string }[] = [
   { id: 'todas', label: 'Todas' },
@@ -33,16 +39,36 @@ const FILTERS: { id: ActivityListFilter; label: string }[] = [
   { id: 'outros', label: 'Outros' },
 ];
 
+function formatActivityXpLabel(
+  activityId: string,
+  todayLogs: { activity_id: string | null; day_key: string }[],
+  activityXpToday: number,
+): string | null {
+  const already = todayLogs.some((log) => log.activity_id === activityId);
+  if (already) return null;
+  const remaining = Math.max(0, ACTIVITY_DAILY_XP_CAP - activityXpToday);
+  if (remaining <= 0) return null;
+  const award = Math.min(ACTIVITY_XP_FULL, remaining);
+  if (award < ACTIVITY_XP_FULL) return `até +${award} XP`;
+  return `+${ACTIVITY_XP_FULL} XP`;
+}
+
 export function TodayTab({ data }: { data: ReturnType<typeof useActivitiesData> }) {
+  const { stats } = useApp();
   const today = getTodaySaoPaulo();
   const [creatorOpen, setCreatorOpen] = useState(false);
   const [details, setDetails] = useState<ActivityOccurrence | null>(null);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<ActivityListFilter>('todas');
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [hintSlotUsed, setHintSlotUsed] = useState(false);
+  const [completionLocked, setCompletionLocked] = useState(isActivityCompletionLocked());
+
+  useEffect(() => subscribeActivityCompletionLock(() => setCompletionLocked(isActivityCompletionLocked())), []);
 
   const todayLogs = useMemo(() => data.logs.filter((log) => log.day_key === today), [data.logs, today]);
+  const activityXpToday = stats?.activity_xp_hoje ?? 0;
 
   const plannedToday = useMemo(
     () => plannedOccurrencesForDay(data.activities, today, todayLogs),
@@ -64,7 +90,6 @@ export function TodayTab({ data }: { data: ReturnType<typeof useActivitiesData> 
 
   const groups = groupOccurrences(planned);
   const visibleCount = planned.length + backlog.length;
-  const doneCount = groups.done.length + backlog.filter((item) => item.status === 'done').length;
   const activityById = useMemo(
     () => new Map(data.activities.map((activity) => [activity.id, activity])),
     [data.activities],
@@ -121,6 +146,11 @@ export function TodayTab({ data }: { data: ReturnType<typeof useActivitiesData> 
     })();
   };
 
+  const closeSearch = () => {
+    setQuery('');
+    setSearchOpen(false);
+  };
+
   const renderList = (title: string, items: ActivityOccurrence[]) =>
     items.length === 0 ? null : (
       <section className="flex flex-col gap-2">
@@ -132,6 +162,8 @@ export function TodayTab({ data }: { data: ReturnType<typeof useActivitiesData> 
               key={cardKey}
               occurrence={item}
               busy={data.isBusy(item.activity_id)}
+              completionLocked={completionLocked}
+              xpLabel={formatActivityXpLabel(item.activity_id, todayLogs, activityXpToday)}
               playHint={!hintSlotUsed && firstHintKey === cardKey}
               onHintConsumed={() => setHintSlotUsed(true)}
               onComplete={(originEl) => completeOptimistic(item.activity_id, originEl)}
@@ -148,41 +180,75 @@ export function TodayTab({ data }: { data: ReturnType<typeof useActivitiesData> 
       <QuickNote />
       <DailyXpMetaCard />
 
-      {data.activities.length > 0 ? (
-        <p className="text-sm font-bold text-stone-600">
-          {filter === 'hoje'
-            ? `${groups.done.length} de ${planned.length} hoje`
-            : `${doneCount} de ${visibleCount} · ${plannedToday.length} no dia`}
-        </p>
-      ) : (
+      {data.activities.length === 0 ? (
         <EvolynEmptyState
           title="Nenhuma atividade por aqui ainda"
           description="Crie algo que você quer repetir e o Evolyn organiza o resto."
           action={<GameButton onClick={() => setCreatorOpen(true)}>Criar atividade</GameButton>}
         />
-      )}
+      ) : (
+        <>
+          {visibleCount > 0 ? (
+            <p className="activities-toolbar__count">{visibleCount} atividades</p>
+          ) : null}
 
-      <div className="flex items-center gap-2">
-        <label className="activities-search flex-1">
-          <Search size={15} aria-hidden />
-          <input
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Buscar atividade"
-            aria-label="Buscar atividades por nome"
-          />
-        </label>
-        <button
-          type="button"
-          className={`activities-filter-toggle${filtersOpen || filter !== 'todas' ? ' is-on' : ''}`}
-          aria-expanded={filtersOpen}
-          onClick={() => setFiltersOpen((value) => !value)}
-        >
-          <Filter size={15} aria-hidden />
-          Filtros
-        </button>
-      </div>
+          <div className="activities-toolbar">
+            {searchOpen ? (
+              <>
+                <button
+                  type="button"
+                  className="activities-toolbar__primary is-compact"
+                  aria-label="Nova atividade"
+                  onClick={() => {
+                    closeSearch();
+                    setCreatorOpen(true);
+                  }}
+                >
+                  <Plus size={18} aria-hidden />
+                </button>
+                <label className="activities-toolbar__search">
+                  <Search size={15} aria-hidden />
+                  <input
+                    type="search"
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                    placeholder="Buscar atividade"
+                    aria-label="Buscar atividades por nome"
+                    autoFocus
+                  />
+                </label>
+              </>
+            ) : (
+              <button
+                type="button"
+                className="activities-toolbar__primary"
+                onClick={() => setCreatorOpen(true)}
+              >
+                <Plus size={16} aria-hidden /> Nova atividade
+              </button>
+            )}
+            {!searchOpen && (
+              <button
+                type="button"
+                className="activities-toolbar__icon"
+                aria-label="Buscar atividades"
+                onClick={() => setSearchOpen(true)}
+              >
+                <Search size={17} aria-hidden />
+              </button>
+            )}
+            <button
+              type="button"
+              className={`activities-toolbar__icon${filtersOpen || filter !== 'todas' ? ' is-on' : ''}`}
+              aria-expanded={filtersOpen}
+              aria-label="Filtros de atividades"
+              onClick={() => setFiltersOpen((value) => !value)}
+            >
+              <Filter size={17} aria-hidden />
+            </button>
+          </div>
+        </>
+      )}
 
       {filtersOpen && (
         <div className="activities-filter-chips" role="listbox" aria-label="Filtros de atividades">
@@ -212,14 +278,6 @@ export function TodayTab({ data }: { data: ReturnType<typeof useActivitiesData> 
       {visibleCount === 0 && data.activities.length > 0 && (
         <p className="text-sm font-bold text-stone-500">Nenhuma atividade com esse filtro.</p>
       )}
-
-      <GameButton
-        variant="secondary"
-        className="flex items-center justify-center gap-2"
-        onClick={() => setCreatorOpen(true)}
-      >
-        <Plus size={16} /> Nova atividade
-      </GameButton>
 
       <ActivityCreatorSheet
         open={creatorOpen}

@@ -100,19 +100,17 @@ function timeToMinutes(time: string): number {
 }
 
 /**
- * Ids de atividade concluídos hoje *dentro desta rotina especificamente*.
- * Isola por `routine_id` — uma conclusão avulsa da mesma atividade feita
- * fora da rotina (ou dentro de outra rotina) não conta aqui. Usado tanto
- * pelo Day Guide quanto pelo RoutineRunner (progresso/isolamento de cada
- * execução de rotina).
+ * Atividades concluídas hoje para progresso de rotina.
+ * A atividade é canônica: qualquer log do dia conta, com ou sem `routine_id`
+ * (sem XP duplicado — o servidor zera a base na segunda conclusão).
  */
 export function routineDoneActivityIdsToday(
-  routine: { id: string },
+  _routine: { id: string },
   todayLogs: DayGuideLogInput[],
 ): Set<string> {
   const done = new Set<string>();
   for (const log of todayLogs) {
-    if (log.routine_id !== routine.id || !log.activity_id) continue;
+    if (!log.activity_id) continue;
     done.add(log.activity_id);
   }
   return done;
