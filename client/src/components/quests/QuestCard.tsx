@@ -7,7 +7,16 @@ import {
   type MouseEvent,
   type CSSProperties,
 } from 'react';
-import { CalendarDays, CalendarRange, Gift, Sparkles, Sun } from 'lucide-react';
+import {
+  CalendarDays,
+  CalendarRange,
+  CheckCircle2,
+  Gift,
+  PartyPopper,
+  Sparkles,
+  Sun,
+} from 'lucide-react';
+import { useReducedMotion } from 'framer-motion';
 import { listQuests, claimQuest, type QuestStatus } from '@/lib/api/quests';
 import { useAuth } from '@/hooks/useAuth';
 import { useMidnightRefresh } from '@/context/MidnightRefreshContext';
@@ -16,6 +25,8 @@ import { showGameToast } from '@/lib/game-toast';
 import { emitXpEarned } from '@/lib/xp-orbs';
 import { emitProgressionFeedback } from '@/lib/progression-feedback';
 import { GameButton } from '@/components/ui/GameButton';
+import { LottieView } from '@/components/ui/LottieView';
+import { useLottieAsset } from '@/hooks/useLottieAsset';
 import {
   resolveQuestBoardPhase,
   shouldWipeQuestsOnLoadFailure,
@@ -24,6 +35,8 @@ import {
 type QuestScope = QuestStatus['scope'];
 
 const SCOPES: QuestScope[] = ['daily', 'weekly', 'monthly'];
+const CONFETTI_LOTTIE_URL = '/assets/Confetti.json';
+const CLAIM_CONFETTI_MS = 2200;
 
 const SCOPE_META: Record<
   QuestScope,
@@ -31,6 +44,8 @@ const SCOPE_META: Record<
     label: string;
     short: string;
     hint: string;
+    completeTitle: string;
+    completeMessage: string;
     Icon: typeof Sun;
   }
 > = {
@@ -38,21 +53,77 @@ const SCOPE_META: Record<
     label: 'Hoje',
     short: 'Diárias',
     hint: '3 missões do dia · renovam à meia-noite',
+    completeTitle: 'Dia completo!',
+    completeMessage: 'Você coletou as 3 missões de hoje. Volte amanhã para renovar.',
     Icon: Sun,
   },
   weekly: {
     label: 'Esta semana',
     short: 'Semanais',
-    hint: 'Metas da semana · Seg → Dom',
+    hint: '3 metas da semana · Seg → Dom',
+    completeTitle: 'Semana concluída!',
+    completeMessage: 'As 3 missões semanais já foram coletadas. Nova rodada na segunda.',
     Icon: CalendarDays,
   },
   monthly: {
     label: 'Este mês',
     short: 'Mensais',
-    hint: '2 desafios do mês · recompensa maior',
+    hint: '3 desafios do mês · recompensa maior',
+    completeTitle: 'Mês concluído!',
+    completeMessage: 'Você coletou os 3 desafios do mês. Novas missões no próximo ciclo.',
     Icon: CalendarRange,
   },
 };
+
+function MissionPeriodEmpty({
+  scope,
+  mode,
+}: {
+  scope: QuestScope;
+  mode: 'empty' | 'complete';
+}) {
+  const meta = SCOPE_META[scope];
+  const Icon = mode === 'complete' ? CheckCircle2 : PartyPopper;
+  return (
+    <div className={`missions-board__empty missions-board__empty--${mode}`} role="status">
+      <span className="missions-board__empty-icon" aria-hidden>
+        <Icon size={22} />
+      </span>
+      <strong>
+        {mode === 'complete' ? meta.completeTitle : 'Nenhuma missão neste período'}
+      </strong>
+      <p>
+        {mode === 'complete'
+          ? meta.completeMessage
+          : 'Assim que o período carregar, suas 3 missões aparecem aqui.'}
+      </p>
+    </div>
+  );
+}
+
+/** Confete local da coleta — só na página de missões; respeita reduced-motion. */
+function MissionClaimConfetti({ active, onDone }: { active: boolean; onDone: () => void }) {
+  const reduceMotion = useReducedMotion();
+  const data = useLottieAsset(CONFETTI_LOTTIE_URL, active && !reduceMotion);
+
+  useEffect(() => {
+    if (!active) return undefined;
+    if (reduceMotion) {
+      onDone();
+      return undefined;
+    }
+    const timer = window.setTimeout(onDone, CLAIM_CONFETTI_MS);
+    return () => window.clearTimeout(timer);
+  }, [active, onDone, reduceMotion]);
+
+  if (!active || reduceMotion || !data) return null;
+
+  return (
+    <div className="missions-board__claim-confetti" aria-hidden>
+      <LottieView data={data} loop={false} cover speed={0.85} />
+    </div>
+  );
+}
 
 function QuestRow({
   quest,
@@ -109,6 +180,7 @@ export function QuestCard({ compact }: { compact?: boolean }) {
   const [refreshing, setRefreshing] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [claiming, setClaiming] = useState<string | null>(null);
+  const [celebrateClaim, setCelebrateClaim] = useState(false);
   const [activeScope, setActiveScope] = useState<QuestScope>('daily');
   const trackRef = useRef<HTMLDivElement>(null);
   const paneRefs = useRef<Partial<Record<QuestScope, HTMLElement | null>>>({});
@@ -162,17 +234,27 @@ export function QuestCard({ compact }: { compact?: boolean }) {
 
   useMidnightRefresh(reload);
 
-  const handleClaim = async (quest: QuestStatus, origin: HTMLElement | null) => {
+  const clearClaimCelebration = useCallback(() => {
+    setCelebrateClaim(false);
+  }, []);
+
+  const handleClaim = async (
+    quest: QuestStatus,
+    origin: HTMLElement | null,
+    withConfetti: boolean,
+  ) => {
     if (claiming) return;
     setClaiming(quest.id);
     try {
       const res = await claimQuest(quest.id);
       applyUser(res.user);
       if (res.xp_ganho > 0) emitXpEarned(res.xp_ganho, origin);
+      // Level-up global ok; não enfileirar celebração da Home (streak/confetti).
       emitProgressionFeedback({ level_up: res.level_up });
       void successHaptic();
       showGameToast(`+${res.xp_ganho} XP pela missão "${quest.title}"!`, { variant: 'success' });
       setQuests((prev) => prev.map((q) => (q.id === quest.id ? { ...q, claimed: true } : q)));
+      if (withConfetti) setCelebrateClaim(true);
       window.dispatchEvent(new Event('evolyn:quests-changed'));
     } catch (err) {
       showGameToast(err instanceof Error ? err.message : 'Erro ao coletar.', { variant: 'error' });
@@ -278,7 +360,7 @@ export function QuestCard({ compact }: { compact?: boolean }) {
           <GameButton
             size="sm"
             disabled={claiming === highlight.id}
-            onClick={(event) => void handleClaim(highlight, event.currentTarget)}
+            onClick={(event) => void handleClaim(highlight, event.currentTarget, false)}
           >
             Coletar
           </GameButton>
@@ -298,6 +380,8 @@ export function QuestCard({ compact }: { compact?: boolean }) {
       aria-label="Missões"
       aria-busy={initialLoading || refreshing || undefined}
     >
+      <MissionClaimConfetti active={celebrateClaim} onDone={clearClaimCelebration} />
+
       <header className="missions-board__header">
         <h3 className="game-section-title flex items-center gap-2">
           <Gift size={16} aria-hidden /> Missões
@@ -360,6 +444,7 @@ export function QuestCard({ compact }: { compact?: boolean }) {
           const Icon = meta.Icon;
           const items = groups[scope];
           const claimedCount = items.filter((q) => q.claimed).length;
+          const allClaimed = items.length > 0 && claimedCount === items.length;
           const xpTotal = items.reduce((sum, q) => sum + q.xp, 0);
           return (
             <article
@@ -368,7 +453,7 @@ export function QuestCard({ compact }: { compact?: boolean }) {
                 paneRefs.current[scope] = node;
               }}
               data-scope={scope}
-              className={`missions-board__pane missions-board__pane--${scope}`}
+              className={`missions-board__pane missions-board__pane--${scope}${allClaimed ? ' missions-board__pane--complete' : ''}`}
               aria-label={meta.label}
               style={{ '--missions-count': items.length } as CSSProperties}
             >
@@ -381,21 +466,23 @@ export function QuestCard({ compact }: { compact?: boolean }) {
                   <p className="missions-board__pane-hint">{meta.hint}</p>
                 </div>
                 <div className="missions-board__pane-stats">
-                  <strong>{claimedCount}/{items.length}</strong>
+                  <strong>{claimedCount}/{items.length || 3}</strong>
                   <small>até {xpTotal} XP</small>
                 </div>
               </div>
 
               <div className="missions-board__pane-list">
                 {items.length === 0 ? (
-                  <p className="missions-board__empty">Nenhuma missão neste período.</p>
+                  <MissionPeriodEmpty scope={scope} mode="empty" />
+                ) : allClaimed ? (
+                  <MissionPeriodEmpty scope={scope} mode="complete" />
                 ) : (
                   items.map((quest) => (
                     <QuestRow
                       key={quest.id}
                       quest={quest}
                       claiming={claiming}
-                      onClaim={(q, origin) => void handleClaim(q, origin)}
+                      onClaim={(q, origin) => void handleClaim(q, origin, true)}
                     />
                   ))
                 )}

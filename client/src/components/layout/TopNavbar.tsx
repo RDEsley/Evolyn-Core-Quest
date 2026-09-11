@@ -24,6 +24,8 @@ export interface TopNavbarProps {
   /** Nó pronto (ex.: <AnimatedTitleText>) — já traz sua própria classe/animação. */
   userTitle?: ReactNode;
   coinsEarnedPulse?: number | null;
+  /** Pulso +N nas Folhas douradas (pouso / wallet-changed). */
+  gemsEarnedPulse?: number | null;
   /** Incrementa a cada grupo de pousos de XP orbs — dispara glow/micro-scale. */
   xpLandPulse?: number;
   onProfileClick?: () => void;
@@ -52,7 +54,9 @@ function ResourcePill({ icon, amount, label, pulse, tone }: ResourcePillProps) {
   useEffect(() => {
     const onPulse = (event: Event) => {
       const detail = (event as CustomEvent<{ amount?: number; tone?: string }>).detail;
-      if (detail?.tone && detail.tone !== tone) return;
+      // Sem tone no detail: só a pill de Folhas (legado leaf-pulse). Com tone: match estrito.
+      const eventTone = detail?.tone ?? (event.type === 'evolyn:leaf-pulse' ? 'leaf' : undefined);
+      if (eventTone !== tone) return;
       const el = pillRef.current;
       if (!el || reduceMotion) return;
       el.classList.remove('top-navbar__pill--leaf-hit');
@@ -113,6 +117,7 @@ export function TopNavbar({
   avatar,
   userTitle,
   coinsEarnedPulse,
+  gemsEarnedPulse,
   xpLandPulse = 0,
   onProfileClick,
   actions,
@@ -193,6 +198,7 @@ export function TopNavbar({
             icon={<GoldenLeafIcon size={21} animated />}
             amount={gemsAmount}
             label="Folhas douradas"
+            pulse={gemsEarnedPulse}
             tone="golden"
           />
           {actions}

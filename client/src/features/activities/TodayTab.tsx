@@ -45,14 +45,16 @@ function formatActivityXpLabel(
   activityId: string,
   todayLogs: { activity_id: string | null; day_key: string }[],
   activityXpToday: number,
+  status: string,
 ): string | null {
+  if (status === 'done') return null;
   const already = todayLogs.some((log) => log.activity_id === activityId);
   if (already) return null;
   const remaining = Math.max(0, ACTIVITY_DAILY_XP_CAP - activityXpToday);
-  if (remaining <= 0) return null;
+  if (remaining <= 0) return `${ACTIVITY_XP_FULL} XP · meta cheia`;
   const award = Math.min(ACTIVITY_XP_FULL, remaining);
   if (award < ACTIVITY_XP_FULL) return `até +${award} XP`;
-  return `+${ACTIVITY_XP_FULL} XP`;
+  return `${ACTIVITY_XP_FULL} XP`;
 }
 
 export function TodayTab({ data }: { data: ReturnType<typeof useActivitiesData> }) {
@@ -156,7 +158,10 @@ export function TodayTab({ data }: { data: ReturnType<typeof useActivitiesData> 
   const renderList = (title: string, items: ActivityOccurrence[]) =>
     items.length === 0 ? null : (
       <section className="flex flex-col gap-2">
-        <h3 className="text-[0.7rem] font-extrabold uppercase tracking-wide text-stone-400">{title}</h3>
+        <h3 className="text-[0.7rem] font-extrabold uppercase tracking-wide text-stone-400">
+          {title}
+          <span className="activities-group-count"> · {items.length}</span>
+        </h3>
         {items.map((item) => {
           const cardKey = occurrenceListKey(item);
           return (
@@ -165,7 +170,7 @@ export function TodayTab({ data }: { data: ReturnType<typeof useActivitiesData> 
               occurrence={item}
               busy={data.isBusy(item.activity_id)}
               completionLocked={completionLocked}
-              xpLabel={formatActivityXpLabel(item.activity_id, todayLogs, activityXpToday)}
+              xpLabel={formatActivityXpLabel(item.activity_id, todayLogs, activityXpToday, item.status)}
               playHint={!hintSlotUsed && firstHintKey === cardKey}
               onHintConsumed={() => setHintSlotUsed(true)}
               onComplete={(originEl) => completeOptimistic(item.activity_id, originEl)}
@@ -225,11 +230,6 @@ export function TodayTab({ data }: { data: ReturnType<typeof useActivitiesData> 
                 <Plus size={16} aria-hidden /> Nova atividade
               </button>
             )}
-            {visibleCount > 0 ? (
-              <span className="activities-toolbar__count" aria-label={`${visibleCount} atividades`}>
-                {visibleCount}
-              </span>
-            ) : null}
             {!searchOpen && (
               <button
                 type="button"

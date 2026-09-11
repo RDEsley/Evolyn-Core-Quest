@@ -12,19 +12,18 @@ import {
   isActivityCompletionLocked,
   releaseActivityCompletionLock,
 } from '@/lib/activity-completion-lock';
+import { waitActivityRewardFlights } from '@/lib/activity-reward-settle';
 
 const COMPLETE_RATIO = 0.38;
 const ARCHIVE_RATIO = 0.38;
 const VELOCITY = 520;
 const detailsSuppressedUntil = new Map<string, number>();
 
-/** Coreografia: strike → check → reward → settle */
+/** Coreografia: strike → check → reward → settle (settle espera pousos reais). */
 const STRIKE_MS = 620;
 const CHECK_MS = 320;
-const SETTLE_MS = 520;
 const REDUCED_STRIKE_MS = 80;
 const REDUCED_CHECK_MS = 40;
-const REDUCED_SETTLE_MS = 40;
 
 type CompletePhase = 'idle' | 'striking' | 'checked' | 'rewarding' | 'settling';
 
@@ -71,6 +70,9 @@ export function ActivityQuickCard({
   const actionPending = useRef(false);
   const phaseTimers = useRef<number[]>([]);
   const heldLock = useRef(false);
+  const settleAbort = useRef<AbortController | null>(null);
+  const settlePromise = useRef<Promise<void> | null>(null);
+  const settleStarted = useRef(false);
   const occurrenceKey = `${occurrence.activity_id}:${occurrence.occurrence_key}`;
 
   const x = useMotionValue(0);
@@ -84,6 +86,24 @@ export function ActivityQuickCard({
   const clearPhaseTimers = () => {
     for (const id of phaseTimers.current) window.clearTimeout(id);
     phaseTimers.current = [];
+  };
+
+  const abortSettleWait = () => {
+    settleAbort.current?.abort();
+    settleAbort.current = null;
+    settlePromise.current = null;
+    settleStarted.current = false;
+  };
+
+  const armRewardSettleWait = () => {
+    abortSettleWait();
+    const controller = new AbortController();
+    settleAbort.current = controller;
+    settlePromise.current = waitActivityRewardFlights({
+      reduceMotion,
+      signal: controller.signal,
+    });
+    return settlePromise.current;
   };
 
   const releaseHeldLock = () => {
@@ -117,6 +137,7 @@ export function ActivityQuickCard({
   useEffect(
     () => () => {
       clearPhaseTimers();
+      abortSettleWait();
       releaseHeldLock();
     },
     [],
@@ -150,6 +171,8 @@ export function ActivityQuickCard({
     phaseTimers.current.push(
       window.setTimeout(() => {
         setPhase('rewarding');
+        // Armar ANTES do complete para capturar emits/pousos da API.
+        armRewardSettleWait();
         onComplete(origin);
       }, strikeMs + checkMs),
     );
@@ -190,25 +213,30 @@ export function ActivityQuickCard({
     setExiting(null);
     setPhase('idle');
     setRollback(true);
+    abortSettleWait();
     releaseHeldLock();
     void animate(x, 0, { type: 'spring', stiffness: 420, damping: 30 });
     const timer = window.setTimeout(() => setRollback(false), 520);
     return () => window.clearTimeout(timer);
   }, [busy, exiting, occurrence.status, phase, x]);
 
-  // Sucesso: settle e libera lock.
+  // Sucesso: settle espera pouso real de XP + meta (com timeout de segurança).
   useEffect(() => {
     if (!done || busy || exiting !== 'complete') return;
     if (phase !== 'rewarding' && phase !== 'checked') return;
+    if (settleStarted.current) return;
+    settleStarted.current = true;
     setPhase('settling');
-    const settleMs = reduceMotion ? REDUCED_SETTLE_MS : SETTLE_MS;
-    const timer = window.setTimeout(() => {
+    const flights = settlePromise.current ?? waitActivityRewardFlights({ reduceMotion });
+    void flights.then(() => {
+      settlePromise.current = null;
+      settleAbort.current = null;
+      settleStarted.current = false;
       x.set(0);
       setExiting(null);
       setPhase('idle');
       releaseHeldLock();
-    }, settleMs);
-    return () => window.clearTimeout(timer);
+    });
   }, [busy, done, exiting, phase, reduceMotion, x]);
 
   const showStrike = phase === 'striking' || phase === 'checked' || phase === 'rewarding' || phase === 'settling' || done;
@@ -226,7 +254,7 @@ export function ActivityQuickCard({
           stiffness: 330,
           damping: 27,
           mass: 0.82,
-          delay: done && !reduceMotion ? 0.55 : 0,
+          delay: phase === 'settling' && !reduceMotion ? 0.12 : 0,
         },
       }}
       className={`activity-quick-card${done ? ' activity-quick-card--done' : ''}${exiting ? ` activity-quick-card--exit-${exiting}` : ''}${showBurst ? ' activity-quick-card--burst' : ''}${phase === 'striking' ? ' activity-quick-card--striking' : ''}${rollback ? ' activity-quick-card--rollback' : ''}`}

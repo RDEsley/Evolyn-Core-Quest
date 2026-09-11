@@ -190,6 +190,9 @@ export function NutritionRecipes({
 
       {!loading && recipes.length === 0 && (
         <section className="nutrition-empty nutrition-empty--recipes">
+          <span className="nutrition-empty__icon" aria-hidden>
+            <Plus size={20} />
+          </span>
           <strong>{query ? 'Nenhuma receita encontrada' : 'Sua próxima receita começa aqui'}</strong>
           <p>{query ? 'Tente outro termo ou remova alguns filtros.' : 'Crie uma combinação com os alimentos do catálogo.'}</p>
           <GameButton variant="secondary" onClick={() => setCreateOpen(true)}><Plus size={15} /> Criar receita</GameButton>

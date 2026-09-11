@@ -8,7 +8,7 @@ import {
   peekNextHomeCelebration,
   type HomeCelebration,
 } from '@/lib/home-celebrations';
-import { setCelebrationNavLocked } from '@/lib/celebration-nav-lock';
+import { setCelebrationNavLocked, isCelebrationNavLocked } from '@/lib/celebration-nav-lock';
 import { playStreak } from '@/lib/sounds';
 import { successHaptic } from '@/lib/platform/native-runtime';
 import {
@@ -64,19 +64,52 @@ export function HomeCelebrationHost() {
     return () => setCelebrationNavLocked(false);
   }, [streakBlocking]);
 
+  // Browser/PWA: temporary history trap during streak_up (BrowserRouter-safe).
+  useEffect(() => {
+    if (!streakBlocking) return undefined;
+    const LOCK_KEY = 'evolynStreakLock';
+    const lockState = { ...(typeof window.history.state === 'object' && window.history.state
+      ? window.history.state
+      : {}), [LOCK_KEY]: 1 };
+    window.history.pushState(lockState, '');
+
+    const onPopState = () => {
+      if (!isCelebrationNavLocked()) return;
+      window.history.pushState(lockState, '');
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => {
+      window.removeEventListener('popstate', onPopState);
+      if (
+        typeof window.history.state === 'object' &&
+        window.history.state &&
+        (window.history.state as { evolynStreakLock?: number }).evolynStreakLock
+      ) {
+        window.history.back();
+      }
+    };
+  }, [streakBlocking]);
+
   useEffect(() => {
     if (!streakBlocking || !Capacitor.isNativePlatform()) return undefined;
+    let cancelled = false;
     let remove: (() => void) | undefined;
     void (async () => {
       const { App } = await import('@capacitor/app');
+      if (cancelled) return;
       const handle = await App.addListener('backButton', () => {
         // Consome o back — não sai da tela durante streak_up.
       });
+      if (cancelled) {
+        void handle.remove();
+        return;
+      }
       remove = () => {
         void handle.remove();
       };
     })();
     return () => {
+      cancelled = true;
       remove?.();
     };
   }, [streakBlocking]);
