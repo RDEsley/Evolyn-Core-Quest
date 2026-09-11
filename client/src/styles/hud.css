@@ -127,6 +127,15 @@
   box-shadow: 2px 2px 0 var(--game-ink);
 }
 
+.game-bottom-nav--locked {
+  pointer-events: none;
+  opacity: 0.55;
+}
+
+.game-bottom-nav--locked .game-bottom-nav__item {
+  pointer-events: none;
+}
+
 .game-bottom-nav {
   position: fixed;
   inset-inline: 0;
