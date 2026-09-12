@@ -77,6 +77,17 @@ export function isExerciseMediaStaticHold(
   return definition.format === 'png' || definition.format === 'svg' || definition.format === 'webp';
 }
 
+/** Só formatos com arquivo real entram no preload via `Image()`. Procedural não tem asset. */
+export function needsExerciseMediaFilePreload(
+  definition: ExerciseMediaDefinition | null | undefined,
+  reducedMotion = false,
+): boolean {
+  if (!isExerciseMediaRenderable(definition)) return false;
+  if (definition.format === 'procedural') return false;
+  if (isExerciseMediaStaticHold(definition)) return true;
+  return !reducedMotion;
+}
+
 export function exerciseMediaFileName(slug: string): string {
   return requireExerciseMediaDefinition(slug).fileName;
 }
@@ -92,15 +103,7 @@ export function resolveExerciseMediaPreload(
   for (const slug of [currentSlug, nextSlug]) {
     if (!slug || seen.has(slug)) continue;
     const definition = getExerciseMediaDefinition(slug);
-    if (!isExerciseMediaRenderable(definition)) continue;
-    if (isExerciseMediaStaticHold(definition)) {
-      // Holds (procedural ou arquivo) entram no preload — inclusive com reduced motion.
-      seen.add(slug);
-      selected.push(definition);
-      continue;
-    }
-    if (reducedMotion) continue;
-    if (definition.format === 'procedural') continue;
+    if (!definition || !needsExerciseMediaFilePreload(definition, reducedMotion)) continue;
     seen.add(slug);
     selected.push(definition);
   }

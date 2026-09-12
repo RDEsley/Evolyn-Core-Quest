@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Dumbbell, ListChecks, Sparkles } from 'lucide-react';
+import { countDaySummaryActions, countUniqueCompletedActivities } from '@shared/home/day-summary-actions';
 import { getHourSaoPaulo } from '@shared/utils/timezone';
 import type { DaySnapshot } from '@/lib/api/day';
 
@@ -11,16 +12,6 @@ type DaySummaryTone =
   | 'progressing'
   | 'secured'
   | 'meta_full';
-
-function countDoneOccurrences(day: DaySnapshot | null | undefined): number {
-  if (!day?.occurrences) return 0;
-  return day.occurrences.filter((item) => item.status === 'done').length;
-}
-
-function countRoutineProgress(day: DaySnapshot | null | undefined): number {
-  if (!day?.routines) return 0;
-  return day.routines.reduce((sum, routine) => sum + (routine.items_done ?? 0), 0);
-}
 
 function resolveTone(input: {
   diaAtivo: boolean;
@@ -117,12 +108,8 @@ export function DaySummary({
     return () => window.clearInterval(id);
   }, []);
 
-  const actionsDone = useMemo(() => {
-    const occ = countDoneOccurrences(day);
-    const routineItems = countRoutineProgress(day);
-    const workout = day?.treino_hoje ? 1 : 0;
-    return occ + routineItems + workout;
-  }, [day]);
+  const actionsDone = useMemo(() => countDaySummaryActions(day), [day]);
+  const activityActions = useMemo(() => countUniqueCompletedActivities(day), [day]);
 
   const activityXp = day?.activity_xp_hoje ?? 0;
   const activityCap = day?.activity_xp_cap ?? 250;
@@ -152,10 +139,10 @@ export function DaySummary({
       </p>
       {(actionsDone > 0 || treinoHoje || activityXp > 0) && (
         <ul className="day-summary__chips" aria-label="Resumo do dia">
-          {actionsDone > 0 ? (
+          {activityActions > 0 ? (
             <li>
               <ListChecks size={12} aria-hidden />
-              {actionsDone} ação{actionsDone === 1 ? '' : 'ões'}
+              {activityActions} ação{activityActions === 1 ? '' : 'ões'}
             </li>
           ) : null}
           {treinoHoje ? (

@@ -350,7 +350,12 @@
 }
 
 .exercise-motion.is-paused *,
-.exercise-motion.is-paused {
+.exercise-motion.is-paused,
+.exercise-motion.is-hold-static *,
+.exercise-motion.is-hold-static,
+.exercise-demo--static-hold .exercise-motion,
+.exercise-demo--static-hold .exercise-motion * {
+  animation: none !important;
   animation-play-state: paused !important;
 }
 

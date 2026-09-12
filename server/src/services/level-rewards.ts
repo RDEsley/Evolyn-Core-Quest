@@ -54,7 +54,7 @@ async function loadLevel(userId: string): Promise<number> {
   return xpLevelFromTotal(user.gamificacao.nivel_xp);
 }
 
-async function loadEntitlement(userId: string, currentLevel: number): Promise<LevelPassEntitlement> {
+async function loadEntitlement(userId: string, _currentLevel: number): Promise<LevelPassEntitlement> {
   const { data, error } = await getSupabase()
     .from('profiles')
     .select('has_level_pass,level_pass_legacy_through')
@@ -69,22 +69,21 @@ async function loadEntitlement(userId: string, currentLevel: number): Promise<Le
     return { hasLevelPass, legacyThrough: rawLegacy };
   }
 
-  // Primeiro contato com V2: congela o nível atual para não paywallar progresso V1.
-  const legacyThrough = Math.max(0, currentLevel);
+  // Pós-backfill V2: null = sem grandfather (usuário novo / ainda não migrado).
+  // Nunca congela o nível atual aqui — isso expandiria watermark indevidamente.
   const { error: updateError } = await getSupabase()
     .from('profiles')
-    .update({ level_pass_legacy_through: legacyThrough })
+    .update({ level_pass_legacy_through: 0 })
     .eq('id', userId)
     .is('level_pass_legacy_through', null);
 
   if (updateError) {
-    // Coluna pode ainda não existir em ambientes sem migration — não derruba o track.
     if (!/level_pass_legacy_through/i.test(updateError.message ?? '')) {
       throw updateError;
     }
   }
 
-  return { hasLevelPass, legacyThrough };
+  return { hasLevelPass, legacyThrough: 0 };
 }
 
 async function listClaimRows(userId: string, maxLevel: number): Promise<LevelRewardClaimRow[]> {

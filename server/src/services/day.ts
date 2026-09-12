@@ -173,11 +173,10 @@ export async function getDaySnapshot(userId: string) {
 
   const liveActivityIds = new Set(activities.map((activity) => activity.id));
 
-  // items_done is isolated per routine: a log only counts toward a routine's
-  // progress when it was recorded through that exact routine_id, so the same
-  // activity shared by two routines (or completed standalone) never silently
-  // marks the other routine's item as done.
-  // Contagem usa só Activities ainda disponíveis (arquivadas não incham o total).
+  // Progresso de rotina: a Activity é canônica no dia — um log (standalone ou
+  // de qualquer rotina) satisfaz o item em todas as rotinas que a incluem.
+  // Isso é desejável no card da rotina; o Status do Dia NÃO deve somar
+  // items_done das rotinas (evita inflar “N ações” pela mesma conclusão).
   const routineSnapshots = routines.map((routine) => {
     const health = resolveRoutineHealth(routine, liveActivityIds);
     const aliveItems = filterAvailableRoutineItems(routine.items, liveActivityIds);
