@@ -19,6 +19,7 @@ import {
   resolveDailyXpValue,
   type DailyXpLiveState,
 } from '@/lib/daily-xp-state';
+import { resolveDailyGiftReadyState } from '@/lib/daily-gift-ready';
 import { getTodaySaoPaulo } from '@/lib/timezone';
 
 const GIFT_LOTTIE_URL = '/assets/Gift.json';
@@ -119,12 +120,20 @@ export function DailyXpMetaCard() {
     };
   }, []);
 
-  const ready = gift
-    ? Boolean(gift.unlocked && !gift.claimed)
-    : activityXp >= activityCap;
-  const claimed = Boolean(gift?.claimed);
-  const blocked = !ready && !claimed;
-  const giftStateClass = claimed ? ' is-claimed' : ready ? ' is-ready' : blocked ? ' is-blocked' : '';
+  const giftUi = resolveDailyGiftReadyState(gift, activityXp, activityCap);
+  const giftResolved = giftUi.resolved;
+  const ready = giftUi.ready;
+  const claimed = giftUi.claimed;
+  const blocked = giftResolved ? !ready && !claimed : true;
+  const giftStateClass = !giftResolved
+    ? ' is-loading'
+    : claimed
+      ? ' is-claimed'
+      : ready
+        ? ' is-ready'
+        : blocked
+          ? ' is-blocked'
+          : '';
 
   return (
     <section className="daily-xp-meta glass-card p-3.5" aria-label="Meta diária de atividades">
@@ -153,7 +162,9 @@ export function DailyXpMetaCard() {
         </p>
       )}
 
-      <div className="daily-xp-meta__progress">
+      <div
+        className={`daily-xp-meta__progress${ready ? ' is-gift-ready' : ''}${claimed ? ' is-gift-claimed' : ''}`}
+      >
         <div className="daily-xp-meta__bar-col">
           <span
             className={`daily-xp-meta__ratio${ready ? ' is-ready' : ''}${valuePulse ? ' is-pulse' : ''}`}
@@ -175,19 +186,24 @@ export function DailyXpMetaCard() {
           type="button"
           className={`daily-xp-meta__gift-cta${giftStateClass}`}
           onClick={() => ready && !claimed && requestDailyGiftOpen()}
-          disabled={!ready || claimed}
+          disabled={!giftResolved || !ready || claimed}
+          aria-busy={!giftResolved}
           aria-label={
-            ready && !claimed
-              ? 'Abrir presente diário'
-              : claimed
-                ? 'Presente já resgatado'
-                : 'Presente ainda bloqueado'
+            !giftResolved
+              ? 'Carregando status do presente'
+              : ready && !claimed
+                ? 'Abrir presente diário'
+                : claimed
+                  ? 'Presente já resgatado'
+                  : 'Presente ainda bloqueado'
           }
         >
           <span className="daily-xp-meta__gift-lottie" aria-hidden>
-            {giftLottie ? (
+            {giftLottie && giftResolved ? (
               <LottieView data={giftLottie} loop={ready && !claimed} contain />
-            ) : null}
+            ) : (
+              <span className="daily-xp-meta__gift-skeleton" />
+            )}
           </span>
           {ready && !claimed ? (
             <span className="daily-xp-meta__gift-marker is-ready" aria-hidden>

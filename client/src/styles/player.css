@@ -1205,27 +1205,32 @@
   font-weight: 800;
 }
 
-/* Jornada de Core (Treino) — trilha compacta de sementes */
+/* Jornada de Core (Treino) — card mint/teal alinhado ao glass-card--treino */
 .core-journey {
   position: relative;
   overflow: hidden;
   isolation: isolate;
-  padding: 0.75rem 0.85rem 0.7rem;
-  border-radius: 1.15rem;
-  border: 1px solid rgb(16 185 129 / 22%);
+  padding: 0.75rem 0.9rem 0.7rem;
+  border-radius: 1.4rem;
+  border: 2.5px solid rgb(6 95 70 / 55%);
   background:
     radial-gradient(ellipse 70% 55% at 8% 12%, rgb(167 243 208 / 42%), transparent 55%),
     radial-gradient(ellipse 50% 45% at 92% 88%, rgb(209 250 229 / 55%), transparent 58%),
     linear-gradient(145deg, #f0fdf6 0%, #ffffff 48%, #ecfdf5 100%);
-  box-shadow: 0 8px 20px rgb(5 150 105 / 0.06);
+  box-shadow:
+    0 4px 0 rgb(6 95 70 / 28%),
+    0 12px 28px rgb(13 150 121 / 12%);
 }
 
 .core-journey.is-complete {
-  border-color: rgb(251 191 36 / 38%);
+  border-color: rgb(180 83 9 / 38%);
   background:
     radial-gradient(ellipse 65% 50% at 12% 10%, rgb(253 230 138 / 45%), transparent 55%),
     radial-gradient(ellipse 48% 42% at 90% 90%, rgb(167 243 208 / 50%), transparent 58%),
     linear-gradient(145deg, #fffbeb 0%, #ffffff 46%, #ecfdf5 100%);
+  box-shadow:
+    0 4px 0 rgb(180 83 9 / 18%),
+    0 12px 28px rgb(13 150 121 / 10%);
 }
 
 .core-journey__ambient {

@@ -524,24 +524,29 @@
   background: #059669;
 }
 
-/* Fila compacta, legível e centrada no exercício. */
+/* Fila compacta — mesma linguagem de card do Treino (mint/teal). */
 .workout-queue {
   overflow: hidden;
-  background: #fbfdfc;
-  border: 1px solid rgba(59, 89, 80, 0.13);
+  isolation: isolate;
+  border: 2.5px solid rgb(6 95 70 / 55%);
   border-radius: 1.4rem;
-  box-shadow: 0 10px 30px rgba(23, 51, 44, 0.055);
+  background:
+    radial-gradient(ellipse 70% 50% at 92% 0%, rgb(167 243 208 / 28%), transparent 52%),
+    linear-gradient(145deg, rgb(255 255 255 / 96%), rgb(236 253 245 / 92%));
+  box-shadow:
+    0 4px 0 rgb(6 95 70 / 28%),
+    0 12px 28px rgb(13 150 121 / 12%);
 }
 
 .workout-queue__header {
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  padding: 0.9rem 1rem;
+  padding: 0.85rem 1rem;
   background:
-    radial-gradient(circle at 92% 15%, rgba(16, 185, 129, 0.12), transparent 32%),
-    linear-gradient(135deg, #f0fdf8, #fbfdfc);
-  border-bottom: 1px solid rgba(10, 152, 117, 0.1);
+    radial-gradient(circle at 92% 15%, rgb(16 185 129 / 14%), transparent 34%),
+    linear-gradient(135deg, #ecfdf5, rgb(255 255 255 / 72%));
+  border-bottom: 1px solid rgb(13 150 121 / 14%);
 }
 
 .workout-queue__header-icon {

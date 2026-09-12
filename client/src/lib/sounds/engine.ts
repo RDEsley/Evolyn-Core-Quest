@@ -36,13 +36,24 @@ function getAudioContext(): AudioContext | null {
     if (!audioContext || audioContext.state === 'closed') {
       audioContext = new AudioContext();
     }
-    if (audioContext.state === 'suspended') {
-      void audioContext.resume();
-    }
     return audioContext;
   } catch {
     return null;
   }
+}
+
+/** Desbloqueia o AudioContext no gesto do usuário (mobile/PWA). */
+export async function unlockAudioContext(): Promise<AudioContext | null> {
+  const ctx = getAudioContext();
+  if (!ctx) return null;
+  if (ctx.state === 'suspended') {
+    try {
+      await ctx.resume();
+    } catch {
+      return ctx;
+    }
+  }
+  return ctx;
 }
 
 function playTone(
@@ -248,7 +259,7 @@ function playSequenceForPack(
   });
 }
 
-export function previewSfxPack(pack: string) {
+export async function previewSfxPack(pack: string) {
   if (!PACKS[pack]) return;
 
   if (previewRestoreTimer) {
@@ -258,6 +269,8 @@ export function previewSfxPack(pack: string) {
 
   const previous = sfxPack;
   sfxPack = pack;
+
+  await unlockAudioContext();
 
   const def = PACKS[pack];
   const fallbackType = def.click.type ?? 'triangle';

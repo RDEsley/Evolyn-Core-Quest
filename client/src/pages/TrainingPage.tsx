@@ -999,8 +999,8 @@ export function TrainingPage() {
             )}
           </section>
 
-          <details className="builder-advanced rounded-2xl border border-stone-200 bg-white/80 p-3">
-            <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-extrabold text-stone-700">
+          <details className="builder-advanced glass-card glass-card--treino p-3">
+            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-extrabold text-stone-700 [&::-webkit-details-marker]:hidden">
               <GraduationCap size={18} aria-hidden />
               Intensidade do plano
               <span className="ml-auto text-xs font-semibold text-stone-500">
