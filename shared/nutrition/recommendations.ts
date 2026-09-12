@@ -437,3 +437,188 @@ export function balanceSuggestions(
 ): NutritionRecommendation[] {
   return buildNutritionRecommendations(input);
 }
+
+export interface MealPlanFoodSuggestion {
+  name: string;
+  pinned: boolean;
+}
+
+export interface MealPlanSuggestion {
+  meal_type: MealType;
+  foods: MealPlanFoodSuggestion[];
+  message: string;
+  reason?: string;
+}
+
+export interface MealPlanInput extends RecommendationInput {
+  planned_slots: MealType[];
+  pins?: Partial<Record<MealType, string[]>>;
+  swap_nonce?: Partial<Record<MealType, number>>;
+}
+
+const POOL_SIZE = 3;
+
+function mealFoodPool(
+  meal: MealType,
+  goal: NutritionGoal,
+  diet: ReturnType<typeof resolveDiet>,
+  remaining: RecommendationInput['remaining'],
+): string[] {
+  const base = mealHints(meal, goal);
+  const extras: string[] = [];
+  if (remaining.protein_g >= 20) extras.push(...proteinHints(diet).slice(0, 3));
+  if (remaining.carbs_g >= 30) extras.push(...carbHints().slice(0, 2));
+  if (remaining.fat_g >= 15) extras.push(...fatHints(diet).slice(0, 2));
+  if (goal === 'gain' && remaining.calories >= 200) extras.push(...energyHints(diet).slice(0, 3));
+  if (meal === 'breakfast') extras.push('Aveia', 'Banana', 'Ovos', 'Pão integral');
+  if (meal === 'lunch' || meal === 'dinner') extras.push('Arroz', 'Feijão', 'Verduras', 'Frango grelhado');
+  if (meal === 'snack' || meal === 'supper') extras.push('Maçã', 'Iogurte', 'Castanha de caju');
+  const merged = [...base, ...extras];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const name of merged) {
+    const key = foldText(name);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    out.push(name);
+  }
+  return out;
+}
+
+function pickUniqueFoods(
+  pool: string[],
+  count: number,
+  seed: string,
+  blocked: string[],
+): string[] {
+  const filtered = filterHints(pool, blocked);
+  if (filtered.length === 0) return [];
+  const ranked = filtered
+    .map((name, i) => ({ name, rank: fnv1a(`${seed}:pick:${name}:${i}`) }))
+    .sort((a, b) => a.rank - b.rank);
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const row of ranked) {
+    const key = foldText(row.name);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(row.name);
+    if (out.length >= count) break;
+  }
+  return out;
+}
+
+/**
+ * Plano recomendado por refeição planejada.
+ * Itens fixados não mudam; não fixados variam de forma determinística (dia + nonce de troca).
+ */
+export function buildRecommendedMealPlan(input: MealPlanInput): MealPlanSuggestion[] {
+  const diet = resolveDiet(input);
+  const blocked = allergyFolds(input.allergies, input.avoid_foods);
+  const slots = input.planned_slots.length > 0 ? input.planned_slots : (['breakfast', 'lunch', 'snack', 'dinner'] as MealType[]);
+
+  return slots.map((meal) => {
+    const pins = (input.pins?.[meal] ?? [])
+      .map((name) => String(name).trim())
+      .filter(Boolean)
+      .slice(0, POOL_SIZE);
+    const pinnedFoods: MealPlanFoodSuggestion[] = pins
+      .filter((name) => !isBlocked(name, blocked))
+      .map((name) => ({ name, pinned: true }));
+
+    const need = Math.max(0, POOL_SIZE - pinnedFoods.length);
+    const nonce = Math.max(0, Math.floor(Number(input.swap_nonce?.[meal] ?? 0)));
+    const seed = `${input.userId ?? 'anon'}:${input.dayKey ?? 'day'}:${meal}:swap:${nonce}`;
+    const pool = mealFoodPool(meal, input.goal, diet, input.remaining);
+    const pinnedFolds = new Set(pinnedFoods.map((f) => foldText(f.name)));
+    const freePool = pool.filter((name) => !pinnedFolds.has(foldText(name)));
+    const freeFoods = pickUniqueFoods(freePool, need, seed, blocked).map((name) => ({
+      name,
+      pinned: false,
+    }));
+
+    const foods = [...pinnedFoods, ...freeFoods].slice(0, POOL_SIZE);
+    const message =
+      pickOne(
+        [
+          'Sugestão prática para esta refeição — ajuste como preferir.',
+          'Uma combinação simples alinhada ao seu plano de hoje.',
+          'Opções do catálogo para registrar em poucos toques.',
+        ],
+        `${seed}:msg`,
+      ) ?? 'Sugestão prática para esta refeição.';
+
+    return {
+      meal_type: meal,
+      foods,
+      message,
+      reason: 'Plano recomendado (bem-estar; não é orientação clínica)',
+    };
+  });
+}
+
+/** Troca o próximo item não fixado (ou o primeiro se todos livres) de forma determinística. */
+export function swapMealPlanFood(
+  suggestion: MealPlanSuggestion,
+  input: MealPlanInput,
+  foodName?: string,
+): MealPlanSuggestion {
+  const diet = resolveDiet(input);
+  const blocked = allergyFolds(input.allergies, input.avoid_foods);
+  const meal = suggestion.meal_type;
+  const nonce = Math.max(0, Math.floor(Number(input.swap_nonce?.[meal] ?? 0))) + 1;
+  const seed = `${input.userId ?? 'anon'}:${input.dayKey ?? 'day'}:${meal}:swap:${nonce}`;
+  const pool = mealFoodPool(meal, input.goal, diet, input.remaining);
+  const currentFolds = new Set(suggestion.foods.map((f) => foldText(f.name)));
+  const candidates = filterHints(pool, blocked).filter((name) => !currentFolds.has(foldText(name)));
+  const replacement = pickOne(candidates, `${seed}:replace`) ?? pickOne(filterHints(pool, blocked), `${seed}:fallback`);
+
+  if (!replacement) return suggestion;
+
+  const targetFold = foodName ? foldText(foodName) : null;
+  let swapped = false;
+  const foods = suggestion.foods.map((food) => {
+    if (food.pinned) return food;
+    if (swapped) return food;
+    if (targetFold && foldText(food.name) !== targetFold) return food;
+    swapped = true;
+    return { name: replacement, pinned: false };
+  });
+
+  if (!swapped) {
+    const idx = foods.findIndex((f) => !f.pinned);
+    if (idx >= 0) foods[idx] = { name: replacement, pinned: false };
+  }
+
+  return {
+    ...suggestion,
+    foods,
+    message: 'Sugestão atualizada — ainda dá para fixar ou registrar.',
+  };
+}
+
+export function pinMealPlanFood(
+  suggestion: MealPlanSuggestion,
+  foodName: string,
+): MealPlanSuggestion {
+  const fold = foldText(foodName);
+  return {
+    ...suggestion,
+    foods: suggestion.foods.map((food) =>
+      foldText(food.name) === fold ? { ...food, pinned: true } : food,
+    ),
+  };
+}
+
+export function unpinMealPlanFood(
+  suggestion: MealPlanSuggestion,
+  foodName: string,
+): MealPlanSuggestion {
+  const fold = foldText(foodName);
+  return {
+    ...suggestion,
+    foods: suggestion.foods.map((food) =>
+      foldText(food.name) === fold ? { ...food, pinned: false } : food,
+    ),
+  };
+}

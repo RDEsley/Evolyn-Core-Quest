@@ -80,6 +80,7 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
 - Food log / recipe log conta como Dia Ativo (`recordValidDailyAction(..., 'nutrition')`), sem XP.
 - Receitas logadas usam `note` com prefixo `recipe:<id>` (quests/achievements leem isso).
 - Lembretes de refeição vêm de `nutrition_profiles.preferences.meal_reminders` via `deriveNutritionReminders` (ids `nutrition:meal:*`) — não materializar em `lembretes_personalizados`.
+- **Nutrição 2.0**: slots em `preferences.planned_meal_slots` (fallback: lembretes habilitados → café/almoço/lanche/jantar). Progresso diário + claim `nutrition_daily_meal_claims` UNIQUE(user_id, day_key) via RPC `claim_nutrition_meal_reward_atomic` (100 Folhas, fuso SP). Plano recomendado determinístico (`buildRecommendedMealPlan`) com pins/swap em preferences. Import PDF/TXT: parse server-side + revisão obrigatória; sem OCR.
 - Pesagem mantém uma medida canônica por `user_id + day_key`; novo registro no mesmo dia atualiza peso e `recorded_at`. A UI aplica o retorno do POST imediatamente antes do refetch.
 - Cadência de pesagem vive em `nutrition_profiles.preferences.weight_reminder` (`off|daily|weekly|monthly|custom`) e é derivada por `deriveWeightReminder` no scheduler existente. Registro na janela diária, semanal ou mensal suprime novos avisos dessa janela.
 - Catálogo global atual = `evolyn_br_curated`; política e proveniência ficam em `shared/nutrition/provenance.ts` e `docs/internal/NUTRITION_DATA.md`. Importações externas exigem licença comercial compatível e referência por item.
@@ -213,9 +214,9 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
 - Slugs aposentados permanecem legíveis em históricos, mas ficam inativos no catálogo, nos presets e nas recomendações.
 - Os presets 2.0 são sete famílias A–G em três níveis. Presets antigos ficam arquivados (`recomendado=false`) para preservar referências.
 - A fonte de verdade das demonstrações é `shared/exercise-media.json`; paths não devem ser inferidos pelo slug. O pipeline e o inventário ficam em `docs/internal/EXERCISE_MEDIA.md`.
-- Os 27 exercícios ativos têm mídia pronta: 20 GIFs fornecidos/autorizados pelo mantenedor e sete demonstrações procedurais. Jackknife foi aposentado sem alterar os snapshots históricos; V-Ups permanece como a progressão equivalente.
+- Os 27 exercícios ativos têm mídia pronta: 20 GIFs, 4 PNGs de holds (plank, side-plank, hollow-hold, v-hold) e 3 demonstrações procedurais (heel-touches, plank-jacks, reverse-crunch-hip-lift). Jackknife foi aposentado sem alterar os snapshots históricos; V-Ups permanece como a progressão equivalente.
 - Listas renderizam previews estáticos e o Player anima somente o exercício atual. `prefers-reduced-motion` congela a demonstração sem remover instruções textuais.
-- Holds isométricos procedurais são pose estática de primeira classe (sem Pausar e sem animação CSS contínua). Preload via `Image()` só ocorre para arquivos reais — procedural nunca busca `.svg` inexistente.
+- Holds isométricos com PNG são pose estática de primeira classe (sem Pausar e sem animação CSS). Preload via `Image()` ocorre para arquivos reais; procedural nunca busca `.svg` inexistente.
 
 ## Consolidação, Calendar e Nutrição
 

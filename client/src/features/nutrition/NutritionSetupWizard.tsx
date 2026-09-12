@@ -478,6 +478,9 @@ export function NutritionSetupWizard({
         allergies: allergiesPayload,
         allergies_note: otherNote || undefined,
         meal_reminders: draft.meals,
+        planned_meal_slots: draft.meals
+          .filter((meal) => meal.enabled && meal.meal_type !== 'custom')
+          .map((meal) => meal.meal_type as Exclude<typeof meal.meal_type, 'custom'>),
         weight_reminder: draft.weight_reminder,
       };
 

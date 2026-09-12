@@ -49,6 +49,13 @@ export { estimateNutritionTargets } from './targets.js';
 export {
   balanceSuggestions,
   buildNutritionRecommendations,
+  buildRecommendedMealPlan,
+  pinMealPlanFood,
+  swapMealPlanFood,
+  unpinMealPlanFood,
+  type MealPlanFoodSuggestion,
+  type MealPlanInput,
+  type MealPlanSuggestion,
   type NutritionRecommendation,
   type RecommendationInput,
 } from './recommendations.js';
@@ -65,3 +72,20 @@ export {
   type WeightPeriodSummary,
 } from './weight.js';
 export { NUTRITION_DATASET_PROVENANCE_V1 } from './provenance.js';
+export {
+  DEFAULT_PLANNED_MEAL_SLOTS,
+  NUTRITION_MEAL_REWARD_LEAVES,
+  buildMealSlotProgress,
+  isDailyMealProgressComplete,
+  isPlannedMealSlot,
+  mealTypesFromEnabledReminders,
+  resolvePlannedMealSlots,
+  type MealSlotProgress,
+} from './planned-slots.js';
+export {
+  matchImportedItemsToFoods,
+  parseNutritionPlanText,
+  type ImportedMealBlock,
+  type ImportedMealItem,
+  type ParsedNutritionPlan,
+} from './plan-import.js';

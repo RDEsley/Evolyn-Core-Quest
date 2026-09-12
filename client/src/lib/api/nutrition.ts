@@ -3,12 +3,16 @@ import type {
   DayNutritionSummary,
   FoodLogRecord,
   FoodRecord,
+  MealPlanSuggestion,
+  MealSlotProgress,
   MealType,
   NutritionProfile,
   NutritionRecommendation,
+  ParsedNutritionPlan,
   RecipeRecord,
   WeightLogRecord,
 } from '@shared/nutrition';
+import type { IUserDocument } from '@/types';
 
 export function getNutritionProfile(): Promise<NutritionProfile | null> {
   return fetchJson('/nutrition/profile');
@@ -43,9 +47,24 @@ export function setFoodFavorite(id: string, favorite: boolean): Promise<{ ok: bo
   });
 }
 
+export type NutritionMealRewardStatus = {
+  day_key: string;
+  planned_slots: MealType[];
+  slots: MealSlotProgress[];
+  completed_count: number;
+  total_slots: number;
+  complete: boolean;
+  claimed: boolean;
+  claimed_at: string | null;
+  leaves: number;
+};
+
 export function getNutritionDay(day?: string): Promise<
   DayNutritionSummary & {
     suggestions: NutritionRecommendation[];
+    recommended_plan?: MealPlanSuggestion[];
+    planned_slots?: MealType[];
+    meal_reward?: NutritionMealRewardStatus | null;
   }
 > {
   const suffix = day ? `?day=${encodeURIComponent(day)}` : '';
@@ -171,6 +190,43 @@ export function logRecipeAsMeal(
   },
 ): Promise<FoodLogRecord[]> {
   return fetchJson(`/nutrition/recipes/${id}/log`, {
+    method: 'POST',
+    body: JSON.stringify(body),
+  });
+}
+
+export function claimNutritionMealReward(): Promise<{
+  already_claimed: boolean;
+  leaves: number;
+  status: NutritionMealRewardStatus;
+  user: IUserDocument;
+}> {
+  return fetchJson('/nutrition/meal-reward/claim', { method: 'POST', body: '{}' });
+}
+
+export function parseNutritionPlanImport(body: {
+  text?: string;
+  pdf_base64?: string;
+}): Promise<ParsedNutritionPlan> {
+  return fetchJson('/nutrition/import/parse', {
+    method: 'POST',
+    body: JSON.stringify(body),
+  });
+}
+
+export function pinRecommendedFood(body: {
+  meal_type: MealType;
+  food_name: string;
+  pin?: boolean;
+}): Promise<NutritionProfile> {
+  return fetchJson('/nutrition/recommended/pin', {
+    method: 'POST',
+    body: JSON.stringify(body),
+  });
+}
+
+export function swapRecommendedMeal(body: { meal_type: MealType }): Promise<NutritionProfile> {
+  return fetchJson('/nutrition/recommended/swap', {
     method: 'POST',
     body: JSON.stringify(body),
   });

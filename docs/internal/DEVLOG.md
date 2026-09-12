@@ -6,6 +6,17 @@ O Git continua sendo a fonte de verdade do histórico detalhado.
 
 ---
 
+## 2026-09-12
+
+### Rodada 0.5.0 — Treino/Atividades polish + Nutrição 2.0
+
+- Treino: bordas/surface de Jornada de Core, Intensidade e Sequência alinhadas aos cards botânicos.
+- Meta diária: Gift não fica claimable enquanto `/daily-gift/status` não resolve (`resolveDailyGiftReadyState`); barra reserva espaço quando Gift ready.
+- Atividades: CTA “Nova atividade” mint; Lembretes com dropdown Filtros + badge + limpar.
+- Holds isométricos (plank/side-plank/hollow-hold/v-hold): PNGs reais reaproveitados do commit `178e11c` (`chore/exercise-media-assets`), renomeados por slug e otimizados 640×480; placeholder removido.
+- Som do sistema: `unlockAudioContext()` await no preview (1 toque em PWA).
+- Nutrição 2.0: progresso de refeições + 100 Folhas; plano recomendado pin/swap; import PDF/TXT com revisão; catálogo FRUTAS/práticos; polish visual/tabs.
+
 ## 2026-09-08
 
 ### Retry resumível e feedback econômico

@@ -4,7 +4,7 @@ export interface WalletChangedDetail {
   currency: 'leaves' | 'golden_leaves';
   delta: number;
   balanceAfter: number;
-  source: 'shop' | 'streak_recovery' | 'reward' | 'gift_code' | 'daily_gift';
+  source: 'shop' | 'streak_recovery' | 'reward' | 'gift_code' | 'daily_gift' | 'nutrition_meal_reward';
 }
 
 export function emitWalletChanged(detail: WalletChangedDetail): void {

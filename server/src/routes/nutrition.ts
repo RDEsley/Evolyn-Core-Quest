@@ -9,6 +9,7 @@ import {
 } from '../repositories/nutrition-repository.js';
 import {
   balanceSuggestions,
+  buildRecommendedMealPlan,
   estimateNutritionTargets,
   FOOD_NAME_MAX,
   FOOD_NOTE_MAX,
@@ -19,11 +20,13 @@ import {
   RECIPE_NAME_MAX,
   RECIPE_NOTE_MAX,
   RECIPE_SEARCH_LIMIT,
+  resolvePlannedMealSlots,
   USER_FOODS_MAX,
   USER_RECIPES_MAX,
   validateFoodMacros,
   type MealType,
   type NutritionGoal,
+  type NutritionPreferences,
   type NutritionTargetMode,
   type RecipeDifficulty,
   type RecipeItemInput,
@@ -36,6 +39,11 @@ import {
 import { User } from '../domain/User.js';
 import { recordValidDailyAction } from '../services/active-day.js';
 import { syncUserGamification } from '../services/gamification.js';
+import {
+  claimNutritionMealReward,
+  getNutritionMealRewardStatus,
+} from '../services/nutrition-meal-reward.js';
+import { parseNutritionImport } from '../services/nutrition-plan-import.js';
 
 export const nutritionRouter = Router();
 nutritionRouter.use(requireAuth);
@@ -123,7 +131,7 @@ nutritionRouter.put('/profile', async (req: AuthRequest, res) => {
       carbs_target_g,
       fat_target_g,
       activity_factor,
-      preferences: body.preferences,
+      preferences: body.preferences as NutritionPreferences | undefined,
       setup_completed_at:
         body.setup_completed === true ? new Date().toISOString() : body.setup_completed_at,
     });
@@ -250,22 +258,40 @@ nutritionRouter.get('/day', async (req: AuthRequest, res) => {
       carbs_g: (profile?.carbs_target_g ?? 0) - summary.totals.carbs_g,
       fat_g: (profile?.fat_target_g ?? 0) - summary.totals.fat_g,
     };
-    const suggestions = profile
-      ? balanceSuggestions({
-          goal: profile.goal,
-          remaining,
-          diet_style: profile.preferences?.diet_style,
-          vegetarian: profile.preferences?.vegetarian,
-          vegan: profile.preferences?.vegan,
-          lactose_free: profile.preferences?.lactose_free,
-          allergies: profile.preferences?.allergies,
-          avoid_foods: profile.preferences?.avoid_foods,
-          meal_type: mealTypeFromHour(getHourSaoPaulo()),
-          userId: req.userId!,
-          dayKey,
+    const suggestionInput = {
+      goal: profile?.goal ?? 'track',
+      remaining,
+      diet_style: profile?.preferences?.diet_style,
+      vegetarian: profile?.preferences?.vegetarian,
+      vegan: profile?.preferences?.vegan,
+      lactose_free: profile?.preferences?.lactose_free,
+      allergies: profile?.preferences?.allergies,
+      avoid_foods: profile?.preferences?.avoid_foods,
+      meal_type: mealTypeFromHour(getHourSaoPaulo()),
+      userId: req.userId!,
+      dayKey,
+    };
+    const suggestions = profile ? balanceSuggestions(suggestionInput) : [];
+    const planned_slots = resolvePlannedMealSlots(profile?.preferences);
+    const recommended_plan = profile
+      ? buildRecommendedMealPlan({
+          ...suggestionInput,
+          planned_slots,
+          pins: profile.preferences?.recommended_pins,
+          swap_nonce: profile.preferences?.recommended_swap_nonce,
         })
       : [];
-    res.json({ ...summary, suggestions });
+    const meal_reward =
+      dayKey === getTodaySaoPaulo()
+        ? await getNutritionMealRewardStatus(req.userId!, dayKey)
+        : null;
+    res.json({
+      ...summary,
+      suggestions,
+      recommended_plan,
+      planned_slots,
+      meal_reward,
+    });
   } catch (error) {
     console.error('GET /api/nutrition/day error:', error);
     res.status(500).json({ error: 'Erro ao carregar o dia.' });
@@ -663,5 +689,105 @@ nutritionRouter.post('/recipes/:id/log', async (req: AuthRequest, res) => {
     const message =
       error instanceof Error && status < 500 ? error.message : 'Erro ao registrar receita.';
     res.status(status).json({ error: message });
+  }
+});
+
+nutritionRouter.get('/meal-reward', async (req: AuthRequest, res) => {
+  try {
+    const status = await getNutritionMealRewardStatus(req.userId!);
+    res.json(status);
+  } catch (error) {
+    console.error('GET /api/nutrition/meal-reward error:', error);
+    res.status(500).json({ error: 'Erro ao carregar progresso das refeições.' });
+  }
+});
+
+nutritionRouter.post('/meal-reward/claim', async (req: AuthRequest, res) => {
+  try {
+    const result = await claimNutritionMealReward(req.userId!);
+    res.json(result);
+  } catch (error) {
+    console.error('POST /api/nutrition/meal-reward/claim error:', error);
+    const status = readErrorStatus(error);
+    const message =
+      error instanceof Error && status < 500
+        ? error.message
+        : 'Erro ao resgatar recompensa de refeições.';
+    res.status(status).json({ error: message });
+  }
+});
+
+nutritionRouter.post('/import/parse', async (req: AuthRequest, res) => {
+  try {
+    const parsed = await parseNutritionImport({
+      userId: req.userId!,
+      text: typeof req.body?.text === 'string' ? req.body.text : undefined,
+      pdf_base64: typeof req.body?.pdf_base64 === 'string' ? req.body.pdf_base64 : undefined,
+    });
+    res.json(parsed);
+  } catch (error) {
+    console.error('POST /api/nutrition/import/parse error:', error);
+    res.status(500).json({ error: 'Erro ao importar o plano.' });
+  }
+});
+
+nutritionRouter.post('/recommended/pin', async (req: AuthRequest, res) => {
+  try {
+    const meal = req.body?.meal_type;
+    const foodName = String(req.body?.food_name ?? '').trim();
+    const pin = req.body?.pin !== false;
+    if (!isMealType(meal) || !foodName) {
+      res.status(400).json({ error: 'Refeição ou alimento inválido.' });
+      return;
+    }
+    const profile = await NutritionProfiles.getOrNull(req.userId!);
+    if (!profile) {
+      res.status(404).json({ error: 'Perfil nutricional não encontrado.' });
+      return;
+    }
+    const pins = { ...(profile.preferences?.recommended_pins ?? {}) };
+    const current = [...(pins[meal] ?? [])];
+    const fold = foodName.toLowerCase();
+    const next = pin
+      ? [...current.filter((name) => name.toLowerCase() !== fold), foodName].slice(0, 3)
+      : current.filter((name) => name.toLowerCase() !== fold);
+    pins[meal] = next;
+    const updated = await NutritionProfiles.upsert(req.userId!, {
+      preferences: {
+        ...profile.preferences,
+        recommended_pins: pins,
+      },
+    });
+    res.json(updated);
+  } catch (error) {
+    console.error('POST /api/nutrition/recommended/pin error:', error);
+    res.status(500).json({ error: 'Erro ao atualizar fixação.' });
+  }
+});
+
+nutritionRouter.post('/recommended/swap', async (req: AuthRequest, res) => {
+  try {
+    const meal = req.body?.meal_type;
+    if (!isMealType(meal)) {
+      res.status(400).json({ error: 'Refeição inválida.' });
+      return;
+    }
+    const profile = await NutritionProfiles.getOrNull(req.userId!);
+    if (!profile) {
+      res.status(404).json({ error: 'Perfil nutricional não encontrado.' });
+      return;
+    }
+    const swap = { ...(profile.preferences?.recommended_swap_nonce ?? {}) };
+    swap[meal] = Math.max(0, Number(swap[meal] ?? 0)) + 1;
+    const updated = await NutritionProfiles.upsert(req.userId!, {
+      preferences: {
+        ...profile.preferences,
+        recommended_swap_nonce: swap,
+      },
+    });
+    res.json(updated);
+  } catch (error) {
+    console.error('POST /api/nutrition/recommended/swap error:', error);
+    res.status(500).json({ error: 'Erro ao trocar sugestão.' });
   }
 });

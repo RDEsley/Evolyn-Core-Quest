@@ -1,20 +1,27 @@
-import { ChefHat, Clock3, Lightbulb, Plus, RefreshCw, Scale, Utensils } from 'lucide-react';
+import { ChefHat, Clock3, Lightbulb, Plus, RefreshCw, Scale, Star, Utensils } from 'lucide-react';
 import { GameButton } from '@/components/ui/GameButton';
 import {
   MEAL_TYPE_LABELS,
   resolveFoodEmoji,
   type DayNutritionSummary,
+  type MealPlanSuggestion,
   type MealType,
   type NutritionProfile,
   type NutritionRecommendation,
   type RecipeRecord,
 } from '@shared/nutrition';
+import type { NutritionMealRewardStatus } from '@/lib/api/nutrition';
 import { NutritionDaySummary } from './NutritionDaySummary';
 import { NutritionMealTimeline } from './NutritionMealTimeline';
+import { NutritionMealProgress } from './NutritionMealProgress';
+import { NutritionRecommendedPlan } from './NutritionRecommendedPlan';
+import { NutritionPlanImport } from './NutritionPlanImport';
 import { findNextMeal, enabledMealReminders } from './nutrition-utils';
 
 type DayPayload = DayNutritionSummary & {
   suggestions: NutritionRecommendation[];
+  recommended_plan?: MealPlanSuggestion[];
+  meal_reward?: NutritionMealRewardStatus | null;
 };
 
 export function NutritionToday({
@@ -28,8 +35,12 @@ export function NutritionToday({
   onOpenPlan,
   onOpenRecipe,
   onRepeatMeal,
+  onProfileChange,
+  onReload,
+  onMealRewardChange,
   repeatingMeals,
   removingIds,
+  justLogged,
 }: {
   profile: NutritionProfile | null;
   day: DayPayload | null;
@@ -41,8 +52,12 @@ export function NutritionToday({
   onOpenPlan: () => void;
   onOpenRecipe: (id: string) => void;
   onRepeatMeal: (meal: MealType) => void;
+  onProfileChange: (next: NutritionProfile) => void;
+  onReload: () => void;
+  onMealRewardChange: (next: NutritionMealRewardStatus) => void;
   repeatingMeals?: ReadonlySet<MealType>;
   removingIds?: ReadonlySet<string>;
+  justLogged?: boolean;
 }) {
   const nextMeal = findNextMeal(enabledMealReminders(profile));
   const tip = day?.suggestions?.[0] ?? null;
@@ -59,12 +74,23 @@ export function NutritionToday({
   const repeatableMeals = (previousDay?.meals ?? []).filter((meal) => meal.logs.length > 0);
 
   return (
-    <div className="nutrition-today flex flex-col gap-3">
-      <NutritionDaySummary day={day} />
+    <div className={`nutrition-today flex flex-col gap-3${justLogged ? ' is-logged-pulse' : ''}`}>
+      <NutritionDaySummary day={day} animateTotals={justLogged} />
+
+      <NutritionMealProgress reward={day?.meal_reward} onClaimed={onMealRewardChange} />
 
       <section className="nutrition-quick-entry" aria-label="Acesso rápido">
         <header className="nutrition-section-head">
-          <h3><Clock3 size={15} aria-hidden /> Acesso rápido</h3>
+          <h3>
+            <Clock3 size={15} aria-hidden /> Acesso rápido
+          </h3>
+          {profile ? (
+            <NutritionPlanImport
+              profile={profile}
+              onProfileChange={onProfileChange}
+              onApplied={onReload}
+            />
+          ) : null}
         </header>
         <div className="nutrition-quick-entry__meals">
           {(['breakfast', 'lunch', 'snack', 'dinner'] as MealType[]).map((meal) => (
@@ -75,20 +101,34 @@ export function NutritionToday({
         </div>
         {repeatableMeals.length > 0 ? (
           <div className="nutrition-repeat-row">
-            <span>Repetir de ontem</span>
-            {repeatableMeals.slice(0, 3).map((meal) => (
+            <span>
+              <Star size={12} aria-hidden /> Repetir de ontem
+            </span>
+            {repeatableMeals.slice(0, 4).map((meal) => (
               <button
                 key={meal.meal_type}
                 type="button"
                 disabled={repeatingMeals?.has(meal.meal_type)}
                 onClick={() => onRepeatMeal(meal.meal_type)}
               >
-                <RefreshCw size={12} aria-hidden /> {repeatingMeals?.has(meal.meal_type) ? 'Repetindo…' : MEAL_TYPE_LABELS[meal.meal_type]}
+                <RefreshCw size={12} aria-hidden />{' '}
+                {repeatingMeals?.has(meal.meal_type)
+                  ? 'Repetindo…'
+                  : MEAL_TYPE_LABELS[meal.meal_type]}
               </button>
             ))}
           </div>
         ) : null}
       </section>
+
+      {profile && (day?.recommended_plan?.length ?? 0) > 0 ? (
+        <NutritionRecommendedPlan
+          plan={day!.recommended_plan!}
+          profile={profile}
+          onProfileChange={onProfileChange}
+          onLogged={onReload}
+        />
+      ) : null}
 
       {nextMeal && (
         <section className="nutrition-next-meal">
@@ -161,7 +201,10 @@ export function NutritionToday({
             <Utensils size={20} />
           </span>
           <strong>Seu dia começa por aqui</strong>
-          <p>Registre sua primeira refeição quando quiser — o resumo e as metas aparecem em seguida.</p>
+          <p>
+            Registre sua primeira refeição quando quiser — o resumo e as metas aparecem em
+            seguida.
+          </p>
         </section>
       )}
 

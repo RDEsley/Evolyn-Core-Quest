@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Search, Star } from 'lucide-react';
+import { Check, Search, Star, Zap } from 'lucide-react';
 import { GameButton } from '@/components/ui/GameButton';
 import { Modal } from '@/components/ui/Modal';
 import { showGameToast } from '@/lib/game-toast';
@@ -42,16 +42,20 @@ export function NutritionFoodPicker({
   const [selected, setSelected] = useState<FoodRecord | null>(null);
   const [quantity, setQuantity] = useState(1);
   const [logging, setLogging] = useState(false);
+  const [loggedFlash, setLoggedFlash] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
   const [favoriteOverrides, setFavoriteOverrides] = useState<Record<string, boolean>>({});
   const [favoriteBusyIds, setFavoriteBusyIds] = useState<Set<string>>(() => new Set());
+  const [quickBusyIds, setQuickBusyIds] = useState<Set<string>>(() => new Set());
   const favoriteBusyRef = useRef(new Set<string>());
+  const quickBusyRef = useRef(new Set<string>());
 
   useEffect(() => {
     if (!open) {
       setQuery('');
       setSelected(null);
       setQuantity(1);
+      setLoggedFlash(false);
       return;
     }
   }, [open]);
@@ -92,6 +96,16 @@ export function NutritionFoodPicker({
         ...recent.filter((item) => !favorites.some((fav) => fav.id === item.id)),
       ];
 
+  const finishLogged = () => {
+    setLoggedFlash(true);
+    window.setTimeout(() => {
+      setLoggedFlash(false);
+      setSelected(null);
+      onClose();
+      onLogged();
+    }, 420);
+  };
+
   const confirmLog = async () => {
     if (!selected || logging) return;
     setLogging(true);
@@ -103,13 +117,36 @@ export function NutritionFoodPicker({
         day_key: dayKey,
       });
       showGameToast('Alimento registrado.', { variant: 'success' });
-      setSelected(null);
-      onClose();
-      onLogged();
+      finishLogged();
     } catch (error) {
       showGameToast(getErrorMessage(error, 'Não foi possível registrar.'), { variant: 'error' });
     } finally {
       setLogging(false);
+    }
+  };
+
+  const quickLog = async (food: FoodRecord) => {
+    if (quickBusyRef.current.has(food.id) || logging) return;
+    quickBusyRef.current.add(food.id);
+    setQuickBusyIds((ids) => new Set(ids).add(food.id));
+    try {
+      await createFoodLog({
+        food_id: food.id,
+        meal_type: mealType,
+        quantity: 1,
+        day_key: dayKey,
+      });
+      showGameToast(`${food.name} registrado.`, { variant: 'success' });
+      finishLogged();
+    } catch (error) {
+      showGameToast(getErrorMessage(error, 'Não foi possível registrar.'), { variant: 'error' });
+    } finally {
+      quickBusyRef.current.delete(food.id);
+      setQuickBusyIds((ids) => {
+        const next = new Set(ids);
+        next.delete(food.id);
+        return next;
+      });
     }
   };
 
@@ -127,7 +164,8 @@ export function NutritionFoodPicker({
     );
     try {
       await setFoodFavorite(food.id, nextFavorite);
-      const apply = (item: FoodRecord) => item.id === food.id ? { ...item, favorited: nextFavorite } : item;
+      const apply = (item: FoodRecord) =>
+        item.id === food.id ? { ...item, favorited: nextFavorite } : item;
       setResults((items) => items.map(apply));
       setRecent((items) => items.map(apply));
       setFavoriteOverrides((overrides) => {
@@ -145,7 +183,9 @@ export function NutritionFoodPicker({
         delete next[food.id];
         return next;
       });
-      showGameToast(getErrorMessage(error, 'Não foi possível atualizar o favorito.'), { variant: 'error' });
+      showGameToast(getErrorMessage(error, 'Não foi possível atualizar o favorito.'), {
+        variant: 'error',
+      });
     } finally {
       favoriteBusyRef.current.delete(food.id);
       setFavoriteBusyIds((ids) => {
@@ -169,6 +209,13 @@ export function NutritionFoodPicker({
           {selected ? 'Confirmar' : 'Adicionar alimento'}
         </h2>
 
+        {loggedFlash ? (
+          <div className="nutrition-log-feedback" role="status">
+            <Check size={22} aria-hidden />
+            <strong>Registrado</strong>
+          </div>
+        ) : null}
+
         {!selected ? (
           <>
             <label className="nutrition-search mt-3">
@@ -183,10 +230,38 @@ export function NutritionFoodPicker({
             </label>
 
             {!query.trim() && favorites.length > 0 && (
-              <p className="nutrition-picker-caption">Favoritos</p>
+              <div className="nutrition-fav-strip" aria-label="Favoritos">
+                <p className="nutrition-picker-caption">
+                  <Star size={12} aria-hidden /> Favoritos · toque rápido
+                </p>
+                <div className="nutrition-fav-strip__chips">
+                  {favorites.slice(0, 8).map((food) => (
+                    <button
+                      key={`fav-chip-${food.id}`}
+                      type="button"
+                      className="nutrition-fav-chip"
+                      disabled={quickBusyIds.has(food.id)}
+                      onClick={() => void quickLog(food)}
+                    >
+                      <FoodEmojiMark
+                        className="nutrition-food-row__emoji nutrition-food-row__emoji--inline"
+                        emoji={food.emoji}
+                        name={food.name}
+                        name_fold={food.name_fold}
+                      />
+                      <span>{food.name}</span>
+                      <Zap size={11} aria-hidden />
+                    </button>
+                  ))}
+                </div>
+              </div>
             )}
+
             {!query.trim() && favorites.length === 0 && recent.length > 0 && (
               <p className="nutrition-picker-caption">Recentes</p>
+            )}
+            {!query.trim() && favorites.length > 0 && recent.length > 0 && (
+              <p className="nutrition-picker-caption">Recentes e favoritos</p>
             )}
             {query.trim() && <p className="nutrition-picker-caption">Catálogo</p>}
 
@@ -194,34 +269,47 @@ export function NutritionFoodPicker({
               {browseList.map((food) => {
                 const isFavorite = favoriteOverrides[food.id] ?? Boolean(food.favorited);
                 return (
-                <article key={food.id} className="nutrition-food-row">
-                  <button type="button" className="nutrition-food-row__main" onClick={() => setSelected(food)}>
-                    <FoodEmojiMark
-                      className="nutrition-food-row__emoji"
-                      emoji={food.emoji}
-                      name={food.name}
-                      name_fold={food.name_fold}
-                    />
-                    <span className="nutrition-food-row__copy">
-                      <strong>{food.name}</strong>
-                      <small>
-                        {food.serving_description} · {Math.round(food.calories)} kcal · P
-                        {Math.round(food.protein_g)}/C{Math.round(food.carbs_g)}/G
-                        {Math.round(food.fat_g)}
-                      </small>
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    className="nutrition-food-row__favorite"
-                    aria-label={isFavorite ? 'Remover favorito' : 'Favoritar'}
-                    aria-pressed={isFavorite}
-                    disabled={favoriteBusyIds.has(food.id)}
-                    onClick={() => void toggleFavorite(food)}
-                  >
-                    <Star size={14} fill={isFavorite ? 'currentColor' : 'none'} />
-                  </button>
-                </article>
+                  <article key={food.id} className="nutrition-food-row">
+                    <button
+                      type="button"
+                      className="nutrition-food-row__main"
+                      onClick={() => setSelected(food)}
+                    >
+                      <FoodEmojiMark
+                        className="nutrition-food-row__emoji"
+                        emoji={food.emoji}
+                        name={food.name}
+                        name_fold={food.name_fold}
+                      />
+                      <span className="nutrition-food-row__copy">
+                        <strong>{food.name}</strong>
+                        <small>
+                          {food.serving_description} · {Math.round(food.calories)} kcal · P
+                          {Math.round(food.protein_g)}/C{Math.round(food.carbs_g)}/G
+                          {Math.round(food.fat_g)}
+                        </small>
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      className="nutrition-food-row__quick"
+                      aria-label={`Registrar ${food.name} agora`}
+                      disabled={quickBusyIds.has(food.id)}
+                      onClick={() => void quickLog(food)}
+                    >
+                      <Zap size={13} />
+                    </button>
+                    <button
+                      type="button"
+                      className="nutrition-food-row__favorite"
+                      aria-label={isFavorite ? 'Remover favorito' : 'Favoritar'}
+                      aria-pressed={isFavorite}
+                      disabled={favoriteBusyIds.has(food.id)}
+                      onClick={() => void toggleFavorite(food)}
+                    >
+                      <Star size={14} fill={isFavorite ? 'currentColor' : 'none'} />
+                    </button>
+                  </article>
                 );
               })}
               {browseList.length === 0 && (
