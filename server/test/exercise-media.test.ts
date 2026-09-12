@@ -29,7 +29,8 @@ describe('manifest de mídia dos exercícios', () => {
     expect(EXERCISE_MEDIA_MANIFEST.items).toHaveLength(27);
     expect(EXERCISE_MEDIA_MANIFEST.items.every((item) => item.status === 'ready')).toBe(true);
     expect(EXERCISE_MEDIA_MANIFEST.items.filter((item) => item.format === 'gif')).toHaveLength(20);
-    expect(EXERCISE_MEDIA_MANIFEST.items.filter((item) => item.format === 'procedural')).toHaveLength(7);
+    expect(EXERCISE_MEDIA_MANIFEST.items.filter((item) => item.format === 'png')).toHaveLength(4);
+    expect(EXERCISE_MEDIA_MANIFEST.items.filter((item) => item.format === 'procedural')).toHaveLength(3);
     expect(EXERCISE_MEDIA_MANIFEST.items.some((item) => item.slug === 'jackknife-sit-up')).toBe(false);
     expect(EXERCISE_MEDIA_MANIFEST.items.some((item) => item.slug === 'v-ups')).toBe(true);
     expect(EXERCISE_MEDIA_MANIFEST.provenance?.origin).toContain('Evolyn');
@@ -40,32 +41,37 @@ describe('manifest de mídia dos exercícios', () => {
     expect(isExerciseMediaRenderable(getExerciseMediaDefinition('dead-bug'))).toBe(false);
   });
 
-  it('pré-carrega arquivos reais e ignora holds procedurais (sem asset)', () => {
+  it('pré-carrega GIFs e PNGs de holds isométricos', () => {
     expect(resolveExerciseMediaPreload('crunch', 'plank').map((item) => item.slug)).toEqual([
       'crunch',
+      'plank',
     ]);
     expect(resolveExerciseMediaPreload('crunch', 'crunch').map((item) => item.slug)).toEqual(['crunch']);
     expect(resolveExerciseMediaPreload('knee-tucks', 'plank').map((item) => item.slug)).toEqual([
       'knee-tucks',
+      'plank',
     ]);
     for (const slug of ['plank', 'hollow-hold', 'v-hold', 'side-plank']) {
       const media = getExerciseMediaDefinition(slug);
-      expect(media?.format).toBe('procedural');
+      expect(media?.format).toBe('png');
       expect(media?.movementType).toBe('isometric');
+      expect(media?.fileName).toBe(`${slug}.png`);
     }
   });
 
-  it('com movimento reduzido não pré-carrega GIF nem hold procedural', () => {
-    expect(resolveExerciseMediaPreload('crunch', 'plank', true)).toEqual([]);
+  it('com movimento reduzido não pré-carrega GIF dinâmico, mas mantém hold PNG', () => {
+    expect(resolveExerciseMediaPreload('crunch', 'plank', true).map((item) => item.slug)).toEqual(['plank']);
     expect(resolveExerciseMediaPreload('crunch', 'sit-up', true)).toEqual([]);
   });
 
-  it('tem GIF ou regra procedural para os 27 slugs ativos', () => {
+  it('tem GIF, PNG ou regra procedural para os 27 slugs ativos', () => {
     const css = readFileSync(resolve(import.meta.dirname, '../../client/src/styles/library.css'), 'utf8');
     for (const slug of activeSlugs) {
       const media = getExerciseMediaDefinition(slug);
       expect(
-        media?.format === 'gif' || css.includes(`.exercise-motion--${slug}`),
+        media?.format === 'gif' ||
+          media?.format === 'png' ||
+          css.includes(`.exercise-motion--${slug}`),
         `${slug}: sem mídia renderizável`,
       ).toBe(true);
     }

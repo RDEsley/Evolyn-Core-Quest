@@ -72,7 +72,7 @@ O card de equilíbrio semanal também usa os cinco padrões acima. Cada sessão 
 
 ## Mídia didática
 
-O inventário versionado e as especificações ficam em `shared/exercise-media.json` e `docs/internal/EXERCISE_MEDIA.md`. Os 27 slugs ativos possuem mídia pronta: 20 GIFs fornecidos pelo mantenedor e sete demonstrações procedurais.
+O inventário versionado e as especificações ficam em `shared/exercise-media.json` e `docs/internal/EXERCISE_MEDIA.md`. Os 27 slugs ativos possuem mídia pronta: 20 GIFs, 4 PNGs de holds e 3 demonstrações procedurais.
 
 ## Referências de curadoria
 

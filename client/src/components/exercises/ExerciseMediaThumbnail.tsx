@@ -1,7 +1,12 @@
 import { useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
+import { ImageOff } from 'lucide-react';
 import { exerciseMediaUrl } from '@/lib/media';
-import { getExerciseMediaDefinition, isExerciseMediaProcedural } from '@shared/exercise-media';
+import {
+  getExerciseMediaDefinition,
+  isExerciseMediaProcedural,
+  isExerciseMediaStaticHold,
+} from '@shared/exercise-media';
 import { ExerciseMotionDemo } from './ExerciseMotionDemo';
 
 interface Props {
@@ -17,11 +22,22 @@ export function ExerciseMediaThumbnail({
   className = '',
   fallbackClassName = '',
 }: Props) {
+  const definition = getExerciseMediaDefinition(slug);
   const source = exerciseMediaUrl(slug);
-  const procedural = isExerciseMediaProcedural(getExerciseMediaDefinition(slug));
+  const procedural = isExerciseMediaProcedural(definition);
+  const staticHold = isExerciseMediaStaticHold(definition);
+  const holdPendingAsset = staticHold && procedural;
   const reducedMotion = Boolean(useReducedMotion());
   const [failedSource, setFailedSource] = useState<string | null>(null);
   const failed = source === failedSource;
+
+  if (holdPendingAsset) {
+    return (
+      <span className={`exercise-media-thumb--hold-pending ${className}`.trim()} aria-hidden title="Imagem em preparação">
+        <ImageOff size={16} aria-hidden />
+      </span>
+    );
+  }
 
   if (procedural) {
     return <ExerciseMotionDemo slug={slug} name={name} paused className={className} />;
