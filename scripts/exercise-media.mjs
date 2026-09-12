@@ -84,9 +84,22 @@ function inspectWebp(buffer) {
   return { detectedFormat: 'webp', width, height, frames, durationMs };
 }
 
+function inspectPng(buffer) {
+  if (buffer.length < 24) return null;
+  if (buffer.subarray(0, 8).toString('hex') !== '89504e470d0a1a0a') return null;
+  if (buffer.subarray(12, 16).toString('ascii') !== 'IHDR') return null;
+  return {
+    detectedFormat: 'png',
+    width: buffer.readUInt32BE(16),
+    height: buffer.readUInt32BE(20),
+    frames: 1,
+    durationMs: 0,
+  };
+}
+
 function inspectAsset(path) {
   const buffer = readFileSync(path);
-  const visual = inspectGif(buffer) ?? inspectWebp(buffer);
+  const visual = inspectGif(buffer) ?? inspectWebp(buffer) ?? inspectPng(buffer);
   return {
     bytes: buffer.length,
     sha256: createHash('sha256').update(buffer).digest('hex'),
@@ -124,7 +137,7 @@ function validate(inventory) {
     slugs.add(item.slug);
     files.add(item.fileName);
 
-    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*\.(gif|webp|mp4|webm|svg)$/.test(item.fileName)) {
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*\.(gif|webp|mp4|webm|png|svg)$/.test(item.fileName)) {
       errors.push(`${item.slug}: filename instável (${item.fileName})`);
     }
     if (item.status === 'missing' && item.exists) {
@@ -163,7 +176,7 @@ function validate(inventory) {
     }
   }
 
-  const publicFiles = readdirSync(mediaDirectory).filter((file) => /\.(gif|webp|mp4|webm)$/i.test(file));
+  const publicFiles = readdirSync(mediaDirectory).filter((file) => /\.(gif|webp|mp4|webm|png)$/i.test(file));
   for (const file of publicFiles) {
     if (!files.has(file)) errors.push(`asset órfão no runtime: ${file}`);
   }

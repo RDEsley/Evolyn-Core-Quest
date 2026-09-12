@@ -393,6 +393,52 @@
   .exercise-motion * { animation: none !important; }
 }
 
+.exercise-demo__hold-pending,
+.exercise-media-thumb--hold-pending {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: 100%;
+  aspect-ratio: 1;
+  border-radius: 1rem;
+  border: 1px dashed rgb(5 150 105 / 28%);
+  background:
+    linear-gradient(160deg, rgb(236 253 245 / 92%), rgb(240 253 250 / 70%)),
+    repeating-linear-gradient(
+      -12deg,
+      transparent,
+      transparent 10px,
+      rgb(167 243 208 / 14%) 10px,
+      rgb(167 243 208 / 14%) 20px
+    );
+  color: #047857;
+  text-align: center;
+  padding: 0.75rem;
+}
+
+.exercise-demo__hold-pending strong,
+.exercise-media-thumb--hold-pending strong {
+  display: block;
+  color: #065f46;
+  font-size: 0.78rem;
+  font-weight: 850;
+  letter-spacing: 0.01em;
+}
+
+.exercise-demo__hold-pending span,
+.exercise-media-thumb--hold-pending span {
+  display: block;
+  margin-top: 0.2rem;
+  color: #64736f;
+  font-size: 0.68rem;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.exercise-demo--hold-pending .exercise-demo__stage {
+  background: transparent;
+}
+
 .exercise-demo__fallback {
   display: flex;
   max-width: 17rem;

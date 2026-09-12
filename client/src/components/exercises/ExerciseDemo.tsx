@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useReducedMotion } from 'framer-motion';
-import { Activity, Pause, Play } from 'lucide-react';
+import { Activity, ImageOff, Pause, Play } from 'lucide-react';
 import { exerciseMediaUrl } from '@/lib/media';
 import {
   getExerciseMediaDefinition,
@@ -20,6 +20,30 @@ interface Props {
   onAvailabilityChange?: (available: boolean) => void;
 }
 
+/** Hold isométrico sem arquivo real — placeholder limpo, sem boneco procedural. */
+function HoldPendingPlaceholder({
+  name,
+  decorative,
+  className,
+}: {
+  name: string;
+  decorative?: boolean;
+  className?: string;
+}) {
+  return (
+    <div
+      className={`exercise-demo__hold-pending ${className ?? ''}`.trim()}
+      role={decorative ? undefined : 'img'}
+      aria-hidden={decorative || undefined}
+      aria-label={decorative ? undefined : `${name}. Imagem em preparação.`}
+    >
+      <ImageOff size={28} aria-hidden />
+      <strong>{name}</strong>
+      <span>Imagem em preparação</span>
+    </div>
+  );
+}
+
 export function ExerciseDemo({
   name,
   slug,
@@ -34,6 +58,8 @@ export function ExerciseDemo({
   const source = exerciseMediaUrl(slug);
   const procedural = isExerciseMediaProcedural(definition);
   const staticHold = isExerciseMediaStaticHold(definition);
+  /** Hold isométrico ainda sem asset de arquivo — não usar stick-figure. */
+  const holdPendingAsset = staticHold && procedural;
   const reducedMotion = Boolean(useReducedMotion());
   const [failedSource, setFailedSource] = useState<string | null>(null);
   const [pausedSource, setPausedSource] = useState<string | null>(null);
@@ -51,11 +77,11 @@ export function ExerciseDemo({
   };
 
   const holdPose = staticHold;
-  const showAnimation = Boolean(
-    (source && !failed && (!reducedMotion || holdPose) && !paused) ||
-      (procedural && holdPose),
+  const showFileMedia = Boolean(
+    source && !failed && !procedural && (!reducedMotion || holdPose) && !paused,
   );
-  const unavailable = (!source && !procedural) || (failed && !procedural);
+  const showDynamicProcedural = Boolean(procedural && !holdPendingAsset);
+  const unavailable = (!source && !procedural && !staticHold) || (failed && !procedural && !staticHold);
   const fallbackMessage = unavailable
     ? 'Demonstração indisponível. Use os passos do guia para executar o movimento.'
     : holdPose
@@ -66,16 +92,18 @@ export function ExerciseDemo({
 
   return (
     <div
-      className={`exercise-demo ${unavailable ? 'exercise-demo--fallback' : ''} ${holdPose ? 'exercise-demo--static-hold' : ''} ${className}`.trim()}
+      className={`exercise-demo ${unavailable ? 'exercise-demo--fallback' : ''} ${holdPose ? 'exercise-demo--static-hold' : ''} ${holdPendingAsset ? 'exercise-demo--hold-pending' : ''} ${className}`.trim()}
     >
-      {procedural ? (
+      {holdPendingAsset ? (
+        <HoldPendingPlaceholder name={name} decorative={decorative} className={imageClassName} />
+      ) : showDynamicProcedural ? (
         <ExerciseMotionDemo
           slug={slug}
           name={name}
-          paused={holdPose ? true : paused || reducedMotion}
-          className={`${imageClassName}${holdPose ? ' is-hold-static' : ''}`.trim()}
+          paused={paused || reducedMotion}
+          className={imageClassName}
         />
-      ) : showAnimation && source ? (
+      ) : showFileMedia && source ? (
         <img
           src={source}
           alt={decorative ? '' : `Demonstração de ${name}`}
@@ -98,7 +126,7 @@ export function ExerciseDemo({
           <span>{fallbackMessage}</span>
         </div>
       )}
-      {controls && !holdPose && (source || procedural) && !failed && !reducedMotion && (
+      {controls && !holdPose && (source || showDynamicProcedural) && !failed && !reducedMotion && (
         <button
           type="button"
           className="exercise-demo__control"
