@@ -38,7 +38,13 @@ function MacroTile({
   );
 }
 
-export function NutritionDaySummary({ day }: { day: DayPayload | null }) {
+export function NutritionDaySummary({
+  day,
+  animateTotals = false,
+}: {
+  day: DayPayload | null;
+  animateTotals?: boolean;
+}) {
   const totals = day?.totals;
   const targets = day?.targets;
   const hasTargets =
@@ -57,10 +63,12 @@ export function NutritionDaySummary({ day }: { day: DayPayload | null }) {
       : null;
 
   return (
-    <section className="nutrition-summary">
+    <section
+      className={`nutrition-summary${animateTotals ? ' nutrition-summary--pulse' : ''}`}
+    >
       <div className="nutrition-summary__calories">
         <div className="nutrition-summary__head">
-          <strong>{calories}</strong>
+          <strong className="nutrition-summary__kcal">{calories}</strong>
           {hasTargets && (
             <span className="nutrition-status-chip is-ref">
               {targets?.target_mode === 'estimated' ? 'Estimada' : 'Manual'}

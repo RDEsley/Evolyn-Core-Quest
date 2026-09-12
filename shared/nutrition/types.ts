@@ -81,6 +81,15 @@ export interface NutritionPreferences {
   allergies?: string[];
   /** Texto livre quando o usuário marca “Outro”. */
   allergies_note?: string;
+  /**
+   * Slots de refeição planejados para progresso diário / recompensa.
+   * Se ausente, deriva de meal_reminders habilitados ou defaults.
+   */
+  planned_meal_slots?: MealType[];
+  /** Sugestões fixadas no Plano recomendado (por refeição → nomes de alimentos). */
+  recommended_pins?: Partial<Record<MealType, string[]>>;
+  /** Nonces de troca determinística por refeição (sugestões não fixadas). */
+  recommended_swap_nonce?: Partial<Record<MealType, number>>;
 }
 
 export interface FoodRecord {

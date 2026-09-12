@@ -9,8 +9,14 @@ import {
   getNutritionProfile,
   listRecipes,
   repeatMeal,
+  type NutritionMealRewardStatus,
 } from '@/lib/api/nutrition';
-import { MEAL_TYPE_LABELS, type MealType, type NutritionProfile, type RecipeRecord } from '@shared/nutrition';
+import {
+  MEAL_TYPE_LABELS,
+  type MealType,
+  type NutritionProfile,
+  type RecipeRecord,
+} from '@shared/nutrition';
 import { addDaysSaoPaulo, getTodaySaoPaulo } from '@shared/utils/timezone';
 import { NutritionSetupWizard } from '@/features/nutrition/NutritionSetupWizard';
 import { NutritionToday } from '@/features/nutrition/NutritionToday';
@@ -35,6 +41,7 @@ export function NutritionPage() {
   const [tab, setTab] = useState<TabId>(
     initialTab === 'receitas' || initialTab === 'progresso' ? initialTab : 'hoje',
   );
+  const [tabAnimKey, setTabAnimKey] = useState(0);
   const [profile, setProfile] = useState<NutritionProfile | null>(null);
   const [day, setDay] = useState<DayPayload | null>(null);
   const [previousDay, setPreviousDay] = useState<DayPayload | null>(null);
@@ -48,11 +55,13 @@ export function NutritionPage() {
   const [recipeId, setRecipeId] = useState<string | null>(null);
   const [removingIds, setRemovingIds] = useState<Set<string>>(() => new Set());
   const [repeatingMeals, setRepeatingMeals] = useState<Set<MealType>>(() => new Set());
+  const [justLogged, setJustLogged] = useState(false);
 
   const hasLoadedOnceRef = useRef(false);
   const reloadGenerationRef = useRef(0);
   const removingIdsRef = useRef(new Set<string>());
   const repeatingMealsRef = useRef(new Set<MealType>());
+  const justLoggedTimerRef = useRef<number | null>(null);
 
   const setupComplete = Boolean(profile?.setup_completed_at);
 
@@ -97,6 +106,12 @@ export function NutritionPage() {
   }, [reload]);
 
   useEffect(() => {
+    return () => {
+      if (justLoggedTimerRef.current != null) window.clearTimeout(justLoggedTimerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
     if (!setupComplete) return;
     const acao = searchParams.get('acao');
     const refeicao = searchParams.get('refeicao');
@@ -117,9 +132,24 @@ export function NutritionPage() {
     }
   }, [setupComplete, searchParams, setSearchParams]);
 
+  const pulseLogged = () => {
+    setJustLogged(true);
+    if (justLoggedTimerRef.current != null) window.clearTimeout(justLoggedTimerRef.current);
+    justLoggedTimerRef.current = window.setTimeout(() => setJustLogged(false), 900);
+  };
+
   const openMeal = (meal: MealType) => {
     setMealType(meal);
     setPickerOpen(true);
+  };
+
+  const selectTab = (id: TabId) => {
+    setTab(id);
+    setTabAnimKey((value) => value + 1);
+    const next = new URLSearchParams(searchParams);
+    if (id === 'hoje') next.delete('tab');
+    else next.set('tab', id);
+    setSearchParams(next, { replace: true });
   };
 
   const removeLog = async (id: string) => {
@@ -129,7 +159,8 @@ export function NutritionPage() {
     const previous = day;
     const removed = day?.meals.flatMap((meal) => meal.logs).find((log) => log.id === id);
     if (day && removed) {
-      const subtract = (value: number, amount: number | null | undefined) => Math.max(0, value - Number(amount ?? 0));
+      const subtract = (value: number, amount: number | null | undefined) =>
+        Math.max(0, value - Number(amount ?? 0));
       setDay({
         ...day,
         log_count: Math.max(0, day.log_count - 1),
@@ -178,15 +209,25 @@ export function NutritionPage() {
     repeatingMealsRef.current.add(meal);
     setRepeatingMeals((meals) => new Set(meals).add(meal));
     try {
-      const created = await repeatMeal({ from_day: addDaysSaoPaulo(today, -1), to_day: today, meal_type: meal });
+      const created = await repeatMeal({
+        from_day: addDaysSaoPaulo(today, -1),
+        to_day: today,
+        meal_type: meal,
+      });
       if (created.length === 0) {
         showGameToast('Não há itens nessa refeição de ontem.', { variant: 'info' });
         return;
       }
-      showGameToast(`${MEAL_TYPE_LABELS[meal]} repetido com ${created.length} ${created.length === 1 ? 'item' : 'itens'}.`, { variant: 'success' });
+      showGameToast(
+        `${MEAL_TYPE_LABELS[meal]} repetido com ${created.length} ${created.length === 1 ? 'item' : 'itens'}.`,
+        { variant: 'success' },
+      );
+      pulseLogged();
       await reload();
     } catch (error) {
-      showGameToast(getErrorMessage(error, 'Não foi possível repetir a refeição.'), { variant: 'error' });
+      showGameToast(getErrorMessage(error, 'Não foi possível repetir a refeição.'), {
+        variant: 'error',
+      });
     } finally {
       repeatingMealsRef.current.delete(meal);
       setRepeatingMeals((meals) => {
@@ -195,6 +236,10 @@ export function NutritionPage() {
         return next;
       });
     }
+  };
+
+  const onMealRewardChange = (next: NutritionMealRewardStatus) => {
+    setDay((current) => (current ? { ...current, meal_reward: next } : current));
   };
 
   if (initialLoading) {
@@ -218,7 +263,6 @@ export function NutritionPage() {
           mode="first"
           profile={profile!}
           onClose={() => {
-            // Fecha sem completar: setup permanece incompleto; voltar a /alimentacao reabre.
             navigate('/');
           }}
           onCompleted={(next) => {
@@ -252,15 +296,9 @@ export function NutritionPage() {
             role="tab"
             aria-selected={tab === id}
             className={tab === id ? 'is-on' : undefined}
-            onClick={() => {
-              setTab(id);
-              const next = new URLSearchParams(searchParams);
-              if (id === 'hoje') next.delete('tab');
-              else next.set('tab', id);
-              setSearchParams(next, { replace: true });
-            }}
+            onClick={() => selectTab(id)}
           >
-            <Icon size={15} aria-hidden />
+            <Icon size={15} aria-hidden className="nutrition-tabs__icon" />
             {label}
           </button>
         ))}
@@ -269,24 +307,35 @@ export function NutritionPage() {
       {initialLoading && <NutritionSkeleton />}
 
       {!initialLoading && setupComplete && tab === 'hoje' && (
-        <NutritionToday
-          profile={profile!}
-          day={day}
-          previousDay={previousDay}
-          recipeSuggestion={recipeSuggestion}
-          onOpenMeal={openMeal}
-          onRemoveLog={(id) => void removeLog(id)}
-          onOpenWeight={() => setWeightOpen(true)}
-          onOpenPlan={() => setWizardMode('edit')}
-          onOpenRecipe={setRecipeId}
-          onRepeatMeal={(meal) => void repeatPreviousMeal(meal)}
-          repeatingMeals={repeatingMeals}
-          removingIds={removingIds}
-        />
+        <div key={`hoje-${tabAnimKey}`} className="nutrition-tab-panel">
+          <NutritionToday
+            profile={profile!}
+            day={day}
+            previousDay={previousDay}
+            recipeSuggestion={recipeSuggestion}
+            onOpenMeal={openMeal}
+            onRemoveLog={(id) => void removeLog(id)}
+            onOpenWeight={() => setWeightOpen(true)}
+            onOpenPlan={() => setWizardMode('edit')}
+            onOpenRecipe={setRecipeId}
+            onRepeatMeal={(meal) => void repeatPreviousMeal(meal)}
+            onProfileChange={setProfile}
+            onReload={() => {
+              pulseLogged();
+              void reload();
+            }}
+            onMealRewardChange={onMealRewardChange}
+            repeatingMeals={repeatingMeals}
+            removingIds={removingIds}
+            justLogged={justLogged}
+          />
+        </div>
       )}
 
       {!initialLoading && setupComplete && tab === 'receitas' && (
-        <NutritionRecipes onOpenRecipe={setRecipeId} />
+        <div key={`receitas-${tabAnimKey}`} className="nutrition-tab-panel">
+          <NutritionRecipes onOpenRecipe={setRecipeId} />
+        </div>
       )}
 
       {!initialLoading && setupComplete && (
@@ -305,14 +354,20 @@ export function NutritionPage() {
         mealType={mealType}
         onMealTypeChange={setMealType}
         onClose={() => setPickerOpen(false)}
-        onLogged={() => void reload()}
+        onLogged={() => {
+          pulseLogged();
+          void reload();
+        }}
       />
 
       <NutritionRecipeDetail
         recipeId={setupComplete ? recipeId : null}
         dayKey={today}
         onClose={() => setRecipeId(null)}
-        onLogged={() => void reload()}
+        onLogged={() => {
+          pulseLogged();
+          void reload();
+        }}
       />
 
       {wizardMode === 'edit' && (

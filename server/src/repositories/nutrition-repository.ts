@@ -152,7 +152,10 @@ export const NutritionProfiles = {
         patch.setup_completed_at !== undefined
           ? patch.setup_completed_at
           : (existing?.setup_completed_at ?? null),
-      preferences: patch.preferences ?? existing?.preferences ?? {},
+      preferences:
+        patch.preferences !== undefined
+          ? { ...(existing?.preferences ?? {}), ...patch.preferences }
+          : (existing?.preferences ?? {}),
     };
     const { data, error } = await sb
       .from('nutrition_profiles')
