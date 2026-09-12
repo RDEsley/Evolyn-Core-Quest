@@ -236,6 +236,32 @@ describe('level reward claims', () => {
     expect(track.nodes.find((n) => n.level === 2)?.lockedByPass).toBe(true);
     expect(track.nodes.find((n) => n.level === 2)?.canClaim).toBe(false);
   });
+
+  it('legacy watermark keeps earned premium claimable without pass', async () => {
+    findById.mockResolvedValue({ gamificacao: { nivel_xp: xpFloorForLevel(4) } });
+    from.mockImplementation((table: string) => {
+      if (table === 'profiles') {
+        return profileQuery({ has_level_pass: false, level_pass_legacy_through: 4 });
+      }
+      return claimsQuery();
+    });
+    rpc.mockResolvedValue({ data: { ...awarded, claimed_levels: [2] }, error: null });
+    const result = await claimLevelReward('user-1', 2);
+    expect(result.claimedLevels).toEqual([2]);
+    expect(rpc).toHaveBeenCalled();
+  });
+
+  it('null watermark falls back to 0 (new user) and does not freeze current level', async () => {
+    findById.mockResolvedValue({ gamificacao: { nivel_xp: xpFloorForLevel(10) } });
+    from.mockImplementation((table: string) => {
+      if (table === 'profiles') {
+        return profileQuery({ has_level_pass: false, level_pass_legacy_through: null });
+      }
+      return claimsQuery();
+    });
+    await expect(claimLevelReward('user-1', 2)).rejects.toThrow(/Level Pass/i);
+    expect(rpc).not.toHaveBeenCalled();
+  });
 });
 
 describe('level reward lanes', () => {

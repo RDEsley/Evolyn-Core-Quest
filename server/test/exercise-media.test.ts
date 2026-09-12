@@ -40,22 +40,23 @@ describe('manifest de mídia dos exercícios', () => {
     expect(isExerciseMediaRenderable(getExerciseMediaDefinition('dead-bug'))).toBe(false);
   });
 
-  it('pré-carrega atual/próximo e inclui holds estáticos', () => {
+  it('pré-carrega arquivos reais e ignora holds procedurais (sem asset)', () => {
     expect(resolveExerciseMediaPreload('crunch', 'plank').map((item) => item.slug)).toEqual([
       'crunch',
-      'plank',
     ]);
     expect(resolveExerciseMediaPreload('crunch', 'crunch').map((item) => item.slug)).toEqual(['crunch']);
     expect(resolveExerciseMediaPreload('knee-tucks', 'plank').map((item) => item.slug)).toEqual([
       'knee-tucks',
-      'plank',
     ]);
+    for (const slug of ['plank', 'hollow-hold', 'v-hold', 'side-plank']) {
+      const media = getExerciseMediaDefinition(slug);
+      expect(media?.format).toBe('procedural');
+      expect(media?.movementType).toBe('isometric');
+    }
   });
 
-  it('com movimento reduzido só pré-carrega holds estáticos', () => {
-    expect(resolveExerciseMediaPreload('crunch', 'plank', true).map((item) => item.slug)).toEqual([
-      'plank',
-    ]);
+  it('com movimento reduzido não pré-carrega GIF nem hold procedural', () => {
+    expect(resolveExerciseMediaPreload('crunch', 'plank', true)).toEqual([]);
     expect(resolveExerciseMediaPreload('crunch', 'sit-up', true)).toEqual([]);
   });
 

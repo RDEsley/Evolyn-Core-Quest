@@ -9,7 +9,7 @@ import {
   type ActivityListFilter,
   type ActivityOccurrence,
 } from '@shared/activities';
-import { ACTIVITY_DAILY_XP_CAP, ACTIVITY_XP_FULL } from '@shared/economy/activity-xp';
+import { formatActivityXpLabel } from '@shared/economy/activity-xp-label';
 import { getTodaySaoPaulo } from '@shared/utils/timezone';
 import { showGameToast } from '@/lib/game-toast';
 import { getErrorMessage } from '@/lib/api-errors';
@@ -40,22 +40,6 @@ const FILTERS: { id: ActivityListFilter; label: string }[] = [
   { id: 'vida', label: 'Vida' },
   { id: 'outros', label: 'Outros' },
 ];
-
-function formatActivityXpLabel(
-  activityId: string,
-  todayLogs: { activity_id: string | null; day_key: string }[],
-  activityXpToday: number,
-  status: string,
-): string | null {
-  if (status === 'done') return null;
-  const already = todayLogs.some((log) => log.activity_id === activityId);
-  if (already) return null;
-  const remaining = Math.max(0, ACTIVITY_DAILY_XP_CAP - activityXpToday);
-  if (remaining <= 0) return `${ACTIVITY_XP_FULL} XP · meta cheia`;
-  const award = Math.min(ACTIVITY_XP_FULL, remaining);
-  if (award < ACTIVITY_XP_FULL) return `até +${award} XP`;
-  return `${ACTIVITY_XP_FULL} XP`;
-}
 
 export function TodayTab({ data }: { data: ReturnType<typeof useActivitiesData> }) {
   const { stats } = useApp();
