@@ -766,7 +766,7 @@ export function AbTrainingProfileWizard({
                               }
                               void selectionHaptic();
                               setSelectedSoundId(item.id);
-                              previewSfxPack(item.id);
+                              void previewSfxPack(item.id);
                             }}
                           >
                             <span className="ab-plan-sound-option__icon">

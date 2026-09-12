@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
-import { BellRing, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { BellRing, Filter, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useUserPreferences } from '@/hooks/useUserPreferences';
@@ -176,6 +176,23 @@ export function ReminderCenter() {
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [colorFilter, setColorFilter] = useState<PersonalNotificationColor | 'all'>('all');
   const [iconFilter, setIconFilter] = useState<PersonalNotificationIcon | 'all'>('all');
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const filtersPanelRef = useRef<HTMLDivElement | null>(null);
+
+  const activeFilterCount =
+    (colorFilter !== 'all' ? 1 : 0) + (iconFilter !== 'all' ? 1 : 0);
+
+  useEffect(() => {
+    if (!filtersOpen) return undefined;
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as Node | null;
+      if (filtersPanelRef.current && target && !filtersPanelRef.current.contains(target)) {
+        setFiltersOpen(false);
+      }
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => document.removeEventListener('pointerdown', onPointerDown);
+  }, [filtersOpen]);
 
   useEffect(() => {
     if (!user) return undefined;
@@ -525,64 +542,95 @@ export function ReminderCenter() {
           <p className="personal-notifications__list-label">Seus lembretes</p>
         ) : null}
         {reminders.length > 0 && (usedColors.length > 1 || usedIcons.length > 1) ? (
-          <div className="reminder-list-filters" aria-label="Filtrar lembretes">
-            {usedColors.length > 1 ? (
-              <div className="reminder-list-filters__row" role="group" aria-label="Filtrar por cor">
-                <span className="reminder-list-filters__label">Cor</span>
-                <div className="reminder-list-filters__chips">
+          <div className="reminder-list-filters" ref={filtersPanelRef}>
+            <button
+              type="button"
+              className={`reminder-list-filters__toggle${filtersOpen ? ' is-open' : ''}${activeFilterCount > 0 ? ' has-active' : ''}`}
+              aria-expanded={filtersOpen}
+              aria-controls="reminder-filters-panel"
+              onClick={() => setFiltersOpen((open) => !open)}
+            >
+              <Filter size={15} aria-hidden />
+              Filtros
+              {activeFilterCount > 0 ? (
+                <span className="reminder-list-filters__badge" aria-label={`${activeFilterCount} ativos`}>
+                  {activeFilterCount}
+                </span>
+              ) : null}
+            </button>
+            {filtersOpen ? (
+              <div id="reminder-filters-panel" className="reminder-list-filters__panel" aria-label="Filtrar lembretes">
+                {usedColors.length > 1 ? (
+                  <div className="reminder-list-filters__row" role="group" aria-label="Filtrar por cor">
+                    <span className="reminder-list-filters__label">Cor</span>
+                    <div className="reminder-list-filters__chips">
+                      <button
+                        type="button"
+                        className={`reminder-list-filters__chip${colorFilter === 'all' ? ' is-on' : ''}`}
+                        aria-pressed={colorFilter === 'all'}
+                        onClick={() => setColorFilter('all')}
+                      >
+                        Todas
+                      </button>
+                      {usedColors.map((entry) => (
+                        <button
+                          key={entry.id}
+                          type="button"
+                          className={`reminder-list-filters__swatch${colorFilter === entry.id ? ' is-on' : ''}`}
+                          style={{ '--reminder-filter-color': entry.hex } as CSSProperties}
+                          title={entry.label}
+                          aria-label={entry.label}
+                          aria-pressed={colorFilter === entry.id}
+                          onClick={() =>
+                            setColorFilter((current) => (current === entry.id ? 'all' : entry.id))
+                          }
+                        />
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
+                {usedIcons.length > 1 ? (
+                  <div className="reminder-list-filters__row" role="group" aria-label="Filtrar por ícone">
+                    <span className="reminder-list-filters__label">Ícone</span>
+                    <div className="reminder-list-filters__chips">
+                      <button
+                        type="button"
+                        className={`reminder-list-filters__chip${iconFilter === 'all' ? ' is-on' : ''}`}
+                        aria-pressed={iconFilter === 'all'}
+                        onClick={() => setIconFilter('all')}
+                      >
+                        Todos
+                      </button>
+                      {usedIcons.map((entry) => (
+                        <button
+                          key={entry.id}
+                          type="button"
+                          className={`reminder-list-filters__icon${iconFilter === entry.id ? ' is-on' : ''}`}
+                          title={entry.label}
+                          aria-label={entry.label}
+                          aria-pressed={iconFilter === entry.id}
+                          onClick={() =>
+                            setIconFilter((current) => (current === entry.id ? 'all' : entry.id))
+                          }
+                        >
+                          <ReminderIcon icon={entry.id} size={14} />
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ) : null}
+                {activeFilterCount > 0 ? (
                   <button
                     type="button"
-                    className={`reminder-list-filters__chip${colorFilter === 'all' ? ' is-on' : ''}`}
-                    aria-pressed={colorFilter === 'all'}
-                    onClick={() => setColorFilter('all')}
+                    className="reminder-list-filters__clear"
+                    onClick={() => {
+                      setColorFilter('all');
+                      setIconFilter('all');
+                    }}
                   >
-                    Todas
+                    Limpar filtros
                   </button>
-                  {usedColors.map((entry) => (
-                    <button
-                      key={entry.id}
-                      type="button"
-                      className={`reminder-list-filters__swatch${colorFilter === entry.id ? ' is-on' : ''}`}
-                      style={{ '--reminder-filter-color': entry.hex } as CSSProperties}
-                      title={entry.label}
-                      aria-label={entry.label}
-                      aria-pressed={colorFilter === entry.id}
-                      onClick={() =>
-                        setColorFilter((current) => (current === entry.id ? 'all' : entry.id))
-                      }
-                    />
-                  ))}
-                </div>
-              </div>
-            ) : null}
-            {usedIcons.length > 1 ? (
-              <div className="reminder-list-filters__row" role="group" aria-label="Filtrar por ícone">
-                <span className="reminder-list-filters__label">Ícone</span>
-                <div className="reminder-list-filters__chips">
-                  <button
-                    type="button"
-                    className={`reminder-list-filters__chip${iconFilter === 'all' ? ' is-on' : ''}`}
-                    aria-pressed={iconFilter === 'all'}
-                    onClick={() => setIconFilter('all')}
-                  >
-                    Todos
-                  </button>
-                  {usedIcons.map((entry) => (
-                    <button
-                      key={entry.id}
-                      type="button"
-                      className={`reminder-list-filters__icon${iconFilter === entry.id ? ' is-on' : ''}`}
-                      title={entry.label}
-                      aria-label={entry.label}
-                      aria-pressed={iconFilter === entry.id}
-                      onClick={() =>
-                        setIconFilter((current) => (current === entry.id ? 'all' : entry.id))
-                      }
-                    >
-                      <ReminderIcon icon={entry.id} size={14} />
-                    </button>
-                  ))}
-                </div>
+                ) : null}
               </div>
             ) : null}
           </div>
