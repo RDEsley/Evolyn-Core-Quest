@@ -202,6 +202,7 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
 - Contas existentes recebem rewards retroativas: todos os níveis já alcançados começam como claimable e podem ser coletados em uma única operação.
 - Frozen Streak respeita o cap do inventário e converte o excedente em Folhas; cosmético já possuído também recebe fallback explícito.
 - Celebrações de Level usam tiers progressivos e uma única animação para saltos de múltiplos níveis, adotando o maior checkpoint cruzado.
+- Level Pass V2: níveis ímpares free / pares premium; `profiles.has_level_pass` é entitlement server-side. `level_pass_legacy_through` congela o nível no backfill (não no primeiro acesso futuro); default de novos perfis é `0`.
 
 ## Treinos Abdominais 2.0
 
@@ -214,6 +215,7 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
 - A fonte de verdade das demonstrações é `shared/exercise-media.json`; paths não devem ser inferidos pelo slug. O pipeline e o inventário ficam em `docs/internal/EXERCISE_MEDIA.md`.
 - Os 27 exercícios ativos têm mídia pronta: 20 GIFs fornecidos/autorizados pelo mantenedor e sete demonstrações procedurais. Jackknife foi aposentado sem alterar os snapshots históricos; V-Ups permanece como a progressão equivalente.
 - Listas renderizam previews estáticos e o Player anima somente o exercício atual. `prefers-reduced-motion` congela a demonstração sem remover instruções textuais.
+- Holds isométricos procedurais são pose estática de primeira classe (sem Pausar e sem animação CSS contínua). Preload via `Image()` só ocorre para arquivos reais — procedural nunca busca `.svg` inexistente.
 
 ## Consolidação, Calendar e Nutrição
 

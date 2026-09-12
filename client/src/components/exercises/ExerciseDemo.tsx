@@ -72,8 +72,8 @@ export function ExerciseDemo({
         <ExerciseMotionDemo
           slug={slug}
           name={name}
-          paused={holdPose ? false : paused || reducedMotion}
-          className={imageClassName}
+          paused={holdPose ? true : paused || reducedMotion}
+          className={`${imageClassName}${holdPose ? ' is-hold-static' : ''}`.trim()}
         />
       ) : showAnimation && source ? (
         <img
