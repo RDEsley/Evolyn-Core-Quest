@@ -8,6 +8,7 @@ import {
   createFoodLog,
   createFoodLogsBatch,
   listFavoriteFoods,
+  listFrequentFoods,
   listRecentFoods,
   searchFoods,
   setFoodFavorite,
@@ -64,6 +65,7 @@ export function NutritionFoodPicker({
   const [results, setResults] = useState<FoodRecord[]>([]);
   const [recent, setRecent] = useState<FoodRecord[]>([]);
   const [favorites, setFavorites] = useState<FoodRecord[]>([]);
+  const [frequent, setFrequent] = useState<FoodRecord[]>([]);
   const [basket, setBasket] = useState<BasketLine[]>([]);
   const [activeBasketFoodId, setActiveBasketFoodId] = useState<string | null>(null);
   const [logging, setLogging] = useState(false);
@@ -92,10 +94,15 @@ export function NutritionFoodPicker({
       void (async () => {
         try {
           if (!query.trim()) {
-            const [r, f] = await Promise.all([listRecentFoods(), listFavoriteFoods()]);
+            const [r, f, freq] = await Promise.all([
+              listRecentFoods(),
+              listFavoriteFoods(),
+              listFrequentFoods(mealType),
+            ]);
             if (cancelled) return;
             setRecent(r);
             setFavorites(f);
+            setFrequent(freq);
             setResults([]);
             return;
           }
@@ -112,14 +119,13 @@ export function NutritionFoodPicker({
       cancelled = true;
       window.clearTimeout(handle);
     };
-  }, [open, query]);
+  }, [open, query, mealType]);
 
-  const browseList = query.trim()
-    ? results
-    : [
-        ...favorites,
-        ...recent.filter((item) => !favorites.some((fav) => fav.id === item.id)),
-      ];
+  const favoriteIds = new Set(favorites.map((item) => item.id));
+  const frequentOnly = frequent.filter((item) => !favoriteIds.has(item.id));
+  const recentOnly = recent.filter(
+    (item) => !favoriteIds.has(item.id) && !frequentOnly.some((row) => row.id === item.id),
+  );
 
   const activeLine = basket.find((line) => line.food.id === activeBasketFoodId) ?? null;
 
@@ -232,6 +238,7 @@ export function NutritionFoodPicker({
         item.id === food.id ? { ...item, favorited: nextFavorite } : item;
       setResults((items) => items.map(apply));
       setRecent((items) => items.map(apply));
+      setFrequent((items) => items.map(apply));
       setFavoriteOverrides((overrides) => {
         const next = { ...overrides };
         delete next[food.id];
@@ -258,6 +265,57 @@ export function NutritionFoodPicker({
         return next;
       });
     }
+  };
+
+  const renderFoodRow = (food: FoodRecord) => {
+    const isFavorite = favoriteOverrides[food.id] ?? Boolean(food.favorited);
+    const inBasket = basket.some((line) => line.food.id === food.id);
+    return (
+      <article
+        key={food.id}
+        className={`nutrition-food-row${inBasket ? ' is-in-basket' : ''}`}
+      >
+        <button
+          type="button"
+          className="nutrition-food-row__main"
+          onClick={() => addToBasket(food)}
+        >
+          <FoodEmojiMark
+            className="nutrition-food-row__emoji"
+            emoji={food.emoji}
+            name={food.name}
+            name_fold={food.name_fold}
+          />
+          <span className="nutrition-food-row__copy">
+            <strong>{food.name}</strong>
+            <small>
+              {food.serving_description} · {Math.round(food.calories)} kcal · P
+              {Math.round(food.protein_g)}/C{Math.round(food.carbs_g)}/G
+              {Math.round(food.fat_g)}
+            </small>
+          </span>
+        </button>
+        <button
+          type="button"
+          className="nutrition-food-row__quick"
+          aria-label={`Registrar ${food.name} agora`}
+          disabled={quickBusyIds.has(food.id)}
+          onClick={() => void quickLog(food)}
+        >
+          <Zap size={13} />
+        </button>
+        <button
+          type="button"
+          className="nutrition-food-row__favorite"
+          aria-label={isFavorite ? 'Remover favorito' : 'Favoritar'}
+          aria-pressed={isFavorite}
+          disabled={favoriteBusyIds.has(food.id)}
+          onClick={() => void toggleFavorite(food)}
+        >
+          <Star size={14} fill={isFavorite ? 'currentColor' : 'none'} />
+        </button>
+      </article>
+    );
   };
 
   return (
@@ -335,67 +393,35 @@ export function NutritionFoodPicker({
           </div>
         )}
 
-        {!query.trim() && favorites.length > 0 && recent.length > 0 && (
-          <p className="nutrition-picker-caption">Recentes</p>
-        )}
-        {!query.trim() && favorites.length === 0 && recent.length > 0 && (
-          <p className="nutrition-picker-caption">Recentes</p>
-        )}
-        {query.trim() && <p className="nutrition-picker-caption">Resultados</p>}
-
         <div className={`nutrition-food-list${basket.length > 0 ? ' has-basket' : ''}`}>
-          {browseList.map((food) => {
-            const isFavorite = favoriteOverrides[food.id] ?? Boolean(food.favorited);
-            const inBasket = basket.some((line) => line.food.id === food.id);
-            return (
-              <article
-                key={food.id}
-                className={`nutrition-food-row${inBasket ? ' is-in-basket' : ''}`}
-              >
-                <button
-                  type="button"
-                  className="nutrition-food-row__main"
-                  onClick={() => addToBasket(food)}
-                >
-                  <FoodEmojiMark
-                    className="nutrition-food-row__emoji"
-                    emoji={food.emoji}
-                    name={food.name}
-                    name_fold={food.name_fold}
-                  />
-                  <span className="nutrition-food-row__copy">
-                    <strong>{food.name}</strong>
-                    <small>
-                      {food.serving_description} · {Math.round(food.calories)} kcal · P
-                      {Math.round(food.protein_g)}/C{Math.round(food.carbs_g)}/G
-                      {Math.round(food.fat_g)}
-                    </small>
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  className="nutrition-food-row__quick"
-                  aria-label={`Registrar ${food.name} agora`}
-                  disabled={quickBusyIds.has(food.id)}
-                  onClick={() => void quickLog(food)}
-                >
-                  <Zap size={13} />
-                </button>
-                <button
-                  type="button"
-                  className="nutrition-food-row__favorite"
-                  aria-label={isFavorite ? 'Remover favorito' : 'Favoritar'}
-                  aria-pressed={isFavorite}
-                  disabled={favoriteBusyIds.has(food.id)}
-                  onClick={() => void toggleFavorite(food)}
-                >
-                  <Star size={14} fill={isFavorite ? 'currentColor' : 'none'} />
-                </button>
-              </article>
-            );
-          })}
-          {browseList.length === 0 && (
-            <p className="nutrition-empty-inline">Nenhum alimento por aqui ainda.</p>
+          {query.trim() ? (
+            <>
+              <p className="nutrition-picker-caption">Resultados</p>
+              {results.map((food) => renderFoodRow(food))}
+              {results.length === 0 ? (
+                <p className="nutrition-empty-inline">Nenhum alimento por aqui ainda.</p>
+              ) : null}
+            </>
+          ) : (
+            <>
+              {frequentOnly.length > 0 ? (
+                <>
+                  <p className="nutrition-picker-caption">
+                    Frequentes em {MEAL_TYPE_LABELS[mealType].toLowerCase()}
+                  </p>
+                  {frequentOnly.map((food) => renderFoodRow(food))}
+                </>
+              ) : null}
+              {recentOnly.length > 0 ? (
+                <>
+                  <p className="nutrition-picker-caption">Recentes</p>
+                  {recentOnly.map((food) => renderFoodRow(food))}
+                </>
+              ) : null}
+              {favorites.length === 0 && frequentOnly.length === 0 && recentOnly.length === 0 ? (
+                <p className="nutrition-empty-inline">Nenhum alimento por aqui ainda.</p>
+              ) : null}
+            </>
           )}
         </div>
 

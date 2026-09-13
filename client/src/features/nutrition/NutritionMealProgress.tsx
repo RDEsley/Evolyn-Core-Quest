@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { Leaf } from 'lucide-react';
+import { Check, Coffee, Leaf, Moon, Soup, UtensilsCrossed } from 'lucide-react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { LottieView } from '@/components/ui/LottieView';
 import { MiniErrorBoundary } from '@/components/ui/MiniErrorBoundary';
@@ -14,10 +14,27 @@ import { emitWalletChanged } from '@/lib/wallet-events';
 import { useAuth } from '@/hooks/useAuth';
 import { playSuccess } from '@/lib/sounds';
 import { successHaptic } from '@/lib/platform/native-runtime';
+import { MEAL_TYPE_LABELS, type MealType } from '@shared/nutrition';
 
 const REWARD_LIGHT_LOTTIE_URL = '/assets/RewardLight.json';
 
 type Phase = 'idle' | 'reveal';
+
+function mealIcon(mealType: MealType) {
+  switch (mealType) {
+    case 'breakfast':
+      return Coffee;
+    case 'lunch':
+    case 'dinner':
+      return UtensilsCrossed;
+    case 'snack':
+      return Soup;
+    case 'supper':
+      return Moon;
+    default:
+      return Leaf;
+  }
+}
 
 export function NutritionMealProgress({
   reward,
@@ -49,11 +66,8 @@ export function NutritionMealProgress({
 
   const pct = Math.round((reward.completed_count / reward.total_slots) * 100);
   const ready = reward.complete && !reward.claimed && !claimedLocally;
-  const stateClass = reward.claimed || claimedLocally
-    ? ' is-claimed'
-    : ready
-      ? ' is-ready'
-      : ' is-blocked';
+  const claimed = reward.claimed || claimedLocally;
+  const stateClass = claimed ? ' is-claimed' : ready ? ' is-ready' : ' is-blocked';
 
   const onClaim = async () => {
     if (claiming || reward.claimed || claimedLocally || !reward.complete) return;
@@ -95,24 +109,17 @@ export function NutritionMealProgress({
     }
   };
 
-  const title = reward.claimed || claimedLocally
+  const title = claimed
     ? 'Recompensa de hoje coletada'
     : ready
       ? 'Dia alimentar completo!'
       : 'Refeições do dia';
 
-  const skippedSuffix =
-    reward.skipped_count > 0
-      ? ` · ${reward.skipped_count} ${reward.skipped_count === 1 ? 'pulada' : 'puladas'}`
-      : '';
-
-  const progressLine = `${reward.completed_count}/${reward.total_slots} registradas${skippedSuffix}`;
-
-  const copy = reward.claimed || claimedLocally
-    ? `${progressLine} · +${reward.leaves} Folhas já suas.`
+  const copy = claimed
+    ? 'Você já coletou as Folhas deste dia.'
     : ready
-      ? `Você cumpriu suas ${reward.total_slots} refeições. Uma recompensa está esperando por você.`
-      : `${progressLine}. Continue registrando seu dia.`;
+      ? 'Sua recompensa está pronta.'
+      : 'Registre suas refeições para completar o dia.';
 
   const interactive = ready && !claiming;
 
@@ -120,7 +127,7 @@ export function NutritionMealProgress({
     <>
       <section
         ref={claimOriginRef}
-        className={`nutrition-meal-progress${compact ? ' is-compact' : ''}${stateClass}`}
+        className={`nutrition-day-meals${compact ? ' is-compact' : ''}${stateClass}`}
         aria-label="Refeições do dia"
         {...(interactive
           ? {
@@ -137,40 +144,57 @@ export function NutritionMealProgress({
             }
           : {})}
       >
-        <header className="nutrition-section-head">
-          <h3>
-            <Leaf size={15} aria-hidden /> {title}
-          </h3>
-          <span
-            className={`nutrition-status-chip ${
-              reward.claimed || claimedLocally
-                ? 'is-done'
-                : ready
-                  ? 'is-soon'
-                  : ''
-            }`}
-          >
-            {reward.claimed || claimedLocally
-              ? 'Coletada'
-              : reward.skipped_count > 0
-                ? progressLine
-                : `${reward.completed_count}/${reward.total_slots}`}
-          </span>
+        <header className="nutrition-day-meals__head">
+          <div>
+            <h3>
+              <Leaf size={15} aria-hidden /> {title}
+            </h3>
+            {!ready && !claimed ? (
+              <p className="nutrition-day-meals__sub">{copy}</p>
+            ) : (
+              <p className="nutrition-day-meals__sub">{copy}</p>
+            )}
+          </div>
+          {!ready && !claimed ? (
+            <span className="nutrition-day-meals__count">
+              {reward.completed_count}/{reward.total_slots}
+            </span>
+          ) : null}
         </header>
 
-        <div className="nutrition-bar nutrition-meal-progress__bar" aria-hidden>
-          <i style={{ width: `${pct}%` }} />
-        </div>
-
-        <p className="nutrition-meal-progress__compact-copy">{copy}</p>
-
-        {ready ? (
-          <p className="nutrition-meal-progress__ready-hint" aria-hidden>
-            <GameLeafIcon size={16} /> +{reward.leaves} Folhas · toque para abrir
-          </p>
+        {!ready && !claimed ? (
+          <div className="nutrition-bar nutrition-day-meals__bar" aria-hidden>
+            <i style={{ width: `${pct}%` }} />
+          </div>
         ) : null}
 
-        {claiming ? <p className="nutrition-meal-progress__claiming">Preparando recompensa…</p> : null}
+        <ul className="nutrition-day-meals__slots" aria-label="Slots do dia">
+          {reward.slots.map((slot) => {
+            const Icon = mealIcon(slot.meal_type);
+            const state = slot.complete ? 'done' : slot.skipped ? 'skipped' : 'pending';
+            return (
+              <li key={slot.meal_type} className={`is-${state}`}>
+                <span className="nutrition-day-meals__slot-icon" aria-hidden>
+                  {slot.complete ? <Check size={12} /> : <Icon size={12} />}
+                </span>
+                <span>{MEAL_TYPE_LABELS[slot.meal_type]}</span>
+              </li>
+            );
+          })}
+        </ul>
+
+        <div className="nutrition-day-meals__reward" aria-hidden={!ready && !claimed}>
+          <GameLeafIcon size={16} />
+          <span>
+            {claimed
+              ? `+${reward.leaves} Folhas coletadas`
+              : ready
+                ? `${reward.leaves} Folhas · toque para abrir`
+                : `${reward.leaves} Folhas`}
+          </span>
+        </div>
+
+        {claiming ? <p className="nutrition-day-meals__claiming">Preparando recompensa…</p> : null}
       </section>
 
       {phase === 'reveal'

@@ -233,16 +233,28 @@ export function NutritionProgress({
     {showContent && <div className="nutrition-progress-layout">
       {stats ? (
         <section className="nutrition-progress-insight" aria-label="Resumo do período">
-          <strong>Nos últimos {stats.days} dias</strong>
-          <p>
-            {stats.days_with_logs} dia{stats.days_with_logs === 1 ? '' : 's'} com refeição
-            registrada
-            {stats.days > 0
-              ? ` · ${Math.round((stats.days_with_logs / stats.days) * 100)}% de consistência`
-              : ''}
-            .
-          </p>
-          <p>Acompanhe o peso e a regularidade — sem diagnóstico clínico.</p>
+          <strong>Últimos {stats.days} dias</strong>
+          <ul className="nutrition-progress-insight__stats">
+            <li>
+              <em>{stats.days_with_logs}</em>
+              <span>dias registrados</span>
+            </li>
+            <li>
+              <em>{stats.avg_calories != null ? stats.avg_calories.toLocaleString('pt-BR') : '—'}</em>
+              <span>kcal média</span>
+            </li>
+            <li>
+              <em>{stats.avg_protein_g != null ? `${Math.round(stats.avg_protein_g)}g` : '—'}</em>
+              <span>proteína média</span>
+            </li>
+            <li>
+              <em>
+                {stats.meals_logged}/{stats.meals_planned}
+              </em>
+              <span>refeições</span>
+            </li>
+          </ul>
+          <p>{Math.round(stats.consistency_pct)}% de consistência · sem diagnóstico.</p>
         </section>
       ) : null}
       <section className="nutrition-progress nutrition-surface-card">
