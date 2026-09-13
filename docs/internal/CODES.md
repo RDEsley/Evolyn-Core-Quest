@@ -1,24 +1,42 @@
-# Códigos de teste
+# Códigos (resgate e QA)
 
-Ferramentas internas de QA disponíveis somente para a própria conta autenticada com `role = admin`. Não são códigos-presente, não aparecem para usuário ou moderador e não aceitam usuário-alvo enviado pelo cliente.
+## Resgate nas Configurações
 
-| Código | Somente ADM | Efeito | Persistente? | Repetível? | O que altera | Como desfazer/resetar |
+Qualquer usuário autenticado vê **Resgatar código** (campo + botão). A política de cada código (`public` ou `admin_only`) existe somente no servidor (`server/src/data/code-registry.ts` e `server/src/services/code-redeem.ts`). Tentativa de código `admin_only` por usuário ou moderador recebe a mensagem genérica *Código inválido ou indisponível para esta conta.* — sem revelar que o código é de administrador.
+
+Endpoint: `POST /api/codes/redeem` com corpo `{ code, execution_id? }`.
+
+## Códigos públicos (promo)
+
+Registro em `PUBLIC_CODE_REGISTRY` (modo, datas, recompensas). Nenhum promo ativo no momento.
+
+| Código | Acesso | Ativo | Recompensa (quando ativo) | Observação |
+| --- | --- | --- | --- | --- |
+| `abdoria` | public | Não | 999 Folhas | Legado — desativado |
+| `discord` | public | Não | 1000 Folhas | Legado — desativado |
+| `hexa2026` | public | Não | 1 Folha dourada | Legado — desativado |
+
+## Códigos de teste (QA)
+
+Ferramentas internas de QA para a própria conta com `role = admin`. Não são códigos-presente, não listam na UI e não aceitam usuário-alvo no cliente.
+
+| Código | Acesso | Efeito | Persistente? | Repetível? | O que altera | Como desfazer/resetar |
 | --- | --- | --- | --- | --- | --- | --- |
-| `levelup` | Sim | Leva exatamente ao próximo nível e usa o Level Up real | Sim | Sim, até 250 | XP lifetime mínimo do próximo nível | Não reduz XP; use apenas em conta QA |
-| `streak` | Sim | Soma 1 ao streak e usa a celebração real | Sim | Sim | `streak_atual` e `streak_maior` quando necessário | Ajuste administrativo manual se necessário |
-| `frozen` | Sim | Reproduz a celebração real de Frozen | Não | Sim | Apenas fila visual local | Fecha sozinho; `reset` limpa previews QA pendentes |
-| `reset` | Sim | Volta a própria conta ao começo do dia atual | Sim, só no dia | Sim | XP/meta, presente, Activities, Rotinas derivadas, treino, ActiveDay, missão diária e Nutrição de hoje | Não restaura registros removidos de hoje |
-| `evolucao` | Sim | Reabre coleta individual e coletiva do Caminho | Não na economia | Sim | Preview QA separado | Execute novamente ou `reset` |
-| `meta` | Sim | Coloca Activity XP em 250 e libera o Presente Diário | Sim no dia | Sim | Meta e claim diário não coletado | `reset` |
-| `missao` | Sim | Deixa uma missão diária concluída e não coletada | Não na economia | Sim | Preview QA separado | Colete a missão ou use `reset` |
-| `folhas` | Sim | Soma 100 Folhas e usa o feedback real | Sim | Sim | Saldo real de Folhas | Ajuste administrativo manual se necessário |
-| `dourada` | Sim | Soma 1 Folha dourada e usa o feedback real | Sim | Sim | Saldo real premium | Ajuste administrativo manual se necessário |
+| `levelup` | admin_only | Leva exatamente ao próximo nível e usa o Level Up real | Sim | Sim, até 250 | XP lifetime mínimo do próximo nível | Não reduz XP; use apenas em conta QA |
+| `streak` | admin_only | Soma 1 ao streak e usa a celebração real | Sim | Sim | `streak_atual` e `streak_maior` quando necessário | Ajuste administrativo manual se necessário |
+| `frozen` | admin_only | Reproduz a celebração real de Frozen | Não | Sim | Apenas fila visual local | Fecha sozinho; `reset` limpa previews QA pendentes |
+| `reset` | admin_only | Volta a própria conta ao começo do dia atual | Sim, só no dia | Sim | XP/meta, presente, Activities, Rotinas derivadas, treino, ActiveDay, missão diária e Nutrição de hoje | Não restaura registros removidos de hoje |
+| `evolucao` | admin_only | Reabre coleta individual e coletiva do Caminho | Não na economia | Sim | Preview QA separado | Execute novamente ou `reset` |
+| `meta` | admin_only | Coloca Activity XP em 250 e libera o Presente Diário | Sim no dia | Sim | Meta e claim diário não coletado | `reset` |
+| `missao` | admin_only | Deixa uma missão diária concluída e não coletada | Não na economia | Sim | Preview QA separado | Colete a missão ou use `reset` |
+| `folhas` | admin_only | Soma 100 Folhas e usa o feedback real | Sim | Sim | Saldo real de Folhas | Ajuste administrativo manual se necessário |
+| `dourada` | admin_only | Soma 1 Folha dourada e usa o feedback real | Sim | Sim | Saldo real premium | Ajuste administrativo manual se necessário |
 
 ## Segurança e idempotência
 
-- O endpoint exige JWT do Evolyn e revalida `role = admin` no servidor e na RPC; moderador recebe `403`.
-- Cada clique cria um `execution_id` UUID. Retry do mesmo UUID devolve o recibo anterior sem reaplicar; novo clique cria nova execução.
-- RPCs e tabelas são exclusivas de `service_role`; `public`, `anon` e `authenticated` estão revogados.
+- `POST /api/codes/redeem` exige JWT; códigos QA revalidam `role = admin` no servidor e na RPC.
+- Cada resgate de QA pode enviar `execution_id` UUID. Retry do mesmo UUID devolve o recibo anterior sem reaplicar; novo clique cria nova execução.
+- RPCs e tabelas QA são exclusivas de `service_role`; `public`, `anon` e `authenticated` estão revogados.
 - Ações diárias usam `America/Sao_Paulo`.
 
 ## Semântica do reset
