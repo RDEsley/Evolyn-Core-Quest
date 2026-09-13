@@ -28,12 +28,14 @@ const STATUS_CHIP: Record<MealTimelineStatus, string> = {
 export function NutritionMealTimeline({
   profile,
   day,
+  nextMeal,
   onOpenMeal,
   onRemoveLog,
   removingIds,
 }: {
   profile: NutritionProfile | null;
   day: DayNutritionSummary | null;
+  nextMeal?: ReturnType<typeof enabledMealReminders>[number] | null;
   onOpenMeal: (meal: MealType) => void;
   onRemoveLog: (id: string) => void;
   removingIds?: ReadonlySet<string>;
@@ -58,6 +60,11 @@ export function NutritionMealTimeline({
         <h3>
           <Utensils size={15} aria-hidden /> Refeições
         </h3>
+        {nextMeal ? (
+          <span className="nutrition-status-chip is-soon">
+            Próxima: {nextMeal.label || nextMeal.time || 'em breve'}
+          </span>
+        ) : null}
       </header>
       <ul className="nutrition-timeline__list">
         {rows.map((reminder) => {

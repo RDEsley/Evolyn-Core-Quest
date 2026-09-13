@@ -1,8 +1,8 @@
-import { ChefHat, Clock3, Lightbulb, Plus, RefreshCw, Scale, Star, Utensils } from 'lucide-react';
+import { FileUp, Plus, RefreshCw, Star, Utensils } from 'lucide-react';
 import { GameButton } from '@/components/ui/GameButton';
 import {
   MEAL_TYPE_LABELS,
-  resolveFoodEmoji,
+  summarizeMealPlanDay,
   type DayNutritionSummary,
   type MealPlanSuggestion,
   type MealType,
@@ -31,13 +31,11 @@ export function NutritionToday({
   recipeSuggestion,
   onOpenMeal,
   onRemoveLog,
-  onOpenWeight,
-  onOpenPlan,
-  onOpenRecipe,
   onRepeatMeal,
   onProfileChange,
   onReload,
   onMealRewardChange,
+  onOpenRecipe,
   repeatingMeals,
   removingIds,
   justLogged,
@@ -48,183 +46,115 @@ export function NutritionToday({
   recipeSuggestion: RecipeRecord | null;
   onOpenMeal: (meal: MealType) => void;
   onRemoveLog: (id: string) => void;
-  onOpenWeight: () => void;
-  onOpenPlan: () => void;
-  onOpenRecipe: (id: string) => void;
   onRepeatMeal: (meal: MealType) => void;
   onProfileChange: (next: NutritionProfile) => void;
   onReload: () => void;
   onMealRewardChange: (next: NutritionMealRewardStatus) => void;
+  onOpenRecipe: (id: string) => void;
   repeatingMeals?: ReadonlySet<MealType>;
   removingIds?: ReadonlySet<string>;
   justLogged?: boolean;
 }) {
   const nextMeal = findNextMeal(enabledMealReminders(profile));
-  const tip = day?.suggestions?.[0] ?? null;
-  const foodLine = tip?.foodHints?.length
-    ? tip.foodHints
-        .map((hint) => {
-          const emoji = resolveFoodEmoji({ name: hint });
-          return emoji !== '🍽️' ? `${emoji} ${hint}` : hint;
-        })
-        .join(' · ')
-    : tip?.hint
-      ? tip.hint
-      : null;
   const repeatableMeals = (previousDay?.meals ?? []).filter((meal) => meal.logs.length > 0);
+  const plan = day?.recommended_plan ?? [];
+  const planSummary =
+    plan.length > 0
+      ? summarizeMealPlanDay(
+          plan,
+          day?.targets?.calorie_target,
+          profile?.goal,
+        )
+      : null;
 
   return (
     <div className={`nutrition-today flex flex-col gap-3${justLogged ? ' is-logged-pulse' : ''}`}>
       <NutritionDaySummary day={day} animateTotals={justLogged} />
 
-      <NutritionMealProgress reward={day?.meal_reward} onClaimed={onMealRewardChange} />
-
-      <section className="nutrition-quick-entry" aria-label="Acesso rápido">
-        <header className="nutrition-section-head">
-          <h3>
-            <Clock3 size={15} aria-hidden /> Acesso rápido
-          </h3>
-          {profile ? (
-            <NutritionPlanImport
-              profile={profile}
-              onProfileChange={onProfileChange}
-              onApplied={onReload}
-            />
-          ) : null}
-        </header>
-        <div className="nutrition-quick-entry__meals">
-          {(['breakfast', 'lunch', 'snack', 'dinner'] as MealType[]).map((meal) => (
-            <button key={meal} type="button" onClick={() => onOpenMeal(meal)}>
-              <Plus size={13} aria-hidden /> {MEAL_TYPE_LABELS[meal]}
-            </button>
-          ))}
-        </div>
-        {repeatableMeals.length > 0 ? (
-          <div className="nutrition-repeat-row">
-            <span>
-              <Star size={12} aria-hidden /> Repetir de ontem
-            </span>
-            {repeatableMeals.slice(0, 4).map((meal) => (
-              <button
-                key={meal.meal_type}
-                type="button"
-                disabled={repeatingMeals?.has(meal.meal_type)}
-                onClick={() => onRepeatMeal(meal.meal_type)}
-              >
-                <RefreshCw size={12} aria-hidden />{' '}
-                {repeatingMeals?.has(meal.meal_type)
-                  ? 'Repetindo…'
-                  : MEAL_TYPE_LABELS[meal.meal_type]}
-              </button>
-            ))}
-          </div>
-        ) : null}
-      </section>
-
-      {profile && (day?.recommended_plan?.length ?? 0) > 0 ? (
+      {profile && planSummary ? (
         <NutritionRecommendedPlan
-          plan={day!.recommended_plan!}
+          plan={planSummary.meals}
+          summary={planSummary}
           profile={profile}
+          recipeSuggestion={recipeSuggestion}
           onProfileChange={onProfileChange}
           onLogged={onReload}
+          onOpenRecipe={onOpenRecipe}
+          onOpenMeal={onOpenMeal}
         />
       ) : null}
 
-      {nextMeal && (
-        <section className="nutrition-next-meal">
-          <p className="nutrition-next-meal__kicker">Próxima refeição</p>
-          <div className="nutrition-next-meal__row">
-            <div>
-              <strong>
-                {nextMeal.label ||
-                  MEAL_TYPE_LABELS[
-                    nextMeal.meal_type === 'custom' ? 'other' : nextMeal.meal_type
-                  ]}
-              </strong>
-              <small>{nextMeal.time}</small>
-            </div>
-            <span className="nutrition-status-chip is-soon">Em breve</span>
-            <GameButton
-              size="sm"
-              className="!w-auto px-3"
-              onClick={() =>
-                onOpenMeal(
-                  (nextMeal.meal_type === 'custom' ? 'other' : nextMeal.meal_type) as MealType,
-                )
-              }
-            >
-              Registrar
-            </GameButton>
-          </div>
-        </section>
-      )}
+      <NutritionMealProgress reward={day?.meal_reward} onClaimed={onMealRewardChange} compact />
 
       <NutritionMealTimeline
         profile={profile}
         day={day}
+        nextMeal={nextMeal}
         onOpenMeal={onOpenMeal}
         onRemoveLog={onRemoveLog}
         removingIds={removingIds}
       />
 
-      {tip && (
-        <section className="nutrition-tips">
-          <h3>
-            <Lightbulb size={15} aria-hidden /> Sugestão do dia
-          </h3>
-          <p>{tip.message}</p>
-          {foodLine ? <p className="nutrition-tips__detail">{foodLine}</p> : null}
-          {tip.recipeHint ? (
-            <p className="nutrition-tips__recipe">Ideia: {tip.recipeHint}</p>
-          ) : null}
-        </section>
-      )}
-
-      {recipeSuggestion && (
-        <button
-          type="button"
-          className="nutrition-recipe-suggest"
-          onClick={() => onOpenRecipe(recipeSuggestion.id)}
-        >
-          <ChefHat size={18} aria-hidden />
+      {repeatableMeals.length > 0 ? (
+        <div className="nutrition-repeat-row">
           <span>
-            <strong>Ideia de receita</strong>
-            <small>{recipeSuggestion.name}</small>
+            <Star size={12} aria-hidden /> Repetir de ontem
           </span>
-          <span aria-hidden>→</span>
-        </button>
-      )}
+          {repeatableMeals.slice(0, 4).map((meal) => (
+            <button
+              key={meal.meal_type}
+              type="button"
+              disabled={repeatingMeals?.has(meal.meal_type)}
+              onClick={() => onRepeatMeal(meal.meal_type)}
+            >
+              <RefreshCw size={12} aria-hidden />{' '}
+              {repeatingMeals?.has(meal.meal_type)
+                ? 'Repetindo…'
+                : MEAL_TYPE_LABELS[meal.meal_type]}
+            </button>
+          ))}
+        </div>
+      ) : null}
 
-      {(day?.log_count ?? 0) === 0 && (
+      {profile ? (
+        <section className="nutrition-import-card" aria-label="Importar plano">
+          <div>
+            <strong>
+              <FileUp size={15} aria-hidden /> Tem um plano do nutricionista?
+            </strong>
+            <p>Importe um PDF com texto selecionável e revise antes de aplicar.</p>
+          </div>
+          <NutritionPlanImport
+            profile={profile}
+            onProfileChange={onProfileChange}
+            onApplied={onReload}
+          />
+        </section>
+      ) : null}
+
+      {(day?.log_count ?? 0) === 0 && !planSummary ? (
         <section className="nutrition-empty nutrition-empty--today">
           <span className="nutrition-empty__icon" aria-hidden>
             <Utensils size={20} />
           </span>
           <strong>Seu dia começa por aqui</strong>
-          <p>
-            Registre sua primeira refeição quando quiser — o resumo e as metas aparecem em
-            seguida.
-          </p>
+          <p>Registre a primeira refeição — o resumo e o plano ganham vida em seguida.</p>
         </section>
-      )}
+      ) : null}
 
       <div className="nutrition-actions">
         <GameButton
           className="flex items-center justify-center gap-2"
-          onClick={() => onOpenMeal('lunch')}
+          onClick={() =>
+            onOpenMeal(
+              nextMeal
+                ? ((nextMeal.meal_type === 'custom' ? 'other' : nextMeal.meal_type) as MealType)
+                : 'lunch',
+            )
+          }
         >
           <Plus size={16} /> Adicionar alimento
         </GameButton>
-        <GameButton
-          variant="secondary"
-          className="flex items-center justify-center gap-2"
-          onClick={onOpenWeight}
-        >
-          <Scale size={16} /> Registrar peso
-        </GameButton>
-        <button type="button" className="nutrition-plan-link" onClick={onOpenPlan}>
-          Plano alimentar
-        </button>
       </div>
     </div>
   );

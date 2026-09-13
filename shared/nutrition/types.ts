@@ -86,6 +86,8 @@ export interface NutritionPreferences {
    * Se ausente, deriva de meal_reminders habilitados ou defaults.
    */
   planned_meal_slots?: MealType[];
+  /** ISO timestamp da última importação confirmada de plano. */
+  plan_imported_at?: string | null;
   /** Sugestões fixadas no Plano recomendado (por refeição → nomes de alimentos). */
   recommended_pins?: Partial<Record<MealType, string[]>>;
   /** Nonces de troca determinística por refeição (sugestões não fixadas). */

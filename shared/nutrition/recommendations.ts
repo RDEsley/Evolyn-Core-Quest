@@ -192,12 +192,276 @@ function gainCombos(diet: ReturnType<typeof resolveDiet>): string[] {
   return combos;
 }
 
+/** Alimentos típicos de almoço/jantar — proibidos no café/lanche/ceia padrão. */
+const HEAVY_MEAL_FOLDS = [
+  'arroz',
+  'feijao',
+  'macarrao',
+  'massa',
+  'prato feito',
+  'feijoada',
+  'estrogonofe',
+  'lasanha',
+  'carne moida',
+  'bife',
+  'peixe frito',
+];
+
+function isHeavyMainDish(name: string): boolean {
+  const fold = foldText(name);
+  return HEAVY_MEAL_FOLDS.some((token) => fold.includes(token));
+}
+
+/** Catálogo permitido por refeição (restrição forte de contexto). */
+function mealAllowedCatalog(meal: MealType, diet: ReturnType<typeof resolveDiet>): string[] {
+  const dairy = diet.lactoseFree
+    ? []
+    : diet.vegan
+      ? []
+      : ['Iogurte', 'Iogurte grego', 'Leite', 'Queijo cottage', 'Queijo minas'];
+  const eggs = diet.vegan ? [] : ['Ovos', 'Omelete simples (2 ovos)'];
+  const animalProtein = diet.vegan || diet.vegetarian
+    ? diet.vegetarian && !diet.vegan
+      ? eggs
+      : ['Lentilha', 'Feijão', 'Grão-de-bico', 'Pasta de amendoim']
+    : ['Frango grelhado', 'Peito de peru', 'Atum', ...eggs];
+
+  if (meal === 'breakfast') {
+    return [
+      'Pão integral',
+      'Pão',
+      'Tapioca',
+      'Tapioca com ovo',
+      'Cuscuz',
+      'Cuscuz com ovo',
+      'Aveia',
+      'Mingau de aveia',
+      'Granola',
+      'Banana',
+      'Maçã',
+      'Mamão formosa',
+      'Papaia',
+      'Morango',
+      'Vitamina de banana com leite',
+      'Iogurte com granola e banana',
+      'Iogurte com frutas',
+      'Pasta de amendoim',
+      ...eggs,
+      ...dairy,
+    ];
+  }
+  if (meal === 'snack' || meal === 'supper') {
+    return [
+      'Maçã',
+      'Banana',
+      'Morango',
+      'Melancia',
+      'Uva roxa',
+      'Iogurte',
+      'Iogurte grego',
+      'Iogurte com frutas',
+      'Sanduíche natural de frango',
+      'Pão com ovo',
+      'Aveia',
+      'Granola',
+      'Castanha de caju',
+      'Amendoim',
+      'Pasta de amendoim',
+      'Vitamina de banana com leite',
+      'Salada de frutas',
+      ...dairy.filter((d) => !foldText(d).includes('queijo')),
+      ...eggs.slice(0, 1),
+    ];
+  }
+  if (meal === 'lunch' || meal === 'dinner') {
+    return [
+      'Arroz',
+      'Feijão',
+      'Arroz integral',
+      'Macarrão',
+      'Batata-doce',
+      'Batata',
+      'Brócolis',
+      'Alface',
+      'Tomate',
+      'Verduras',
+      'Salada',
+      'Prato feito leve (arroz feijão frango salada)',
+      'Wrap de frango e salada',
+      'Sopa de legumes',
+      ...animalProtein,
+      ...(diet.vegan ? ['Tofu', 'Lentilha'] : []),
+    ];
+  }
+  return [...animalProtein, 'Aveia', 'Banana', 'Pão'];
+}
+
+type MealCombo = { foods: string[]; reason: string };
+
+function mealCombos(
+  meal: MealType,
+  goal: NutritionGoal,
+  diet: ReturnType<typeof resolveDiet>,
+): MealCombo[] {
+  const combos: MealCombo[] = [];
+  if (meal === 'breakfast') {
+    if (!diet.vegan) {
+      combos.push({ foods: ['Ovos', 'Pão integral', 'Banana'], reason: 'Café com proteína e fruta' });
+      combos.push({ foods: ['Tapioca com ovo', 'Café'], reason: 'Café rápido com ovo' });
+      combos.push({ foods: ['Cuscuz com ovo', 'Mamão formosa'], reason: 'Café nordestino leve' });
+    }
+    if (!diet.lactoseFree && !diet.vegan) {
+      combos.push({ foods: ['Aveia', 'Banana', 'Leite'], reason: 'Aveia cremosa' });
+      combos.push({ foods: ['Iogurte grego', 'Granola', 'Morango'], reason: 'Iogurte com fruta' });
+      combos.push({ foods: ['Vitamina de banana com leite', 'Pão'], reason: 'Vitamina prática' });
+    }
+    if (diet.vegan || diet.lactoseFree) {
+      combos.push({ foods: ['Aveia', 'Banana', 'Pasta de amendoim'], reason: 'Café vegetal denso' });
+      combos.push({ foods: ['Tapioca', 'Pasta de amendoim', 'Maçã'], reason: 'Tapioca + fruta' });
+    }
+    if (goal === 'gain' && !diet.vegan) {
+      combos.push({ foods: ['Aveia', 'Banana', 'Pasta de amendoim', 'Leite'], reason: 'Café mais calórico' });
+    }
+  } else if (meal === 'lunch') {
+    if (diet.vegan) {
+      combos.push({ foods: ['Arroz', 'Feijão', 'Verduras', 'Lentilha'], reason: 'Prato principal vegetal' });
+    } else if (diet.vegetarian) {
+      combos.push({ foods: ['Arroz', 'Feijão', 'Ovos', 'Verduras'], reason: 'Almoço com ovo' });
+    } else {
+      combos.push({ foods: ['Arroz', 'Feijão', 'Frango grelhado', 'Verduras'], reason: 'Prato feito equilibrado' });
+      combos.push({ foods: ['Macarrão', 'Frango grelhado', 'Salada'], reason: 'Massa com proteína' });
+      if (goal === 'lose') {
+        combos.push({ foods: ['Frango grelhado', 'Brócolis', 'Batata-doce'], reason: 'Almoço mais leve' });
+      }
+    }
+  } else if (meal === 'dinner') {
+    if (diet.vegan) {
+      combos.push({ foods: ['Arroz', 'Feijão', 'Sopa de legumes'], reason: 'Jantar vegetal' });
+    } else {
+      combos.push({ foods: ['Arroz', 'Feijão', 'Frango grelhado', 'Salada'], reason: 'Jantar completo' });
+      combos.push({ foods: ['Wrap de frango e salada'], reason: 'Jantar prático' });
+      if (goal === 'lose') {
+        combos.push({ foods: ['Peito de peru', 'Salada', 'Batata-doce'], reason: 'Jantar leve' });
+      }
+    }
+  } else if (meal === 'snack' || meal === 'supper') {
+    if (!diet.lactoseFree && !diet.vegan) {
+      combos.push({ foods: ['Iogurte', 'Maçã'], reason: 'Lanche leve' });
+      combos.push({ foods: ['Iogurte grego', 'Granola'], reason: 'Lanche com proteína' });
+    }
+    combos.push({ foods: ['Banana', 'Pasta de amendoim'], reason: 'Lanche rápido' });
+    combos.push({ foods: ['Maçã', 'Castanha de caju'], reason: 'Fruta + oleaginosa' });
+    if (!diet.vegan) {
+      combos.push({ foods: ['Pão com ovo'], reason: 'Lanche com ovo' });
+    }
+    if (meal === 'supper') {
+      combos.push({ foods: ['Iogurte com frutas'], reason: 'Ceia simples' });
+      combos.push({ foods: ['Salada de frutas'], reason: 'Ceia leve' });
+    }
+  }
+  return combos.filter((combo) =>
+    combo.foods.every((food) => !isBlocked(food, [])),
+  );
+}
+
+function filterComboForDiet(
+  combo: MealCombo,
+  diet: ReturnType<typeof resolveDiet>,
+  blocked: string[],
+): MealCombo | null {
+  const foods = filterHints(combo.foods, blocked).filter((name) => {
+    const fold = foldText(name);
+    if (diet.vegan && (fold.includes('ovo') || fold.includes('frango') || fold.includes('peru') || fold.includes('atum') || fold.includes('leite') || fold.includes('iogurte') || fold.includes('queijo'))) {
+      return false;
+    }
+    if (diet.lactoseFree && (fold.includes('leite') || fold.includes('iogurte') || fold.includes('queijo') || fold.includes('requeijao'))) {
+      return false;
+    }
+    if (diet.vegetarian && !diet.vegan && (fold.includes('frango') || fold.includes('peru') || fold.includes('atum') || fold.includes('carne'))) {
+      return false;
+    }
+    return true;
+  });
+  if (foods.length === 0) return null;
+  return { ...combo, foods };
+}
+
+/** Estimativas simples para totais do plano (não substituem o catálogo). */
+const FOOD_MACRO_ESTIMATE: Record<string, { calories: number; protein_g: number; carbs_g: number; fat_g: number }> = {
+  ovos: { calories: 150, protein_g: 12, carbs_g: 1, fat_g: 10 },
+  'omelete simples (2 ovos)': { calories: 180, protein_g: 14, carbs_g: 1.5, fat_g: 13 },
+  'pao integral': { calories: 140, protein_g: 5, carbs_g: 26, fat_g: 2 },
+  pao: { calories: 140, protein_g: 4, carbs_g: 28, fat_g: 2 },
+  banana: { calories: 90, protein_g: 1, carbs_g: 23, fat_g: 0.3 },
+  maca: { calories: 73, protein_g: 0.3, carbs_g: 19, fat_g: 0.2 },
+  aveia: { calories: 150, protein_g: 5, carbs_g: 27, fat_g: 3 },
+  leite: { calories: 120, protein_g: 6, carbs_g: 10, fat_g: 5 },
+  'iogurte grego': { calories: 130, protein_g: 12, carbs_g: 8, fat_g: 4 },
+  iogurte: { calories: 100, protein_g: 6, carbs_g: 12, fat_g: 3 },
+  granola: { calories: 120, protein_g: 3, carbs_g: 18, fat_g: 4 },
+  tapioca: { calories: 140, protein_g: 0.5, carbs_g: 34, fat_g: 0.2 },
+  'tapioca com ovo': { calories: 210, protein_g: 10, carbs_g: 24, fat_g: 8 },
+  cuscuz: { calories: 160, protein_g: 4, carbs_g: 34, fat_g: 0.5 },
+  'cuscuz com ovo': { calories: 250, protein_g: 12, carbs_g: 28, fat_g: 9 },
+  arroz: { calories: 200, protein_g: 4, carbs_g: 44, fat_g: 0.5 },
+  feijao: { calories: 120, protein_g: 8, carbs_g: 20, fat_g: 0.5 },
+  'frango grelhado': { calories: 165, protein_g: 31, carbs_g: 0, fat_g: 3.5 },
+  verduras: { calories: 30, protein_g: 2, carbs_g: 5, fat_g: 0.2 },
+  salada: { calories: 40, protein_g: 2, carbs_g: 6, fat_g: 0.5 },
+  'pasta de amendoim': { calories: 180, protein_g: 8, carbs_g: 6, fat_g: 16 },
+  morango: { calories: 46, protein_g: 1, carbs_g: 11, fat_g: 0.4 },
+  melancia: { calories: 46, protein_g: 0.9, carbs_g: 12, fat_g: 0.2 },
+  'castanha de caju': { calories: 160, protein_g: 5, carbs_g: 9, fat_g: 13 },
+  macarrao: { calories: 220, protein_g: 8, carbs_g: 43, fat_g: 1 },
+  'batata-doce': { calories: 110, protein_g: 2, carbs_g: 26, fat_g: 0.1 },
+};
+
+function estimateFoodMacros(name: string) {
+  const fold = foldText(name);
+  for (const [key, macros] of Object.entries(FOOD_MACRO_ESTIMATE)) {
+    if (fold.includes(key) || key.includes(fold)) return macros;
+  }
+  return { calories: 100, protein_g: 4, carbs_g: 12, fat_g: 3 };
+}
+
+function sumMealMacros(foods: { name: string }[]) {
+  return foods.reduce(
+    (acc, food) => {
+      const m = estimateFoodMacros(food.name);
+      acc.calories += m.calories;
+      acc.protein_g += m.protein_g;
+      acc.carbs_g += m.carbs_g;
+      acc.fat_g += m.fat_g;
+      return acc;
+    },
+    { calories: 0, protein_g: 0, carbs_g: 0, fat_g: 0 },
+  );
+}
+
 function buildCandidates(input: RecommendationInput): Candidate[] {
   const diet = resolveDiet(input);
   const blocked = allergyFolds(input.allergies, input.avoid_foods);
   const { remaining, goal } = input;
   const meal = input.meal_type ?? null;
   const out: Candidate[] = [];
+  const allowed =
+    meal != null
+      ? new Set(mealAllowedCatalog(meal, diet).map((n) => foldText(n)))
+      : null;
+
+  const constrainHints = (hints: string[]) => {
+    let next = filterHints(hints, blocked);
+    if (allowed) {
+      next = next.filter((h) => {
+        const fold = foldText(h);
+        if (meal === 'breakfast' || meal === 'snack' || meal === 'supper') {
+          if (isHeavyMainDish(h)) return false;
+        }
+        return [...allowed].some((a) => fold.includes(a) || a.includes(fold));
+      });
+    }
+    return next;
+  };
 
   const nearTarget =
     remaining.calories <= 150 &&
@@ -230,38 +494,42 @@ function buildCandidates(input: RecommendationInput): Candidate[] {
         'Proteína ainda aberta — dá para encaixar sem complicar.',
       ],
       reasons: ['Espaço para mais proteína no restante do dia'],
-      foodHints: filterHints(proteinHints(diet), blocked),
+      foodHints: constrainHints(proteinHints(diet)),
       recipeHints: diet.vegan
         ? ['Receita com lentilha ou grão-de-bico']
-        : ['Iogurte com granola', 'Omelete simples'],
+        : meal === 'breakfast'
+          ? ['Omelete simples', 'Aveia com banana']
+          : ['Iogurte com granola', 'Omelete simples'],
     });
   }
 
   if (remaining.carbs_g >= 40) {
     out.push({
       kind: 'carbs',
-      weight: 60 + Math.min(30, remaining.carbs_g / 2),
+      weight: meal ? 35 : 60 + Math.min(30, remaining.carbs_g / 2),
       messages: [
         'Carboidratos ainda abertos — dá para completar com algo prático.',
         'Uma base de carboidrato pode deixar a refeição mais completa.',
-        'Tem espaço para arroz, fruta ou aveia no restante do dia.',
+        meal === 'breakfast'
+          ? 'No café, aveia, fruta ou tapioca costumam encaixar bem.'
+          : 'Tem espaço para carboidrato no restante do dia.',
       ],
       reasons: ['Ainda há espaço para carboidratos no dia'],
-      foodHints: filterHints(carbHints(), blocked),
-      recipeHints: ['Overnight de aveia', 'Tapioca recheada'],
+      foodHints: constrainHints(carbHints()),
+      recipeHints: meal === 'breakfast' ? ['Overnight de aveia', 'Tapioca recheada'] : ['Arroz e acompanhamento'],
     });
   }
 
   if (remaining.fat_g >= 20) {
     out.push({
       kind: 'fat',
-      weight: 50 + Math.min(20, remaining.fat_g),
+      weight: meal ? 30 : 50 + Math.min(20, remaining.fat_g),
       messages: [
         'Uma porção pequena de gordura boa pode fechar o dia.',
         'Dá para acrescentar azeite, abacate ou oleaginosas com calma.',
       ],
       reasons: ['Espaço para uma porção de gorduras boas'],
-      foodHints: filterHints(fatHints(diet), blocked),
+      foodHints: constrainHints(fatHints(diet)),
       recipeHints: [],
     });
   }
@@ -269,32 +537,30 @@ function buildCandidates(input: RecommendationInput): Candidate[] {
   if (goal === 'gain' && remaining.calories >= 250) {
     out.push({
       kind: 'energy',
-      weight: 90 + Math.min(50, remaining.calories / 20),
+      weight: meal ? 40 : 90 + Math.min(50, remaining.calories / 20),
       messages: [
         'Para ganhar energia no dia, dá para reforçar a refeição sem exagerar no volume.',
-        'Uma combinação mais densa pode ajudar a chegar na referência com praticidade.',
-        'Quer aumentar a energia da refeição? Uma vitamina ou base calórica pode encaixar.',
-        'Banana com aveia e pasta de amendoim costuma ser um reforço fácil.',
+        meal === 'breakfast'
+          ? 'No café, aveia com banana e pasta de amendoim costuma reforçar bem.'
+          : 'Uma combinação mais densa pode ajudar a chegar na referência com praticidade.',
       ],
       reasons: ['Objetivo de ganho com calorias ainda abertas'],
-      foodHints: filterHints(energyHints(diet), blocked).slice(0, 6),
-      recipeHints: filterHints(gainCombos(diet), blocked),
+      foodHints: constrainHints(energyHints(diet)).slice(0, 6),
+      recipeHints: constrainHints(gainCombos(diet)),
     });
   }
 
   if (goal === 'lose' && remaining.protein_g >= 15) {
     out.push({
       kind: 'balance',
-      weight: 70,
+      weight: meal ? 45 : 70,
       messages: [
         'Proteína e legumes ajudam a manter saciedade no restante do dia.',
         'Uma refeição com proteína e verduras costuma fechar bem o ritmo.',
-        'Frutas, grãos e proteína magra podem completar sem pesar.',
       ],
       reasons: ['Foco em saciedade e equilíbrio'],
-      foodHints: filterHints(
-        [...proteinHints(diet).slice(0, 2), 'Brócolis', 'Alface', 'Tomate', 'Feijão'],
-        blocked,
+      foodHints: constrainHints(
+        [...proteinHints(diet).slice(0, 2), 'Brócolis', 'Alface', 'Tomate', meal === 'breakfast' ? 'Aveia' : 'Feijão'],
       ),
       recipeHints: ['Prato com proteína + verdura'],
     });
@@ -303,18 +569,18 @@ function buildCandidates(input: RecommendationInput): Candidate[] {
   if (goal === 'maintain') {
     out.push({
       kind: 'balance',
-      weight: 55,
+      weight: meal ? 35 : 55,
       messages: [
         'Variedade simples já ajuda a manter o equilíbrio do dia.',
         'Uma refeição completa — base, proteína e cor — costuma bastar.',
-        'Pequenos ajustes na próxima refeição mantêm o ritmo.',
       ],
       reasons: ['Objetivo de manutenção'],
-      foodHints: filterHints(
-        [...proteinHints(diet).slice(0, 1), ...carbHints().slice(0, 2), 'Verduras'],
-        blocked,
+      foodHints: constrainHints(
+        meal === 'breakfast'
+          ? [...proteinHints(diet).slice(0, 1), 'Aveia', 'Banana']
+          : [...proteinHints(diet).slice(0, 1), ...carbHints().slice(0, 2), 'Verduras'],
       ),
-      recipeHints: ['Arroz, feijão e acompanhamento'],
+      recipeHints: meal === 'breakfast' ? ['Café com ovo e fruta'] : ['Arroz, feijão e acompanhamento'],
     });
   }
 
@@ -334,11 +600,11 @@ function buildCandidates(input: RecommendationInput): Candidate[] {
   }
 
   if (meal) {
-    const hints = filterHints(mealHints(meal, goal), blocked);
+    const hints = constrainHints(mealHints(meal, goal));
     if (hints.length > 0) {
       const mealMessages: Record<string, string[]> = {
         breakfast: [
-          'Que tal um café da manhã prático com o que você já gosta?',
+          'Que tal um café da manhã prático com ovo, fruta ou aveia?',
           'Um café simples com proteína ou fruta pode abrir bem o dia.',
         ],
         lunch: [
@@ -361,11 +627,12 @@ function buildCandidates(input: RecommendationInput): Candidate[] {
       };
       out.push({
         kind: 'meal',
-        weight: 65,
+        /** meal_type vence genéricos — restrição forte de contexto. */
+        weight: 120,
         messages: mealMessages[meal] ?? mealMessages.other,
         reasons: [`Contexto de ${meal}`],
         foodHints: hints,
-        recipeHints: meal === 'snack' ? ['Iogurte com granola'] : [],
+        recipeHints: meal === 'snack' ? ['Iogurte com granola'] : meal === 'breakfast' ? ['Omelete + fruta'] : [],
       });
     }
   }
@@ -443,17 +710,36 @@ export interface MealPlanFoodSuggestion {
   pinned: boolean;
 }
 
+export interface MealPlanMacros {
+  calories: number;
+  protein_g: number;
+  carbs_g: number;
+  fat_g: number;
+}
+
 export interface MealPlanSuggestion {
   meal_type: MealType;
   foods: MealPlanFoodSuggestion[];
   message: string;
   reason?: string;
+  macros: MealPlanMacros;
 }
 
 export interface MealPlanInput extends RecommendationInput {
   planned_slots: MealType[];
   pins?: Partial<Record<MealType, string[]>>;
   swap_nonce?: Partial<Record<MealType, number>>;
+  /** Meta diária (kcal) para comparar o plano completo. */
+  calorie_target?: number | null;
+}
+
+export interface MealPlanDaySummary {
+  meals: MealPlanSuggestion[];
+  totals: MealPlanMacros;
+  calorie_target: number | null;
+  /** 0–100+ quanto o plano cobre da meta. */
+  plan_vs_target_pct: number | null;
+  note: string;
 }
 
 const POOL_SIZE = 3;
@@ -462,23 +748,19 @@ function mealFoodPool(
   meal: MealType,
   goal: NutritionGoal,
   diet: ReturnType<typeof resolveDiet>,
-  remaining: RecommendationInput['remaining'],
+  _remaining: RecommendationInput['remaining'],
 ): string[] {
-  const base = mealHints(meal, goal);
-  const extras: string[] = [];
-  if (remaining.protein_g >= 20) extras.push(...proteinHints(diet).slice(0, 3));
-  if (remaining.carbs_g >= 30) extras.push(...carbHints().slice(0, 2));
-  if (remaining.fat_g >= 15) extras.push(...fatHints(diet).slice(0, 2));
-  if (goal === 'gain' && remaining.calories >= 200) extras.push(...energyHints(diet).slice(0, 3));
-  if (meal === 'breakfast') extras.push('Aveia', 'Banana', 'Ovos', 'Pão integral');
-  if (meal === 'lunch' || meal === 'dinner') extras.push('Arroz', 'Feijão', 'Verduras', 'Frango grelhado');
-  if (meal === 'snack' || meal === 'supper') extras.push('Maçã', 'Iogurte', 'Castanha de caju');
-  const merged = [...base, ...extras];
+  const catalog = mealAllowedCatalog(meal, diet);
+  const hints = mealHints(meal, goal);
+  const merged = [...hints, ...catalog];
   const seen = new Set<string>();
   const out: string[] = [];
   for (const name of merged) {
     const key = foldText(name);
     if (!key || seen.has(key)) continue;
+    if ((meal === 'breakfast' || meal === 'snack' || meal === 'supper') && isHeavyMainDish(name)) {
+      continue;
+    }
     seen.add(key);
     out.push(name);
   }
@@ -508,9 +790,36 @@ function pickUniqueFoods(
   return out;
 }
 
+function pickCoherentCombo(
+  meal: MealType,
+  goal: NutritionGoal,
+  diet: ReturnType<typeof resolveDiet>,
+  blocked: string[],
+  seed: string,
+  excludeSignature?: string,
+): MealCombo | null {
+  const raw = mealCombos(meal, goal, diet)
+    .map((combo) => filterComboForDiet(combo, diet, blocked))
+    .filter((c): c is MealCombo => Boolean(c));
+  if (raw.length === 0) return null;
+  const filtered = excludeSignature
+    ? raw.filter((c) => c.foods.map((f) => foldText(f)).sort().join('|') !== excludeSignature)
+    : raw;
+  const pool = filtered.length > 0 ? filtered : raw;
+  return pickOne(pool, `${seed}:combo`) ?? pool[0] ?? null;
+}
+
+function withMacros(foods: MealPlanFoodSuggestion[], rest: Omit<MealPlanSuggestion, 'foods' | 'macros'>): MealPlanSuggestion {
+  return {
+    ...rest,
+    foods,
+    macros: sumMealMacros(foods),
+  };
+}
+
 /**
  * Plano recomendado por refeição planejada.
- * Itens fixados não mudam; não fixados variam de forma determinística (dia + nonce de troca).
+ * Combinações coerentes por meal_type; itens fixados não mudam.
  */
 export function buildRecommendedMealPlan(input: MealPlanInput): MealPlanSuggestion[] {
   const diet = resolveDiet(input);
@@ -524,40 +833,101 @@ export function buildRecommendedMealPlan(input: MealPlanInput): MealPlanSuggesti
       .slice(0, POOL_SIZE);
     const pinnedFoods: MealPlanFoodSuggestion[] = pins
       .filter((name) => !isBlocked(name, blocked))
+      .filter((name) => {
+        if (meal === 'breakfast' || meal === 'snack' || meal === 'supper') {
+          return !isHeavyMainDish(name);
+        }
+        return true;
+      })
       .map((name) => ({ name, pinned: true }));
 
-    const need = Math.max(0, POOL_SIZE - pinnedFoods.length);
     const nonce = Math.max(0, Math.floor(Number(input.swap_nonce?.[meal] ?? 0)));
     const seed = `${input.userId ?? 'anon'}:${input.dayKey ?? 'day'}:${meal}:swap:${nonce}`;
-    const pool = mealFoodPool(meal, input.goal, diet, input.remaining);
-    const pinnedFolds = new Set(pinnedFoods.map((f) => foldText(f.name)));
-    const freePool = pool.filter((name) => !pinnedFolds.has(foldText(name)));
-    const freeFoods = pickUniqueFoods(freePool, need, seed, blocked).map((name) => ({
-      name,
-      pinned: false,
-    }));
+
+    let freeFoods: MealPlanFoodSuggestion[] = [];
+    let reason = 'Plano recomendado (bem-estar; não é orientação clínica)';
+
+    if (pinnedFoods.length >= POOL_SIZE) {
+      freeFoods = [];
+    } else if (pinnedFoods.length === 0) {
+      const combo = pickCoherentCombo(meal, input.goal, diet, blocked, seed);
+      if (combo) {
+        freeFoods = combo.foods.slice(0, POOL_SIZE).map((name) => ({ name, pinned: false }));
+        reason = combo.reason;
+      } else {
+        const pool = mealFoodPool(meal, input.goal, diet, input.remaining);
+        freeFoods = pickUniqueFoods(pool, POOL_SIZE, seed, blocked).map((name) => ({
+          name,
+          pinned: false,
+        }));
+      }
+    } else {
+      const need = Math.max(0, POOL_SIZE - pinnedFoods.length);
+      const pinnedFolds = new Set(pinnedFoods.map((f) => foldText(f.name)));
+      const pool = mealFoodPool(meal, input.goal, diet, input.remaining).filter(
+        (name) => !pinnedFolds.has(foldText(name)),
+      );
+      freeFoods = pickUniqueFoods(pool, need, seed, blocked).map((name) => ({
+        name,
+        pinned: false,
+      }));
+    }
 
     const foods = [...pinnedFoods, ...freeFoods].slice(0, POOL_SIZE);
     const message =
       pickOne(
         [
           'Sugestão prática para esta refeição — ajuste como preferir.',
-          'Uma combinação simples alinhada ao seu plano de hoje.',
-          'Opções do catálogo para registrar em poucos toques.',
+          'Uma combinação alinhada ao horário e ao seu plano.',
+          'Opções coerentes para registrar em poucos toques.',
         ],
         `${seed}:msg`,
       ) ?? 'Sugestão prática para esta refeição.';
 
-    return {
+    return withMacros(foods, {
       meal_type: meal,
-      foods,
       message,
-      reason: 'Plano recomendado (bem-estar; não é orientação clínica)',
-    };
+      reason,
+    });
   });
 }
 
-/** Troca o próximo item não fixado (ou o primeiro se todos livres) de forma determinística. */
+/** Totais do plano do dia + comparação com meta. */
+export function summarizeMealPlanDay(
+  meals: MealPlanSuggestion[],
+  calorieTarget?: number | null,
+  goal?: NutritionGoal,
+): MealPlanDaySummary {
+  const totals = meals.reduce(
+    (acc, meal) => {
+      acc.calories += meal.macros.calories;
+      acc.protein_g += meal.macros.protein_g;
+      acc.carbs_g += meal.macros.carbs_g;
+      acc.fat_g += meal.macros.fat_g;
+      return acc;
+    },
+    { calories: 0, protein_g: 0, carbs_g: 0, fat_g: 0 },
+  );
+  const target = calorieTarget != null && calorieTarget > 0 ? calorieTarget : null;
+  const pct = target != null ? Math.round((totals.calories / target) * 100) : null;
+  let note = 'Sugestões práticas — bem-estar, não orientação clínica.';
+  if (pct != null && goal === 'gain' && pct < 85) {
+    note = `Se seguir o plano, você chega a ~${pct}% da meta — pode reforçar uma refeição.`;
+  } else if (pct != null && goal === 'lose' && pct > 100) {
+    note = `O plano fica um pouco acima da meta (~${pct}%). Troque por opções mais leves se quiser.`;
+  } else if (pct != null) {
+    note = `Se seguir todo o plano, você chega a ~${pct}% da sua meta.`;
+  }
+  return {
+    meals,
+    totals,
+    calorie_target: target,
+    plan_vs_target_pct: pct,
+    note,
+  };
+}
+
+/** Troca a combinação (ou um item) mantendo o mesmo meal_type. */
 export function swapMealPlanFood(
   suggestion: MealPlanSuggestion,
   input: MealPlanInput,
@@ -568,6 +938,25 @@ export function swapMealPlanFood(
   const meal = suggestion.meal_type;
   const nonce = Math.max(0, Math.floor(Number(input.swap_nonce?.[meal] ?? 0))) + 1;
   const seed = `${input.userId ?? 'anon'}:${input.dayKey ?? 'day'}:${meal}:swap:${nonce}`;
+
+  if (!foodName) {
+    const signature = suggestion.foods.map((f) => foldText(f.name)).sort().join('|');
+    const combo = pickCoherentCombo(meal, input.goal, diet, blocked, seed, signature);
+    if (combo) {
+      const pinned = suggestion.foods.filter((f) => f.pinned);
+      const pinnedFolds = new Set(pinned.map((f) => foldText(f.name)));
+      const free = combo.foods
+        .filter((name) => !pinnedFolds.has(foldText(name)))
+        .slice(0, Math.max(0, POOL_SIZE - pinned.length))
+        .map((name) => ({ name, pinned: false }));
+      return withMacros([...pinned, ...free].slice(0, POOL_SIZE), {
+        meal_type: meal,
+        message: 'Sugestão atualizada — ainda dá para fixar ou registrar.',
+        reason: combo.reason,
+      });
+    }
+  }
+
   const pool = mealFoodPool(meal, input.goal, diet, input.remaining);
   const currentFolds = new Set(suggestion.foods.map((f) => foldText(f.name)));
   const candidates = filterHints(pool, blocked).filter((name) => !currentFolds.has(foldText(name)));
@@ -590,11 +979,11 @@ export function swapMealPlanFood(
     if (idx >= 0) foods[idx] = { name: replacement, pinned: false };
   }
 
-  return {
-    ...suggestion,
-    foods,
+  return withMacros(foods, {
+    meal_type: meal,
     message: 'Sugestão atualizada — ainda dá para fixar ou registrar.',
-  };
+    reason: suggestion.reason,
+  });
 }
 
 export function pinMealPlanFood(
@@ -602,12 +991,16 @@ export function pinMealPlanFood(
   foodName: string,
 ): MealPlanSuggestion {
   const fold = foldText(foodName);
-  return {
-    ...suggestion,
-    foods: suggestion.foods.map((food) =>
+  return withMacros(
+    suggestion.foods.map((food) =>
       foldText(food.name) === fold ? { ...food, pinned: true } : food,
     ),
-  };
+    {
+      meal_type: suggestion.meal_type,
+      message: suggestion.message,
+      reason: suggestion.reason,
+    },
+  );
 }
 
 export function unpinMealPlanFood(
@@ -615,10 +1008,22 @@ export function unpinMealPlanFood(
   foodName: string,
 ): MealPlanSuggestion {
   const fold = foldText(foodName);
-  return {
-    ...suggestion,
-    foods: suggestion.foods.map((food) =>
+  return withMacros(
+    suggestion.foods.map((food) =>
       foldText(food.name) === fold ? { ...food, pinned: false } : food,
     ),
-  };
+    {
+      meal_type: suggestion.meal_type,
+      message: suggestion.message,
+      reason: suggestion.reason,
+    },
+  );
+}
+
+/** Helper de teste / guards: breakfast padrão nunca traz prato de almoço. */
+export function mealPlanContainsHeavyDish(suggestion: MealPlanSuggestion): boolean {
+  if (suggestion.meal_type !== 'breakfast' && suggestion.meal_type !== 'snack' && suggestion.meal_type !== 'supper') {
+    return false;
+  }
+  return suggestion.foods.some((f) => isHeavyMainDish(f.name));
 }

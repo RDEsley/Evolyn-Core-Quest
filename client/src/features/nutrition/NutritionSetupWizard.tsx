@@ -4,12 +4,14 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock3,
+  FileText,
   Flame,
   Leaf,
   Minus,
   Plus,
   Scale,
   Target,
+  Upload,
   UtensilsCrossed,
   X,
 } from 'lucide-react';
@@ -45,13 +47,14 @@ import {
   NUTRITION_CORE_MEALS,
 } from './nutrition-utils';
 
-type NumberedStep = 0 | 1 | 2 | 3 | 4;
+type NumberedStep = 0 | 1 | 2 | 3 | 4 | 5;
 
 const STEP_TITLES = [
   'Qual é o seu ritmo?',
   'Seus dados',
   'Preferências',
   'Rotina de refeições',
+  'Você já tem um plano?',
   'Seu plano',
 ];
 
@@ -90,6 +93,7 @@ interface WizardDraft {
   allergies_other: string;
   meals: NutritionMealReminder[];
   weight_reminder: NutritionWeightReminder;
+  import_pdf: boolean | null;
 }
 
 type BodyField = 'idade' | 'altura_cm' | 'peso_kg';
@@ -113,6 +117,7 @@ function emptyDraft(userBody: BodyDraft): WizardDraft {
     allergies_other: '',
     meals: defaultMealReminders(),
     weight_reminder: normalizeWeightReminder(null),
+    import_pdf: null,
   };
 }
 
@@ -151,6 +156,7 @@ function draftFromProfile(profile: NutritionProfile | null, userBody: BodyDraft)
     allergies_other: allergyState.allergies_other,
     meals: defaultMealReminders(prefs.meal_reminders),
     weight_reminder: normalizeWeightReminder(prefs.weight_reminder),
+    import_pdf: null,
   };
 }
 
@@ -323,7 +329,7 @@ export function NutritionSetupWizard({
   mode: 'first' | 'edit';
   profile: NutritionProfile | null;
   onClose: () => void;
-  onCompleted: (profile: NutritionProfile) => void;
+  onCompleted: (profile: NutritionProfile, options?: { openImport?: boolean }) => void;
 }) {
   const { user, applyUser, refreshUser } = useAuth();
   const { ensureCanEnableReminder } = useEnsureReminderPermission();
@@ -402,6 +408,9 @@ export function NutritionSetupWizard({
         return 'Confira os horários das refeições.';
       }
     }
+    if (current === 4 && draft.import_pdf == null) {
+      return 'Escolha se já possui um plano em PDF.';
+    }
     return null;
   };
 
@@ -412,7 +421,7 @@ export function NutritionSetupWizard({
       return;
     }
     setHint(null);
-    setStep((current) => Math.min(4, current + 1) as NumberedStep);
+    setStep((current) => Math.min(5, current + 1) as NumberedStep);
   };
 
   const goBack = () => {
@@ -507,7 +516,7 @@ export function NutritionSetupWizard({
       const saved = await upsertNutritionProfile(body);
       await refreshUser();
       showGameToast('Plano alimentar pronto. Bora no seu ritmo.', { variant: 'success' });
-      onCompleted(saved);
+      onCompleted(saved, { openImport: draft.import_pdf === true });
     } catch (error) {
       showGameToast(getErrorMessage(error, 'Não foi possível salvar o plano.'), {
         variant: 'error',
@@ -852,6 +861,44 @@ export function NutritionSetupWizard({
             )}
 
             {step === 4 && (
+              <div className="nutrition-choice-grid">
+                <p className="nutrition-wizard-note" style={{ gridColumn: '1 / -1' }}>
+                  Você já possui um plano alimentar do nutricionista?
+                </p>
+                <button
+                  type="button"
+                  className={draft.import_pdf === false ? 'is-selected' : undefined}
+                  onClick={() => {
+                    setHint(null);
+                    setDraft((current) => ({ ...current, import_pdf: false }));
+                  }}
+                >
+                  <strong>Não</strong>
+                  <small>Seguir com o plano recomendado do Evolyn.</small>
+                </button>
+                <button
+                  type="button"
+                  className={draft.import_pdf === true ? 'is-selected' : undefined}
+                  onClick={() => {
+                    setHint(null);
+                    setDraft((current) => ({ ...current, import_pdf: true }));
+                  }}
+                >
+                  <strong>
+                    <Upload size={14} aria-hidden /> Sim, quero importar PDF
+                  </strong>
+                  <small>Depois do setup você revisa refeições e horários.</small>
+                </button>
+                {draft.import_pdf === true ? (
+                  <p className="nutrition-wizard-note" style={{ gridColumn: '1 / -1' }}>
+                    <FileText size={14} aria-hidden /> PDF com texto selecionável funciona melhor.
+                    Escaneados sem texto continuam com erro claro (sem OCR nesta versão).
+                  </p>
+                ) : null}
+              </div>
+            )}
+
+            {step === 5 && (
               <div className="nutrition-review">
                 <div className="nutrition-review__tile">
                   <Target size={16} aria-hidden />
@@ -907,6 +954,15 @@ export function NutritionSetupWizard({
                   </div>
                 </div>
                 <div className="nutrition-review__tile">
+                  <FileText size={16} aria-hidden />
+                  <div>
+                    <small>Plano PDF</small>
+                    <strong>
+                      {draft.import_pdf ? 'Importar após salvar' : 'Usar recomendações Evolyn'}
+                    </strong>
+                  </div>
+                </div>
+                <div className="nutrition-review__tile">
                   <Scale size={16} aria-hidden />
                   <div>
                     <small>Pesagem</small>
@@ -959,7 +1015,7 @@ export function NutritionSetupWizard({
                 <span>Voltar</span>
               </GameButton>
             )}
-            {step < 4 ? (
+            {step < 5 ? (
               <GameButton className="nutrition-wizard__next" onClick={goForward}>
                 <span>Continuar</span>
                 <ChevronRight size={16} aria-hidden />

@@ -98,6 +98,7 @@ export function NutritionPlanImport({
           preferences: {
             ...profile.preferences,
             planned_meal_slots: slots,
+            plan_imported_at: new Date().toISOString(),
           },
         });
         onProfileChange(next);

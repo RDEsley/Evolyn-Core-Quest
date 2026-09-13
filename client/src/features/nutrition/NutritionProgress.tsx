@@ -22,6 +22,7 @@ import {
 } from '@shared/nutrition';
 import { useAuth } from '@/hooks/useAuth';
 import { useEnsureReminderPermission } from '@/hooks/useEnsureReminderPermission';
+import { NutritionPlanImport } from './NutritionPlanImport';
 
 type WeightPeriod = 7 | 30 | 90 | 'all';
 
@@ -110,12 +111,18 @@ export function NutritionProgress({
   weightOpen,
   onWeightOpenChange,
   showContent = true,
+  onOpenPlan,
+  requestImportOpen = false,
+  onImportRequestHandled,
 }: {
   profile: NutritionProfile;
   onProfileSaved: (profile: NutritionProfile) => void;
   weightOpen: boolean;
   onWeightOpenChange: (open: boolean) => void;
   showContent?: boolean;
+  onOpenPlan?: () => void;
+  requestImportOpen?: boolean;
+  onImportRequestHandled?: () => void;
 }) {
   const { user, refreshUser } = useAuth();
   const { ensureCanEnableReminder } = useEnsureReminderPermission();
@@ -127,8 +134,19 @@ export function NutritionProgress({
   const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(false);
   const [reminderOpen, setReminderOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [reminder, setReminder] = useState(() => normalizeWeightReminder(profile.preferences.weight_reminder));
   const requestEpoch = useRef(0);
+  const lastImportAt =
+    typeof profile.preferences?.plan_imported_at === 'string'
+      ? profile.preferences.plan_imported_at
+      : null;
+
+  useEffect(() => {
+    if (!requestImportOpen) return;
+    setImportOpen(true);
+    onImportRequestHandled?.();
+  }, [requestImportOpen, onImportRequestHandled]);
 
   const loadProgress = useCallback(async (nextPeriod: WeightPeriod) => {
     const epoch = ++requestEpoch.current;
@@ -240,6 +258,37 @@ export function NutritionProgress({
         </button>
         {stats && <div className="nutrition-consistency"><strong><Activity size={15} aria-hidden /> Consistência alimentar</strong><p>{stats.days_with_logs} de {stats.days} dias com refeição registrada.</p><div className="nutrition-consistency__bar"><span style={{ width: `${Math.min(100, (stats.days_with_logs / stats.days) * 100)}%` }} /></div></div>}
         {weightSeries?.latest && <div className="nutrition-latest-log"><CalendarDays size={16} aria-hidden /><span><strong>Última pesagem</strong><small>{formatRecordedAt(weightSeries.latest.recorded_at)}</small></span><b>{weightSeries.latest.weight_kg.toFixed(1)} kg</b></div>}
+        <section className="nutrition-plan-card" aria-label="Plano alimentar">
+          <strong>Plano alimentar</strong>
+          <p>Veja ou substitua o plano que alimenta refeições, horários e recomendações.</p>
+          <div className="nutrition-plan-card__actions">
+            <GameButton size="sm" className="!w-auto px-3" onClick={() => onOpenPlan?.()}>
+              Ver plano atual
+            </GameButton>
+            <GameButton
+              size="sm"
+              variant="secondary"
+              className="!w-auto px-3"
+              onClick={() => setImportOpen(true)}
+            >
+              Importar / substituir
+            </GameButton>
+          </div>
+          {lastImportAt ? (
+            <small>Última importação: {new Date(lastImportAt).toLocaleDateString('pt-BR')}</small>
+          ) : (
+            <small>Nenhuma importação registrada ainda.</small>
+          )}
+          {importOpen ? (
+            <div className="nutrition-plan-card__import">
+              <NutritionPlanImport
+                profile={profile}
+                onProfileChange={onProfileSaved}
+                onApplied={() => setImportOpen(false)}
+              />
+            </div>
+          ) : null}
+        </section>
         <p className="text-xs text-stone-500">Metas são referência de bem-estar — não substituem orientação profissional.</p>
       </section>
     </div>}
