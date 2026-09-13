@@ -1117,6 +1117,8 @@ export function TrainingPage() {
         </div>
       )}
 
+      <CoreJourneySection workoutDates={history.map((entry) => entry.concluido_em)} />
+
       {activeQueue.length > 0 && (
         <section className="builder-session-focus glass-card p-4">
           <h3 className="game-section-title !mb-1">Foco da sessão</h3>
@@ -1150,8 +1152,6 @@ export function TrainingPage() {
           <MuscleBarChart muscles={stats.musculos_semana} />
         </section>
       )}
-
-      <CoreJourneySection workoutDates={history.map((entry) => entry.concluido_em)} />
 
       <CreateSchemeModal
         open={showCreateScheme}

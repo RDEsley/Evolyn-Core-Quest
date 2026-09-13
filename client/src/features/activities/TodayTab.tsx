@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Filter, Plus, Search } from 'lucide-react';
-import { GameButton } from '@/components/ui/GameButton';
 import {
   filterTodayTabOccurrences,
   groupOccurrences,
@@ -203,7 +202,15 @@ export function TodayTab({
         <EvolynEmptyState
           title="Nenhuma atividade por aqui ainda"
           description="Crie algo que você quer repetir e o Evolyn organiza o resto."
-          action={<GameButton onClick={() => setCreatorOpen(true)}>Criar atividade</GameButton>}
+          action={
+            <button
+              type="button"
+              className="activities-toolbar__primary"
+              onClick={() => setCreatorOpen(true)}
+            >
+              <Plus size={16} aria-hidden /> Nova atividade
+            </button>
+          }
         />
       ) : (
         <>

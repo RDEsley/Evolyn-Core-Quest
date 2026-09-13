@@ -1357,8 +1357,10 @@
 }
 
 .atividade-item--feita .atividade-item__text strong {
-  text-decoration: line-through;
-  text-decoration-color: rgba(4, 120, 87, 0.5);
+  color: #a8a29e;
+  text-decoration-line: line-through;
+  text-decoration-color: #a78bfa;
+  text-decoration-thickness: 2px;
 }
 
 .atividade-item__text small {
