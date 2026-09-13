@@ -16,11 +16,18 @@ import { NutritionMealTimeline } from './NutritionMealTimeline';
 import { NutritionMealProgress } from './NutritionMealProgress';
 import { NutritionRecommendedPlan } from './NutritionRecommendedPlan';
 import { NutritionPlanImport } from './NutritionPlanImport';
-import { findNextMeal, enabledMealReminders } from './nutrition-utils';
+import {
+  findNextMeal,
+  enabledMealReminders,
+  mealHasLogs,
+  resolveMealTimelineStatus,
+  isMealSkipped,
+} from './nutrition-utils';
 
 type DayPayload = DayNutritionSummary & {
   suggestions: NutritionRecommendation[];
   recommended_plan?: MealPlanSuggestion[];
+  skipped_meals?: MealType[];
   meal_reward?: NutritionMealRewardStatus | null;
 };
 
@@ -36,6 +43,9 @@ export function NutritionToday({
   onReload,
   onMealRewardChange,
   onOpenRecipe,
+  onSkipMeal,
+  onUndoSkipMeal,
+  skipBusyMeals,
   repeatingMeals,
   removingIds,
   justLogged,
@@ -51,12 +61,27 @@ export function NutritionToday({
   onReload: () => void;
   onMealRewardChange: (next: NutritionMealRewardStatus) => void;
   onOpenRecipe: (id: string) => void;
+  onSkipMeal?: (meal: MealType) => void;
+  onUndoSkipMeal?: (meal: MealType) => void;
+  skipBusyMeals?: ReadonlySet<MealType>;
   repeatingMeals?: ReadonlySet<MealType>;
   removingIds?: ReadonlySet<string>;
   justLogged?: boolean;
 }) {
-  const nextMeal = findNextMeal(enabledMealReminders(profile));
+  const reminders = enabledMealReminders(profile);
+  const nextMeal = findNextMeal(reminders);
+  const skippedMeals = day?.skipped_meals ?? [];
   const repeatableMeals = (previousDay?.meals ?? []).filter((meal) => meal.logs.length > 0);
+
+  const nextMealType = nextMeal
+    ? ((nextMeal.meal_type === 'custom' ? 'other' : nextMeal.meal_type) as MealType)
+    : null;
+  const nextHasLogs = nextMealType ? mealHasLogs(day, nextMealType) : false;
+  const nextSkipped = nextMealType ? isMealSkipped(skippedMeals, nextMealType) : false;
+  const nextStatus =
+    nextMeal && nextMealType
+      ? resolveMealTimelineStatus(nextMeal, nextHasLogs, { skipped: nextSkipped })
+      : null;
   const plan = day?.recommended_plan ?? [];
   const planSummary =
     plan.length > 0
@@ -69,7 +94,39 @@ export function NutritionToday({
 
   return (
     <div className={`nutrition-today flex flex-col gap-3${justLogged ? ' is-logged-pulse' : ''}`}>
-      <NutritionDaySummary day={day} animateTotals={justLogged} />
+      <NutritionDaySummary day={day} animateTotals={justLogged} goal={profile?.goal} />
+
+      {nextMeal && nextMealType && !nextHasLogs && onSkipMeal && onUndoSkipMeal ? (
+        <section className="nutrition-next-action" aria-label="Próxima refeição">
+          <p>
+            <strong>
+              Próxima: {nextMeal.label || MEAL_TYPE_LABELS[nextMealType]}
+              {nextMeal.time ? ` · ${nextMeal.time}` : ''}
+            </strong>
+          </p>
+          <div className="nutrition-next-action__buttons">
+            {nextSkipped ? (
+              <button type="button" onClick={() => onUndoSkipMeal(nextMealType)}>
+                Desfazer
+              </button>
+            ) : (
+              <>
+                <button type="button" onClick={() => onOpenMeal(nextMealType)}>
+                  {nextStatus === 'past' ? 'Registrar agora' : 'Registrar'}
+                </button>
+                <button
+                  type="button"
+                  className="is-muted"
+                  disabled={skipBusyMeals?.has(nextMealType)}
+                  onClick={() => onSkipMeal(nextMealType)}
+                >
+                  Pulei
+                </button>
+              </>
+            )}
+          </div>
+        </section>
+      ) : null}
 
       {profile && planSummary ? (
         <NutritionRecommendedPlan
@@ -77,10 +134,15 @@ export function NutritionToday({
           summary={planSummary}
           profile={profile}
           recipeSuggestion={recipeSuggestion}
+          skippedMeals={skippedMeals}
+          dayMeals={day?.meals}
           onProfileChange={onProfileChange}
           onLogged={onReload}
           onOpenRecipe={onOpenRecipe}
           onOpenMeal={onOpenMeal}
+          onSkip={onSkipMeal}
+          onUndoSkip={onUndoSkipMeal}
+          skipBusyMeals={skipBusyMeals}
         />
       ) : null}
 
@@ -89,9 +151,13 @@ export function NutritionToday({
       <NutritionMealTimeline
         profile={profile}
         day={day}
+        skippedMeals={skippedMeals}
         nextMeal={nextMeal}
         onOpenMeal={onOpenMeal}
         onRemoveLog={onRemoveLog}
+        onSkip={onSkipMeal}
+        onUndoSkip={onUndoSkipMeal}
+        skipBusyMeals={skipBusyMeals}
         removingIds={removingIds}
       />
 

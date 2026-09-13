@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, Search, Star, Zap } from 'lucide-react';
+import { Check, Search, ShoppingBasket, Star, Zap } from 'lucide-react';
 import { GameButton } from '@/components/ui/GameButton';
 import { Modal } from '@/components/ui/Modal';
 import { showGameToast } from '@/lib/game-toast';
 import { getErrorMessage } from '@/lib/api-errors';
 import {
   createFoodLog,
+  createFoodLogsBatch,
   listFavoriteFoods,
   listRecentFoods,
   searchFoods,
@@ -19,6 +20,30 @@ import {
 } from '@shared/nutrition';
 import { NutritionFoodEditor } from './NutritionFoodEditor';
 import { FoodEmojiMark } from './FoodEmojiMark';
+
+const PORTION_PRESETS = [0.5, 1, 1.5, 2] as const;
+const LAST_QTY_PREFIX = 'evolyn:nutrition:last-qty:';
+
+type BasketLine = { food: FoodRecord; quantity: number };
+
+function readLastQty(foodId: string): number {
+  try {
+    const raw = localStorage.getItem(`${LAST_QTY_PREFIX}${foodId}`);
+    if (raw == null) return 1;
+    const value = Number(raw);
+    return Number.isFinite(value) && value > 0 ? value : 1;
+  } catch {
+    return 1;
+  }
+}
+
+function writeLastQty(foodId: string, quantity: number) {
+  try {
+    localStorage.setItem(`${LAST_QTY_PREFIX}${foodId}`, String(quantity));
+  } catch {
+    /* ignore */
+  }
+}
 
 export function NutritionFoodPicker({
   open,
@@ -39,8 +64,8 @@ export function NutritionFoodPicker({
   const [results, setResults] = useState<FoodRecord[]>([]);
   const [recent, setRecent] = useState<FoodRecord[]>([]);
   const [favorites, setFavorites] = useState<FoodRecord[]>([]);
-  const [selected, setSelected] = useState<FoodRecord | null>(null);
-  const [quantity, setQuantity] = useState(1);
+  const [basket, setBasket] = useState<BasketLine[]>([]);
+  const [activeBasketFoodId, setActiveBasketFoodId] = useState<string | null>(null);
   const [logging, setLogging] = useState(false);
   const [loggedFlash, setLoggedFlash] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
@@ -53,8 +78,8 @@ export function NutritionFoodPicker({
   useEffect(() => {
     if (!open) {
       setQuery('');
-      setSelected(null);
-      setQuantity(1);
+      setBasket([]);
+      setActiveBasketFoodId(null);
       setLoggedFlash(false);
       return;
     }
@@ -96,27 +121,65 @@ export function NutritionFoodPicker({
         ...recent.filter((item) => !favorites.some((fav) => fav.id === item.id)),
       ];
 
+  const activeLine = basket.find((line) => line.food.id === activeBasketFoodId) ?? null;
+
   const finishLogged = () => {
     setLoggedFlash(true);
     window.setTimeout(() => {
       setLoggedFlash(false);
-      setSelected(null);
+      setBasket([]);
+      setActiveBasketFoodId(null);
       onClose();
       onLogged();
     }, 420);
   };
 
-  const confirmLog = async () => {
-    if (!selected || logging) return;
+  const addToBasket = (food: FoodRecord) => {
+    const defaultQty = readLastQty(food.id);
+    setBasket((lines) => {
+      const existing = lines.find((line) => line.food.id === food.id);
+      if (existing) {
+        setActiveBasketFoodId(food.id);
+        return lines;
+      }
+      return [...lines, { food, quantity: defaultQty }];
+    });
+    setActiveBasketFoodId(food.id);
+  };
+
+  const setBasketQuantity = (foodId: string, quantity: number) => {
+    const safe = Number.isFinite(quantity) && quantity > 0 ? quantity : 1;
+    writeLastQty(foodId, safe);
+    setBasket((lines) =>
+      lines.map((line) => (line.food.id === foodId ? { ...line, quantity: safe } : line)),
+    );
+  };
+
+  const removeFromBasket = (foodId: string) => {
+    setBasket((lines) => lines.filter((line) => line.food.id !== foodId));
+    setActiveBasketFoodId((current) => (current === foodId ? null : current));
+  };
+
+  const confirmBatch = async () => {
+    if (basket.length === 0 || logging) return;
     setLogging(true);
     try {
-      await createFoodLog({
-        food_id: selected.id,
+      for (const line of basket) {
+        writeLastQty(line.food.id, line.quantity);
+      }
+      await createFoodLogsBatch({
         meal_type: mealType,
-        quantity,
         day_key: dayKey,
+        items: basket.map((line) => ({
+          food_id: line.food.id,
+          quantity: line.quantity,
+        })),
       });
-      showGameToast('Alimento registrado.', { variant: 'success' });
+      const count = basket.length;
+      showGameToast(
+        count === 1 ? 'Alimento registrado.' : `${count} alimentos registrados.`,
+        { variant: 'success' },
+      );
       finishLogged();
     } catch (error) {
       showGameToast(getErrorMessage(error, 'Não foi possível registrar.'), { variant: 'error' });
@@ -133,9 +196,10 @@ export function NutritionFoodPicker({
       await createFoodLog({
         food_id: food.id,
         meal_type: mealType,
-        quantity: 1,
+        quantity: readLastQty(food.id),
         day_key: dayKey,
       });
+      writeLastQty(food.id, readLastQty(food.id));
       showGameToast(`${food.name} registrado.`, { variant: 'success' });
       finishLogged();
     } catch (error) {
@@ -206,8 +270,11 @@ export function NutritionFoodPicker({
         autoFocus={false}
       >
         <h2 id="nutrition-food-picker-title" className="text-base font-extrabold text-stone-800">
-          {selected ? 'Confirmar' : 'Adicionar alimento'}
+          Adicionar alimento
         </h2>
+        <p className="nutrition-picker-caption mt-1">
+          {MEAL_TYPE_LABELS[mealType]} · toque para adicionar à cesta
+        </p>
 
         {loggedFlash ? (
           <div className="nutrition-log-feedback" role="status">
@@ -216,165 +283,213 @@ export function NutritionFoodPicker({
           </div>
         ) : null}
 
-        {!selected ? (
-          <>
-            <label className="nutrition-search mt-3">
-              <Search size={15} aria-hidden />
-              <input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Ex.: arroz, ovo, banana"
-                autoComplete="off"
-                autoFocus={false}
-              />
-            </label>
+        <label className="nutrition-search mt-3">
+          <Search size={15} aria-hidden />
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Ex.: arroz, ovo, banana"
+            autoComplete="off"
+            autoFocus={false}
+          />
+        </label>
 
-            {!query.trim() && favorites.length > 0 && (
-              <div className="nutrition-fav-strip" aria-label="Favoritos">
-                <p className="nutrition-picker-caption">
-                  <Star size={12} aria-hidden /> Favoritos · toque rápido
-                </p>
-                <div className="nutrition-fav-strip__chips">
-                  {favorites.slice(0, 8).map((food) => (
-                    <button
-                      key={`fav-chip-${food.id}`}
-                      type="button"
-                      className="nutrition-fav-chip"
-                      disabled={quickBusyIds.has(food.id)}
-                      onClick={() => void quickLog(food)}
-                    >
-                      <FoodEmojiMark
-                        className="nutrition-food-row__emoji nutrition-food-row__emoji--inline"
-                        emoji={food.emoji}
-                        name={food.name}
-                        name_fold={food.name_fold}
-                      />
-                      <span>{food.name}</span>
-                      <Zap size={11} aria-hidden />
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
+        <label className="text-sm mt-2 block">
+          Refeição
+          <select
+            className="game-input mt-1 w-full"
+            value={mealType}
+            onChange={(e) => onMealTypeChange(e.target.value as MealType)}
+          >
+            {MEAL_TYPE_ORDER.map((meal) => (
+              <option key={meal} value={meal}>
+                {MEAL_TYPE_LABELS[meal]}
+              </option>
+            ))}
+          </select>
+        </label>
 
-            {!query.trim() && favorites.length === 0 && recent.length > 0 && (
-              <p className="nutrition-picker-caption">Recentes</p>
-            )}
-            {!query.trim() && favorites.length > 0 && recent.length > 0 && (
-              <p className="nutrition-picker-caption">Recentes e favoritos</p>
-            )}
-            {query.trim() && <p className="nutrition-picker-caption">Catálogo</p>}
-
-            <div className="nutrition-food-list">
-              {browseList.map((food) => {
-                const isFavorite = favoriteOverrides[food.id] ?? Boolean(food.favorited);
-                return (
-                  <article key={food.id} className="nutrition-food-row">
-                    <button
-                      type="button"
-                      className="nutrition-food-row__main"
-                      onClick={() => setSelected(food)}
-                    >
-                      <FoodEmojiMark
-                        className="nutrition-food-row__emoji"
-                        emoji={food.emoji}
-                        name={food.name}
-                        name_fold={food.name_fold}
-                      />
-                      <span className="nutrition-food-row__copy">
-                        <strong>{food.name}</strong>
-                        <small>
-                          {food.serving_description} · {Math.round(food.calories)} kcal · P
-                          {Math.round(food.protein_g)}/C{Math.round(food.carbs_g)}/G
-                          {Math.round(food.fat_g)}
-                        </small>
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      className="nutrition-food-row__quick"
-                      aria-label={`Registrar ${food.name} agora`}
-                      disabled={quickBusyIds.has(food.id)}
-                      onClick={() => void quickLog(food)}
-                    >
-                      <Zap size={13} />
-                    </button>
-                    <button
-                      type="button"
-                      className="nutrition-food-row__favorite"
-                      aria-label={isFavorite ? 'Remover favorito' : 'Favoritar'}
-                      aria-pressed={isFavorite}
-                      disabled={favoriteBusyIds.has(food.id)}
-                      onClick={() => void toggleFavorite(food)}
-                    >
-                      <Star size={14} fill={isFavorite ? 'currentColor' : 'none'} />
-                    </button>
-                  </article>
-                );
-              })}
-              {browseList.length === 0 && (
-                <p className="nutrition-empty-inline">Nenhum alimento por aqui ainda.</p>
-              )}
-            </div>
-            <GameButton variant="ghost" className="mt-2" onClick={() => setCreateOpen(true)}>
-              Criar alimento próprio
-            </GameButton>
-          </>
-        ) : (
-          <div className="mt-3 flex flex-col gap-3">
-            <p className="text-sm font-semibold text-stone-700">
-              <FoodEmojiMark
-                className="nutrition-food-row__emoji nutrition-food-row__emoji--inline"
-                emoji={selected.emoji}
-                name={selected.name}
-                name_fold={selected.name_fold}
-              />{' '}
-              {selected.name}
+        {!query.trim() && favorites.length > 0 && (
+          <div className="nutrition-fav-strip" aria-label="Favoritos">
+            <p className="nutrition-picker-caption">
+              <Star size={12} aria-hidden /> Favoritos
             </p>
-            <label className="text-sm">
-              Refeição
-              <select
-                className="game-input mt-1 w-full"
-                value={mealType}
-                onChange={(e) => onMealTypeChange(e.target.value as MealType)}
-              >
-                {MEAL_TYPE_ORDER.map((meal) => (
-                  <option key={meal} value={meal}>
-                    {MEAL_TYPE_LABELS[meal]}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="text-sm">
-              Porções
-              <input
-                className="game-input mt-1 w-full"
-                type="number"
-                min={0.5}
-                step={0.5}
-                value={quantity}
-                onChange={(e) => setQuantity(Number(e.target.value))}
-              />
-            </label>
-            <div className="flex justify-end gap-2">
-              <GameButton
-                variant="ghost"
-                className="!w-auto px-4"
-                onClick={() => setSelected(null)}
-                disabled={logging}
-              >
-                Voltar
-              </GameButton>
-              <GameButton
-                className="!w-auto px-5"
-                onClick={() => void confirmLog()}
-                disabled={logging}
-              >
-                {logging ? 'Registrando…' : 'Registrar'}
-              </GameButton>
+            <div className="nutrition-fav-strip__chips">
+              {favorites.slice(0, 8).map((food) => (
+                <button
+                  key={`fav-chip-${food.id}`}
+                  type="button"
+                  className="nutrition-fav-chip"
+                  onClick={() => addToBasket(food)}
+                >
+                  <FoodEmojiMark
+                    className="nutrition-food-row__emoji nutrition-food-row__emoji--inline"
+                    emoji={food.emoji}
+                    name={food.name}
+                    name_fold={food.name_fold}
+                  />
+                  <span>{food.name}</span>
+                </button>
+              ))}
             </div>
           </div>
         )}
+
+        {!query.trim() && favorites.length > 0 && recent.length > 0 && (
+          <p className="nutrition-picker-caption">Recentes</p>
+        )}
+        {!query.trim() && favorites.length === 0 && recent.length > 0 && (
+          <p className="nutrition-picker-caption">Recentes</p>
+        )}
+        {query.trim() && <p className="nutrition-picker-caption">Resultados</p>}
+
+        <div className={`nutrition-food-list${basket.length > 0 ? ' has-basket' : ''}`}>
+          {browseList.map((food) => {
+            const isFavorite = favoriteOverrides[food.id] ?? Boolean(food.favorited);
+            const inBasket = basket.some((line) => line.food.id === food.id);
+            return (
+              <article
+                key={food.id}
+                className={`nutrition-food-row${inBasket ? ' is-in-basket' : ''}`}
+              >
+                <button
+                  type="button"
+                  className="nutrition-food-row__main"
+                  onClick={() => addToBasket(food)}
+                >
+                  <FoodEmojiMark
+                    className="nutrition-food-row__emoji"
+                    emoji={food.emoji}
+                    name={food.name}
+                    name_fold={food.name_fold}
+                  />
+                  <span className="nutrition-food-row__copy">
+                    <strong>{food.name}</strong>
+                    <small>
+                      {food.serving_description} · {Math.round(food.calories)} kcal · P
+                      {Math.round(food.protein_g)}/C{Math.round(food.carbs_g)}/G
+                      {Math.round(food.fat_g)}
+                    </small>
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  className="nutrition-food-row__quick"
+                  aria-label={`Registrar ${food.name} agora`}
+                  disabled={quickBusyIds.has(food.id)}
+                  onClick={() => void quickLog(food)}
+                >
+                  <Zap size={13} />
+                </button>
+                <button
+                  type="button"
+                  className="nutrition-food-row__favorite"
+                  aria-label={isFavorite ? 'Remover favorito' : 'Favoritar'}
+                  aria-pressed={isFavorite}
+                  disabled={favoriteBusyIds.has(food.id)}
+                  onClick={() => void toggleFavorite(food)}
+                >
+                  <Star size={14} fill={isFavorite ? 'currentColor' : 'none'} />
+                </button>
+              </article>
+            );
+          })}
+          {browseList.length === 0 && (
+            <p className="nutrition-empty-inline">Nenhum alimento por aqui ainda.</p>
+          )}
+        </div>
+
+        <GameButton variant="ghost" className="mt-2" onClick={() => setCreateOpen(true)}>
+          Criar alimento próprio
+        </GameButton>
+
+        {basket.length > 0 ? (
+          <div className="nutrition-basket" aria-label="Cesta de alimentos">
+            <header className="nutrition-basket__head">
+              <ShoppingBasket size={15} aria-hidden />
+              <strong>
+                {basket.length} {basket.length === 1 ? 'item' : 'itens'}
+              </strong>
+            </header>
+            <ul className="nutrition-basket__list">
+              {basket.map((line) => (
+                <li key={line.food.id}>
+                  <button
+                    type="button"
+                    className={
+                      activeBasketFoodId === line.food.id
+                        ? 'nutrition-basket__line is-active'
+                        : 'nutrition-basket__line'
+                    }
+                    onClick={() => setActiveBasketFoodId(line.food.id)}
+                  >
+                    <FoodEmojiMark
+                      className="nutrition-food-row__emoji nutrition-food-row__emoji--inline"
+                      emoji={line.food.emoji}
+                      name={line.food.name}
+                      name_fold={line.food.name_fold}
+                    />
+                    <span>
+                      <strong>{line.food.name}</strong>
+                      <small>{line.quantity}× · {line.food.serving_description}</small>
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    className="nutrition-basket__remove"
+                    aria-label={`Remover ${line.food.name}`}
+                    onClick={() => removeFromBasket(line.food.id)}
+                  >
+                    ×
+                  </button>
+                </li>
+              ))}
+            </ul>
+
+            {activeLine ? (
+              <div className="nutrition-basket__portions">
+                <p className="nutrition-picker-caption">Porções · {activeLine.food.serving_description}</p>
+                <div className="nutrition-basket__chips">
+                  {PORTION_PRESETS.map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      className={
+                        activeLine.quantity === preset ? 'is-on' : undefined
+                      }
+                      onClick={() => setBasketQuantity(activeLine.food.id, preset)}
+                    >
+                      {preset}×
+                    </button>
+                  ))}
+                </div>
+                <label className="text-sm">
+                  Manual
+                  <input
+                    className="game-input mt-1 w-full"
+                    type="number"
+                    min={0.25}
+                    step={0.25}
+                    value={activeLine.quantity}
+                    onChange={(e) =>
+                      setBasketQuantity(activeLine.food.id, Number(e.target.value))
+                    }
+                  />
+                </label>
+              </div>
+            ) : null}
+
+            <GameButton
+              className="nutrition-basket__submit"
+              onClick={() => void confirmBatch()}
+              disabled={logging}
+            >
+              {logging
+                ? 'Registrando…'
+                : `Registrar ${basket.length} ${basket.length === 1 ? 'item' : 'itens'}`}
+            </GameButton>
+          </div>
+        ) : null}
       </Modal>
 
       <NutritionFoodEditor
@@ -382,7 +497,7 @@ export function NutritionFoodPicker({
         onClose={() => setCreateOpen(false)}
         onCreated={(food) => {
           setCreateOpen(false);
-          setSelected(food);
+          addToBasket(food);
         }}
       />
     </>
