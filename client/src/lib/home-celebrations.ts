@@ -129,10 +129,11 @@ export function queueFrozenHomeCelebration(input: {
   preserved_streak?: number;
   streak_atual?: number;
   frozen_days: string[];
+  celebrationId?: string;
 }) {
   const preserved = input.preserved_streak ?? input.streak_atual ?? 0;
   const days = [...input.frozen_days].sort();
-  const id = `frozen:${input.userId ?? 'local'}:${days.join(',') || getTodaySaoPaulo()}`;
+  const id = input.celebrationId ?? `frozen:${input.userId ?? 'local'}:${days.join(',') || getTodaySaoPaulo()}`;
   upsertPending({
     kind: 'frozen',
     id,
@@ -141,9 +142,13 @@ export function queueFrozenHomeCelebration(input: {
   });
 }
 
-export function queueStreakUpCelebration(celebration: StreakCelebration, userId?: string | null) {
+export function queueStreakUpCelebration(
+  celebration: StreakCelebration,
+  userId?: string | null,
+  celebrationId?: string,
+) {
   if (celebration.streak_atual <= celebration.streak_anterior) return;
-  const id = `streak_up:${userId ?? 'local'}:${getTodaySaoPaulo()}:${celebration.streak_atual}`;
+  const id = celebrationId ?? `streak_up:${userId ?? 'local'}:${getTodaySaoPaulo()}:${celebration.streak_atual}`;
   upsertPending({
     kind: 'streak_up',
     id,
@@ -151,6 +156,13 @@ export function queueStreakUpCelebration(celebration: StreakCelebration, userId?
     streak_atual: celebration.streak_atual,
   });
   void import('@/hooks/useLottieAsset').then((m) => m.prewarmLottieAsset('/assets/fire-streak.json'));
+}
+
+export function clearAdminTestHomeCelebrations() {
+  writeJson(
+    PENDING_KEY,
+    readPending().filter((item) => !item.id.startsWith('qa:')),
+  );
 }
 
 /** Compat: chamadas antigas do Player/Activities. */

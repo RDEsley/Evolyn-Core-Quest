@@ -12,6 +12,7 @@ import { getSupabase } from '../db.js';
 import { User, sanitizeUser } from '../domain/User.js';
 import { addWeeklyMoedas, addWeeklyXp } from './weekly-stats.js';
 import { xpLevelFromTotal } from '../types/index.js';
+import { consumeAdminMissionPreview, getAdminTestState } from './admin-test-state.js';
 
 export interface QuestStatus {
   id: string;
@@ -176,6 +177,7 @@ export async function listQuestsForUser(
       ),
   );
 
+  const testState = await getAdminTestState(userId);
   return selected.map((quest: QuestDefinition) => {
     const aliases = getQuestPeriodKeyAliases(quest.scope, now);
     const claimed = aliases.some((key) => claimedSet.has(`${quest.id}:${key}`));
@@ -186,8 +188,11 @@ export async function listQuestsForUser(
       description: quest.description,
       goal: quest.goal,
       xp: quest.xp,
-      progress: quest.progress(context),
-      claimed,
+      progress:
+        testState?.missionPreviewId === quest.id && quest.scope === 'daily'
+          ? quest.goal
+          : quest.progress(context),
+      claimed: testState?.missionPreviewId === quest.id ? false : claimed,
     };
   });
 }
@@ -212,7 +217,21 @@ export async function claimQuest(
   if (!quest) throw Object.assign(new Error('Missão não encontrada.'), { status: 404 });
 
   const progress = quest.progress(context);
-  if (progress < quest.goal) throw new Error('Missão ainda não concluída.');
+  const testState = await getAdminTestState(userId);
+  const isTestPreview = testState?.missionPreviewId === quest.id && quest.scope === 'daily';
+  if (progress < quest.goal && !isTestPreview) throw new Error('Missão ainda não concluída.');
+
+  if (isTestPreview) {
+    const consumed = await consumeAdminMissionPreview(userId, quest.id);
+    if (!consumed) throw new Error('Missão de teste já coletada.');
+    const user = await User.findById(userId);
+    if (!user) throw new Error('Usuário não encontrado.');
+    return {
+      user: sanitizeUser(user),
+      xp_ganho: quest.xp,
+      level_up: null,
+    };
+  }
 
   const now = new Date();
   const periodKey = getQuestPeriodKey(quest.scope, now);

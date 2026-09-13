@@ -45,7 +45,7 @@ export function buildAdminUserPayload(passwordHash: string, email: string) {
       efeito_equipado: 'efeito_glitch',
       banner_equipado: 'fundo_galaxia',
       desbloqueados: ALL_COSMETIC_IDS,
-      codigos_resgatados: ['abdoria'],
+      codigos_resgatados: [],
     },
     preferencias: {
       descanso_padrao_seg: 25,

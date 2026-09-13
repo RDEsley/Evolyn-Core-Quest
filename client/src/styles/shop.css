@@ -637,38 +637,6 @@
   box-shadow: 2px 2px 0 rgba(22, 101, 52, 0.25);
 }
 
-/* Gift code */
-.game-gift-code {
-  padding: 1rem;
-  border: 2px dashed rgba(28, 25, 23, 0.2);
-  border-radius: 1rem;
-  background: linear-gradient(135deg, #fff7ed, #ecfdf5);
-}
-
-.game-gift-code__label {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  font-size: 0.75rem;
-  font-weight: 900;
-  color: var(--game-ink);
-}
-
-.game-gift-code__actions {
-  display: flex;
-  justify-content: center;
-  margin-top: 0.75rem;
-}
-
-.game-gift-code__hint {
-  margin-top: 1.25rem;
-  font-size: 0.65rem;
-  font-weight: 700;
-  line-height: 1.6;
-  color: #78716c;
-  text-align: center;
-}
-
 .game-gift-reward-overlay {
   z-index: 85;
 }

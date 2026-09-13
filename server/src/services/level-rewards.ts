@@ -15,6 +15,10 @@ import {
   type LevelRewardTrackResponse,
 } from '../../../shared/progression/level-reward-types.js';
 import { xpLevelFromTotal } from '../../../shared/types/xp-level.js';
+import {
+  claimAdminTestLevelRewards,
+  getAdminTestState,
+} from './admin-test-state.js';
 
 interface LevelRewardClaimRow {
   level: number;
@@ -141,10 +145,18 @@ export async function countUnclaimedLevelRewards(
 export async function getLevelRewardTrack(userId: string): Promise<LevelRewardTrackResponse> {
   const currentLevel = await loadLevel(userId);
   const lastRevealedLevel = lastVisibleLevelFor(currentLevel);
-  const [claims, entitlement] = await Promise.all([
+  const [persistedClaims, entitlement, testState] = await Promise.all([
     listClaimRows(userId, currentLevel),
     loadEntitlement(userId, currentLevel),
+    getAdminTestState(userId),
   ]);
+  const claims: LevelRewardClaimRow[] = testState?.evolutionPreview
+    ? testState.evolutionClaimedLevels.map((level) => ({
+        level,
+        claimed_at: new Date().toISOString(),
+        reward_snapshot: resolveLevelReward(level) as ClaimedLevelReward,
+      }))
+    : persistedClaims;
   const claimByLevel = new Map(claims.map((claim) => [claim.level, claim]));
   const claimedSet = new Set(claimByLevel.keys());
   const counts = countClaimable(currentLevel, claimedSet, entitlement);
@@ -267,6 +279,38 @@ async function claimResolvedRewards(
   return normalizeRpcResult(data);
 }
 
+function summarizePreviewRewards(rewards: ClaimedLevelReward[]): LevelRewardGrantSummary {
+  const summary = { ...EMPTY_SUMMARY, cosmeticIds: [] as string[] };
+  for (const reward of rewards) {
+    for (const item of reward.items) {
+      if (item.type === 'leaves') summary.leaves += item.amount;
+      else if (item.type === 'golden_leaves') summary.goldenLeaves += item.amount;
+      else if (item.type === 'frozen_streak') summary.frozenStreak += item.amount;
+      else summary.cosmeticIds.push(item.cosmeticId);
+    }
+  }
+  return summary;
+}
+
+async function claimPreviewRewards(
+  userId: string,
+  requestedLevels: number[],
+  entitlement: LevelPassEntitlement,
+): Promise<LevelRewardClaimResponse> {
+  const claimedLevels = await claimAdminTestLevelRewards(userId, requestedLevels);
+  const rewards = claimedLevels
+    .map((level) => resolveClaimableReward(level, entitlement))
+    .filter((reward): reward is NonNullable<typeof reward> => reward != null);
+  return {
+    status: claimedLevels.length ? 'awarded' : 'already_claimed',
+    alreadyClaimed: claimedLevels.length === 0,
+    claimedLevels,
+    alreadyClaimedLevels: requestedLevels.filter((level) => !claimedLevels.includes(level)),
+    rewards,
+    summary: summarizePreviewRewards(rewards),
+  };
+}
+
 export async function claimLevelReward(
   userId: string,
   requestedLevel: number,
@@ -279,10 +323,23 @@ export async function claimLevelReward(
     throw serviceError('Essa recompensa ainda está bloqueada.', 409);
   }
 
-  const [claims, entitlement] = await Promise.all([
+  const [claims, entitlement, testState] = await Promise.all([
     listClaimRows(userId, currentLevel),
     loadEntitlement(userId, currentLevel),
+    getAdminTestState(userId),
   ]);
+  if (testState?.evolutionPreview) {
+    const claimed = testState.evolutionClaimedLevels.includes(requestedLevel);
+    if (!canClaimLevelReward(requestedLevel, {
+      currentLevel,
+      claimed,
+      hasLevelPass: entitlement.hasLevelPass,
+      legacyThrough: entitlement.legacyThrough,
+    })) {
+      throw serviceError('Essa recompensa exige o Level Pass.', 403);
+    }
+    return claimPreviewRewards(userId, [requestedLevel], entitlement);
+  }
   const claimed = claims.some((row) => row.level === requestedLevel);
   if (
     !canClaimLevelReward(requestedLevel, {
@@ -300,11 +357,16 @@ export async function claimLevelReward(
 
 export async function claimAllLevelRewards(userId: string): Promise<LevelRewardClaimResponse> {
   const currentLevel = await loadLevel(userId);
-  const [claims, entitlement] = await Promise.all([
+  const [claims, entitlement, testState] = await Promise.all([
     listClaimRows(userId, currentLevel),
     loadEntitlement(userId, currentLevel),
+    getAdminTestState(userId),
   ]);
-  const claimed = new Set(claims.map((row) => row.level));
+  const claimed = new Set(
+    testState?.evolutionPreview
+      ? testState.evolutionClaimedLevels
+      : claims.map((row) => row.level),
+  );
   const levels = Array.from({ length: currentLevel }, (_, index) => index + 1).filter((level) =>
     canClaimLevelReward(level, {
       currentLevel,
@@ -323,6 +385,9 @@ export async function claimAllLevelRewards(userId: string): Promise<LevelRewardC
       rewards: [],
       summary: EMPTY_SUMMARY,
     };
+  }
+  if (testState?.evolutionPreview) {
+    return claimPreviewRewards(userId, levels, entitlement);
   }
   return claimResolvedRewards(userId, levels, entitlement);
 }

@@ -4,7 +4,7 @@ import type { CosmeticDefinition } from './types/index.js';
  * Catálogo único de cosméticos (molduras de loja, títulos, sons, efeitos, banners).
  * Fonte de verdade compartilhada entre server e client — o client deriva daqui em vez
  * de manter um espelho manual (que ficava dessincronizado e sumia títulos novos).
- * Desbloqueio só por conquista/código/evento (sons são a exceção comprável por moedas).
+ * Desbloqueio por conquista, progressão ou evento (sons são a exceção comprável por moedas).
  */
 
 /**
@@ -85,7 +85,7 @@ export const COSMETICS: CosmeticDefinition[] = [
     id: 'titulo_eu_sou_heroi',
     kind: 'titulo',
     nome: 'Eu sou herói',
-    descricao: 'Título exclusivo do código presente Evolyn.',
+    descricao: 'Título legado de um evento especial do Evolyn.',
     icon: 'crown',
     raridade: 'lendario',
     unlock: { tipo: 'codigo' },

@@ -656,75 +656,6 @@
   }
 }
 
-.gift-reveal {
-  position: fixed;
-  inset: 0;
-  z-index: 90;
-  display: grid;
-  place-items: center;
-  padding: 1.25rem;
-  background: rgb(15 23 42 / 48%);
-}
-
-.gift-reveal__card {
-  width: min(100%, 22rem);
-  padding: 1.25rem;
-  border-radius: 1.25rem;
-  background: #fff;
-  box-shadow: 0 18px 40px rgb(15 23 42 / 18%);
-}
-
-.gift-reveal__code {
-  margin: 0;
-  color: #0f766e;
-  font-size: 0.68rem;
-  font-weight: 900;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.gift-reveal__title {
-  margin: 0.35rem 0 0;
-  color: #1c1917;
-  font-size: 1.2rem;
-  font-weight: 900;
-}
-
-.gift-reveal__message {
-  margin: 0.45rem 0 0;
-  color: #57534e;
-  font-size: 0.82rem;
-  font-weight: 650;
-  line-height: 1.4;
-}
-
-.gift-reveal__list {
-  display: grid;
-  gap: 0.55rem;
-  margin: 1rem 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.gift-reveal__list li {
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-  padding: 0.7rem 0.8rem;
-  border-radius: 0.9rem;
-  background: #f8fafc;
-}
-
-.gift-reveal__icon {
-  display: grid;
-  width: 2.2rem;
-  height: 2.2rem;
-  place-items: center;
-  border-radius: 0.7rem;
-  background: #ecfdf5;
-  color: #0f766e;
-}
-
 .settings-group {
   display: flex;
   flex-direction: column;
@@ -1149,6 +1080,33 @@
 .settings-gift__action {
   flex: 0 0 auto;
   min-height: 2.65rem;
+}
+
+.settings-test-tools__heading {
+  display: grid;
+  gap: 0.35rem;
+  margin-bottom: 0.8rem;
+}
+
+.settings-test-tools__heading span {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: 999px;
+  padding: 0.3rem 0.55rem;
+  background: rgba(16, 148, 111, 0.1);
+  color: var(--green-dark, #08765c);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.settings-test-tools__heading p {
+  margin: 0;
+  color: var(--text-muted, #65756f);
+  font-size: 0.82rem;
 }
 
 .settings-page {

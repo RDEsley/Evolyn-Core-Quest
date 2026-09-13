@@ -20,7 +20,7 @@ import { Modal } from '@/components/ui/Modal';
 import { TermsModal } from '@/components/legal/TermsModal';
 import { AbTrainingProfileWizard } from '@/components/training/AbTrainingProfileWizard';
 import { AboutSection } from '@/components/settings/AboutSection';
-import { GiftCodeSection } from '@/components/settings/GiftCodeSection';
+import { AdminTestCodeSection } from '@/components/settings/AdminTestCodeSection';
 import { GoogleCalendarSection } from '@/components/settings/GoogleCalendarSection';
 import { SoundPackSection } from '@/components/settings/SoundPackSection';
 import { SettingsRow, SettingsSwitch } from '@/components/settings/SettingsRow';
@@ -470,9 +470,11 @@ export function SettingsPage() {
         </div>
       </SettingsSection>
 
-      <SettingsSection label="Recompensas">
-        <GiftCodeSection />
-      </SettingsSection>
+      {user?.role === 'admin' && (
+        <SettingsSection label="Códigos de teste">
+          <AdminTestCodeSection />
+        </SettingsSection>
+      )}
 
       <SettingsSection label="Experiência">
         <SettingsRow
