@@ -113,19 +113,36 @@ export function findNextMeal(
   return (next ?? upcoming[0]!).item;
 }
 
-export type MealTimelineStatus = 'registered' | 'pending' | 'past';
+export type MealTimelineStatus = 'registered' | 'skipped' | 'pending' | 'past';
 
 export function resolveMealTimelineStatus(
   reminder: NutritionMealReminder,
   hasLogs: boolean,
-  now = new Date(),
+  options?: { skipped?: boolean; now?: Date },
 ): MealTimelineStatus {
   if (hasLogs) return 'registered';
+  if (options?.skipped) return 'skipped';
+  const now = options?.now ?? new Date();
   const minutes = parseTimeToMinutes(reminder.time);
   if (minutes == null) return 'pending';
   const nowMinutes = getMinutesOfDaySaoPaulo(now);
   if (nowMinutes > minutes + 45) return 'past';
   return 'pending';
+}
+
+export function mealHasLogs(
+  day: { meals: Array<{ meal_type: MealType; logs: unknown[] }> } | null | undefined,
+  mealType: MealType,
+): boolean {
+  const block = day?.meals.find((entry) => entry.meal_type === mealType);
+  return (block?.logs.length ?? 0) > 0;
+}
+
+export function isMealSkipped(
+  skippedMeals: MealType[] | undefined,
+  mealType: MealType,
+): boolean {
+  return (skippedMeals ?? []).includes(mealType);
 }
 
 export function dietStyleFlags(style: string | undefined): {

@@ -11,6 +11,7 @@ import {
   setRecipeFavorite,
 } from '@/lib/api/nutrition';
 import type { FoodRecord, MealType, RecipeRecord } from '@shared/nutrition';
+import { FoodEmojiMark } from './FoodEmojiMark';
 
 type RecipeFilter =
   | 'all'
@@ -289,9 +290,12 @@ export function NutritionRecipes({
                 }}
               >
                 <span className="nutrition-food-row__copy" style={{ display: 'flex', gap: '0.45rem', alignItems: 'center' }}>
-                  <span className="food-emoji nutrition-food-row__emoji" aria-hidden>
-                    {food.emoji ?? '🍽️'}
-                  </span>
+                  <FoodEmojiMark
+                    emoji={food.emoji}
+                    name={food.name}
+                    name_fold={food.name_fold}
+                    className="nutrition-food-row__emoji"
+                  />
                   <span>
                     <strong>{food.name}</strong>
                     <small>{Math.round(food.calories)} kcal</small>

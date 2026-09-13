@@ -9,10 +9,13 @@ import {
   getNutritionProfile,
   listRecipes,
   repeatMeal,
+  skipNutritionMeal,
+  undoSkipNutritionMeal,
   type NutritionMealRewardStatus,
 } from '@/lib/api/nutrition';
 import {
   MEAL_TYPE_LABELS,
+  pickRecipeSuggestion,
   type MealType,
   type NutritionProfile,
   type RecipeRecord,
@@ -25,7 +28,7 @@ import { NutritionRecipeDetail } from '@/features/nutrition/NutritionRecipeDetai
 import { NutritionProgress } from '@/features/nutrition/NutritionProgress';
 import { NutritionFoodPicker } from '@/features/nutrition/NutritionFoodPicker';
 import { NutritionSkeleton } from '@/features/nutrition/NutritionSkeleton';
-import { isMealTypeParam } from '@/features/nutrition/nutrition-utils';
+import { isMealTypeParam, enabledMealReminders, findNextMeal } from '@/features/nutrition/nutrition-utils';
 import { ChartNoAxesCombined, CookingPot, Utensils } from 'lucide-react';
 
 type TabId = 'hoje' | 'receitas' | 'progresso';
@@ -56,12 +59,14 @@ export function NutritionPage() {
   const [recipeId, setRecipeId] = useState<string | null>(null);
   const [removingIds, setRemovingIds] = useState<Set<string>>(() => new Set());
   const [repeatingMeals, setRepeatingMeals] = useState<Set<MealType>>(() => new Set());
+  const [skipBusyMeals, setSkipBusyMeals] = useState<Set<MealType>>(() => new Set());
   const [justLogged, setJustLogged] = useState(false);
 
   const hasLoadedOnceRef = useRef(false);
   const reloadGenerationRef = useRef(0);
   const removingIdsRef = useRef(new Set<string>());
   const repeatingMealsRef = useRef(new Set<MealType>());
+  const skipBusyMealsRef = useRef(new Set<MealType>());
   const justLoggedTimerRef = useRef<number | null>(null);
 
   const setupComplete = Boolean(profile?.setup_completed_at);
@@ -88,7 +93,19 @@ export function NutritionPage() {
       if (generation !== reloadGenerationRef.current) return;
       setDay(nextDay);
       setPreviousDay(priorDay);
-      setRecipeSuggestion(recipes[0] ?? null);
+      const nextReminder = findNextMeal(enabledMealReminders(nextProfile));
+      const nextMealType =
+        nextReminder && nextReminder.meal_type !== 'custom'
+          ? nextReminder.meal_type
+          : undefined;
+      setRecipeSuggestion(
+        pickRecipeSuggestion(recipes, {
+          seed: today,
+          max_prep_minutes: 15,
+          meal_type: nextMealType,
+          prefer_verified: true,
+        }),
+      );
       hasLoadedOnceRef.current = true;
     } catch (error) {
       showGameToast(getErrorMessage(error, 'Não foi possível carregar a alimentação.'), {
@@ -243,6 +260,80 @@ export function NutritionPage() {
     setDay((current) => (current ? { ...current, meal_reward: next } : current));
   };
 
+  const emitMealStatesUpdated = () => {
+    window.dispatchEvent(new CustomEvent('evolyn:nutrition-meal-states-updated'));
+  };
+
+  const skipMeal = async (meal: MealType) => {
+    if (skipBusyMealsRef.current.has(meal)) return;
+    skipBusyMealsRef.current.add(meal);
+    setSkipBusyMeals((meals) => new Set(meals).add(meal));
+    const previous = day;
+    setDay((current) =>
+      current
+        ? {
+            ...current,
+            skipped_meals: [...new Set([...(current.skipped_meals ?? []), meal])],
+          }
+        : current,
+    );
+    try {
+      await skipNutritionMeal({ meal_type: meal, day_key: today });
+      emitMealStatesUpdated();
+      const refreshed = await getNutritionDay(today);
+      setDay((current) =>
+        current ? { ...current, skipped_meals: refreshed.skipped_meals, meal_reward: refreshed.meal_reward } : refreshed,
+      );
+      showGameToast(`${MEAL_TYPE_LABELS[meal]} marcada como pulada.`, { variant: 'info' });
+    } catch (error) {
+      setDay(previous);
+      showGameToast(getErrorMessage(error, 'Não foi possível marcar como pulada.'), {
+        variant: 'error',
+      });
+    } finally {
+      skipBusyMealsRef.current.delete(meal);
+      setSkipBusyMeals((meals) => {
+        const next = new Set(meals);
+        next.delete(meal);
+        return next;
+      });
+    }
+  };
+
+  const undoSkipMeal = async (meal: MealType) => {
+    if (skipBusyMealsRef.current.has(meal)) return;
+    skipBusyMealsRef.current.add(meal);
+    setSkipBusyMeals((meals) => new Set(meals).add(meal));
+    const previous = day;
+    setDay((current) =>
+      current
+        ? {
+            ...current,
+            skipped_meals: (current.skipped_meals ?? []).filter((item) => item !== meal),
+          }
+        : current,
+    );
+    try {
+      await undoSkipNutritionMeal({ meal_type: meal, day_key: today });
+      emitMealStatesUpdated();
+      const refreshed = await getNutritionDay(today);
+      setDay((current) =>
+        current ? { ...current, skipped_meals: refreshed.skipped_meals, meal_reward: refreshed.meal_reward } : refreshed,
+      );
+      showGameToast(`${MEAL_TYPE_LABELS[meal]} de volta ao plano.`, { variant: 'success' });
+    } catch (error) {
+      setDay(previous);
+      showGameToast(getErrorMessage(error, 'Não foi possível desfazer.'), { variant: 'error' });
+    } finally {
+      skipBusyMealsRef.current.delete(meal);
+      setSkipBusyMeals((meals) => {
+        const next = new Set(meals);
+        next.delete(meal);
+        return next;
+      });
+    }
+  };
+
   if (initialLoading) {
     return (
       <div className="nutrition-page flex flex-col gap-4 pb-24">
@@ -328,6 +419,9 @@ export function NutritionPage() {
               void reload();
             }}
             onMealRewardChange={onMealRewardChange}
+            onSkipMeal={(meal) => void skipMeal(meal)}
+            onUndoSkipMeal={(meal) => void undoSkipMeal(meal)}
+            skipBusyMeals={skipBusyMeals}
             repeatingMeals={repeatingMeals}
             removingIds={removingIds}
             justLogged={justLogged}

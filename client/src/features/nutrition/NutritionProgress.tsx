@@ -231,6 +231,20 @@ export function NutritionProgress({
 
   return <>
     {showContent && <div className="nutrition-progress-layout">
+      {stats ? (
+        <section className="nutrition-progress-insight" aria-label="Resumo do período">
+          <strong>Nos últimos {stats.days} dias</strong>
+          <p>
+            {stats.days_with_logs} dia{stats.days_with_logs === 1 ? '' : 's'} com refeição
+            registrada
+            {stats.days > 0
+              ? ` · ${Math.round((stats.days_with_logs / stats.days) * 100)}% de consistência`
+              : ''}
+            .
+          </p>
+          <p>Acompanhe o peso e a regularidade — sem diagnóstico clínico.</p>
+        </section>
+      ) : null}
       <section className="nutrition-progress nutrition-surface-card">
         <header className="nutrition-section-head">
           <div><span>Seu progresso</span><h3><Scale size={17} aria-hidden /> Evolução do peso</h3></div>

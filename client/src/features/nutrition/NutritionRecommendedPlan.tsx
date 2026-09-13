@@ -10,7 +10,6 @@ import {
 } from '@/lib/api/nutrition';
 import {
   MEAL_TYPE_LABELS,
-  resolveFoodEmoji,
   type MealPlanDaySummary,
   type MealPlanSuggestion,
   type MealType,
@@ -18,32 +17,47 @@ import {
   type RecipeRecord,
 } from '@shared/nutrition';
 import { getTodaySaoPaulo } from '@shared/utils/timezone';
+import { FoodEmojiMark } from './FoodEmojiMark';
 
 export function NutritionRecommendedPlan({
   plan,
   summary,
   profile,
   recipeSuggestion,
+  skippedMeals,
   onProfileChange,
   onLogged,
   onOpenRecipe,
   onOpenMeal,
+  onSkip,
+  onUndoSkip,
+  skipBusyMeals,
+  dayMeals,
 }: {
   plan: MealPlanSuggestion[];
   summary: MealPlanDaySummary;
   profile: NutritionProfile;
   recipeSuggestion?: RecipeRecord | null;
+  skippedMeals?: MealType[];
   onProfileChange: (next: NutritionProfile) => void;
   onLogged: () => void;
   onOpenRecipe?: (id: string) => void;
   onOpenMeal?: (meal: MealType) => void;
+  onSkip?: (meal: MealType) => void;
+  onUndoSkip?: (meal: MealType) => void;
+  skipBusyMeals?: ReadonlySet<MealType>;
+  dayMeals?: Array<{ meal_type: MealType; logs: unknown[] }>;
 }) {
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [flashMeal, setFlashMeal] = useState<MealType | null>(null);
   const [registeredMeal, setRegisteredMeal] = useState<MealType | null>(null);
   const today = getTodaySaoPaulo();
+  const skippedSet = new Set(skippedMeals ?? []);
 
   if (plan.length === 0) return null;
+
+  const mealRegistered = (mealType: MealType) =>
+    (dayMeals?.find((row) => row.meal_type === mealType)?.logs.length ?? 0) > 0;
 
   const run = async (key: string, action: () => Promise<void>) => {
     if (busyKey) return;
@@ -115,14 +129,18 @@ export function NutritionRecommendedPlan({
       </div>
 
       <div className="nutrition-recommended__list">
-        {plan.map((meal) => (
+        {plan.map((meal) => {
+          const registered = mealRegistered(meal.meal_type);
+          const skipped = skippedSet.has(meal.meal_type);
+          return (
           <article
             key={meal.meal_type}
             className={[
               'nutrition-recommended__meal',
               `is-${meal.meal_type}`,
               busyKey === `swap:${meal.meal_type}` || flashMeal === meal.meal_type ? 'is-swapping' : '',
-              registeredMeal === meal.meal_type ? 'is-registered' : '',
+              registeredMeal === meal.meal_type || registered ? 'is-registered' : '',
+              skipped ? 'is-skipped' : '',
             ]
               .filter(Boolean)
               .join(' ')}
@@ -166,27 +184,51 @@ export function NutritionRecommendedPlan({
                   />{' '}
                   Trocar
                 </button>
-                <button
-                  type="button"
-                  className="nutrition-recommended__register"
-                  disabled={busyKey === `log-meal:${meal.meal_type}`}
-                  onClick={() =>
-                    void run(`log-meal:${meal.meal_type}`, () => registerMeal(meal))
-                  }
-                >
-                  <Plus size={12} aria-hidden /> Registrar
-                </button>
+                {!registered && !skipped ? (
+                  <button
+                    type="button"
+                    className="nutrition-recommended__register"
+                    disabled={busyKey === `log-meal:${meal.meal_type}`}
+                    onClick={() =>
+                      void run(`log-meal:${meal.meal_type}`, () => registerMeal(meal))
+                    }
+                  >
+                    <Plus size={12} aria-hidden /> Registrar
+                  </button>
+                ) : null}
+                {!registered && onSkip && onUndoSkip ? (
+                  skipped ? (
+                    <button
+                      type="button"
+                      className="nutrition-recommended__skip"
+                      disabled={skipBusyMeals?.has(meal.meal_type)}
+                      onClick={() => onUndoSkip(meal.meal_type)}
+                    >
+                      Desfazer
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="nutrition-recommended__skip"
+                      disabled={skipBusyMeals?.has(meal.meal_type)}
+                      onClick={() => onSkip(meal.meal_type)}
+                    >
+                      {skipBusyMeals?.has(meal.meal_type)
+                        ? 'Salvando…'
+                        : 'Pulei essa refeição'}
+                    </button>
+                  )
+                ) : null}
               </div>
             </header>
             {meal.reason ? <p className="nutrition-recommended__reason">{meal.reason}</p> : null}
             <ul>
               {meal.foods.map((food) => {
-                const emoji = resolveFoodEmoji({ name: food.name });
                 const key = `${meal.meal_type}:${food.name}`;
                 return (
                   <li key={key}>
                     <span>
-                      {emoji !== '🍽️' ? `${emoji} ` : ''}
+                      <FoodEmojiMark name={food.name} className="nutrition-recommended__emoji" />{' '}
                       {food.name}
                       {food.pinned ? <em>fixado</em> : null}
                     </span>
@@ -224,7 +266,8 @@ export function NutritionRecommendedPlan({
               </button>
             ) : null}
           </article>
-        ))}
+        );
+        })}
       </div>
 
       {recipeSuggestion && onOpenRecipe ? (

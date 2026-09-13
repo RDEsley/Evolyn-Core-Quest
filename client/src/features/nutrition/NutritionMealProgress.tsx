@@ -101,11 +101,18 @@ export function NutritionMealProgress({
       ? 'Dia alimentar completo!'
       : 'Refeições do dia';
 
+  const skippedSuffix =
+    reward.skipped_count > 0
+      ? ` · ${reward.skipped_count} ${reward.skipped_count === 1 ? 'pulada' : 'puladas'}`
+      : '';
+
+  const progressLine = `${reward.completed_count}/${reward.total_slots} registradas${skippedSuffix}`;
+
   const copy = reward.claimed || claimedLocally
-    ? `${reward.completed_count} de ${reward.total_slots} refeições · +${reward.leaves} Folhas já suas.`
+    ? `${progressLine} · +${reward.leaves} Folhas já suas.`
     : ready
       ? `Você cumpriu suas ${reward.total_slots} refeições. Uma recompensa está esperando por você.`
-      : `${reward.completed_count} de ${reward.total_slots} refeições. Continue registrando seu dia.`;
+      : `${progressLine}. Continue registrando seu dia.`;
 
   const interactive = ready && !claiming;
 
@@ -145,7 +152,9 @@ export function NutritionMealProgress({
           >
             {reward.claimed || claimedLocally
               ? 'Coletada'
-              : `${reward.completed_count}/${reward.total_slots}`}
+              : reward.skipped_count > 0
+                ? progressLine
+                : `${reward.completed_count}/${reward.total_slots}`}
           </span>
         </header>
 
