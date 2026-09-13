@@ -52,6 +52,7 @@ export type NutritionMealRewardStatus = {
   planned_slots: MealType[];
   slots: MealSlotProgress[];
   completed_count: number;
+  skipped_count: number;
   total_slots: number;
   complete: boolean;
   claimed: boolean;
@@ -64,6 +65,7 @@ export function getNutritionDay(day?: string): Promise<
     suggestions: NutritionRecommendation[];
     recommended_plan?: MealPlanSuggestion[];
     planned_slots?: MealType[];
+    skipped_meals?: MealType[];
     meal_reward?: NutritionMealRewardStatus | null;
   }
 > {
@@ -80,6 +82,14 @@ export function createFoodLog(body: {
   note?: string;
 }): Promise<FoodLogRecord> {
   return fetchJson('/nutrition/logs', { method: 'POST', body: JSON.stringify(body) });
+}
+
+export function createFoodLogsBatch(body: {
+  items: Array<{ food_id: string; quantity?: number; grams?: number }>;
+  meal_type: MealType;
+  day_key?: string;
+}): Promise<{ logs: FoodLogRecord[] }> {
+  return fetchJson('/nutrition/logs/batch', { method: 'POST', body: JSON.stringify(body) });
 }
 
 export function updateFoodLog(
@@ -191,6 +201,26 @@ export function logRecipeAsMeal(
 ): Promise<FoodLogRecord[]> {
   return fetchJson(`/nutrition/recipes/${id}/log`, {
     method: 'POST',
+    body: JSON.stringify(body),
+  });
+}
+
+export function skipNutritionMeal(body: {
+  meal_type: MealType;
+  day_key?: string;
+}): Promise<{ ok: boolean; meal_type: MealType; day_key: string; status: 'skipped' }> {
+  return fetchJson('/nutrition/meal-states/skip', {
+    method: 'POST',
+    body: JSON.stringify(body),
+  });
+}
+
+export function undoSkipNutritionMeal(body: {
+  meal_type: MealType;
+  day_key?: string;
+}): Promise<{ ok: boolean; meal_type: MealType; day_key: string }> {
+  return fetchJson('/nutrition/meal-states/skip', {
+    method: 'DELETE',
     body: JSON.stringify(body),
   });
 }

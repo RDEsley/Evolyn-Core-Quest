@@ -3,6 +3,7 @@ import { requireAuth, type AuthRequest } from '../middleware/auth.js';
 import {
   FoodLogs,
   Foods,
+  NutritionDailyMealStates,
   NutritionProfiles,
   Recipes,
   WeightLogs,
@@ -282,6 +283,10 @@ nutritionRouter.get('/day', async (req: AuthRequest, res) => {
           imported_meal_plan: profile.preferences?.imported_meal_plan ?? null,
         })
       : [];
+    const skipped_meals = await NutritionDailyMealStates.listSkippedMealTypes(
+      req.userId!,
+      dayKey,
+    );
     const meal_reward =
       dayKey === getTodaySaoPaulo()
         ? await getNutritionMealRewardStatus(req.userId!, dayKey)
@@ -291,6 +296,7 @@ nutritionRouter.get('/day', async (req: AuthRequest, res) => {
       suggestions,
       recommended_plan,
       planned_slots,
+      skipped_meals,
       meal_reward,
     });
   } catch (error) {
@@ -332,6 +338,67 @@ nutritionRouter.post('/logs', async (req: AuthRequest, res) => {
   } catch (error) {
     console.error('POST /api/nutrition/logs error:', error);
     res.status(500).json({ error: 'Erro ao registrar alimento.' });
+  }
+});
+
+nutritionRouter.post('/logs/batch', async (req: AuthRequest, res) => {
+  try {
+    if (!isMealType(req.body?.meal_type)) {
+      res.status(400).json({ error: 'Tipo de refeição inválido.' });
+      return;
+    }
+    const rawItems = req.body?.items;
+    if (!Array.isArray(rawItems) || rawItems.length === 0) {
+      res.status(400).json({ error: 'Informe ao menos um alimento.' });
+      return;
+    }
+    if (rawItems.length > 40) {
+      res.status(400).json({ error: 'Limite de itens por lote.' });
+      return;
+    }
+    const dayKey =
+      typeof req.body?.day_key === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(req.body.day_key)
+        ? req.body.day_key
+        : getTodaySaoPaulo();
+    const mealType = req.body.meal_type as MealType;
+
+    const prepared: Array<{
+      food: Awaited<ReturnType<typeof Foods.getVisibleToUser>>;
+      quantity?: number;
+      grams?: number;
+    }> = [];
+    for (const row of rawItems) {
+      const foodId = String(row?.food_id ?? '');
+      const food = await Foods.getVisibleToUser(req.userId!, foodId);
+      if (!food || food.archived_at) {
+        res.status(404).json({ error: 'Alimento não encontrado.' });
+        return;
+      }
+      prepared.push({
+        food,
+        quantity: row?.quantity != null ? Number(row.quantity) : undefined,
+        grams: row?.grams != null ? Number(row.grams) : undefined,
+      });
+    }
+
+    const logs = await Promise.all(
+      prepared.map(({ food, quantity, grams }) =>
+        FoodLogs.create(req.userId!, {
+          food: food!,
+          meal_type: mealType,
+          quantity,
+          grams,
+          day_key: dayKey,
+        }),
+      ),
+    );
+
+    await recordValidDailyAction(req.userId!, 'nutrition');
+    void syncUserGamification(req.userId!).catch(() => undefined);
+    res.status(201).json({ logs });
+  } catch (error) {
+    console.error('POST /api/nutrition/logs/batch error:', error);
+    res.status(500).json({ error: 'Erro ao registrar alimentos.' });
   }
 });
 
@@ -690,6 +757,44 @@ nutritionRouter.post('/recipes/:id/log', async (req: AuthRequest, res) => {
     const message =
       error instanceof Error && status < 500 ? error.message : 'Erro ao registrar receita.';
     res.status(status).json({ error: message });
+  }
+});
+
+nutritionRouter.post('/meal-states/skip', async (req: AuthRequest, res) => {
+  try {
+    if (!isMealType(req.body?.meal_type)) {
+      res.status(400).json({ error: 'Tipo de refeição inválido.' });
+      return;
+    }
+    const dayKey =
+      typeof req.body?.day_key === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(req.body.day_key)
+        ? req.body.day_key
+        : getTodaySaoPaulo();
+    await NutritionDailyMealStates.upsertSkip(req.userId!, dayKey, req.body.meal_type);
+    res.json({ ok: true, meal_type: req.body.meal_type, day_key: dayKey, status: 'skipped' });
+  } catch (error) {
+    console.error('POST /api/nutrition/meal-states/skip error:', error);
+    res.status(500).json({ error: 'Erro ao pular refeição.' });
+  }
+});
+
+nutritionRouter.delete('/meal-states/skip', async (req: AuthRequest, res) => {
+  try {
+    const mealType = req.body?.meal_type ?? req.query?.meal_type;
+    if (!isMealType(mealType)) {
+      res.status(400).json({ error: 'Tipo de refeição inválido.' });
+      return;
+    }
+    const rawDay = req.body?.day_key ?? req.query?.day_key;
+    const dayKey =
+      typeof rawDay === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(rawDay)
+        ? rawDay
+        : getTodaySaoPaulo();
+    await NutritionDailyMealStates.clearSkip(req.userId!, dayKey, mealType);
+    res.json({ ok: true, meal_type: mealType, day_key: dayKey });
+  } catch (error) {
+    console.error('DELETE /api/nutrition/meal-states/skip error:', error);
+    res.status(500).json({ error: 'Erro ao desfazer refeição pulada.' });
   }
 });
 

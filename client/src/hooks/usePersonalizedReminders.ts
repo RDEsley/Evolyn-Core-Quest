@@ -13,9 +13,9 @@ import {
 import { listUnlockedReminderPacks } from '@shared/reminder-sounds';
 import { Capacitor } from '@capacitor/core';
 import { listActivities, listRoutines } from '@/lib/api/activities';
-import { getNutritionProfile, getWeightLogs } from '@/lib/api/nutrition';
+import { getNutritionDay, getNutritionProfile, getWeightLogs } from '@/lib/api/nutrition';
 import type { ActivityRecord, RoutineRecord } from '@shared/activities';
-import type { NutritionMealReminder, NutritionWeightReminder } from '@shared/nutrition';
+import type { MealType, NutritionMealReminder, NutritionWeightReminder } from '@shared/nutrition';
 import { getTodaySaoPaulo } from '@shared/utils/timezone';
 
 export function usePersonalizedReminders() {
@@ -32,6 +32,7 @@ export function usePersonalizedReminders() {
   const [mealReminders, setMealReminders] = useState<NutritionMealReminder[]>([]);
   const [weightReminder, setWeightReminder] = useState<NutritionWeightReminder>();
   const [latestWeightDay, setLatestWeightDay] = useState<string | null>(null);
+  const [skippedMealsToday, setSkippedMealsToday] = useState<MealType[]>([]);
   const disablingSpentRef = useRef(false);
   const loadEpochRef = useRef(0);
 
@@ -43,13 +44,15 @@ export function usePersonalizedReminders() {
       listRoutines(),
       getNutritionProfile().catch(() => null),
       getWeightLogs(7).catch(() => null),
-    ]).then(([nextActivities, nextRoutines, profile, weights]) => {
+      getNutritionDay(getTodaySaoPaulo()).catch(() => null),
+    ]).then(([nextActivities, nextRoutines, profile, weights, day]) => {
         if (epoch !== loadEpochRef.current) return;
         setActivities(nextActivities);
         setRoutines(nextRoutines);
         setMealReminders(profile?.preferences?.meal_reminders ?? []);
         setWeightReminder(profile?.preferences?.weight_reminder);
         setLatestWeightDay(weights?.latest?.day_key ?? null);
+        setSkippedMealsToday(day?.skipped_meals ?? []);
       })
       .catch(() => {
         /* dispatcher ainda funciona com lembretes livres */
@@ -65,12 +68,14 @@ export function usePersonalizedReminders() {
     };
     window.addEventListener('evolyn:nutrition-weight-updated', refresh);
     window.addEventListener('evolyn:nutrition-reminders-updated', refresh);
+    window.addEventListener('evolyn:nutrition-meal-states-updated', refresh);
     window.addEventListener('focus', refresh);
     document.addEventListener('visibilitychange', refreshOnVisibility);
     return () => {
       loadEpochRef.current += 1;
       window.removeEventListener('evolyn:nutrition-weight-updated', refresh);
       window.removeEventListener('evolyn:nutrition-reminders-updated', refresh);
+      window.removeEventListener('evolyn:nutrition-meal-states-updated', refresh);
       window.removeEventListener('focus', refresh);
       document.removeEventListener('visibilitychange', refreshOnVisibility);
     };
@@ -95,11 +100,20 @@ export function usePersonalizedReminders() {
     () => [
       ...personal,
       ...deriveActivityReminders(activities, routines),
-      ...deriveNutritionReminders(mealReminders),
+      ...deriveNutritionReminders(mealReminders, undefined, skippedMealsToday),
       ...deriveWeightReminder(weightReminder, latestWeightDay, getTodaySaoPaulo()),
       ...deriveTrainingReminder(user?.ab_training_profile_v2),
     ],
-    [personal, activities, routines, mealReminders, weightReminder, latestWeightDay, user?.ab_training_profile_v2],
+    [
+      personal,
+      activities,
+      routines,
+      mealReminders,
+      weightReminder,
+      latestWeightDay,
+      skippedMealsToday,
+      user?.ab_training_profile_v2,
+    ],
   );
 
   useEffect(() => {

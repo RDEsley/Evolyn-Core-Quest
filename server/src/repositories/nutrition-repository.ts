@@ -6,6 +6,7 @@ import {
   scaleMacros,
   sumMacros,
   resolveFoodEmoji,
+  isPlannedMealSlot,
   type DayNutritionSummary,
   type FoodLogRecord,
   type FoodRecord,
@@ -504,6 +505,7 @@ export const FoodLogs = {
       .single();
     throwIfMissingRelation(error, 'food_logs');
     if (error) throw error;
+    await NutritionDailyMealStates.clearSkip(userId, input.day_key, input.meal_type);
     return rowToLog(data as Record<string, unknown>);
   },
 
@@ -634,6 +636,55 @@ export const FoodLogs = {
     if (error) throw error;
     const keys = new Set((data ?? []).map((row) => String((row as { day_key: string }).day_key)));
     return keys.size;
+  },
+};
+
+export const NutritionDailyMealStates = {
+  async listSkippedMealTypes(userId: string, dayKey: string): Promise<MealType[]> {
+    const sb = getSupabase();
+    const { data, error } = await sb
+      .from('nutrition_daily_meal_states')
+      .select('meal_type')
+      .eq('user_id', userId)
+      .eq('day_key', dayKey)
+      .eq('status', 'skipped');
+    throwIfMissingRelation(error, 'nutrition_daily_meal_states');
+    if (error) throw error;
+    const out: MealType[] = [];
+    for (const row of data ?? []) {
+      const mealType = String((row as { meal_type: string }).meal_type);
+      if (isPlannedMealSlot(mealType)) out.push(mealType);
+    }
+    return out;
+  },
+
+  async upsertSkip(userId: string, dayKey: string, mealType: MealType): Promise<void> {
+    const sb = getSupabase();
+    const { error } = await sb.from('nutrition_daily_meal_states').upsert(
+      {
+        user_id: userId,
+        day_key: dayKey,
+        meal_type: mealType,
+        status: 'skipped',
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'user_id,day_key,meal_type' },
+    );
+    throwIfMissingRelation(error, 'nutrition_daily_meal_states');
+    if (error) throw error;
+  },
+
+  async clearSkip(userId: string, dayKey: string, mealType: MealType): Promise<void> {
+    const sb = getSupabase();
+    const { error } = await sb
+      .from('nutrition_daily_meal_states')
+      .delete()
+      .eq('user_id', userId)
+      .eq('day_key', dayKey)
+      .eq('meal_type', mealType)
+      .eq('status', 'skipped');
+    throwIfMissingRelation(error, 'nutrition_daily_meal_states');
+    if (error) throw error;
   },
 };
 
