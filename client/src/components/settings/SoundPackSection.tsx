@@ -105,17 +105,20 @@ export function SoundPackSection() {
   return (
     <div className="settings-sound-section">
       <p className="settings-sound-section__title">Pacote de sons</p>
-      <p className="settings-sound-section__hint">Toque em ouvir para testar antes de ativar.</p>
+      <p className="settings-sound-section__hint">
+        Toque em Testar para ouvir antes de ativar.
+      </p>
       <ul className="settings-sound-list flex flex-col gap-1.5">
         {sons.map((item) => (
           <li key={item.id} className="settings-sound">
             <button
               type="button"
               className="settings-sound__preview"
-              aria-label={`Ouvir sons ${item.nome}`}
+              aria-label={`Testar sons ${item.nome}`}
               onClick={() => previewSfxPack(item.id)}
             >
-              <Volume2 size={14} aria-hidden />
+              <Volume2 size={14} className="settings-sound__preview-icon" aria-hidden />
+              <span className="settings-sound__preview-label">Testar</span>
             </button>
             <span className="settings-sound__name">{item.nome}</span>
             {item.equipada ? (

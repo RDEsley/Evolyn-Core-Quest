@@ -196,8 +196,12 @@ export function RoutinesTab({ data }: { data: ReturnType<typeof useActivitiesDat
     | null
   >(null);
   const [resolvedFingerprints, setResolvedFingerprints] = useState(
-    () => readResolvedRoutineSuggestionFingerprints(),
+    () => readResolvedRoutineSuggestionFingerprints(user?.id),
   );
+
+  useEffect(() => {
+    setResolvedFingerprints(readResolvedRoutineSuggestionFingerprints(user?.id));
+  }, [user?.id]);
   const [acceptingSuggestionId, setAcceptingSuggestionId] = useState<string | null>(null);
   const today = getTodaySaoPaulo();
 
@@ -267,12 +271,12 @@ export function RoutinesTab({ data }: { data: ReturnType<typeof useActivitiesDat
 
   const markSuggestionResolved = useCallback((suggestion: RoutineDraftSuggestion) => {
     const fingerprint = routineSuggestionActivityFingerprint(suggestion.activityIds);
-    persistResolvedRoutineSuggestionFingerprint(fingerprint);
+    persistResolvedRoutineSuggestionFingerprint(fingerprint, user?.id);
     setResolvedFingerprints((current) => {
       if (current.has(fingerprint)) return current;
       return new Set([...current, fingerprint]);
     });
-  }, []);
+  }, [user?.id]);
 
   const acceptSuggestion = useCallback(
     async (suggestion: RoutineDraftSuggestion) => {

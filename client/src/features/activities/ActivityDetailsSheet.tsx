@@ -136,6 +136,16 @@ export function ActivityDetailsSheet({
                 <Clock3 size={15} aria-hidden />
                 {timeLabel}
               </span>
+              <span
+                className={`activity-details-chip activity-details-chip--status is-${occurrence.status}`}
+                role="listitem"
+              >
+                {occurrence.status === 'done'
+                  ? 'Concluída'
+                  : occurrence.not_planned_today
+                    ? 'Fora de hoje'
+                    : 'Pendente hoje'}
+              </span>
             </div>
 
             <div className="activity-details-actions">

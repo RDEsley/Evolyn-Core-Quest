@@ -736,13 +736,18 @@
 }
 
 .personal-notification-card--derived {
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.45rem;
+  padding: 0.7rem 0.75rem;
 }
 
 .personal-notification-card__hit--static {
+  display: block;
   cursor: default;
   pointer-events: none;
+  grid-template-columns: unset;
 }
 
 .reminder-source-badge {

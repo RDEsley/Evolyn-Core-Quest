@@ -1,6 +1,6 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Bell } from 'lucide-react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { GamePageHeader } from '@/components/ui/GamePageHeader';
 import { PageLoader } from '@/components/ui/PageLoader';
 import { useActivitiesData } from '@/features/activities/useActivitiesData';
@@ -10,6 +10,7 @@ import { MissionsTab } from '@/features/activities/MissionsTab';
 import { usePageTab } from '@/hooks/usePageTab';
 import { useClaimableQuestCount } from '@/hooks/useClaimableQuests';
 import { playTabSwitch } from '@/lib/sounds';
+import { showGameToast } from '@/lib/game-toast';
 
 const TABS = ['hoje', 'rotinas', 'missoes'] as const;
 type Tab = (typeof TABS)[number];
@@ -18,14 +19,31 @@ const TAB_ALIASES = { insights: 'missoes' } as const;
 export function ActivitiesPage() {
   const data = useActivitiesData();
   const location = useLocation();
+  const navigate = useNavigate();
   const [tab, setTab] = usePageTab<Tab>(TABS, 'hoje', TAB_ALIASES);
   const claimableQuests = useClaimableQuestCount(data.logs.length);
+  const [focusActivityId, setFocusActivityId] = useState<string | null>(null);
 
   useEffect(() => {
-    const editId = (location.state as { editRoutineId?: string } | null)?.editRoutineId;
-    if (!editId) return;
-    setTab('rotinas');
-  }, [location.state, setTab]);
+    const state = location.state as
+      | { editRoutineId?: string; editActivityId?: string }
+      | null;
+    if (state?.editRoutineId) {
+      setTab('rotinas');
+      return;
+    }
+    if (state?.editActivityId) {
+      setTab('hoje');
+      const activity = data.activities.find((row) => row.id === state.editActivityId);
+      if (!activity) {
+        showGameToast('Atividade não encontrada.', { variant: 'info' });
+        navigate(location.pathname + location.search, { replace: true, state: {} });
+        return;
+      }
+      setFocusActivityId(state.editActivityId);
+      navigate(location.pathname + location.search, { replace: true, state: {} });
+    }
+  }, [location.state, location.pathname, location.search, setTab, data.activities, navigate]);
 
   return (
     <div className="activities-page flex flex-col gap-4 pb-24">
@@ -75,7 +93,13 @@ export function ActivitiesPage() {
         <PageLoader />
       ) : (
         <>
-          {tab === 'hoje' && <TodayTab data={data} />}
+          {tab === 'hoje' && (
+            <TodayTab
+              data={data}
+              focusActivityId={focusActivityId}
+              onFocusActivityHandled={() => setFocusActivityId(null)}
+            />
+          )}
           {tab === 'rotinas' && <RoutinesTab data={data} />}
           {tab === 'missoes' && <MissionsTab data={data} />}
         </>

@@ -1171,15 +1171,41 @@ a.profile-counts__item:hover strong {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 0.2rem;
   flex-shrink: 0;
-  width: 1.8rem;
+  min-width: 0;
   height: 1.8rem;
+  padding: 0 0.4rem;
   border: 2px solid var(--game-ink);
   border-radius: 0.5rem;
   background: #fafaf9;
   color: #047857;
+  font-size: 0.62rem;
+  font-weight: 800;
+  line-height: 1;
   cursor: pointer;
   transition: background 0.15s ease;
+}
+
+.settings-sound__preview-icon {
+  flex-shrink: 0;
+}
+
+.settings-sound__preview-label {
+  white-space: nowrap;
+}
+
+@media (max-width: 380px) {
+  .settings-sound {
+    gap: 0.4rem;
+    padding: 0.35rem 0.45rem;
+  }
+
+  .settings-sound__preview {
+    height: 1.65rem;
+    padding: 0 0.32rem;
+    font-size: 0.58rem;
+  }
 }
 
 .settings-sound__preview:hover {
