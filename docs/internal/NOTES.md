@@ -28,6 +28,7 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
 - `activity-quick-card*` é estrutura de swipe da Activity. Rotinas usam `routine-card*`; Home “A seguir” usa `next-up-card*`. Não reutilizar classes estruturais de swipe como tokens visuais.
 - Dados de rotina e atividades **não** entram em `preferencias`. A fonte é `activities`, `routines`, `activity_logs`.
 - Toda ação diária válida (treino, atividade, rotina; hidratação/MyPlant no futuro) passa por `recordValidDailyAction` em `server/src/services/active-day.ts`. O Streak lê `active_days`, não o histórico de treino.
+- Ferramentas internas de QA são exclusivas de admin e idempotentes por execução; não existe resgate público de códigos. Ver `docs/internal/CODES.md`.
 - Linhas de atividade em `workout_history` identificam-se pela coluna `atividade IS NOT NULL`. O prefixo `Atividade:` no nome não é mais lido.
 - Fuso oficial do Dia Ativo, XP diário e ranking: `America/Sao_Paulo`. Fuso do dispositivo só para entrega de push.
 

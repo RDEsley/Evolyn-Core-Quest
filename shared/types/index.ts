@@ -657,25 +657,6 @@ export interface XpBreakdown {
   aplicado: number;
 }
 
-export interface GiftCodeRewardLine {
-  tipo: 'xp' | 'abdoria' | 'cosmetico' | 'frozen_streak' | 'gems';
-  valor?: number;
-  nome?: string;
-  item_id?: string;
-}
-
-export interface RedeemCodeResponse {
-  user: IUserDocument;
-  codigo: string;
-  xp_ganho: number;
-  abdoria_ganha: number;
-  itens_desbloqueados: string[];
-  titulo?: string;
-  mensagem?: string;
-  recompensas: GiftCodeRewardLine[];
-  level_up?: LevelUpCelebration | null;
-}
-
 export interface PurchaseCosmeticResponse {
   user: IUserDocument;
   item: CosmeticCatalogItem;

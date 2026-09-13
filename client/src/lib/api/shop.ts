@@ -2,7 +2,6 @@ import type {
   CosmeticKind,
   EquipCosmeticResponse,
   IUserDocument,
-  RedeemCodeResponse,
   ShopResponse,
 } from '@/types';
 import { fetchJson } from './client';
@@ -28,10 +27,6 @@ export function purchaseShopItem(
 
 export function equipShopItem(kind: CosmeticKind, id: string): Promise<EquipCosmeticResponse> {
   return fetchJson('/shop/equip', { method: 'PATCH', body: JSON.stringify({ kind, id }) });
-}
-
-export function redeemGiftCode(code: string): Promise<RedeemCodeResponse> {
-  return fetchJson('/shop/redeem-code', { method: 'POST', body: JSON.stringify({ code }) });
 }
 
 /** Limpa a fila de celebrações de cosmético desbloqueado (depois do reveal). */

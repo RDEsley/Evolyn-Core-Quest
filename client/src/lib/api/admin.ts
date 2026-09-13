@@ -1,5 +1,47 @@
 import { fetchJson } from './client';
 import type { AppRatingEntry, Banimento, ReportMotivo, ReportStatus, UserRole } from '@/types';
+import type { IUserDocument, LevelUpCelebration, StreakCelebration } from '@/types';
+
+export type AdminTestCode =
+  | 'levelup'
+  | 'streak'
+  | 'frozen'
+  | 'reset'
+  | 'evolucao'
+  | 'meta'
+  | 'missao'
+  | 'folhas'
+  | 'dourada';
+
+export interface AdminTestCodeResponse {
+  code: AdminTestCode;
+  execution_id: string;
+  replayed: boolean;
+  user: IUserDocument;
+  level_up: LevelUpCelebration | null;
+  streak_celebration: StreakCelebration | null;
+  frozen_celebration: { preserved_streak: number; frozen_days: string[] } | null;
+  wallet_event: {
+    currency: 'leaves' | 'golden_leaves';
+    delta: number;
+    balanceAfter: number;
+    source: 'admin_test';
+  } | null;
+  daily_gift_ready?: boolean;
+  mission_preview_id?: string | null;
+  evolution_preview?: boolean;
+  day_reset?: string;
+}
+
+export function executeAdminTestCode(
+  code: string,
+  executionId: string,
+): Promise<AdminTestCodeResponse> {
+  return fetchJson('/admin/test-code', {
+    method: 'POST',
+    body: JSON.stringify({ code, execution_id: executionId }),
+  });
+}
 
 export interface AdminUserEntry {
   id: string;

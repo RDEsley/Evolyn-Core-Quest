@@ -1,11 +1,5 @@
 import { ACHIEVEMENT_BY_ID, ACHIEVEMENTS } from '../data/achievements.js';
 import {
-  GIFT_CODE_BY_KEY,
-  hasGiftCodeRewards,
-  isGiftCodeExpired,
-  type GiftCodeDefinition,
-} from '../data/gift-codes.js';
-import {
   COSMETIC_BY_ID,
   COSMETICS,
   DEFAULT_BORDA_ID,
@@ -36,12 +30,6 @@ import {
   spendableXpForShop,
   xpLevelFromTotal,
 } from '../types/index.js';
-import { getTodaySaoPaulo } from '../utils/timezone.js';
-import {
-  giftCodeFormatError,
-  isValidGiftCodeFormat,
-  normalizeGiftCode,
-} from '../utils/gift-code.js';
 import {
   awardMoedaFromXp,
   ensureMoedaWallet,
@@ -110,7 +98,7 @@ function buildUnlockLabel(item: CosmeticDefinition): string {
     case 'moedas':
       return moedasUnlockLabel(item);
     case 'codigo':
-      return 'Resgate um código presente em Opções';
+      return 'Item legado ou de evento especial';
     case 'streak':
       return `Alcance ${item.unlock.streak_dias ?? '?'} dias de streak`;
     case 'item_mitico':
@@ -393,7 +381,7 @@ export function unlockEverythingForUser(user: UserMutable): {
 } {
   const todosCosmeticos = COSMETICS.map((item) => item.id);
   user.cosmeticos.desbloqueados = todosCosmeticos;
-  syncGiftCodeCurrencyBlocks(user);
+  syncCurrencyProgressBlocks(user);
 
   const todosExercicios = allExercises.map((ex) => ex.slug);
   user.dados_salvos = mergeUserDadosSalvos(resolveUserDadosSalvos(user.dados_salvos), {
@@ -412,106 +400,8 @@ export function unlockEverythingForUser(user: UserMutable): {
   };
 }
 
-/** Preserva feedback de progressão se um reward público passar a conceder XP. */
-export async function redeemGiftCode(userId: string, rawCode: string) {
-  const user = await loadUserForShop(userId);
-  if (!user) return { error: 'Usuário não encontrado.', status: 404 as const };
-
-  const code = normalizeGiftCode(rawCode);
-  if (!isValidGiftCodeFormat(code)) {
-    return { error: giftCodeFormatError(), status: 400 as const };
-  }
-
-  const levelBefore = xpLevelFromTotal(user.gamificacao.nivel_xp);
-  const result = await redeemGiftCodeForUser(user, code);
-  // Reconstrói o erro num objeto próprio em vez de repassar `result` cru:
-  // devolvido cru, a união de retorno passava a incluir as formas de sucesso
-  // sem `level_up`, e quem consome perdia o campo na tipagem.
-  if ('error' in result) return { error: result.error, status: result.status };
-
-  const levelAfter = xpLevelFromTotal(user.gamificacao.nivel_xp);
-  const level_up =
-    levelAfter > levelBefore ? { level_anterior: levelBefore, level_novo: levelAfter } : null;
-
-  return { ...result, level_up };
-}
-
-async function redeemGiftCodeForUser(user: UserDoc, code: string) {
-  const definition = GIFT_CODE_BY_KEY[code];
-  if (!definition || definition.active === false) {
-    return { error: 'Código inválido ou expirado.', status: 404 as const };
-  }
-
-  if (!hasGiftCodeRewards(definition)) {
-    return { error: 'Este código não possui recompensas configuradas.', status: 400 as const };
-  }
-
-  if (isGiftCodeExpired(definition, getTodaySaoPaulo())) {
-    return { error: 'Este código expirou.', status: 400 as const };
-  }
-
-  const { data, error } = await getSupabase().rpc('redeem_public_gift_code_atomic', {
-    p_user_id: user.id,
-    p_code: code,
-  });
-  if (error) throw error;
-  const atomic = data as { status: 'redeemed' | 'already_redeemed' };
-  if (atomic.status === 'already_redeemed') {
-    return { error: 'Você já resgatou este código nesta conta.', status: 400 as const };
-  }
-  const persisted = await User.findById(user.id);
-  if (!persisted) return { error: 'Usuário não encontrado.', status: 404 as const };
-
-  const xp_ganho = 0;
-  const recompensas = buildGiftCodeRewardLines(definition, xp_ganho, definition.abdoria);
-  const tituloItem = definition.titulo_equipar
-    ? COSMETIC_BY_ID[definition.titulo_equipar]
-    : undefined;
-
-  return {
-    user: persisted,
-    codigo: code,
-    xp_ganho,
-    abdoria_ganha: definition.abdoria,
-    itens_desbloqueados: definition.desbloqueia.filter((id) => Boolean(COSMETIC_BY_ID[id])),
-    titulo: tituloItem?.nome,
-    mensagem: definition.mensagem,
-    recompensas,
-  };
-}
-
-function syncGiftCodeCurrencyBlocks(user: UserDoc): void {
+function syncCurrencyProgressBlocks(user: UserDoc): void {
   user.cosmeticos.moedas_xp_blocos = Math.floor(user.gamificacao.nivel_xp / MOEDA_XP_STEP);
-}
-
-function buildGiftCodeRewardLines(
-  definition: GiftCodeDefinition,
-  xp_ganho: number,
-  abdoria_ganha: number,
-) {
-  const lines: Array<{
-    tipo: 'xp' | 'abdoria' | 'cosmetico' | 'frozen_streak' | 'gems';
-    valor?: number;
-    nome?: string;
-    item_id?: string;
-  }> = [];
-
-  if (xp_ganho > 0) lines.push({ tipo: 'xp', valor: xp_ganho });
-  if (abdoria_ganha > 0) lines.push({ tipo: 'abdoria', valor: abdoria_ganha });
-  if (definition.frozen_streaks && definition.frozen_streaks > 0) {
-    lines.push({ tipo: 'frozen_streak', valor: definition.frozen_streaks });
-  }
-  if (definition.gems && definition.gems > 0) {
-    lines.push({ tipo: 'gems', valor: definition.gems });
-  }
-
-  for (const itemId of definition.desbloqueia) {
-    const item = COSMETIC_BY_ID[itemId];
-    if (!item) continue;
-    lines.push({ tipo: 'cosmetico', item_id: itemId, nome: item.nome });
-  }
-
-  return lines;
 }
 
 /** Marca como vistas as celebrações de desbloqueio pendentes (fila do reveal). */
