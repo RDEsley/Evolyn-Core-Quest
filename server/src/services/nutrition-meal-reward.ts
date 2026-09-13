@@ -1,9 +1,15 @@
 import { getSupabase } from '../db.js';
 import { User, sanitizeUser } from '../domain/User.js';
-import { FoodLogs, NutritionProfiles } from '../repositories/nutrition-repository.js';
+import {
+  FoodLogs,
+  NutritionDailyMealStates,
+  NutritionProfiles,
+} from '../repositories/nutrition-repository.js';
 import {
   NUTRITION_MEAL_REWARD_LEAVES,
   buildMealSlotProgress,
+  countCompletedMealSlots,
+  countSkippedMealSlots,
   isDailyMealProgressComplete,
   resolvePlannedMealSlots,
   type MealSlotProgress,
@@ -16,6 +22,7 @@ export interface NutritionMealRewardStatus {
   planned_slots: MealType[];
   slots: MealSlotProgress[];
   completed_count: number;
+  skipped_count: number;
   total_slots: number;
   complete: boolean;
   claimed: boolean;
@@ -46,12 +53,15 @@ export async function getNutritionMealRewardStatus(
 ): Promise<NutritionMealRewardStatus> {
   const profile = await NutritionProfiles.getOrNull(userId);
   const planned = resolvePlannedMealSlots(profile?.preferences);
-  const logs = await FoodLogs.listDay(userId, dayKey);
+  const [logs, skippedMeals] = await Promise.all([
+    FoodLogs.listDay(userId, dayKey),
+    NutritionDailyMealStates.listSkippedMealTypes(userId, dayKey),
+  ]);
   const counts: Partial<Record<MealType, number>> = {};
   for (const log of logs) {
     counts[log.meal_type] = (counts[log.meal_type] ?? 0) + 1;
   }
-  const slots = buildMealSlotProgress(planned, counts);
+  const slots = buildMealSlotProgress(planned, counts, skippedMeals);
   const claim = await getClaimRow(userId, dayKey);
   const complete = isDailyMealProgressComplete(slots);
 
@@ -59,7 +69,8 @@ export async function getNutritionMealRewardStatus(
     day_key: dayKey,
     planned_slots: planned,
     slots,
-    completed_count: slots.filter((s) => s.complete).length,
+    completed_count: countCompletedMealSlots(slots),
+    skipped_count: countSkippedMealSlots(slots),
     total_slots: slots.length,
     complete,
     claimed: Boolean(claim),

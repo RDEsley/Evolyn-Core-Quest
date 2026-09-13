@@ -69,6 +69,10 @@ export {
   resolveFoodEmoji,
 } from './food-emoji.js';
 export {
+  pickRecipeSuggestion,
+  type RecipeSuggestionContext,
+} from './recipe-suggestion.js';
+export {
   DEFAULT_WEIGHT_REMINDER,
   mergeWeightLog,
   normalizeWeightReminder,
@@ -80,6 +84,8 @@ export {
   DEFAULT_PLANNED_MEAL_SLOTS,
   NUTRITION_MEAL_REWARD_LEAVES,
   buildMealSlotProgress,
+  countCompletedMealSlots,
+  countSkippedMealSlots,
   isDailyMealProgressComplete,
   isPlannedMealSlot,
   mealTypesFromEnabledReminders,

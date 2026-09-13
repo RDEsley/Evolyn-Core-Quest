@@ -949,16 +949,19 @@ export function deriveNutritionReminders(
     | null
     | undefined,
   nowIso = new Date().toISOString(),
+  skippedMealTypesToday?: readonly string[],
 ): PersonalizedReminder[] {
   if (!mealReminders?.length) return [];
+  const skippedToday = new Set(skippedMealTypesToday ?? []);
   const derived: PersonalizedReminder[] = [];
   for (const entry of mealReminders) {
     if (!entry.enabled) continue;
+    const mealType = String(entry.meal_type || 'custom');
+    if (mealType !== 'custom' && skippedToday.has(mealType)) continue;
     const time = String(entry.time ?? '').trim();
     if (!/^\d{2}:\d{2}$/.test(time)) continue;
     const weekdays = normalizeReminderWeekdays(entry.weekdays);
     if (weekdays.length === 0) continue;
-    const mealType = String(entry.meal_type || 'custom');
     const label = String(entry.label || mealType).trim() || 'Refeição';
     const id =
       mealType === 'custom'

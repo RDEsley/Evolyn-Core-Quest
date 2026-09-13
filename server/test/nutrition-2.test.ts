@@ -51,6 +51,9 @@ vi.mock('../src/repositories/nutrition-repository.js', () => ({
       { meal_type: 'dinner' },
     ]),
   },
+  NutritionDailyMealStates: {
+    listSkippedMealTypes: vi.fn(async () => []),
+  },
 }));
 
 import {

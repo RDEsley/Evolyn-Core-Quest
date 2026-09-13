@@ -34,9 +34,9 @@ import {
 } from '@shared/reminders';
 import { DEFAULT_REMINDER_SOUND, listUnlockedReminderPacks, type ReminderSoundId } from '@shared/reminder-sounds';
 import { listActivities, listRoutines } from '@/lib/api/activities';
-import { getNutritionProfile, getWeightLogs } from '@/lib/api/nutrition';
+import { getNutritionDay, getNutritionProfile, getWeightLogs } from '@/lib/api/nutrition';
 import type { ActivityRecord, RoutineRecord } from '@shared/activities';
-import type { NutritionMealReminder, NutritionWeightReminder } from '@shared/nutrition';
+import type { MealType, NutritionMealReminder, NutritionWeightReminder } from '@shared/nutrition';
 import { getTodaySaoPaulo } from '@shared/utils/timezone';
 import { ReminderIcon } from './reminder-icons';
 import { ReminderNotificationPreview } from './ReminderNotificationPreview';
@@ -244,6 +244,7 @@ export function ReminderCenter() {
   const [mealReminders, setMealReminders] = useState<NutritionMealReminder[]>([]);
   const [weightReminder, setWeightReminder] = useState<NutritionWeightReminder>();
   const [latestWeightDay, setLatestWeightDay] = useState<string | null>(null);
+  const [skippedMealsToday, setSkippedMealsToday] = useState<MealType[]>([]);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [error, setError] = useState('');
@@ -274,14 +275,21 @@ export function ReminderCenter() {
   useEffect(() => {
     if (!user) return undefined;
     let cancelled = false;
-    Promise.all([listActivities(), listRoutines(), getNutritionProfile().catch(() => null), getWeightLogs(7).catch(() => null)])
-      .then(([nextActivities, nextRoutines, profile, weights]) => {
+    Promise.all([
+      listActivities(),
+      listRoutines(),
+      getNutritionProfile().catch(() => null),
+      getWeightLogs(7).catch(() => null),
+      getNutritionDay(getTodaySaoPaulo()).catch(() => null),
+    ])
+      .then(([nextActivities, nextRoutines, profile, weights, day]) => {
         if (cancelled) return;
         setActivities(nextActivities);
         setRoutines(nextRoutines);
         setMealReminders(profile?.preferences?.meal_reminders ?? []);
         setWeightReminder(profile?.preferences?.weight_reminder);
         setLatestWeightDay(weights?.latest?.day_key ?? null);
+        setSkippedMealsToday(day?.skipped_meals ?? []);
       })
       .catch(() => undefined);
     return () => {
@@ -292,11 +300,19 @@ export function ReminderCenter() {
   const derivedReminders = useMemo(
     () => [
       ...deriveActivityReminders(activities, routines),
-      ...deriveNutritionReminders(mealReminders),
+      ...deriveNutritionReminders(mealReminders, undefined, skippedMealsToday),
       ...deriveWeightReminder(weightReminder, latestWeightDay, getTodaySaoPaulo()),
       ...deriveTrainingReminder(user?.ab_training_profile_v2),
     ],
-    [activities, routines, mealReminders, weightReminder, latestWeightDay, user?.ab_training_profile_v2],
+    [
+      activities,
+      routines,
+      mealReminders,
+      weightReminder,
+      latestWeightDay,
+      skippedMealsToday,
+      user?.ab_training_profile_v2,
+    ],
   );
 
   const filteredReminders = useMemo(

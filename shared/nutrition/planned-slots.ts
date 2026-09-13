@@ -70,20 +70,40 @@ export interface MealSlotProgress {
   meal_type: MealType;
   complete: boolean;
   log_count: number;
+  skipped?: boolean;
+}
+
+function skippedSet(
+  skippedMealTypes?: ReadonlySet<MealType> | readonly MealType[],
+): ReadonlySet<MealType> {
+  if (!skippedMealTypes) return new Set();
+  if (skippedMealTypes instanceof Set) return skippedMealTypes;
+  return new Set(skippedMealTypes);
 }
 
 export function buildMealSlotProgress(
   plannedSlots: MealType[],
   logsByMeal: Partial<Record<MealType, number>>,
+  skippedMealTypes?: ReadonlySet<MealType> | readonly MealType[],
 ): MealSlotProgress[] {
+  const skipped = skippedSet(skippedMealTypes);
   return plannedSlots.map((meal_type) => {
     const log_count = Math.max(0, Number(logsByMeal[meal_type] ?? 0));
     return {
       meal_type,
       log_count,
       complete: log_count >= 1,
+      skipped: skipped.has(meal_type) ? true : undefined,
     };
   });
+}
+
+export function countCompletedMealSlots(slots: MealSlotProgress[]): number {
+  return slots.filter((slot) => slot.complete).length;
+}
+
+export function countSkippedMealSlots(slots: MealSlotProgress[]): number {
+  return slots.filter((slot) => slot.skipped).length;
 }
 
 export function isDailyMealProgressComplete(slots: MealSlotProgress[]): boolean {
