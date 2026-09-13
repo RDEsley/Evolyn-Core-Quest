@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Archive, Check } from 'lucide-react';
+import { Archive, Check, Info } from 'lucide-react';
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'framer-motion';
 import { ACHIEVEMENT_ICON_COMPONENTS } from '@/components/gamification/achievement-icons';
 import { actionHaptic } from '@/lib/platform/native-runtime';
@@ -77,9 +77,9 @@ export function ActivityQuickCard({
 
   const x = useMotionValue(0);
   const completeOpacity = useTransform(x, [0, 56, 110], [0, 0.55, 1]);
-  const completeScale = useTransform(x, [0, 56, 110], [0.72, 0.92, 1.08]);
+  const completeShift = useTransform(x, [0, 56, 110], [10, 4, 0]);
   const archiveOpacity = useTransform(x, [0, -56, -110], [0, 0.55, 1]);
-  const archiveScale = useTransform(x, [0, -56, -110], [0.72, 0.92, 1.08]);
+  const archiveShift = useTransform(x, [0, -56, -110], [-10, -4, 0]);
 
   const canSwipe = !done && !busy && !exiting && !completionLocked && phase === 'idle';
 
@@ -268,7 +268,7 @@ export function ActivityQuickCard({
             className="activity-quick-card__reveal activity-quick-card__reveal--complete"
             style={{ opacity: completeOpacity }}
           >
-            <motion.span style={{ scale: completeScale }} className="activity-quick-card__reveal-inner">
+            <motion.span style={{ x: completeShift }} className="activity-quick-card__reveal-inner">
               <Check size={20} strokeWidth={3} />
               <span>Concluir</span>
             </motion.span>
@@ -278,7 +278,7 @@ export function ActivityQuickCard({
             className="activity-quick-card__reveal activity-quick-card__reveal--archive"
             style={{ opacity: archiveOpacity }}
           >
-            <motion.span style={{ scale: archiveScale }} className="activity-quick-card__reveal-inner">
+            <motion.span style={{ x: archiveShift }} className="activity-quick-card__reveal-inner">
               <Archive size={18} strokeWidth={2.4} />
               <span>Remover</span>
             </motion.span>
@@ -330,16 +330,18 @@ export function ActivityQuickCard({
             {showCheckDone ? <Check size={18} strokeWidth={3} /> : <Icon size={18} />}
           </button>
         ) : null}
-        {xpLabel && !done ? (
-          <span className="activity-quick-card__xp" aria-label={`Recompensa ${xpLabel}`}>{xpLabel}</span>
-        ) : null}
         <button
           type="button"
           className="activity-quick-card__body"
           onClick={openDetails}
           aria-label={`Detalhes de ${occurrence.name}`}
         >
-          <strong>{occurrence.name}</strong>
+          <span className="activity-quick-card__title-row">
+            <strong>{occurrence.name}</strong>
+            {xpLabel ? (
+              <span className="activity-quick-card__xp" aria-label={`Recompensa ${xpLabel}`}>{xpLabel}</span>
+            ) : null}
+          </span>
           <small>{occurrence.not_planned_today ? 'Fora de hoje' : (occurrence.time ?? 'Quando eu quiser')}</small>
         </button>
         {done ? (
@@ -352,9 +354,9 @@ export function ActivityQuickCard({
             type="button"
             className="activity-quick-card__details"
             onClick={openDetails}
-            aria-label={`Abrir detalhes de ${occurrence.name}`}
+            aria-label="Detalhes da atividade"
           >
-            Detalhes
+            <Info size={18} strokeWidth={2.4} aria-hidden />
           </button>
         )}
       </motion.div>

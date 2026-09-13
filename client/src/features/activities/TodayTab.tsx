@@ -193,7 +193,7 @@ export function TodayTab({ data }: { data: ReturnType<typeof useActivitiesData> 
                 >
                   <Plus size={18} aria-hidden />
                 </button>
-                <label className="activities-toolbar__search">
+                <label className={`activities-toolbar__search${query.trim() ? ' is-on' : ''}`}>
                   <Search size={15} aria-hidden />
                   <input
                     type="search"
@@ -217,8 +217,9 @@ export function TodayTab({ data }: { data: ReturnType<typeof useActivitiesData> 
             {!searchOpen && (
               <button
                 type="button"
-                className="activities-toolbar__icon"
+                className={`activities-toolbar__icon${query.trim() ? ' is-on' : ''}`}
                 aria-label="Buscar atividades"
+                aria-pressed={false}
                 onClick={() => setSearchOpen(true)}
               >
                 <Search size={17} aria-hidden />
@@ -228,6 +229,7 @@ export function TodayTab({ data }: { data: ReturnType<typeof useActivitiesData> 
               type="button"
               className={`activities-toolbar__icon${filtersOpen || filter !== 'todas' ? ' is-on' : ''}`}
               aria-expanded={filtersOpen}
+              aria-pressed={filtersOpen || filter !== 'todas'}
               aria-label="Filtros de atividades"
               onClick={() => setFiltersOpen((value) => !value)}
             >

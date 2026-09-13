@@ -376,14 +376,14 @@ export function QuestCard({ compact }: { compact?: boolean }) {
 
   return (
     <section
-      className="missions-board"
+      className={`missions-board missions-board--${activeScope}`}
       aria-label="Missões"
       aria-busy={initialLoading || refreshing || undefined}
     >
       <MissionClaimConfetti active={celebrateClaim} onDone={clearClaimCelebration} />
 
       <header className="missions-board__header">
-        <h3 className="game-section-title flex items-center gap-2">
+        <h3 className="missions-board__title">
           <Gift size={16} aria-hidden /> Missões
         </h3>
         <p className="missions-board__lede">Deslize para trocar o período — ou toque nos filtros.</p>

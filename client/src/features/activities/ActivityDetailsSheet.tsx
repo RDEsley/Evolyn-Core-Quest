@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Pencil, X } from 'lucide-react';
+import { CalendarDays, Clock3, Pencil, Tag, Trash2, X } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { GameButton } from '@/components/ui/GameButton';
 import { PickerField } from '@/components/ui/PickerField';
@@ -102,6 +102,8 @@ export function ActivityDetailsSheet({
     }
   };
 
+  const timeLabel = activity.schedule?.times?.[0] || 'Sem horário fixo';
+
   return (
     <Modal open={open} onClose={onClose} labelledBy="activity-details-title" autoFocus={false}>
       <div className="p-4">
@@ -121,33 +123,35 @@ export function ActivityDetailsSheet({
 
         {mode === 'view' ? (
           <>
-            <dl className="activity-details-meta">
-              <div>
-                <dt>Categoria</dt>
-                <dd>{categoryLabel}</dd>
-              </div>
-              <div>
-                <dt>Quando</dt>
-                <dd>{scheduleLabel(activity)}</dd>
-              </div>
-              <div>
-                <dt>Horário</dt>
-                <dd>{activity.schedule?.times?.[0] || 'Sem horário fixo'}</dd>
-              </div>
-            </dl>
+            <div className="activity-details-chips" role="list">
+              <span className="activity-details-chip" role="listitem">
+                <Tag size={15} aria-hidden />
+                {categoryLabel}
+              </span>
+              <span className="activity-details-chip" role="listitem">
+                <CalendarDays size={15} aria-hidden />
+                {scheduleLabel(activity)}
+              </span>
+              <span className="activity-details-chip" role="listitem">
+                <Clock3 size={15} aria-hidden />
+                {timeLabel}
+              </span>
+            </div>
 
-            <button
-              type="button"
-              className="activity-details-edit"
-              onClick={() => setMode('edit')}
-            >
-              <Pencil size={15} aria-hidden />
-              Editar
-            </button>
+            <div className="activity-details-actions">
+              <GameButton className="flex-1" onClick={() => setMode('edit')}>
+                <Pencil size={16} aria-hidden />
+                Editar
+              </GameButton>
+              <GameButton variant="danger" className="flex-1" onClick={() => onArchive(activity.id)}>
+                <Trash2 size={16} aria-hidden />
+                Remover
+              </GameButton>
+            </div>
 
             {occurrence.status !== 'done' && (
-              <>
-                <p className="mb-3 mt-4 text-sm font-semibold text-stone-500">
+              <div className="activity-details-log">
+                <p className="activity-details-log__hint">
                   Opcional — o check já registra o dia. Aqui você só acrescenta detalhes.
                 </p>
                 {activity.metric_kind !== 'none' && (
@@ -181,6 +185,7 @@ export function ActivityDetailsSheet({
                 )}
                 <GameButton
                   className="w-full"
+                  variant="secondary"
                   onClick={() =>
                     onConfirm({
                       kind: minimum ? 'minimum' : 'full',
@@ -191,16 +196,8 @@ export function ActivityDetailsSheet({
                 >
                   Registrar
                 </GameButton>
-              </>
+              </div>
             )}
-
-            <button
-              type="button"
-              className="activity-details-remove mt-3"
-              onClick={() => onArchive(activity.id)}
-            >
-              Remover atividade
-            </button>
           </>
         ) : (
           <div className="mt-2 flex flex-col gap-3">

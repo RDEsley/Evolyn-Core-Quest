@@ -12,6 +12,8 @@ interface Props {
   /** 'left' (padrão) antes do eyebrow/título; 'right' joga o botão pro fim
       da linha, como um "fechar" de canto. */
   backAlign?: 'left' | 'right';
+  /** Sobrescreve o aria-label padrão de voltar/fechar. */
+  backAriaLabel?: string;
   children?: React.ReactNode;
 }
 
@@ -21,15 +23,17 @@ export function GamePageHeader({
   onBack,
   backIcon = 'arrow',
   backAlign = 'left',
+  backAriaLabel,
   children,
 }: Props) {
+  const backLabel = backAriaLabel ?? (backIcon === 'x' ? 'Fechar' : 'Voltar');
   const backButton = onBack && (
     <button
       type="button"
       className={`game-page-header__back${backIcon === 'x' ? ' game-page-header__back--circle' : ''}`}
       onClick={onBack}
-      aria-label={backIcon === 'x' ? 'Fechar' : 'Voltar'}
-      title={backIcon === 'x' ? 'Fechar' : 'Voltar'}
+      aria-label={backLabel}
+      title={backLabel}
     >
       {backIcon === 'x' ? <X size={18} aria-hidden /> : <ArrowLeft size={17} aria-hidden />}
     </button>

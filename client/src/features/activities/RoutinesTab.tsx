@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { ArrowRight, Clock3, GripVertical, Pencil, Plus, Sparkles } from 'lucide-react';
+import { Clock3, GripVertical, Pencil, Plus, Sparkles } from 'lucide-react';
 import {
   DndContext,
   closestCenter,
@@ -23,10 +23,12 @@ import { showGameToast } from '@/lib/game-toast';
 import { successHaptic } from '@/lib/platform/native-runtime';
 import {
   activityOccursOnDay,
+  buildRoutineCreatePayloadFromSuggestion,
   buildRoutineSuggestions,
-  buildRoutineTemplates,
+  filterDayRoutineSuggestions,
   resolveRoutineHealth,
   routineItemsDoneToday,
+  routineSuggestionActivityFingerprint,
   type RoutineDraftSuggestion,
 } from '@shared/activities';
 import { getMinutesOfDaySaoPaulo, getTodaySaoPaulo } from '@shared/utils/timezone';
@@ -35,6 +37,10 @@ import { RoutineEditorSheet, type RoutineEditorPayload } from './RoutineEditorSh
 import type { useActivitiesData } from './useActivitiesData';
 import { useAuth } from '@/hooks/useAuth';
 import { EvolynEmptyState } from '@/components/ui/EvolynEmptyState';
+import {
+  persistResolvedRoutineSuggestionFingerprint,
+  readResolvedRoutineSuggestionFingerprints,
+} from './routineSuggestionStorage';
 
 const CREATE_SUCCESS_PHRASES = [
   'Rotina plantada. Agora é só seguir o ritmo.',
@@ -189,6 +195,10 @@ export function RoutinesTab({ data }: { data: ReturnType<typeof useActivitiesDat
     | { mode: 'edit'; routine: RoutineRecord }
     | null
   >(null);
+  const [resolvedFingerprints, setResolvedFingerprints] = useState(
+    () => readResolvedRoutineSuggestionFingerprints(),
+  );
+  const [acceptingSuggestionId, setAcceptingSuggestionId] = useState<string | null>(null);
   const today = getTodaySaoPaulo();
 
   // Só a ORDEM local de arrasto é mantida em estado próprio. Nome, agenda,
@@ -240,18 +250,52 @@ export function RoutinesTab({ data }: { data: ReturnType<typeof useActivitiesDat
     () => user?.ab_training_profile_v2?.training_days ?? [],
     [user?.ab_training_profile_v2?.training_days],
   );
-  const automaticSuggestions = useMemo(
-    () => buildRoutineSuggestions({ activities: data.activities, trainingDays }),
-    [data.activities, trainingDays],
+  const liveActivityIds = useMemo(
+    () => new Set(data.activities.map((activity) => activity.id)),
+    [data.activities],
   );
-  const templates = useMemo(
-    () => buildRoutineTemplates(data.activities, trainingDays),
-    [data.activities, trainingDays],
+  const daySuggestions = useMemo(
+    () =>
+      filterDayRoutineSuggestions({
+        suggestions: buildRoutineSuggestions({ activities: data.activities, trainingDays }),
+        routines: data.routines,
+        resolvedFingerprints,
+        liveActivityIds,
+      }),
+    [data.activities, data.routines, trainingDays, resolvedFingerprints, liveActivityIds],
   );
-  const starterOptions = automaticSuggestions.length > 0
-    ? automaticSuggestions
-    : templates.filter((template) => template.activityIds.length > 0);
-  const hasPersonalizedStarters = automaticSuggestions.length > 0;
+
+  const markSuggestionResolved = useCallback((suggestion: RoutineDraftSuggestion) => {
+    const fingerprint = routineSuggestionActivityFingerprint(suggestion.activityIds);
+    persistResolvedRoutineSuggestionFingerprint(fingerprint);
+    setResolvedFingerprints((current) => {
+      if (current.has(fingerprint)) return current;
+      return new Set([...current, fingerprint]);
+    });
+  }, []);
+
+  const acceptSuggestion = useCallback(
+    async (suggestion: RoutineDraftSuggestion) => {
+      if (acceptingSuggestionId) return;
+      setAcceptingSuggestionId(suggestion.id);
+      try {
+        await data.createRoutine({
+          ...buildRoutineCreatePayloadFromSuggestion(suggestion),
+        } as Record<string, unknown>);
+        markSuggestionResolved(suggestion);
+        showGameToast(pickCreateSuccessPhrase(), { variant: 'success' });
+        void successHaptic();
+        await data.reload();
+      } catch (error) {
+        showGameToast(getErrorMessage(error, 'Não foi possível criar a rotina.'), {
+          variant: 'error',
+        });
+      } finally {
+        setAcceptingSuggestionId(null);
+      }
+    },
+    [acceptingSuggestionId, data, markSuggestionResolved],
+  );
 
   useEffect(() => {
     const editId = (location.state as { editRoutineId?: string } | null)?.editRoutineId;
@@ -290,38 +334,57 @@ export function RoutinesTab({ data }: { data: ReturnType<typeof useActivitiesDat
           </SortableContext>
         </div>
       </DndContext>
-      {starterOptions.length > 0 ? (
+      {daySuggestions.length > 0 ? (
         <section className="routine-starters" aria-labelledby="routine-suggestions-title">
           <div className="routine-starters__heading">
             <span><Sparkles size={16} aria-hidden /></span>
             <div>
-              <h3 id="routine-suggestions-title">
-                {hasPersonalizedStarters ? 'Rotinas sugeridas' : 'Modelos para começar'}
-              </h3>
-              <p>
-                {hasPersonalizedStarters
-                  ? 'Organizadas automaticamente com suas atividades de hoje — revise antes de criar.'
-                  : 'Escolha uma base simples e adapte ao seu dia.'}
-              </p>
+              <h3 id="routine-suggestions-title">Sugestões para seu dia</h3>
+              <p>Organizadas com suas atividades — aceite, ignore ou ajuste antes de criar.</p>
             </div>
           </div>
           <div className="routine-starters__list">
-            {starterOptions.slice(0, 3).map((suggestion) => (
-              <button
-                type="button"
-                key={suggestion.id}
-                className="routine-starter-card"
-                onClick={() => setEditing({ mode: 'create', suggestion })}
-              >
-                <span className="routine-starter-card__icon"><Clock3 size={17} aria-hidden /></span>
-                <span className="routine-starter-card__body">
-                  <strong>{suggestion.name}</strong>
-                  <small>{describeSuggestionSchedule(suggestion)}</small>
-                  <em>{suggestion.reason}</em>
-                </span>
-                <ArrowRight size={16} aria-hidden />
-              </button>
-            ))}
+            {daySuggestions.map((suggestion) => {
+              const busy = acceptingSuggestionId === suggestion.id;
+              return (
+                <article key={suggestion.id} className="routine-starter-card">
+                  <span className="routine-starter-card__icon"><Clock3 size={17} aria-hidden /></span>
+                  <span className="routine-starter-card__body">
+                    <strong>{suggestion.name}</strong>
+                    <small>{describeSuggestionSchedule(suggestion)}</small>
+                    <em>{suggestion.reason}</em>
+                    <span className="routine-starter-card__actions">
+                      <GameButton
+                        type="button"
+                        className="routine-starter-card__action"
+                        disabled={busy}
+                        onClick={() => void acceptSuggestion(suggestion)}
+                      >
+                        Aceitar
+                      </GameButton>
+                      <GameButton
+                        type="button"
+                        variant="secondary"
+                        className="routine-starter-card__action"
+                        disabled={busy}
+                        onClick={() => markSuggestionResolved(suggestion)}
+                      >
+                        Ignorar
+                      </GameButton>
+                      <GameButton
+                        type="button"
+                        variant="ghost"
+                        className="routine-starter-card__action"
+                        disabled={busy}
+                        onClick={() => setEditing({ mode: 'create', suggestion })}
+                      >
+                        Editar
+                      </GameButton>
+                    </span>
+                  </span>
+                </article>
+              );
+            })}
           </div>
         </section>
       ) : null}
@@ -347,6 +410,9 @@ export function RoutinesTab({ data }: { data: ReturnType<typeof useActivitiesDat
             await data.updateRoutine(editing.routine.id, { ...payload });
           } else {
             await data.createRoutine({ ...payload });
+            if (editing?.mode === 'create' && editing.suggestion) {
+              markSuggestionResolved(editing.suggestion);
+            }
             showGameToast(pickCreateSuccessPhrase(), { variant: 'success' });
             void successHaptic();
           }

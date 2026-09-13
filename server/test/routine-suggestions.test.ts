@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+  buildRoutineCreatePayloadFromSuggestion,
   buildRoutineSuggestions,
   buildRoutineTemplates,
+  filterDayRoutineSuggestions,
   resolveRoutineHealth,
+  routineSuggestionActivityFingerprint,
 } from '../../shared/activities/index.js';
 import { deriveTrainingReminder } from '../../shared/reminders.js';
 import type { ActivityRecord } from '../../shared/activities/types.js';
@@ -100,6 +103,101 @@ describe('routine suggestions', () => {
       schedule: { kind: 'daily', times: ['08:00'], period: 'manha' },
     });
     expect(buildRoutineSuggestions({ activities: [archived] })).toEqual([]);
+  });
+
+  it('filterDayRoutineSuggestions remove dispensadas e equivalentes existentes', () => {
+    const a = activity('a', {
+      name: 'A',
+      category: 'mente',
+      schedule: { kind: 'daily', times: ['08:00'], period: 'manha' },
+    });
+    const b = activity('b', {
+      name: 'B',
+      category: 'mente',
+      schedule: { kind: 'daily', times: ['08:30'], period: 'manha' },
+    });
+    const suggestions = buildRoutineSuggestions({ activities: [a, b] });
+    expect(suggestions.length).toBeGreaterThan(0);
+    const fingerprint = routineSuggestionActivityFingerprint(suggestions[0]!.activityIds);
+
+    const dismissed = filterDayRoutineSuggestions({
+      suggestions,
+      routines: [],
+      resolvedFingerprints: new Set([fingerprint]),
+    });
+    expect(dismissed).toEqual([]);
+
+    const withRoutine = filterDayRoutineSuggestions({
+      suggestions,
+      routines: [
+        {
+          id: 'routine-1',
+          user_id: 'user-1',
+          name: 'Já tenho',
+          icon: 'star',
+          color: 'emerald',
+          schedule: suggestions[0]!.schedule,
+          reminder: { enabled: false, offset_min: 0, follow_up: false },
+          sort_order: 0,
+          archived_at: null,
+          created_at: '2026-09-08T12:00:00.000Z',
+          updated_at: '2026-09-08T12:00:00.000Z',
+          items: suggestions[0]!.activityIds.map((activityId, position) => ({
+            routine_id: 'routine-1',
+            activity_id: activityId,
+            position,
+          })),
+        },
+      ],
+      resolvedFingerprints: new Set(),
+    });
+    expect(withRoutine).toEqual([]);
+  });
+
+  it('buildRoutineCreatePayloadFromSuggestion monta itens e agenda da sugestão', () => {
+    const a = activity('a', {
+      name: 'A',
+      category: 'mente',
+      schedule: { kind: 'daily', times: ['08:00'], period: 'manha' },
+    });
+    const b = activity('b', {
+      name: 'B',
+      category: 'mente',
+      schedule: { kind: 'daily', times: ['08:30'], period: 'manha' },
+    });
+    const suggestion = buildRoutineSuggestions({ activities: [a, b] })[0];
+    expect(suggestion).toBeDefined();
+    const payload = buildRoutineCreatePayloadFromSuggestion(suggestion!);
+    expect(payload.name).toBe(suggestion!.name);
+    expect(payload.items.map((item) => item.activity_id)).toEqual(suggestion!.activityIds);
+    expect(payload.schedule.times).toEqual(suggestion!.schedule.times);
+  });
+
+  it('filterDayRoutineSuggestions deduplica sugestões com o mesmo conjunto de atividades', () => {
+    const a = activity('a', {
+      name: 'A',
+      category: 'mente',
+      schedule: { kind: 'daily', times: ['08:00'], period: 'manha' },
+    });
+    const b = activity('b', {
+      name: 'B',
+      category: 'mente',
+      schedule: { kind: 'daily', times: ['08:30'], period: 'manha' },
+    });
+    const base = buildRoutineSuggestions({ activities: [a, b] })[0];
+    expect(base).toBeDefined();
+    const duplicate = {
+      ...base!,
+      id: 'duplicate-id',
+      name: 'Outro nome',
+    };
+    const visible = filterDayRoutineSuggestions({
+      suggestions: [base!, duplicate],
+      routines: [],
+      resolvedFingerprints: new Set(),
+    });
+    expect(visible).toHaveLength(1);
+    expect(visible[0]?.id).toBe(base!.id);
   });
 });
 
