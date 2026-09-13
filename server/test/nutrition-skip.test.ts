@@ -158,6 +158,29 @@ describe('nutrition meal skip service', () => {
     expect(repository).toContain('await NutritionDailyMealStates.clearSkip(userId, input.day_key, input.meal_type)');
   });
 
+  it('FoodLogs.createBatch usa insert atômico e clearSkip uma vez', () => {
+    const repository = readFileSync(
+      fileURLToPath(new URL('../src/repositories/nutrition-repository.ts', import.meta.url)),
+      'utf8',
+    );
+    expect(repository).toContain('async createBatch(');
+    expect(repository).toContain(".from('food_logs').insert(rows).select('*')");
+    expect(repository).toContain(
+      'await NutritionDailyMealStates.clearSkip(userId, first.day_key, first.meal_type)',
+    );
+    expect(repository).not.toContain('Promise.all(\n      prepared.map');
+  });
+
+  it('rota batch chama createBatch em vez de Promise.all(create)', () => {
+    const route = readFileSync(
+      fileURLToPath(new URL('../src/routes/nutrition.ts', import.meta.url)),
+      'utf8',
+    );
+    expect(route).toContain('FoodLogs.createBatch(');
+    expect(route).toContain('idempotency_key');
+    expect(route).not.toMatch(/Promise\.all\(\s*prepared\.map/);
+  });
+
   it('clearSkip é o undo de skip para o slot', async () => {
     await NutritionDailyMealStates.clearSkip('u1', '2026-09-13', 'lunch');
     expect(clearSkipMock).toHaveBeenCalledWith('u1', '2026-09-13', 'lunch');

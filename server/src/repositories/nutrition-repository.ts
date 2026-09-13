@@ -20,7 +20,61 @@ import {
   type RecipeWriteInput,
   type WeightLogRecord,
 } from '../../../shared/nutrition/index.js';
+import { addDaysSaoPaulo, getTodaySaoPaulo } from '../../../shared/utils/timezone.js';
 import { throwIfMissingRelation } from '../utils/schema-errors.js';
+
+type FoodLogCreateInput = {
+  food: FoodRecord;
+  meal_type: MealType;
+  quantity?: number;
+  grams?: number;
+  day_key: string;
+  eaten_at?: string;
+  note?: string | null;
+};
+
+function buildFoodLogInsertRow(userId: string, food: FoodRecord, input: Omit<FoodLogCreateInput, 'food'>) {
+  const multiplier = resolveServingMultiplier({
+    quantity: input.quantity,
+    grams: input.grams,
+    serving_grams: food.serving_grams,
+  });
+  const scaled = scaleMacros(
+    {
+      calories: food.calories,
+      protein_g: food.protein_g,
+      carbs_g: food.carbs_g,
+      fat_g: food.fat_g,
+      fiber_g: food.fiber_g,
+    },
+    multiplier,
+  );
+  return {
+    user_id: userId,
+    food_id: food.id,
+    food_name_snapshot: food.name,
+    serving_description_snapshot: food.serving_description,
+    serving_grams_snapshot: food.serving_grams,
+    meal_type: input.meal_type,
+    quantity: input.quantity ?? multiplier,
+    grams: input.grams ?? null,
+    calories: scaled.calories,
+    protein_g: scaled.protein_g,
+    carbs_g: scaled.carbs_g,
+    fat_g: scaled.fat_g,
+    fiber_g: scaled.fiber_g,
+    day_key: input.day_key,
+    eaten_at: input.eaten_at ?? new Date().toISOString(),
+    note: input.note ?? null,
+  };
+}
+
+function countInclusiveDayKeys(from: string, to: string): number {
+  const start = Date.parse(`${from}T12:00:00Z`);
+  const end = Date.parse(`${to}T12:00:00Z`);
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) return 0;
+  return Math.floor((end - start) / 86_400_000) + 1;
+}
 
 const RECIPE_LOG_NOTE_PREFIX = 'recipe:';
 const RECIPE_DOUBLE_TAP_MS = 2000;
@@ -252,6 +306,62 @@ export const Foods = {
       );
   },
 
+  /**
+   * Alimentos mais frequentes na refeição: últimos ~90 dias / até 200 logs,
+   * ranqueados por contagem e depois por recência.
+   */
+  async frequentForMeal(userId: string, mealType: MealType, limit = 8): Promise<FoodRecord[]> {
+    const sb = getSupabase();
+    const fromDay = addDaysSaoPaulo(getTodaySaoPaulo(), -89);
+    const { data: logs, error } = await sb
+      .from('food_logs')
+      .select('food_id, eaten_at')
+      .eq('user_id', userId)
+      .eq('meal_type', mealType)
+      .not('food_id', 'is', null)
+      .gte('day_key', fromDay)
+      .order('eaten_at', { ascending: false })
+      .limit(200);
+    throwIfMissingRelation(error, 'food_logs');
+    if (error) throw error;
+
+    const stats = new Map<string, { count: number; lastEatenAt: string }>();
+    for (const row of logs ?? []) {
+      const id = row.food_id ? String(row.food_id) : '';
+      if (!id) continue;
+      const eatenAt = String(row.eaten_at ?? '');
+      const prev = stats.get(id);
+      if (!prev) {
+        stats.set(id, { count: 1, lastEatenAt: eatenAt });
+      } else {
+        prev.count += 1;
+        if (eatenAt > prev.lastEatenAt) prev.lastEatenAt = eatenAt;
+      }
+    }
+    const ranked = [...stats.entries()]
+      .sort((a, b) => {
+        if (b[1].count !== a[1].count) return b[1].count - a[1].count;
+        return b[1].lastEatenAt.localeCompare(a[1].lastEatenAt);
+      })
+      .map(([id]) => id)
+      .slice(0, limit);
+    if (ranked.length === 0) return [];
+
+    const { data, error: foodsError } = await sb.from('foods').select('*').in('id', ranked);
+    if (foodsError) throw foodsError;
+    const map = new Map(
+      (data ?? []).map((row) => [String(row.id), rowToFood(row as Record<string, unknown>)]),
+    );
+    return ranked
+      .map((id) => map.get(id))
+      .filter(
+        (food): food is FoodRecord =>
+          food !== undefined &&
+          !food.archived_at &&
+          (food.source === 'global' || food.owner_user_id === userId),
+      );
+  },
+
   async favorites(userId: string): Promise<FoodRecord[]> {
     const sb = getSupabase();
     const { data, error } = await sb
@@ -451,62 +561,46 @@ export const FoodLogs = {
     };
   },
 
-  async create(
-    userId: string,
-    input: {
-      food: FoodRecord;
-      meal_type: MealType;
-      quantity?: number;
-      grams?: number;
-      day_key: string;
-      eaten_at?: string;
-      note?: string | null;
-    },
-  ): Promise<FoodLogRecord> {
+  async create(userId: string, input: FoodLogCreateInput): Promise<FoodLogRecord> {
     const food = await Foods.getVisibleToUser(userId, input.food.id);
     if (!food) throw Object.assign(new Error('Alimento não encontrado.'), { status: 404 });
-    const multiplier = resolveServingMultiplier({
-      quantity: input.quantity,
-      grams: input.grams,
-      serving_grams: food.serving_grams,
-    });
-    const scaled = scaleMacros(
-      {
-        calories: food.calories,
-        protein_g: food.protein_g,
-        carbs_g: food.carbs_g,
-        fat_g: food.fat_g,
-        fiber_g: food.fiber_g,
-      },
-      multiplier,
-    );
     const sb = getSupabase();
     const { data, error } = await sb
       .from('food_logs')
-      .insert({
-        user_id: userId,
-        food_id: food.id,
-        food_name_snapshot: food.name,
-        serving_description_snapshot: food.serving_description,
-        serving_grams_snapshot: food.serving_grams,
-        meal_type: input.meal_type,
-        quantity: input.quantity ?? multiplier,
-        grams: input.grams ?? null,
-        calories: scaled.calories,
-        protein_g: scaled.protein_g,
-        carbs_g: scaled.carbs_g,
-        fat_g: scaled.fat_g,
-        fiber_g: scaled.fiber_g,
-        day_key: input.day_key,
-        eaten_at: input.eaten_at ?? new Date().toISOString(),
-        note: input.note ?? null,
-      })
+      .insert(buildFoodLogInsertRow(userId, food, input))
       .select('*')
       .single();
     throwIfMissingRelation(error, 'food_logs');
     if (error) throw error;
     await NutritionDailyMealStates.clearSkip(userId, input.day_key, input.meal_type);
     return rowToLog(data as Record<string, unknown>);
+  },
+
+  /**
+   * Insert atômico multi-row. Limpa skip uma vez por (day_key, meal_type) distinto após sucesso.
+   * Idempotência de cliente (se houver) fica na rota — a garantia principal é o insert único.
+   */
+  async createBatch(userId: string, items: FoodLogCreateInput[]): Promise<FoodLogRecord[]> {
+    if (items.length === 0) return [];
+
+    const rows: ReturnType<typeof buildFoodLogInsertRow>[] = [];
+
+    for (const input of items) {
+      const food = await Foods.getVisibleToUser(userId, input.food.id);
+      if (!food) throw Object.assign(new Error('Alimento não encontrado.'), { status: 404 });
+      rows.push(buildFoodLogInsertRow(userId, food, input));
+    }
+
+    const sb = getSupabase();
+    const { data, error } = await sb.from('food_logs').insert(rows).select('*');
+    throwIfMissingRelation(error, 'food_logs');
+    if (error) throw error;
+
+    // Um clearSkip após o insert atômico (batch da rota usa um único meal_type/day_key).
+    const first = items[0]!;
+    await NutritionDailyMealStates.clearSkip(userId, first.day_key, first.meal_type);
+
+    return (data ?? []).map((row) => rowToLog(row as Record<string, unknown>));
   },
 
   async update(
@@ -636,6 +730,82 @@ export const FoodLogs = {
     if (error) throw error;
     const keys = new Set((data ?? []).map((row) => String((row as { day_key: string }).day_key)));
     return keys.size;
+  },
+
+  /**
+   * Progresso do período: um select leve + agregação em JS.
+   * meals_planned = dias do intervalo × slots planejados/dia;
+   * meals_logged = pares distintos (day_key, meal_type) com log.
+   */
+  async periodProgress(
+    userId: string,
+    from: string,
+    to: string,
+    plannedSlotsPerDay: number,
+  ): Promise<{
+    days_with_logs: number;
+    avg_calories: number | null;
+    avg_protein_g: number | null;
+    meals_logged: number;
+    meals_planned: number;
+    consistency_pct: number;
+  }> {
+    const sb = getSupabase();
+    const { data, error } = await sb
+      .from('food_logs')
+      .select('day_key, meal_type, calories, protein_g')
+      .eq('user_id', userId)
+      .gte('day_key', from)
+      .lte('day_key', to);
+    throwIfMissingRelation(error, 'food_logs');
+    if (error) throw error;
+
+    const rows = data ?? [];
+    const dayTotals = new Map<string, { calories: number; protein_g: number }>();
+    const mealSlots = new Set<string>();
+
+    for (const row of rows) {
+      const dayKey = String((row as { day_key?: string }).day_key ?? '').slice(0, 10);
+      if (!dayKey) continue;
+      const mealType = String((row as { meal_type?: string }).meal_type ?? '');
+      if (mealType) mealSlots.add(`${dayKey}|${mealType}`);
+      const prev = dayTotals.get(dayKey) ?? { calories: 0, protein_g: 0 };
+      prev.calories += num((row as { calories?: unknown }).calories);
+      prev.protein_g += num((row as { protein_g?: unknown }).protein_g);
+      dayTotals.set(dayKey, prev);
+    }
+
+    const days_with_logs = dayTotals.size;
+    let avg_calories: number | null = null;
+    let avg_protein_g: number | null = null;
+    if (days_with_logs > 0) {
+      let calSum = 0;
+      let proteinSum = 0;
+      for (const day of dayTotals.values()) {
+        calSum += day.calories;
+        proteinSum += day.protein_g;
+      }
+      avg_calories = Math.round(calSum / days_with_logs);
+      avg_protein_g = Math.round((proteinSum / days_with_logs) * 10) / 10;
+    }
+
+    const periodDays = countInclusiveDayKeys(from, to);
+    const slots = Math.max(0, Math.round(plannedSlotsPerDay));
+    const meals_planned = periodDays * slots;
+    const meals_logged = mealSlots.size;
+    const consistency_pct =
+      meals_planned > 0
+        ? Math.min(100, Math.round((meals_logged / meals_planned) * 100))
+        : 0;
+
+    return {
+      days_with_logs,
+      avg_calories,
+      avg_protein_g,
+      meals_logged,
+      meals_planned,
+      consistency_pct,
+    };
   },
 };
 

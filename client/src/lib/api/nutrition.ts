@@ -36,6 +36,12 @@ export function listFavoriteFoods(): Promise<FoodRecord[]> {
   return fetchJson('/nutrition/foods?mode=favorites');
 }
 
+export function listFrequentFoods(mealType: MealType): Promise<FoodRecord[]> {
+  return fetchJson(
+    `/nutrition/foods?mode=frequent&meal_type=${encodeURIComponent(mealType)}`,
+  );
+}
+
 export function createUserFood(body: Record<string, unknown>): Promise<FoodRecord> {
   return fetchJson('/nutrition/foods', { method: 'POST', body: JSON.stringify(body) });
 }
@@ -88,7 +94,8 @@ export function createFoodLogsBatch(body: {
   items: Array<{ food_id: string; quantity?: number; grams?: number }>;
   meal_type: MealType;
   day_key?: string;
-}): Promise<{ logs: FoodLogRecord[] }> {
+  idempotency_key?: string;
+}): Promise<{ logs: FoodLogRecord[]; idempotency_key?: string }> {
   return fetchJson('/nutrition/logs/batch', { method: 'POST', body: JSON.stringify(body) });
 }
 
@@ -128,6 +135,11 @@ export function getNutritionStats(days = 30): Promise<{
   to: string;
   days: number;
   days_with_logs: number;
+  avg_calories: number | null;
+  avg_protein_g: number | null;
+  meals_logged: number;
+  meals_planned: number;
+  consistency_pct: number;
 }> {
   return fetchJson(`/nutrition/stats?days=${days}`);
 }
