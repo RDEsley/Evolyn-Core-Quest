@@ -110,6 +110,14 @@ export {
   type RoutineSuggestionInput,
 } from './routine-suggestions.js';
 export {
+  buildRoutineCreatePayloadFromSuggestion,
+  filterDayRoutineSuggestions,
+  routineFingerprintFromRecord,
+  routineSuggestionActivityFingerprint,
+  type FilterDayRoutineSuggestionsInput,
+  type RoutineCreateFromSuggestionPayload,
+} from './routine-suggestion-helpers.js';
+export {
   filterAvailableRoutineItems,
   isRoutineFullyRunnable,
   resolveRoutineHealth,

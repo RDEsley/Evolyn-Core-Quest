@@ -57,7 +57,9 @@ describe('routines lifecycle UX guards', () => {
     const tab = readSrc('client/src/features/activities/RoutinesTab.tsx');
     expect(tab).toContain('Montar uma rotina');
     expect(tab).toContain('Criar rotina manualmente');
-    expect(tab).toContain('starterOptions.slice(0, 3)');
+    expect(tab).toContain('Sugestões para seu dia');
+    expect(tab).toContain('Aceitar');
+    expect(tab).toContain('Ignorar');
     expect(tab).not.toContain('Montar rotina para mim');
   });
 });

@@ -1,7 +1,17 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { Check, ChevronUp, Crown, Gift, LockKeyhole, Snowflake, Sparkles, Sprout } from 'lucide-react';
+import {
+  Check,
+  ChevronDown,
+  ChevronUp,
+  Crown,
+  Gift,
+  LockKeyhole,
+  Snowflake,
+  Sparkles,
+  Sprout,
+} from 'lucide-react';
 import { COSMETIC_BY_ID } from '@shared/cosmetics';
 import type {
   LevelRewardClaimResponse,
@@ -52,12 +62,14 @@ function LevelNode({
   disabled,
   inClouds,
   onClaim,
+  onPassLocked,
 }: {
   node: LevelRewardTrackNode;
   busy: boolean;
   disabled: boolean;
   inClouds: boolean;
   onClaim: (level: number) => void;
+  onPassLocked: () => void;
 }) {
   const label = node.reward.items.map(rewardItemLabel).join(', ');
   const side = node.level % 2 === 0 ? 'right' : 'left';
@@ -95,9 +107,13 @@ function LevelNode({
       <button
         type="button"
         className="level-path-node__card"
-        disabled={disabled || !node.canClaim}
-        aria-disabled={!node.canClaim || disabled}
+        disabled={disabled || (!node.canClaim && !node.lockedByPass)}
+        aria-disabled={(!node.canClaim && !node.lockedByPass) || disabled}
         onClick={() => {
+          if (node.lockedByPass && !disabled) {
+            onPassLocked();
+            return;
+          }
           if (node.canClaim && !disabled) onClaim(node.level);
         }}
         aria-label={
@@ -286,10 +302,38 @@ export function LevelPathPage() {
   const [loading, setLoading] = useState(true);
   const [busyLevel, setBusyLevel] = useState<number | 'all' | null>(null);
   const [summary, setSummary] = useState<LevelRewardClaimResponse | null>(null);
-  const [showReturn, setShowReturn] = useState(false);
+  const [returnHint, setReturnHint] = useState<{ visible: boolean; direction: 'up' | 'down' }>({
+    visible: false,
+    direction: 'up',
+  });
   const [passModal, setPassModal] = useState(false);
+  const [passCtaPulse, setPassCtaPulse] = useState(false);
   const currentNodeRef = useRef<HTMLElement | null>(null);
+  const passBaseRef = useRef<HTMLDivElement | null>(null);
   const didInitialScrollRef = useRef(false);
+
+  const scrollToPassBase = useCallback(() => {
+    const target = passBaseRef.current;
+    if (!target) return;
+    target.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
+    if (!reduceMotion) {
+      setPassCtaPulse(true);
+      window.setTimeout(() => setPassCtaPulse(false), 2600);
+    }
+  }, [reduceMotion]);
+
+  const updateReturnHint = useCallback(() => {
+    const node = currentNodeRef.current;
+    if (!node) return;
+    const rect = node.getBoundingClientRect();
+    const edge = 112;
+    const inView = rect.top >= edge && rect.bottom <= window.innerHeight - edge;
+    if (inView) {
+      setReturnHint({ visible: false, direction: 'up' });
+      return;
+    }
+    setReturnHint({ visible: true, direction: rect.top < edge ? 'up' : 'down' });
+  }, []);
 
   const loadTrack = useCallback(async () => {
     try {
@@ -312,22 +356,24 @@ export function LevelPathPage() {
     const targetLevel = state?.fromLevelUp && state.focusLevel ? state.focusLevel : track.currentLevel;
     const target = document.getElementById(`level-path-node-${targetLevel}`);
     currentNodeRef.current = target;
-    window.setTimeout(
-      () => target?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' }),
-      80,
-    );
+    window.setTimeout(() => {
+      target?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
+      updateReturnHint();
+    }, 80);
     if (state?.fromLevelUp) navigate(location.pathname, { replace: true, state: null });
-  }, [location.pathname, location.state, navigate, reduceMotion, track]);
+  }, [location.pathname, location.state, navigate, reduceMotion, track, updateReturnHint]);
 
   useEffect(() => {
-    const node = currentNodeRef.current;
-    if (!node) return;
-    const observer = new IntersectionObserver(([entry]) => setShowReturn(!entry?.isIntersecting), {
-      rootMargin: '-120px 0px -120px',
-    });
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [track]);
+    if (!track) return;
+    currentNodeRef.current = document.getElementById(`level-path-node-${track.currentLevel}`);
+    updateReturnHint();
+    window.addEventListener('scroll', updateReturnHint, { passive: true });
+    window.addEventListener('resize', updateReturnHint);
+    return () => {
+      window.removeEventListener('scroll', updateReturnHint);
+      window.removeEventListener('resize', updateReturnHint);
+    };
+  }, [track, updateReturnHint]);
 
   useEffect(() => {
     if (!track) return undefined;
@@ -381,6 +427,12 @@ export function LevelPathPage() {
     [track],
   );
 
+  const cloudTier = useMemo(() => {
+    if (!track) return 1;
+    const ahead = track.nodes.filter((node) => node.level > track.currentLevel).length;
+    return Math.min(4, 1 + Math.floor(ahead / 6));
+  }, [track]);
+
   if (loading) return <PageLoader />;
   if (!track) {
     return (
@@ -401,7 +453,14 @@ export function LevelPathPage() {
 
   return (
     <div className="level-path-page">
-      <GamePageHeader eyebrow="Sua jornada" title="Caminho de Evolução" onBack={() => navigate(-1)} />
+      <GamePageHeader
+        eyebrow="Sua jornada"
+        title="Caminho de Evolução"
+        onBack={() => navigate(-1)}
+        backIcon="x"
+        backAlign="right"
+        backAriaLabel="Fechar Caminho de Evolução"
+      />
       <section className="level-path-hero">
         <div>
           <span>Nível atual</span>
@@ -427,12 +486,22 @@ export function LevelPathPage() {
         )}
       </section>
 
-      <section className="level-path-track level-path-track--upward" aria-label="Trilha de recompensas por nível">
+      <section
+        className="level-path-track level-path-track--upward"
+        aria-label="Trilha de recompensas por nível"
+        data-cloud-tier={cloudTier}
+        style={{ '--level-path-cloud-tier': cloudTier } as CSSProperties}
+      >
         <div className="level-path-track__sky" aria-hidden />
         <div className="level-path-track__clouds" aria-hidden>
           <span className="level-path-cloud level-path-cloud--a" />
           <span className="level-path-cloud level-path-cloud--b" />
           <span className="level-path-cloud level-path-cloud--c" />
+          <span className="level-path-cloud level-path-cloud--d" />
+          <span className="level-path-cloud level-path-cloud--e" />
+          <span className="level-path-cloud level-path-cloud--f" />
+          <span className="level-path-cloud level-path-cloud--g" />
+          <span className="level-path-cloud level-path-cloud--h" />
         </div>
         <div className="level-path-track__stem" aria-hidden />
         <div className="level-path-track__nodes">
@@ -449,41 +518,62 @@ export function LevelPathPage() {
                 disabled={busyLevel !== null}
                 inClouds={inClouds}
                 onClaim={(level) => void claim(level)}
+                onPassLocked={scrollToPassBase}
               />
             );
           })}
         </div>
-        <div className="level-path-track__roots" aria-hidden />
+        <div
+          ref={passBaseRef}
+          id="level-path-pass-base"
+          className="level-path-track__base"
+          aria-labelledby="level-path-premium-title"
+        >
+          <div className="level-path-track__soil" aria-hidden />
+          <div className="level-path-track__roots" aria-hidden />
+          <div className="level-path-track__stem-foot" aria-hidden />
+          <div className="level-path-track__leaf level-path-track__leaf--l" aria-hidden />
+          <div className="level-path-track__leaf level-path-track__leaf--r" aria-hidden />
+          <div className="level-path-track__pass-panel">
+            <h2 id="level-path-premium-title">
+              {track.hasLevelPass ? 'Level Pass ativo' : 'Level Pass'}
+            </h2>
+            <p>
+              {track.hasLevelPass
+                ? 'Suas recompensas pares do caminho estão liberadas.'
+                : 'Recompensas pares do caminho — Folhas douradas extras, Frozen Streak e marcos especiais.'}
+            </p>
+            {!track.hasLevelPass && (
+              <>
+                <button
+                  type="button"
+                  className={[
+                    'level-path-track__pass-cta',
+                    passCtaPulse ? 'level-path-track__pass-cta--pulse' : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' ')}
+                  onClick={() => setPassModal(true)}
+                >
+                  <Crown size={17} aria-hidden />
+                  Conhecer o Level Pass
+                </button>
+                <small>Pagamento ainda não configurado</small>
+              </>
+            )}
+          </div>
+        </div>
       </section>
 
-      <section className="level-path-premium-scaffold" aria-labelledby="level-path-premium-title">
-        <div className="level-path-premium-scaffold__roots" aria-hidden />
-        <h2 id="level-path-premium-title">
-          {track.hasLevelPass ? 'Level Pass ativo' : 'Level Pass'}
-        </h2>
-        <p>
-          {track.hasLevelPass
-            ? 'Suas recompensas pares do caminho estão liberadas.'
-            : 'Recompensas pares do caminho — Folhas douradas extras, Frozen Streak e marcos especiais.'}
-        </p>
-        {!track.hasLevelPass && (
-          <>
-            <button
-              type="button"
-              className="level-path-premium-scaffold__cta"
-              onClick={() => setPassModal(true)}
-            >
-              Conhecer o Level Pass
-            </button>
-            <small>Pagamento ainda não configurado</small>
-          </>
-        )}
-      </section>
-
-      {showReturn && (
+      {returnHint.visible && (
         <button
           type="button"
-          className="level-path-return"
+          className={[
+            'level-path-return',
+            returnHint.direction === 'down' ? 'level-path-return--down' : '',
+          ]
+            .filter(Boolean)
+            .join(' ')}
           onClick={() =>
             currentNodeRef.current?.scrollIntoView({
               behavior: reduceMotion ? 'auto' : 'smooth',
@@ -491,7 +581,12 @@ export function LevelPathPage() {
             })
           }
         >
-          <ChevronUp size={17} /> Voltar ao meu nível
+          {returnHint.direction === 'down' ? (
+            <ChevronDown size={17} aria-hidden />
+          ) : (
+            <ChevronUp size={17} aria-hidden />
+          )}
+          Voltar ao meu nível
         </button>
       )}
       <AnimatePresence>

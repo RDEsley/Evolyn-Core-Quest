@@ -9,10 +9,10 @@ export function formatActivityXpLabel(
 ): string | null {
   if (status === 'done') return null;
   const already = todayLogs.some((log) => log.activity_id === activityId);
-  if (already) return `${ACTIVITY_XP_FULL} XP · já recebido`;
+  if (already) return null;
   const remaining = Math.max(0, ACTIVITY_DAILY_XP_CAP - activityXpToday);
-  if (remaining <= 0) return `${ACTIVITY_XP_FULL} XP · meta cheia`;
+  if (remaining <= 0) return null;
   const award = Math.min(ACTIVITY_XP_FULL, remaining);
   if (award < ACTIVITY_XP_FULL) return `até +${award} XP`;
-  return `${ACTIVITY_XP_FULL} XP`;
+  return `+${ACTIVITY_XP_FULL} XP`;
 }

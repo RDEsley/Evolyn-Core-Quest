@@ -1,17 +1,87 @@
-/* ── Missões: board com filtro + carrossel horizontal ── */
+/* ── Missões: um único board integrado por período ── */
 
 .missions-board {
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 0.7rem;
   min-width: 0;
+  padding: 0.95rem 0.85rem 0.8rem;
+  border: 1px solid rgb(28 25 23 / 8%);
+  border-radius: 1.35rem;
+  background:
+    radial-gradient(ellipse 80% 55% at 100% 0%, rgb(254 243 199 / 55%), transparent 48%),
+    linear-gradient(165deg, #fffdf8 0%, #fff 55%, #fafaf9 100%);
+  box-shadow:
+    0 10px 28px rgb(28 25 23 / 6%),
+    inset 0 1px 0 rgb(255 255 255 / 75%);
+  overflow: hidden;
+  transition:
+    background 220ms ease,
+    border-color 220ms ease,
+    box-shadow 220ms ease;
+}
+
+.missions-board--daily {
+  border-color: rgb(245 158 11 / 22%);
+  background:
+    radial-gradient(circle at 92% -10%, rgb(253 224 71 / 42%), transparent 42%),
+    radial-gradient(circle at 8% 100%, rgb(254 243 199 / 55%), transparent 40%),
+    linear-gradient(165deg, #fffbeb 0%, #fffdf7 48%, #fff 100%);
+  box-shadow:
+    0 10px 28px rgb(180 83 9 / 7%),
+    inset 0 1px 0 rgb(255 255 255 / 80%);
+}
+
+.missions-board--weekly {
+  border-color: rgb(251 146 60 / 26%);
+  background:
+    radial-gradient(circle at 0% 0%, rgb(253 186 116 / 45%), transparent 44%),
+    radial-gradient(circle at 100% 80%, rgb(254 215 170 / 35%), transparent 42%),
+    linear-gradient(165deg, #fff7ed 0%, #fffbf5 50%, #fff 100%);
+  box-shadow:
+    0 10px 28px rgb(194 65 12 / 8%),
+    inset 0 1px 0 rgb(255 255 255 / 75%);
+}
+
+.missions-board--monthly {
+  border-color: rgb(167 139 250 / 28%);
+  background:
+    radial-gradient(circle at 100% 0%, rgb(196 181 253 / 38%), transparent 42%),
+    radial-gradient(circle at 12% 100%, rgb(221 214 254 / 42%), transparent 40%),
+    linear-gradient(165deg, #f5f3ff 0%, #faf8ff 48%, #fff 100%);
+  box-shadow:
+    0 10px 28px rgb(91 33 182 / 8%),
+    inset 0 1px 0 rgb(255 255 255 / 78%);
 }
 
 .missions-board__header {
   display: flex;
   flex-direction: column;
-  gap: 0.2rem;
+  gap: 0.18rem;
+}
+
+.missions-board__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0;
+  color: #1c1917;
+  font-size: 0.95rem;
+  font-weight: 900;
+  letter-spacing: -0.01em;
+}
+
+.missions-board--daily .missions-board__title {
+  color: #92400e;
+}
+
+.missions-board--weekly .missions-board__title {
+  color: #9a3412;
+}
+
+.missions-board--monthly .missions-board__title {
+  color: #5b21b6;
 }
 
 .missions-board__lede {
@@ -25,11 +95,11 @@
 .missions-board__tabs {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.4rem;
+  gap: 0.35rem;
   padding: 0.28rem;
-  border: 1px solid rgb(28 25 23 / 8%);
+  border: 1px solid rgb(28 25 23 / 7%);
   border-radius: 999px;
-  background: rgb(250 250 249 / 92%);
+  background: rgb(255 255 255 / 72%);
 }
 
 .missions-board__tab {
@@ -49,8 +119,7 @@
   transition:
     background 160ms ease,
     color 160ms ease,
-    box-shadow 160ms ease,
-    transform 120ms ease;
+    box-shadow 160ms ease;
 }
 
 .missions-board__tab.is-active {
@@ -62,19 +131,25 @@
 }
 
 .missions-board__tab--daily.is-active {
-  color: #0e7490;
+  color: #92400e;
+  background: linear-gradient(145deg, #fef3c7, #fffbeb);
+  box-shadow: 0 4px 12px rgb(245 158 11 / 18%);
 }
 
 .missions-board__tab--weekly.is-active {
-  color: #4f46e5;
+  color: #9a3412;
+  background: linear-gradient(145deg, #ffedd5, #fff7ed);
+  box-shadow: 0 4px 12px rgb(251 146 60 / 18%);
 }
 
 .missions-board__tab--monthly.is-active {
-  color: #047857;
+  color: #5b21b6;
+  background: linear-gradient(145deg, #ede9fe, #f5f3ff);
+  box-shadow: 0 4px 12px rgb(139 92 246 / 18%);
 }
 
 .missions-board__tab:active {
-  transform: scale(0.97);
+  opacity: 0.92;
 }
 
 .missions-board__tab-badge {
@@ -91,6 +166,18 @@
   line-height: 1;
 }
 
+.missions-board__tab--daily.is-active .missions-board__tab-badge {
+  background: #d97706;
+}
+
+.missions-board__tab--weekly.is-active .missions-board__tab-badge {
+  background: #ea580c;
+}
+
+.missions-board__tab--monthly.is-active .missions-board__tab-badge {
+  background: #7c3aed;
+}
+
 .missions-board__track {
   display: flex;
   gap: 0.75rem;
@@ -100,7 +187,7 @@
   scroll-padding-inline: 0;
   -webkit-overflow-scrolling: touch;
   touch-action: pan-x pan-y;
-  padding-bottom: 0.15rem;
+  padding-bottom: 0.05rem;
   scrollbar-width: none;
 }
 
@@ -111,6 +198,7 @@
 }
 
 .missions-board__pane {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 0.7rem;
@@ -120,29 +208,28 @@
   max-width: 100%;
   scroll-snap-align: start;
   scroll-snap-stop: always;
-  padding: 0.85rem;
-  border: 1px solid rgb(28 25 23 / 8%);
-  border-radius: 1.15rem;
+  padding: 0.75rem;
+  border: 1px solid rgb(245 158 11 / 16%);
+  border-radius: 1.05rem;
   background:
-    radial-gradient(circle at 100% 0%, rgb(165 243 252 / 35%), transparent 42%),
-    linear-gradient(165deg, #fff 0%, #f8fafc 100%);
-  box-shadow: 0 8px 24px rgb(28 25 23 / 5%);
+    radial-gradient(circle at 100% 0%, rgb(253 224 71 / 28%), transparent 42%),
+    linear-gradient(165deg, rgb(255 251 235 / 92%) 0%, rgb(255 255 255 / 94%) 100%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 70%);
 }
 
 .missions-board__pane--weekly {
+  border-color: rgb(251 146 60 / 20%);
   background:
-    radial-gradient(circle at 0% 0%, rgb(199 210 254 / 42%), transparent 44%),
-    linear-gradient(165deg, #fff 0%, #f8fafc 100%);
+    radial-gradient(circle at 0% 0%, rgb(253 186 116 / 36%), transparent 44%),
+    linear-gradient(165deg, rgb(255 247 237 / 94%) 0%, rgb(255 255 255 / 94%) 100%);
 }
 
 .missions-board__pane--monthly {
+  border-color: rgb(167 139 250 / 22%);
   background:
-    radial-gradient(circle at 100% 0%, rgb(167 243 208 / 48%), transparent 46%),
-    linear-gradient(165deg, #fff 0%, #ecfdf5 100%);
-  border-color: rgb(16 185 129 / 22%);
-  box-shadow:
-    0 8px 24px rgb(16 185 129 / 8%),
-    inset 0 1px 0 rgb(255 255 255 / 70%);
+    radial-gradient(circle at 100% 0%, rgb(196 181 253 / 34%), transparent 46%),
+    radial-gradient(circle at 20% 90%, rgb(237 233 254 / 55%), transparent 40%),
+    linear-gradient(165deg, rgb(245 243 255 / 94%) 0%, rgb(255 255 255 / 94%) 100%);
 }
 
 .missions-board__pane-head {
@@ -158,18 +245,18 @@
   flex: none;
   place-items: center;
   border-radius: 0.85rem;
-  background: rgb(8 145 178 / 12%);
-  color: #0e7490;
+  background: rgb(245 158 11 / 14%);
+  color: #b45309;
 }
 
 .missions-board__pane--weekly .missions-board__pane-icon {
-  background: rgb(99 102 241 / 12%);
-  color: #4f46e5;
+  background: rgb(234 88 12 / 12%);
+  color: #c2410c;
 }
 
 .missions-board__pane--monthly .missions-board__pane-icon {
-  background: rgb(16 185 129 / 14%);
-  color: #047857;
+  background: rgb(124 58 237 / 12%);
+  color: #6d28d9;
 }
 
 .missions-board__pane-title {
@@ -222,11 +309,11 @@
   gap: 0.35rem;
   margin: 0;
   padding: 1.25rem 0.85rem;
-  border: 1px dashed rgb(15 118 110 / 22%);
+  border: 1px dashed rgb(245 158 11 / 28%);
   border-radius: 1rem;
   background:
-    radial-gradient(circle at 50% 0%, rgb(165 243 252 / 28%), transparent 55%),
-    linear-gradient(165deg, rgb(255 255 255 / 96%), rgb(248 250 252 / 92%));
+    radial-gradient(circle at 50% 0%, rgb(254 243 199 / 55%), transparent 55%),
+    linear-gradient(165deg, rgb(255 255 255 / 96%), rgb(255 251 235 / 88%));
   color: #78716c;
   font-size: 0.78rem;
   font-weight: 700;
@@ -256,8 +343,8 @@
   height: 2.6rem;
   margin-bottom: 0.15rem;
   border-radius: 0.9rem;
-  background: rgb(8 145 178 / 12%);
-  color: #0e7490;
+  background: rgb(245 158 11 / 14%);
+  color: #b45309;
 }
 
 .missions-board__empty--complete {
@@ -300,7 +387,7 @@
   display: flex;
   justify-content: center;
   gap: 0.4rem;
-  padding-top: 0.1rem;
+  padding: 0.15rem 0 0.05rem;
 }
 
 .missions-board__dot {
@@ -315,6 +402,21 @@
     background 160ms ease;
 }
 
+.missions-board--daily .missions-board__dot.is-active {
+  width: 1.1rem;
+  background: #d97706;
+}
+
+.missions-board--weekly .missions-board__dot.is-active {
+  width: 1.1rem;
+  background: #ea580c;
+}
+
+.missions-board--monthly .missions-board__dot.is-active {
+  width: 1.1rem;
+  background: #7c3aed;
+}
+
 .missions-board__dot.is-active {
   width: 1.1rem;
   background: #0f766e;
@@ -324,15 +426,25 @@
 
 .quest-card {
   padding: 0.8rem 0.85rem;
-  border: 1px solid rgb(28 25 23 / 8%);
+  border: 1px solid rgb(245 158 11 / 14%);
   border-radius: 0.95rem;
-  background: rgb(255 255 255 / 92%);
+  background: rgb(255 255 255 / 90%);
   box-shadow: 0 1px 0 rgb(28 25 23 / 4%);
 }
 
+.missions-board__pane--weekly .quest-card {
+  border-color: rgb(251 146 60 / 16%);
+  background: linear-gradient(145deg, rgb(255 255 255 / 94%), rgb(255 247 237 / 88%));
+}
+
+.missions-board__pane--monthly .quest-card {
+  border-color: rgb(167 139 250 / 18%);
+  background: linear-gradient(145deg, rgb(255 255 255 / 94%), rgb(245 243 255 / 90%));
+}
+
 .quest-card--monthly {
-  border-color: color-mix(in srgb, #10b981 28%, transparent);
-  background: linear-gradient(145deg, #fff, #ecfdf5);
+  border-color: color-mix(in srgb, #8b5cf6 28%, transparent);
+  background: linear-gradient(145deg, #fff, #f5f3ff);
 }
 
 .quest-card--ready {
@@ -358,13 +470,13 @@
 .quest-card__title {
   margin: 0;
   color: #1c1917;
-  font-size: 0.84rem;
+  font-size: 0.82rem;
   font-weight: 850;
   line-height: 1.25;
 }
 
 .quest-card__desc {
-  margin: 0.18rem 0 0;
+  margin: 0.2rem 0 0;
   color: #78716c;
   font-size: 0.68rem;
   font-weight: 650;
@@ -373,37 +485,40 @@
 
 .quest-card__xp {
   flex: none;
-  color: #0e7490;
+  color: #b45309;
   font-size: 0.68rem;
   font-weight: 900;
-  letter-spacing: 0.01em;
+}
+
+.missions-board__pane--weekly .quest-card__xp {
+  color: #c2410c;
 }
 
 .missions-board__pane--monthly .quest-card__xp {
-  color: #047857;
+  color: #6d28d9;
 }
 
 .quest-card__bar {
   margin-top: 0.55rem;
   height: 0.35rem;
-  overflow: hidden;
   border-radius: 999px;
-  background: #e7e5e4;
+  background: rgb(231 229 228 / 90%);
+  overflow: hidden;
 }
 
 .quest-card__bar-fill {
+  display: block;
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, #22d3ee, #0891b2);
-  transition: width 220ms ease;
+  background: linear-gradient(90deg, #fbbf24, #f59e0b);
 }
 
 .missions-board__pane--weekly .quest-card__bar-fill {
-  background: linear-gradient(90deg, #a5b4fc, #6366f1);
+  background: linear-gradient(90deg, #fb923c, #ea580c);
 }
 
 .missions-board__pane--monthly .quest-card__bar-fill {
-  background: linear-gradient(90deg, #6ee7b7, #10b981);
+  background: linear-gradient(90deg, #a78bfa, #7c3aed);
 }
 
 .quest-card__footer {
@@ -430,12 +545,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .missions-board,
   .missions-board__tab,
   .missions-board__dot,
-  .quest-card__bar-fill,
   .missions-board__skeleton-line {
     transition: none;
-    animation: none;
   }
 
   .missions-board__track {
@@ -448,61 +562,52 @@
 }
 
 .missions-board__error {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.65rem;
+  display: grid;
+  gap: 0.55rem;
+  justify-items: start;
   padding: 0.85rem;
-  border: 1px solid rgb(28 25 23 / 8%);
-  border-radius: 1.15rem;
-  background: linear-gradient(165deg, #fff 0%, #f8fafc 100%);
+  border: 1px solid rgb(248 113 113 / 28%);
+  border-radius: 1rem;
+  background: #fff1f2;
 }
 
 .missions-board__error p {
   margin: 0;
-  font-size: 0.84rem;
+  color: #9f1239;
+  font-size: 0.78rem;
   font-weight: 700;
-  color: rgb(87 83 78);
 }
 
 .missions-board__skeleton-pane {
-  display: flex;
-  flex-direction: column;
-  gap: 0.65rem;
-  min-height: 9.5rem;
+  display: grid;
+  gap: 0.55rem;
   padding: 0.85rem;
-  border: 1px solid rgb(28 25 23 / 8%);
-  border-radius: 1.15rem;
-  background: linear-gradient(165deg, #fff 0%, #f8fafc 100%);
+  border-radius: 1.05rem;
+  background: rgb(255 255 255 / 55%);
 }
 
 .missions-board__skeleton-line {
-  height: 0.72rem;
+  height: 0.7rem;
   border-radius: 999px;
-  background: linear-gradient(
-    90deg,
-    rgb(231 229 228 / 0.7) 0%,
-    rgb(245 245 244 / 0.95) 45%,
-    rgb(231 229 228 / 0.7) 100%
-  );
+  background: linear-gradient(90deg, #e7e5e4, #f5f5f4, #e7e5e4);
   background-size: 200% 100%;
-  animation: missions-skeleton-shimmer 1.4s ease-in-out infinite;
+  animation: missions-skel 1.15s ease-in-out infinite;
 }
 
 .missions-board__skeleton-line--title {
   width: 42%;
-  height: 0.9rem;
+  height: 0.95rem;
 }
 
 .missions-board__skeleton-line--wide {
-  width: 88%;
+  width: 100%;
 }
 
 .missions-board__skeleton-line--mid {
-  width: 64%;
+  width: 68%;
 }
 
-@keyframes missions-skeleton-shimmer {
+@keyframes missions-skel {
   0% {
     background-position: 100% 0;
   }

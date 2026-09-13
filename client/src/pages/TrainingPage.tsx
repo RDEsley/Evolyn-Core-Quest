@@ -999,11 +999,16 @@ export function TrainingPage() {
             )}
           </section>
 
-          <details className="builder-advanced glass-card glass-card--treino p-3">
-            <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 text-sm font-extrabold text-stone-700 [&::-webkit-details-marker]:hidden">
-              <GraduationCap size={18} aria-hidden />
-              Intensidade do plano
-              <span className="ml-auto text-xs font-semibold text-stone-500">
+          <details className="builder-advanced glass-card glass-card--treino">
+            <summary className="builder-advanced__summary">
+              <span className="builder-advanced__icon" aria-hidden>
+                <GraduationCap size={18} />
+              </span>
+              <span className="builder-advanced__copy-block">
+                <strong>Intensidade do plano</strong>
+                <small>Controla o Plano de Core — não o nível da conta.</small>
+              </span>
+              <span className="builder-advanced__badge">
                 {authUser?.ab_training_profile_v2
                   ? isCustomAbTrainingProfile(authUser.ab_training_profile_v2)
                     ? 'Personalizado'
@@ -1011,10 +1016,8 @@ export function TrainingPage() {
                   : '—'}
               </span>
             </summary>
-            <p className="mt-2 text-xs font-semibold text-stone-500">
-              Controla o Plano de Core — não altera o nível geral da conta.
-            </p>
-            <div className="builder-level-options mt-3" role="listbox" aria-label="Intensidade do plano">
+            <div className="builder-advanced__panel">
+            <div className="builder-level-options" role="listbox" aria-label="Intensidade do plano">
               {PLAN_INTENSITY_OPTIONS.map((option) => {
                 const profile = authUser?.ab_training_profile_v2;
                 const active = isPlanIntensityOptionActive(profile, option.id);
@@ -1050,6 +1053,7 @@ export function TrainingPage() {
                   </button>
                 );
               })}
+            </div>
             </div>
           </details>
         </div>

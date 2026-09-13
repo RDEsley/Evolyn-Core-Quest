@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { BellRing, Filter, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { BellRing, ChevronDown, Filter, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useUserPreferences } from '@/hooks/useUserPreferences';
@@ -21,7 +21,9 @@ import {
   deriveActivityReminders,
   deriveNutritionReminders,
   deriveTrainingReminder,
+  derivedReminderSource,
   deriveWeightReminder,
+  reminderDeepLinkUrl,
   buildOnceScheduleAt,
   localTimeKey,
   minOnceDateKeyForTime,
@@ -49,8 +51,83 @@ const SOURCE_BADGE: Record<
   activity: { label: 'Atividade', className: 'reminder-source-badge reminder-source-badge--activity' },
   routine: { label: 'Rotina', className: 'reminder-source-badge reminder-source-badge--routine' },
   nutrition: { label: 'Alimentação', className: 'reminder-source-badge reminder-source-badge--nutrition' },
-  system: { label: 'Sistema', className: 'reminder-source-badge' },
+  system: { label: 'Treino', className: 'reminder-source-badge reminder-source-badge--training' },
 };
+
+type DerivedReminderEditTarget = {
+  to: string;
+  state?: Record<string, unknown>;
+  label: string;
+  ariaLabel: string;
+};
+
+/** Navegação para o editor da origem (atividade, rotina, refeição ou plano). */
+function derivedReminderEditTarget(reminderId: string): DerivedReminderEditTarget {
+  if (reminderId.startsWith('system:training:')) {
+    return {
+      to: '/treino?ajustar=plano',
+      label: 'Ajustar',
+      ariaLabel: 'Ajustar lembrete no plano de treino',
+    };
+  }
+
+  if (reminderId === 'nutrition:weight') {
+    return {
+      to: '/alimentacao?tab=progresso&acao=registrar-peso',
+      label: 'Editar',
+      ariaLabel: 'Editar lembrete de pesagem na Alimentação',
+    };
+  }
+
+  if (reminderId.startsWith('nutrition:meal:')) {
+    const meal = reminderId.split(':')[2];
+    const search =
+      meal && meal !== 'custom'
+        ? `?tab=progresso&acao=ajustar-lembrete&refeicao=${encodeURIComponent(meal)}`
+        : '?tab=progresso&acao=ajustar-lembrete';
+    return {
+      to: `/alimentacao${search}`,
+      state: { focusMealReminder: meal ?? true },
+      label: 'Editar',
+      ariaLabel: 'Editar lembrete de refeição na Alimentação',
+    };
+  }
+
+  if (reminderId.startsWith('routine-item:')) {
+    const routineId = reminderId.split(':')[1];
+    return {
+      to: '/atividades?tab=rotinas',
+      state: { editRoutineId: routineId, focusReminder: true },
+      label: 'Editar',
+      ariaLabel: 'Editar lembrete na rotina',
+    };
+  }
+
+  const source = derivedReminderSource(reminderId);
+  if (source?.kind === 'routine') {
+    return {
+      to: '/atividades?tab=rotinas',
+      state: { editRoutineId: source.id, focusReminder: true },
+      label: 'Editar',
+      ariaLabel: 'Editar lembrete na rotina',
+    };
+  }
+  if (source?.kind === 'activity') {
+    return {
+      to: '/atividades?tab=hoje',
+      state: { editActivityId: source.id, focusReminder: true },
+      label: 'Editar',
+      ariaLabel: 'Editar lembrete na atividade',
+    };
+  }
+
+  const fallback = reminderDeepLinkUrl(reminderId) ?? '/atividades';
+  return {
+    to: fallback,
+    label: 'Abrir',
+    ariaLabel: 'Abrir origem do lembrete',
+  };
+}
 
 const REMINDER_DELETE_SKIP_KEY = 'evolyn:reminder-delete-skip-confirm';
 
@@ -557,6 +634,7 @@ export function ReminderCenter() {
                   {activeFilterCount}
                 </span>
               ) : null}
+              <ChevronDown size={16} className="reminder-list-filters__chevron" aria-hidden />
             </button>
             {filtersOpen ? (
               <div id="reminder-filters-panel" className="reminder-list-filters__panel" aria-label="Filtrar lembretes">
@@ -701,41 +779,28 @@ export function ReminderCenter() {
           {derivedReminders.map((reminder) => {
             const source = normalizeReminderSource(reminder.id);
             const badge = SOURCE_BADGE[source];
-            const editHref =
-              source === 'nutrition'
-                ? '/alimentacao'
-                : source === 'system'
-                  ? '/treino?ajustar=plano'
-                : source === 'routine'
-                  ? '/atividades?tab=rotinas'
-                  : '/atividades';
-            const editLabel =
-              source === 'nutrition'
-                ? 'Editar na Alimentação'
-                : source === 'system'
-                  ? 'Editar no plano de treino'
-                : source === 'routine'
-                  ? 'Editar rotina'
-                  : 'Editar atividade';
+            const editTarget = derivedReminderEditTarget(reminder.id);
             return (
               <article
                 key={reminder.id}
                 className={`personal-notification-card personal-notification-card--derived personal-notification-card--${reminder.color}`}
               >
                 <div className="personal-notification-card__hit personal-notification-card__hit--static">
-                  <span className="personal-notification-card__icon" aria-hidden>
-                    <ReminderIcon icon={reminder.icon} />
-                  </span>
-                  <span className="personal-notification-card__content">
-                    <strong>
-                      {reminder.title}
+                  <span className="personal-notification-card__content personal-notification-card__content--derived">
+                    <span className="personal-notification-card__derived-head">
+                      <strong className="personal-notification-card__derived-title">{reminder.title}</strong>
                       {badge ? <span className={badge.className}>{badge.label}</span> : null}
-                    </strong>
+                    </span>
                     <small>{summarizePersonalNotificationSchedule(reminder)}</small>
                   </span>
                 </div>
-                <Link to={editHref} className="personal-notification-card__cta">
-                  {editLabel}
+                <Link
+                  to={editTarget.to}
+                  state={editTarget.state}
+                  className="personal-notification-card__cta"
+                  aria-label={editTarget.ariaLabel}
+                >
+                  {editTarget.label}
                 </Link>
               </article>
             );

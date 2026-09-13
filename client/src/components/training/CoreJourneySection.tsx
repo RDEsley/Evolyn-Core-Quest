@@ -33,27 +33,33 @@ export function CoreJourneySection({ workoutDates, includeToday = false }: Props
 
   return (
     <section
-      className={`core-journey${done ? ' is-complete' : ''}`}
+      className={`core-journey glass-card glass-card--treino${done ? ' is-complete' : ''}`}
       aria-label="Jornada de Core"
     >
       <div className="core-journey__ambient" aria-hidden>
-        <span className="core-journey__vine core-journey__vine--a" />
-        <span className="core-journey__vine core-journey__vine--b" />
-        <Sprout className="core-journey__sprout" size={28} strokeWidth={1.35} />
+        <span className="core-journey__leaf core-journey__leaf--a" />
+        <span className="core-journey__leaf core-journey__leaf--b" />
+        <span className="core-journey__leaf core-journey__leaf--c" />
+        <Sprout className="core-journey__sprout" size={32} strokeWidth={1.35} />
       </div>
 
       <div className="core-journey__header">
-        <div>
+        <div className="core-journey__titles">
           <small>Jornada de Core</small>
           <strong>
             {done
               ? '30 de 30 · concluída'
               : `${completedDays} de ${JOURNEY_LENGTH}`}
           </strong>
+          <p className="core-journey__sub">
+            {done
+              ? 'Você completou o ciclo de consistência.'
+              : 'Um avanço por dia com treino — a planta sobe com você.'}
+          </p>
         </div>
-        <span className="core-journey__pct" aria-hidden>
-          {pct}%
-        </span>
+        <div className="core-journey__pct-wrap" aria-hidden>
+          <span className="core-journey__pct">{pct}%</span>
+        </div>
       </div>
 
       <div
@@ -103,7 +109,7 @@ export function CoreJourneySection({ workoutDates, includeToday = false }: Props
         {done
           ? 'Jornada concluída — 30 dias com treino.'
           : nextMilestone
-            ? `1 avanço por dia com treino · próximo marco: ${nextMilestone}`
+            ? `Próximo marco: dia ${nextMilestone}`
             : '1 avanço por dia com treino'}
       </p>
     </section>
