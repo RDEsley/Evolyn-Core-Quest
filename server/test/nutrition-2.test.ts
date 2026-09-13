@@ -4,6 +4,8 @@ import {
   pinMealPlanFood,
   swapMealPlanFood,
   unpinMealPlanFood,
+  summarizeMealPlanDay,
+  mealPlanContainsHeavyDish,
   buildMealSlotProgress,
   isDailyMealProgressComplete,
   resolvePlannedMealSlots,
@@ -74,6 +76,70 @@ describe('planned meal slots', () => {
     slots[1]!.complete = true;
     slots[1]!.log_count = 1;
     expect(isDailyMealProgressComplete(slots)).toBe(true);
+  });
+});
+
+describe('recommended meal plan meal_type hard rules', () => {
+  const remaining = { calories: 900, protein_g: 60, carbs_g: 100, fat_g: 30 };
+
+  it('breakfast padrão nunca recebe arroz/feijão/macarrão', () => {
+    for (let nonce = 0; nonce < 12; nonce += 1) {
+      const plan = buildRecommendedMealPlan({
+        goal: 'gain',
+        remaining,
+        planned_slots: ['breakfast'],
+        userId: 'u-breakfast',
+        dayKey: '2026-09-12',
+        swap_nonce: { breakfast: nonce },
+      });
+      expect(mealPlanContainsHeavyDish(plan[0]!)).toBe(false);
+      for (const food of plan[0]!.foods) {
+        expect(food.name.toLowerCase()).not.toMatch(/arroz|feij[aã]o|macarr/);
+      }
+    }
+  });
+
+  it('lunch pode incluir arroz/feijão', () => {
+    const plan = buildRecommendedMealPlan({
+      goal: 'maintain',
+      remaining,
+      planned_slots: ['lunch'],
+      userId: 'u-lunch',
+      dayKey: '2026-09-12',
+    });
+    const names = plan[0]!.foods.map((f) => f.name.toLowerCase()).join(' ');
+    expect(names.includes('arroz') || names.includes('feijão') || names.includes('frango')).toBe(
+      true,
+    );
+  });
+
+  it('swap mantém meal_type e não traz prato pesado no café', () => {
+    const base = {
+      goal: 'maintain' as const,
+      remaining,
+      planned_slots: ['breakfast' as const],
+      userId: 'u-swap',
+      dayKey: '2026-09-12',
+      swap_nonce: { breakfast: 0 },
+    };
+    const first = buildRecommendedMealPlan(base)[0]!;
+    const swapped = swapMealPlanFood(first, { ...base, swap_nonce: { breakfast: 0 } });
+    expect(swapped.meal_type).toBe('breakfast');
+    expect(mealPlanContainsHeavyDish(swapped)).toBe(false);
+  });
+
+  it('summarizeMealPlanDay compara com a meta', () => {
+    const meals = buildRecommendedMealPlan({
+      goal: 'maintain',
+      remaining,
+      planned_slots: ['breakfast', 'lunch'],
+      userId: 'u-sum',
+      dayKey: '2026-09-12',
+    });
+    const summary = summarizeMealPlanDay(meals, 2000, 'maintain');
+    expect(summary.totals.calories).toBeGreaterThan(0);
+    expect(summary.calorie_target).toBe(2000);
+    expect(summary.plan_vs_target_pct).not.toBeNull();
   });
 });
 

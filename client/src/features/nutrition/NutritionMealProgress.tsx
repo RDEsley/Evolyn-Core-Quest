@@ -12,9 +12,11 @@ import { MEAL_TYPE_LABELS } from '@shared/nutrition';
 export function NutritionMealProgress({
   reward,
   onClaimed,
+  compact = false,
 }: {
   reward: NutritionMealRewardStatus | null | undefined;
   onClaimed: (next: NutritionMealRewardStatus) => void;
+  compact?: boolean;
 }) {
   const { applyUser } = useAuth();
   const [claiming, setClaiming] = useState(false);
@@ -23,6 +25,11 @@ export function NutritionMealProgress({
   if (!reward || reward.total_slots === 0) return null;
 
   const pct = Math.round((reward.completed_count / reward.total_slots) * 100);
+  const stateClass = reward.claimed
+    ? ' is-claimed'
+    : reward.complete
+      ? ' is-ready'
+      : ' is-blocked';
 
   const onClaim = async () => {
     if (claiming || reward.claimed || !reward.complete) return;
@@ -59,7 +66,10 @@ export function NutritionMealProgress({
   };
 
   return (
-    <section className="nutrition-meal-progress" aria-label="Refeições do dia">
+    <section
+      className={`nutrition-meal-progress${compact ? ' is-compact' : ''}${stateClass}`}
+      aria-label="Refeições do dia"
+    >
       <header className="nutrition-section-head">
         <h3>
           <Leaf size={15} aria-hidden /> Refeições do dia
@@ -69,29 +79,37 @@ export function NutritionMealProgress({
         >
           {reward.claimed
             ? 'Concluído hoje'
-            : `${reward.completed_count}/${reward.total_slots}`}
+            : `${reward.completed_count}/${reward.total_slots} concluídas`}
         </span>
       </header>
 
-      <div className="nutrition-bar" aria-hidden>
+      <div className="nutrition-bar nutrition-meal-progress__bar" aria-hidden>
         <i style={{ width: `${pct}%` }} />
       </div>
 
-      <ul className="nutrition-meal-progress__slots">
-        {reward.slots.map((slot) => (
-          <li key={slot.meal_type} className={slot.complete ? 'is-done' : undefined}>
-            <span className="nutrition-meal-progress__check" aria-hidden>
-              {slot.complete ? <Check size={12} /> : null}
-            </span>
-            {MEAL_TYPE_LABELS[slot.meal_type]}
-          </li>
-        ))}
-      </ul>
+      {!compact ? (
+        <ul className="nutrition-meal-progress__slots">
+          {reward.slots.map((slot) => (
+            <li key={slot.meal_type} className={slot.complete ? 'is-done' : undefined}>
+              <span className="nutrition-meal-progress__check" aria-hidden>
+                {slot.complete ? <Check size={12} /> : null}
+              </span>
+              {MEAL_TYPE_LABELS[slot.meal_type]}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="nutrition-meal-progress__compact-copy">
+          {reward.claimed
+            ? `+${reward.leaves} Folhas já resgatadas hoje.`
+            : reward.complete
+              ? `Pronto para resgatar +${reward.leaves} Folhas.`
+              : `Complete as refeições planejadas para liberar +${reward.leaves} Folhas.`}
+        </p>
+      )}
 
       {reward.claimed ? (
-        <p className="nutrition-meal-progress__done">
-          Meta do dia concluída — +{reward.leaves} Folhas.
-        </p>
+        <p className="nutrition-meal-progress__done">Meta do dia concluída.</p>
       ) : (
         <div ref={claimOriginRef}>
           <GameButton
@@ -103,7 +121,7 @@ export function NutritionMealProgress({
               ? 'Resgatando…'
               : reward.complete
                 ? `Resgatar ${reward.leaves} Folhas`
-                : `Complete as refeições · ${reward.leaves} Folhas`}
+                : `+${reward.leaves} Folhas ao completar`}
           </GameButton>
         </div>
       )}

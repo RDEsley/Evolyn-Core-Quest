@@ -52,6 +52,7 @@ export function NutritionPage() {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [mealType, setMealType] = useState<MealType>('lunch');
   const [weightOpen, setWeightOpen] = useState(false);
+  const [requestPlanImport, setRequestPlanImport] = useState(false);
   const [recipeId, setRecipeId] = useState<string | null>(null);
   const [removingIds, setRemovingIds] = useState<Set<string>>(() => new Set());
   const [repeatingMeals, setRepeatingMeals] = useState<Set<MealType>>(() => new Set());
@@ -265,10 +266,14 @@ export function NutritionPage() {
           onClose={() => {
             navigate('/');
           }}
-          onCompleted={(next) => {
+          onCompleted={(next, options) => {
             setProfile(next);
             setWizardMode(null);
             void reload();
+            if (options?.openImport) {
+              setTab('progresso');
+              setRequestPlanImport(true);
+            }
           }}
         />
       </div>
@@ -315,8 +320,6 @@ export function NutritionPage() {
             recipeSuggestion={recipeSuggestion}
             onOpenMeal={openMeal}
             onRemoveLog={(id) => void removeLog(id)}
-            onOpenWeight={() => setWeightOpen(true)}
-            onOpenPlan={() => setWizardMode('edit')}
             onOpenRecipe={setRecipeId}
             onRepeatMeal={(meal) => void repeatPreviousMeal(meal)}
             onProfileChange={setProfile}
@@ -345,6 +348,9 @@ export function NutritionPage() {
           weightOpen={weightOpen}
           onWeightOpenChange={setWeightOpen}
           showContent={tab === 'progresso'}
+          onOpenPlan={() => setWizardMode('edit')}
+          requestImportOpen={requestPlanImport}
+          onImportRequestHandled={() => setRequestPlanImport(false)}
         />
       )}
 
@@ -376,10 +382,14 @@ export function NutritionPage() {
           mode="edit"
           profile={profile}
           onClose={() => setWizardMode(null)}
-          onCompleted={(next) => {
+          onCompleted={(next, options) => {
             setProfile(next);
             setWizardMode(null);
             void reload();
+            if (options?.openImport) {
+              setTab('progresso');
+              setRequestPlanImport(true);
+            }
           }}
         />
       )}
