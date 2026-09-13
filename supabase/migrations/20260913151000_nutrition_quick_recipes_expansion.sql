@@ -20,12 +20,12 @@ begin
   ) then
     insert into public.nutrition_recipe_items (recipe_id, food_id, quantity, position)
     select v_recipe_id, id, qty, pos from (
-      select id, 1::numeric qty, 0 pos from public.foods where source = 'global' and name_fold = 'banana prata' and archived_at is null limit 1
+      (select id, 1::numeric qty, 0 pos from public.foods where source = 'global' and name_fold = 'banana prata' and archived_at is null limit 1)
       union all
-      select id, 1, 1 from public.foods where source = 'global' and name_fold = 'aveia em flocos' and archived_at is null limit 1
+      (select id, 1::numeric, 1 from public.foods where source = 'global' and name_fold = 'aveia em flocos' and archived_at is null limit 1)
       union all
-      select id, 1, 2 from public.foods where source = 'global' and name_fold = 'leite integral' and archived_at is null limit 1
-    ) rows where id is not null;
+      (select id, 1::numeric, 2 from public.foods where source = 'global' and name_fold = 'leite integral' and archived_at is null limit 1)
+    ) seed_rows where id is not null;
   end if;
 
   select id into v_recipe_id from public.nutrition_recipes
@@ -36,12 +36,12 @@ begin
   ) then
     insert into public.nutrition_recipe_items (recipe_id, food_id, quantity, position)
     select v_recipe_id, id, qty, pos from (
-      select id, 3::numeric qty, 0 pos from public.foods where source = 'global' and name_fold = 'arroz branco cozido' and archived_at is null limit 1
-      union all select id, 1, 1 from public.foods where source = 'global' and name_fold = 'feijao carioca cozido' and archived_at is null limit 1
-      union all select id, 1, 2 from public.foods where source = 'global' and name_fold = 'frango grelhado' and archived_at is null limit 1
-      union all select id, 1, 3 from public.foods where source = 'global' and name_fold = 'alface' and archived_at is null limit 1
-      union all select id, 0.5, 4 from public.foods where source = 'global' and name_fold = 'tomate' and archived_at is null limit 1
-    ) rows where id is not null;
+      (select id, 3::numeric qty, 0 pos from public.foods where source = 'global' and name_fold = 'arroz branco cozido' and archived_at is null limit 1)
+      union all (select id, 1::numeric, 1 from public.foods where source = 'global' and name_fold = 'feijao carioca cozido' and archived_at is null limit 1)
+      union all (select id, 1::numeric, 2 from public.foods where source = 'global' and name_fold = 'frango grelhado' and archived_at is null limit 1)
+      union all (select id, 1::numeric, 3 from public.foods where source = 'global' and name_fold = 'alface' and archived_at is null limit 1)
+      union all (select id, 0.5::numeric, 4 from public.foods where source = 'global' and name_fold = 'tomate' and archived_at is null limit 1)
+    ) seed_rows where id is not null;
   end if;
 
   -- 1 Ovos mexidos com pão francês

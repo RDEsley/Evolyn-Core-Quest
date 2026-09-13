@@ -155,6 +155,14 @@ nutritionRouter.get('/foods', async (req: AuthRequest, res) => {
       res.json(await Foods.favorites(req.userId!));
       return;
     }
+    if (mode === 'frequent') {
+      if (!isMealType(req.query.meal_type)) {
+        res.status(400).json({ error: 'Informe meal_type para alimentos frequentes.' });
+        return;
+      }
+      res.json(await Foods.frequentForMeal(req.userId!, req.query.meal_type));
+      return;
+    }
     res.json(await Foods.search(req.userId!, q, FOOD_SEARCH_LIMIT));
   } catch (error) {
     console.error('GET /api/nutrition/foods error:', error);
@@ -356,6 +364,16 @@ nutritionRouter.post('/logs/batch', async (req: AuthRequest, res) => {
       res.status(400).json({ error: 'Limite de itens por lote.' });
       return;
     }
+    // Aceito e ecoado na resposta; a garantia principal é o insert atômico (sem tabela de idempotência).
+    const rawIdempotency = req.body?.idempotency_key;
+    let idempotency_key: string | undefined;
+    if (rawIdempotency != null && rawIdempotency !== '') {
+      if (typeof rawIdempotency !== 'string' || rawIdempotency.length > 80) {
+        res.status(400).json({ error: 'idempotency_key inválida (máx. 80 caracteres).' });
+        return;
+      }
+      idempotency_key = rawIdempotency;
+    }
     const dayKey =
       typeof req.body?.day_key === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(req.body.day_key)
         ? req.body.day_key
@@ -363,7 +381,7 @@ nutritionRouter.post('/logs/batch', async (req: AuthRequest, res) => {
     const mealType = req.body.meal_type as MealType;
 
     const prepared: Array<{
-      food: Awaited<ReturnType<typeof Foods.getVisibleToUser>>;
+      food: NonNullable<Awaited<ReturnType<typeof Foods.getVisibleToUser>>>;
       quantity?: number;
       grams?: number;
     }> = [];
@@ -381,21 +399,20 @@ nutritionRouter.post('/logs/batch', async (req: AuthRequest, res) => {
       });
     }
 
-    const logs = await Promise.all(
-      prepared.map(({ food, quantity, grams }) =>
-        FoodLogs.create(req.userId!, {
-          food: food!,
-          meal_type: mealType,
-          quantity,
-          grams,
-          day_key: dayKey,
-        }),
-      ),
+    const logs = await FoodLogs.createBatch(
+      req.userId!,
+      prepared.map(({ food, quantity, grams }) => ({
+        food,
+        meal_type: mealType,
+        quantity,
+        grams,
+        day_key: dayKey,
+      })),
     );
 
     await recordValidDailyAction(req.userId!, 'nutrition');
     void syncUserGamification(req.userId!).catch(() => undefined);
-    res.status(201).json({ logs });
+    res.status(201).json(idempotency_key ? { logs, idempotency_key } : { logs });
   } catch (error) {
     console.error('POST /api/nutrition/logs/batch error:', error);
     res.status(500).json({ error: 'Erro ao registrar alimentos.' });
@@ -502,8 +519,20 @@ nutritionRouter.get('/stats', async (req: AuthRequest, res) => {
     const days = Math.min(90, Math.max(7, Number(req.query.days) || 30));
     const to = getTodaySaoPaulo();
     const from = addDaysSaoPaulo(to, -(days - 1));
-    const days_with_logs = await FoodLogs.countLoggedDays(req.userId!, from, to);
-    res.json({ from, to, days, days_with_logs });
+    const profile = await NutritionProfiles.getOrNull(req.userId!);
+    const plannedSlots = resolvePlannedMealSlots(profile?.preferences);
+    const progress = await FoodLogs.periodProgress(
+      req.userId!,
+      from,
+      to,
+      plannedSlots.length,
+    );
+    res.json({
+      from,
+      to,
+      days,
+      ...progress,
+    });
   } catch (error) {
     console.error('GET /api/nutrition/stats error:', error);
     res.status(500).json({ error: 'Erro ao carregar estatísticas.' });
