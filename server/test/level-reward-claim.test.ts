@@ -39,7 +39,7 @@ const awarded = {
   claimed_levels: [1],
   already_claimed_levels: [],
   rewards: [],
-  summary: { leaves: 20, goldenLeaves: 0, frozenStreak: 0, fallbackLeaves: 0, cosmeticIds: [] },
+  summary: { leaves: 24, goldenLeaves: 0, frozenStreak: 0, fallbackLeaves: 0, cosmeticIds: [] },
 };
 
 describe('level reward claims', () => {
@@ -60,7 +60,7 @@ describe('level reward claims', () => {
     rpc.mockResolvedValue({ data: awarded, error: null });
     const result = await claimLevelReward('user-1', 1);
 
-    expect(result.summary.leaves).toBe(20);
+    expect(result.summary.leaves).toBe(24);
     expect(rpc).toHaveBeenCalledWith(
       'claim_level_rewards',
       expect.objectContaining({
@@ -203,7 +203,7 @@ describe('level reward claims', () => {
       claimLevelReward('user-1', 1),
     ]);
     expect([first, retry].filter((result) => !result.alreadyClaimed)).toHaveLength(1);
-    expect(first.summary.leaves + retry.summary.leaves).toBe(20);
+    expect(first.summary.leaves + retry.summary.leaves).toBe(24);
   });
 
   it('keeps rewards beyond the next ten levels out of the API payload', async () => {

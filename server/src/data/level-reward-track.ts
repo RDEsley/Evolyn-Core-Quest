@@ -34,7 +34,7 @@ const TRACK_COSMETICS = new Map<number, readonly TrackCosmeticReward[]>([
 ]);
 
 function leavesForStandardLevel(level: number): number {
-  return level === 1 ? 20 : 8 + Math.floor((level - 1) / 25) * 3;
+  return level === 1 ? 24 : 9 + Math.floor((level - 1) / 25) * 3;
 }
 
 /** Ímpares = free; pares = Level Pass. Determinístico e óbvio na UI. */
@@ -51,18 +51,23 @@ function buildEconomyItems(
     switch (checkpoint) {
       case 'final':
         return [
-          { type: 'leaves', amount: 250 },
-          { type: 'golden_leaves', amount: 10 },
+          { type: 'leaves', amount: 280 },
+          { type: 'golden_leaves', amount: 12 },
         ];
       case 'prestige':
         return [
-          { type: 'leaves', amount: 80 + Math.floor(level / 2) },
-          { type: 'golden_leaves', amount: 3 },
+          { type: 'leaves', amount: 92 + Math.floor(level / 2) },
+          { type: 'golden_leaves', amount: 4 },
+          {
+            type: 'frozen_streak',
+            amount: 1,
+            fallbackLeaves: LEVEL_REWARD_FROZEN_FALLBACK_LEAVES,
+          },
         ];
       case 'major':
         return [
-          { type: 'leaves', amount: 60 + Math.floor(level / 5) },
-          { type: 'golden_leaves', amount: 2 },
+          { type: 'leaves', amount: 72 + Math.floor(level / 5) * 2 },
+          { type: 'golden_leaves', amount: 3 },
           {
             type: 'frozen_streak',
             amount: 1,
@@ -71,11 +76,11 @@ function buildEconomyItems(
         ];
       case 'checkpoint':
         return [
-          { type: 'leaves', amount: 30 + Math.floor(level / 10) * 2 },
-          { type: 'golden_leaves', amount: 1 },
+          { type: 'leaves', amount: 38 + Math.floor(level / 10) * 3 },
+          { type: 'golden_leaves', amount: 2 },
         ];
       case 'minor':
-        return [{ type: 'leaves', amount: 24 + Math.floor(level / 10) * 2 }];
+        return [{ type: 'leaves', amount: 28 + Math.floor(level / 10) * 3 }];
       default:
         return [{ type: 'leaves', amount: leavesForStandardLevel(level) }];
     }
@@ -85,7 +90,7 @@ function buildEconomyItems(
 
   // Level Pass: um pouco mais atraente que o free adjacente, sem explodir economia.
   return base.map((item) => {
-    if (item.type === 'leaves') return { ...item, amount: Math.round(item.amount * 1.35) };
+    if (item.type === 'leaves') return { ...item, amount: Math.round(item.amount * 1.4) };
     if (item.type === 'golden_leaves') return { ...item, amount: item.amount + 1 };
     if (item.type === 'frozen_streak') return { ...item, amount: item.amount + 1 };
     return item;

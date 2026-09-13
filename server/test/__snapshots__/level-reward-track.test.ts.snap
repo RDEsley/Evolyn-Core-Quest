@@ -7,7 +7,7 @@ exports[`LEVEL_REWARD_TRACK_V1 > keeps checkpoint rewards stable in the publishe
       "checkpoint": "standard",
       "items": [
         {
-          "amount": 20,
+          "amount": 24,
           "type": "leaves",
         },
       ],
@@ -20,7 +20,7 @@ exports[`LEVEL_REWARD_TRACK_V1 > keeps checkpoint rewards stable in the publishe
       "checkpoint": "minor",
       "items": [
         {
-          "amount": 24,
+          "amount": 28,
           "type": "leaves",
         },
         {
@@ -38,11 +38,11 @@ exports[`LEVEL_REWARD_TRACK_V1 > keeps checkpoint rewards stable in the publishe
       "checkpoint": "checkpoint",
       "items": [
         {
-          "amount": 43,
+          "amount": 57,
           "type": "leaves",
         },
         {
-          "amount": 2,
+          "amount": 3,
           "type": "golden_leaves",
         },
         {
@@ -60,11 +60,11 @@ exports[`LEVEL_REWARD_TRACK_V1 > keeps checkpoint rewards stable in the publishe
       "checkpoint": "major",
       "items": [
         {
-          "amount": 65,
+          "amount": 82,
           "type": "leaves",
         },
         {
-          "amount": 2,
+          "amount": 3,
           "type": "golden_leaves",
         },
         {
@@ -82,12 +82,17 @@ exports[`LEVEL_REWARD_TRACK_V1 > keeps checkpoint rewards stable in the publishe
       "checkpoint": "prestige",
       "items": [
         {
-          "amount": 142,
+          "amount": 164,
           "type": "leaves",
         },
         {
-          "amount": 4,
+          "amount": 5,
           "type": "golden_leaves",
+        },
+        {
+          "amount": 2,
+          "fallbackLeaves": 25,
+          "type": "frozen_streak",
         },
         {
           "cosmeticId": "titulo_raiz_firme",
@@ -104,12 +109,17 @@ exports[`LEVEL_REWARD_TRACK_V1 > keeps checkpoint rewards stable in the publishe
       "checkpoint": "prestige",
       "items": [
         {
-          "amount": 176,
+          "amount": 199,
           "type": "leaves",
         },
         {
-          "amount": 4,
+          "amount": 5,
           "type": "golden_leaves",
+        },
+        {
+          "amount": 2,
+          "fallbackLeaves": 25,
+          "type": "frozen_streak",
         },
         {
           "cosmeticId": "borda_caminho_esmeralda",
@@ -126,12 +136,17 @@ exports[`LEVEL_REWARD_TRACK_V1 > keeps checkpoint rewards stable in the publishe
       "checkpoint": "prestige",
       "items": [
         {
-          "amount": 209,
+          "amount": 234,
           "type": "leaves",
         },
         {
-          "amount": 4,
+          "amount": 5,
           "type": "golden_leaves",
+        },
+        {
+          "amount": 2,
+          "fallbackLeaves": 25,
+          "type": "frozen_streak",
         },
         {
           "cosmeticId": "titulo_guardiao_evolucao",
@@ -148,12 +163,17 @@ exports[`LEVEL_REWARD_TRACK_V1 > keeps checkpoint rewards stable in the publishe
       "checkpoint": "prestige",
       "items": [
         {
-          "amount": 243,
+          "amount": 269,
           "type": "leaves",
         },
         {
-          "amount": 4,
+          "amount": 5,
           "type": "golden_leaves",
+        },
+        {
+          "amount": 2,
+          "fallbackLeaves": 25,
+          "type": "frozen_streak",
         },
         {
           "cosmeticId": "borda_arvore_ancestral",
@@ -170,11 +190,11 @@ exports[`LEVEL_REWARD_TRACK_V1 > keeps checkpoint rewards stable in the publishe
       "checkpoint": "final",
       "items": [
         {
-          "amount": 338,
+          "amount": 392,
           "type": "leaves",
         },
         {
-          "amount": 11,
+          "amount": 13,
           "type": "golden_leaves",
         },
         {
