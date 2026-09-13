@@ -87,14 +87,22 @@
 
 /* -- Treino -------------------------------------------------------- */
 .game-app .glass-card--treino {
-  border-color: rgb(13 150 121 / 28%);
-  background: linear-gradient(145deg, rgb(255 255 255 / 96%), rgb(236 253 245 / 92%));
+  border-color: rgb(28 25 23 / 10%);
+  background: linear-gradient(145deg, rgb(255 255 255 / 98%), rgb(240 253 248 / 88%));
   box-shadow:
     var(--shadow-resting),
-    0 3px 0 rgb(13 150 121 / 12%);
+    0 1px 0 rgb(255 255 255 / 70%);
 }
 .game-app .glass-card--treino::after {
-  background: rgb(13 150 121 / 10%);
+  background: rgb(13 150 121 / 8%);
+}
+.game-app .glass-card--treino:focus-within,
+.game-app .glass-card--treino.is-active,
+.game-app .glass-card--treino.is-selected {
+  border-color: rgb(13 150 121 / 42%);
+  box-shadow:
+    var(--shadow-resting),
+    0 0 0 1px rgb(13 150 121 / 12%);
 }
 
 /* -- Rotina -------------------------------------------------------- */
@@ -736,10 +744,18 @@
 }
 
 .game-app .glass-card--treino {
-  border-color: rgb(6 95 70 / 55%);
+  border-color: rgb(28 25 23 / 10%);
   box-shadow:
-    0 4px 0 rgb(6 95 70 / 28%),
-    0 12px 28px rgb(13 150 121 / 12%);
+    var(--shadow-resting),
+    0 8px 22px rgb(15 118 110 / 6%);
+}
+.game-app .glass-card--treino.is-active,
+.game-app .glass-card--treino.is-selected,
+.game-app .glass-card--treino:focus-within {
+  border-color: rgb(6 95 70 / 42%);
+  box-shadow:
+    0 4px 0 rgb(6 95 70 / 18%),
+    0 12px 28px rgb(13 150 121 / 10%);
 }
 
 .game-app .glass-card--rotina {

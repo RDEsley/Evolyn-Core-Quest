@@ -41,7 +41,15 @@ const FILTERS: { id: ActivityListFilter; label: string }[] = [
   { id: 'outros', label: 'Outros' },
 ];
 
-export function TodayTab({ data }: { data: ReturnType<typeof useActivitiesData> }) {
+export function TodayTab({
+  data,
+  focusActivityId = null,
+  onFocusActivityHandled,
+}: {
+  data: ReturnType<typeof useActivitiesData>;
+  focusActivityId?: string | null;
+  onFocusActivityHandled?: () => void;
+}) {
   const { stats } = useApp();
   const today = getTodaySaoPaulo();
   const [creatorOpen, setCreatorOpen] = useState(false);
@@ -54,6 +62,26 @@ export function TodayTab({ data }: { data: ReturnType<typeof useActivitiesData> 
   const [completionLocked, setCompletionLocked] = useState(isActivityCompletionLocked());
 
   useEffect(() => subscribeActivityCompletionLock(() => setCompletionLocked(isActivityCompletionLocked())), []);
+
+  useEffect(() => {
+    if (!focusActivityId) return;
+    const all = [
+      ...plannedOccurrencesForDay(
+        data.activities,
+        today,
+        data.logs.filter((log) => log.day_key === today),
+      ),
+    ];
+    const match =
+      all.find((item) => item.activity_id === focusActivityId) ??
+      null;
+    if (match) {
+      setDetails(match);
+    } else {
+      showGameToast('Atividade não encontrada para editar.', { variant: 'info' });
+    }
+    onFocusActivityHandled?.();
+  }, [focusActivityId, data.activities, data.logs, today, onFocusActivityHandled]);
 
   const todayLogs = useMemo(() => data.logs.filter((log) => log.day_key === today), [data.logs, today]);
   const activityXpToday = stats?.activity_xp_hoje ?? 0;
