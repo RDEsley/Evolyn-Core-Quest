@@ -279,6 +279,7 @@ nutritionRouter.get('/day', async (req: AuthRequest, res) => {
           planned_slots,
           pins: profile.preferences?.recommended_pins,
           swap_nonce: profile.preferences?.recommended_swap_nonce,
+          imported_meal_plan: profile.preferences?.imported_meal_plan ?? null,
         })
       : [];
     const meal_reward =
@@ -779,10 +780,20 @@ nutritionRouter.post('/recommended/swap', async (req: AuthRequest, res) => {
     }
     const swap = { ...(profile.preferences?.recommended_swap_nonce ?? {}) };
     swap[meal] = Math.max(0, Number(swap[meal] ?? 0)) + 1;
+    const imported = profile.preferences?.imported_meal_plan;
+    const nextImported =
+      imported && Array.isArray(imported.meals)
+        ? {
+            ...imported,
+            meals: imported.meals.filter((entry) => entry.meal_type !== meal),
+          }
+        : imported;
     const updated = await NutritionProfiles.upsert(req.userId!, {
       preferences: {
         ...profile.preferences,
         recommended_swap_nonce: swap,
+        imported_meal_plan:
+          nextImported && nextImported.meals.length > 0 ? nextImported : null,
       },
     });
     res.json(updated);

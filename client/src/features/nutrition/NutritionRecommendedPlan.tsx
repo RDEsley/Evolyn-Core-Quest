@@ -22,6 +22,7 @@ import { getTodaySaoPaulo } from '@shared/utils/timezone';
 export function NutritionRecommendedPlan({
   plan,
   summary,
+  profile,
   recipeSuggestion,
   onProfileChange,
   onLogged,
@@ -38,6 +39,8 @@ export function NutritionRecommendedPlan({
   onOpenMeal?: (meal: MealType) => void;
 }) {
   const [busyKey, setBusyKey] = useState<string | null>(null);
+  const [flashMeal, setFlashMeal] = useState<MealType | null>(null);
+  const [registeredMeal, setRegisteredMeal] = useState<MealType | null>(null);
   const today = getTodaySaoPaulo();
 
   if (plan.length === 0) return null;
@@ -54,28 +57,37 @@ export function NutritionRecommendedPlan({
     }
   };
 
-  const registerFood = async (meal: MealType, foodName: string) => {
-    const results = await searchFoods(foodName);
-    const food =
-      results.find((item) => item.name.toLowerCase() === foodName.toLowerCase()) ?? results[0];
-    if (!food) {
-      showGameToast('Alimento não encontrado no catálogo.', { variant: 'info' });
+  const registerMeal = async (meal: MealPlanSuggestion) => {
+    const resolved: Array<{ food_id: string; name: string }> = [];
+    for (const food of meal.foods) {
+      const results = await searchFoods(food.name);
+      const match =
+        results.find((item) => item.name.toLowerCase() === food.name.toLowerCase()) ?? results[0];
+      if (match) resolved.push({ food_id: match.id, name: match.name });
+    }
+    if (resolved.length === 0) {
+      showGameToast('Nenhum alimento encontrado no catálogo.', { variant: 'info' });
       return;
     }
-    await createFoodLog({
-      food_id: food.id,
-      meal_type: meal,
-      quantity: 1,
-      day_key: today,
-    });
-    showGameToast(`${food.name} registrado.`, { variant: 'success' });
+    await Promise.all(
+      resolved.map((item) =>
+        createFoodLog({
+          food_id: item.food_id,
+          meal_type: meal.meal_type,
+          quantity: 1,
+          day_key: today,
+        }),
+      ),
+    );
+    setRegisteredMeal(meal.meal_type);
+    window.setTimeout(() => setRegisteredMeal((current) => (current === meal.meal_type ? null : current)), 900);
+    showGameToast(
+      resolved.length === 1
+        ? `${resolved[0]!.name} registrado.`
+        : `${resolved.length} alimentos de ${MEAL_TYPE_LABELS[meal.meal_type]} registrados.`,
+      { variant: 'success' },
+    );
     onLogged();
-  };
-
-  const registerMeal = async (meal: MealPlanSuggestion) => {
-    for (const food of meal.foods) {
-      await registerFood(meal.meal_type, food.name);
-    }
   };
 
   const totals = summary.totals;
@@ -106,13 +118,26 @@ export function NutritionRecommendedPlan({
         {plan.map((meal) => (
           <article
             key={meal.meal_type}
-            className={`nutrition-recommended__meal is-${meal.meal_type}`}
+            className={[
+              'nutrition-recommended__meal',
+              `is-${meal.meal_type}`,
+              busyKey === `swap:${meal.meal_type}` || flashMeal === meal.meal_type ? 'is-swapping' : '',
+              registeredMeal === meal.meal_type ? 'is-registered' : '',
+            ]
+              .filter(Boolean)
+              .join(' ')}
           >
             <header>
               <div>
                 <strong>{MEAL_TYPE_LABELS[meal.meal_type]}</strong>
                 <small>
                   ≈ {Math.round(meal.macros.calories)} kcal · {Math.round(meal.macros.protein_g)}g P
+                  {(() => {
+                    const time = profile.preferences.meal_reminders?.find(
+                      (row) => row.meal_type === meal.meal_type && row.enabled,
+                    )?.time;
+                    return time ? ` · ${time}` : '';
+                  })()}
                 </small>
               </div>
               <div className="nutrition-recommended__meal-actions">
@@ -120,15 +145,26 @@ export function NutritionRecommendedPlan({
                   type="button"
                   className="nutrition-recommended__swap"
                   disabled={busyKey === `swap:${meal.meal_type}`}
+                  aria-busy={busyKey === `swap:${meal.meal_type}`}
                   onClick={() =>
                     void run(`swap:${meal.meal_type}`, async () => {
+                      setFlashMeal(meal.meal_type);
                       const next = await swapRecommendedMeal({ meal_type: meal.meal_type });
                       onProfileChange(next);
                       onLogged();
+                      window.setTimeout(
+                        () => setFlashMeal((current) => (current === meal.meal_type ? null : current)),
+                        420,
+                      );
                     })
                   }
                 >
-                  <RefreshCw size={12} aria-hidden /> Trocar
+                  <RefreshCw
+                    size={12}
+                    aria-hidden
+                    className={busyKey === `swap:${meal.meal_type}` ? 'is-spinning' : undefined}
+                  />{' '}
+                  Trocar
                 </button>
                 <button
                   type="button"

@@ -1,22 +1,23 @@
-import { useState } from 'react';
-import { FileUp, Upload } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { FileUp, Trash2, Upload } from 'lucide-react';
 import { GameButton } from '@/components/ui/GameButton';
 import { Modal } from '@/components/ui/Modal';
 import { showGameToast } from '@/lib/game-toast';
 import { getErrorMessage } from '@/lib/api-errors';
 import {
-  createFoodLog,
   parseNutritionPlanImport,
   searchFoods,
   upsertNutritionProfile,
 } from '@/lib/api/nutrition';
 import {
   MEAL_TYPE_LABELS,
+  MEAL_TYPE_ORDER,
   type MealType,
   type NutritionProfile,
   type ParsedNutritionPlan,
+  type ImportedMealBlock,
+  type ImportedMealItem,
 } from '@shared/nutrition';
-import { getTodaySaoPaulo } from '@shared/utils/timezone';
 
 function readFileAsText(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -40,6 +41,8 @@ function readFileAsBase64(file: File): Promise<string> {
   });
 }
 
+const EDITABLE_MEALS = MEAL_TYPE_ORDER.filter((meal) => meal !== 'other');
+
 export function NutritionPlanImport({
   profile,
   onProfileChange,
@@ -53,7 +56,19 @@ export function NutritionPlanImport({
   const [parsing, setParsing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [draft, setDraft] = useState<ParsedNutritionPlan | null>(null);
-  const today = getTodaySaoPaulo();
+  const [reminderConfirm, setReminderConfirm] = useState(false);
+
+  const previewTotals = useMemo(() => {
+    if (!draft) return null;
+    return {
+      meals: draft.meals.length,
+      items: draft.meals.reduce((sum, meal) => sum + meal.items.length, 0),
+      matched: draft.meals.reduce(
+        (sum, meal) => sum + meal.items.filter((item) => item.status === 'matched').length,
+        0,
+      ),
+    };
+  }, [draft]);
 
   const onFile = async (file: File | null) => {
     if (!file) return;
@@ -82,8 +97,83 @@ export function NutritionPlanImport({
     }
   };
 
-  const applyDraft = async () => {
-    if (!draft || saving) return;
+  const updateMeal = (index: number, patch: Partial<ImportedMealBlock>) => {
+    setDraft((current) => {
+      if (!current) return current;
+      return {
+        ...current,
+        meals: current.meals.map((meal, mealIndex) =>
+          mealIndex === index ? { ...meal, ...patch } : meal,
+        ),
+      };
+    });
+  };
+
+  const updateItem = (
+    mealIndex: number,
+    itemIndex: number,
+    patch: Partial<ImportedMealItem>,
+  ) => {
+    setDraft((current) => {
+      if (!current) return current;
+      return {
+        ...current,
+        meals: current.meals.map((meal, mIdx) => {
+          if (mIdx !== mealIndex) return meal;
+          return {
+            ...meal,
+            items: meal.items.map((item, iIdx) =>
+              iIdx === itemIndex ? { ...item, ...patch } : item,
+            ),
+          };
+        }),
+      };
+    });
+  };
+
+  const removeMeal = (index: number) => {
+    setDraft((current) =>
+      current
+        ? { ...current, meals: current.meals.filter((_, mealIndex) => mealIndex !== index) }
+        : current,
+    );
+  };
+
+  const removeItem = (mealIndex: number, itemIndex: number) => {
+    setDraft((current) => {
+      if (!current) return current;
+      return {
+        ...current,
+        meals: current.meals.map((meal, mIdx) => {
+          if (mIdx !== mealIndex) return meal;
+          return { ...meal, items: meal.items.filter((_, iIdx) => iIdx !== itemIndex) };
+        }),
+      };
+    });
+  };
+
+  const rematchItem = async (mealIndex: number, itemIndex: number, query: string) => {
+    const foods = await searchFoods(query);
+    const food =
+      foods.find((row) => row.name.toLowerCase() === query.toLowerCase()) ?? foods[0] ?? null;
+    updateItem(mealIndex, itemIndex, {
+      food_query: query,
+      matched_food_name: food?.name ?? null,
+      status: food ? 'matched' : 'unmatched',
+    });
+  };
+
+  const wouldOverwriteReminders = (plan: ParsedNutritionPlan) => {
+    const existing = profile.preferences.meal_reminders ?? [];
+    return plan.meals.some((meal) => {
+      if (!meal.time || meal.meal_type === 'other') return false;
+      const current = existing.find((row) => row.meal_type === meal.meal_type);
+      return Boolean(current && current.time && current.time !== meal.time);
+    });
+  };
+
+  const persistDraft = async (updateReminders: boolean) => {
+    if (!draft || saving || draft.scanned) return;
     setSaving(true);
     try {
       const slots = Array.from(
@@ -93,42 +183,54 @@ export function NutritionPlanImport({
             .filter((meal): meal is MealType => meal !== 'other'),
         ),
       );
-      if (slots.length > 0) {
-        const next = await upsertNutritionProfile({
-          preferences: {
-            ...profile.preferences,
-            planned_meal_slots: slots,
-            plan_imported_at: new Date().toISOString(),
-          },
-        });
-        onProfileChange(next);
-      }
 
-      let logged = 0;
-      for (const meal of draft.meals) {
-        for (const item of meal.items) {
-          if (item.status !== 'matched' || !item.matched_food_name) continue;
-          const foods = await searchFoods(item.matched_food_name);
-          const food =
-            foods.find((row) => row.name === item.matched_food_name) ?? foods[0];
-          if (!food) continue;
-          await createFoodLog({
-            food_id: food.id,
-            meal_type: meal.meal_type,
-            quantity: item.quantity && item.quantity > 0 ? item.quantity : 1,
-            day_key: today,
-          });
-          logged += 1;
+      const nextReminders = [...(profile.preferences.meal_reminders ?? [])];
+      if (updateReminders) {
+        for (const meal of draft.meals) {
+          if (!meal.time || meal.meal_type === 'other') continue;
+          const existing = nextReminders.findIndex((row) => row.meal_type === meal.meal_type);
+          if (existing >= 0) {
+            nextReminders[existing] = {
+              ...nextReminders[existing]!,
+              time: meal.time,
+              enabled: true,
+            };
+          } else {
+            nextReminders.push({
+              meal_type: meal.meal_type,
+              label: MEAL_TYPE_LABELS[meal.meal_type],
+              time: meal.time,
+              weekdays: [1, 2, 3, 4, 5, 6, 0],
+              enabled: true,
+            });
+          }
         }
       }
+
+      const next = await upsertNutritionProfile({
+        preferences: {
+          ...profile.preferences,
+          planned_meal_slots: slots.length > 0 ? slots : profile.preferences.planned_meal_slots,
+          meal_reminders: nextReminders,
+          plan_imported_at: new Date().toISOString(),
+          imported_meal_plan: {
+            source: draft.source,
+            imported_at: new Date().toISOString(),
+            meals: draft.meals,
+            raw_excerpt: draft.raw_excerpt,
+          },
+        },
+      });
+      onProfileChange(next);
       showGameToast(
-        logged > 0
-          ? `Plano aplicado: ${logged} itens registrados.`
-          : 'Slots do plano salvos. Itens não reconhecidos ficaram de fora.',
+        updateReminders
+          ? 'Plano salvo e lembretes de refeição atualizados. Nada foi registrado como consumo.'
+          : 'Plano alimentar salvo. Nada foi registrado como consumo — use Registrar quando comer.',
         { variant: 'success' },
       );
       setOpen(false);
       setDraft(null);
+      setReminderConfirm(false);
       onApplied();
     } catch (error) {
       showGameToast(getErrorMessage(error, 'Não foi possível aplicar o plano.'), {
@@ -137,6 +239,15 @@ export function NutritionPlanImport({
     } finally {
       setSaving(false);
     }
+  };
+
+  const applyDraft = async () => {
+    if (!draft || saving || draft.scanned) return;
+    if (wouldOverwriteReminders(draft)) {
+      setReminderConfirm(true);
+      return;
+    }
+    await persistDraft(true);
   };
 
   return (
@@ -153,73 +264,195 @@ export function NutritionPlanImport({
           setDraft(null);
         }}
         labelledBy="nutrition-import-title"
-        variant="wide"
+        autoFocus={false}
       >
         <h2 id="nutrition-import-title" className="text-base font-extrabold text-stone-800">
-          Importar plano
+          Importar plano alimentar
         </h2>
-        <p className="nutrition-import__hint">
-          Envie um PDF selecionável ou TXT. Revise antes de salvar — nada é aplicado
-          automaticamente. PDFs escaneados não têm OCR nesta versão.
+        <p className="nutrition-modal-copy">
+          PDF com texto selecionável ou TXT. Isso salva um plano reutilizável — não registra
+          consumo nem libera Folhas.
         </p>
 
-        <label className="nutrition-import__file">
+        <label className="nutrition-import-file">
           <FileUp size={16} aria-hidden />
           <span>{parsing ? 'Lendo arquivo…' : 'Escolher PDF ou TXT'}</span>
           <input
             type="file"
             accept=".pdf,.txt,text/plain,application/pdf"
             disabled={parsing || saving}
-            onChange={(e) => void onFile(e.target.files?.[0] ?? null)}
+            onChange={(event) => void onFile(event.target.files?.[0] ?? null)}
           />
         </label>
 
-        {draft ? (
-          <div className="nutrition-import__review">
-            {draft.message ? <p className="nutrition-import__warn">{draft.message}</p> : null}
-            {draft.meals.map((meal, index) => (
-              <article key={`${meal.meal_type}-${index}`}>
-                <strong>
-                  {meal.label}
-                  {meal.time ? ` · ${meal.time}` : ''}
-                </strong>
+        {draft?.scanned ? (
+          <p className="nutrition-wizard-hint" role="alert">
+            Este PDF parece escaneado (sem texto selecionável). Envie um PDF com texto ou um TXT —
+            OCR não está disponível nesta versão.
+          </p>
+        ) : null}
+
+        {draft && !draft.scanned ? (
+          <div className="nutrition-import-review">
+            {previewTotals ? (
+              <p className="nutrition-import-review__summary">
+                {previewTotals.meals} refeições · {previewTotals.matched}/{previewTotals.items}{' '}
+                itens mapeados
+              </p>
+            ) : null}
+            {draft.meals.map((meal, mealIndex) => (
+              <article key={`${meal.meal_type}-${mealIndex}`} className="nutrition-import-meal">
+                <header>
+                  <select
+                    className="game-input"
+                    aria-label="Tipo de refeição"
+                    value={meal.meal_type}
+                    onChange={(event) =>
+                      updateMeal(mealIndex, {
+                        meal_type: event.target.value as MealType,
+                        label:
+                          MEAL_TYPE_LABELS[event.target.value as MealType] ?? meal.label,
+                      })
+                    }
+                  >
+                    {EDITABLE_MEALS.map((type) => (
+                      <option key={type} value={type}>
+                        {MEAL_TYPE_LABELS[type]}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    className="game-input"
+                    type="time"
+                    aria-label="Horário"
+                    value={meal.time ?? ''}
+                    onChange={(event) =>
+                      updateMeal(mealIndex, { time: event.target.value || null })
+                    }
+                  />
+                  <button
+                    type="button"
+                    className="game-icon-btn"
+                    aria-label="Remover refeição"
+                    onClick={() => removeMeal(mealIndex)}
+                  >
+                    <Trash2 size={15} />
+                  </button>
+                </header>
                 <ul>
                   {meal.items.map((item, itemIndex) => (
                     <li key={`${item.raw_line}-${itemIndex}`}>
-                      <span>{item.raw_line}</span>
-                      <em className={item.status === 'matched' ? 'is-ok' : 'is-miss'}>
+                      <input
+                        className="game-input"
+                        value={item.food_query}
+                        aria-label="Alimento"
+                        onChange={(event) =>
+                          updateItem(mealIndex, itemIndex, {
+                            food_query: event.target.value,
+                            status: 'unmatched',
+                            matched_food_name: null,
+                          })
+                        }
+                        onBlur={(event) =>
+                          void rematchItem(mealIndex, itemIndex, event.target.value.trim())
+                        }
+                      />
+                      <input
+                        className="game-input"
+                        inputMode="decimal"
+                        value={item.quantity ?? ''}
+                        aria-label="Quantidade"
+                        onChange={(event) =>
+                          updateItem(mealIndex, itemIndex, {
+                            quantity: event.target.value
+                              ? Number(event.target.value.replace(',', '.'))
+                              : null,
+                          })
+                        }
+                      />
+                      <input
+                        className="game-input"
+                        value={item.unit ?? ''}
+                        aria-label="Unidade"
+                        onChange={(event) =>
+                          updateItem(mealIndex, itemIndex, {
+                            unit: event.target.value || null,
+                          })
+                        }
+                      />
+                      <small className={item.status === 'matched' ? 'is-ok' : 'is-warn'}>
                         {item.status === 'matched'
                           ? item.matched_food_name
-                          : 'Não reconhecido'}
-                      </em>
+                          : 'Não mapeado'}
+                      </small>
+                      <button
+                        type="button"
+                        className="game-icon-btn"
+                        aria-label="Remover item"
+                        onClick={() => removeItem(mealIndex, itemIndex)}
+                      >
+                        <Trash2 size={14} />
+                      </button>
                     </li>
                   ))}
                 </ul>
               </article>
             ))}
-            <div className="flex justify-end gap-2 mt-3">
+          </div>
+        ) : null}
+
+        {reminderConfirm ? (
+          <div className="nutrition-import-reminder-confirm" role="alertdialog" aria-labelledby="nutrition-reminder-confirm-title">
+            <strong id="nutrition-reminder-confirm-title">Atualizar lembretes?</strong>
+            <p>
+              O plano importado tem horários diferentes dos lembretes atuais. Deseja sobrescrever os
+              lembretes de refeição?
+            </p>
+            <div className="mt-3 flex flex-wrap justify-end gap-2">
               <GameButton
                 variant="ghost"
                 className="!w-auto px-4"
                 disabled={saving}
-                onClick={() => setDraft(null)}
+                onClick={() => setReminderConfirm(false)}
               >
-                Descartar
+                Voltar
               </GameButton>
               <GameButton
-                className="!w-auto px-5"
-                disabled={saving || draft.scanned || draft.meals.length === 0}
-                onClick={() => void applyDraft()}
+                variant="secondary"
+                className="!w-auto px-4"
+                disabled={saving}
+                onClick={() => void persistDraft(false)}
               >
-                {saving ? 'Salvando…' : 'Confirmar e salvar'}
+                Só o plano
+              </GameButton>
+              <GameButton className="!w-auto px-4" disabled={saving} onClick={() => void persistDraft(true)}>
+                {saving ? 'Salvando…' : 'Atualizar lembretes'}
               </GameButton>
             </div>
           </div>
-        ) : null}
-
-        <p className="nutrition-import__legend">
-          Labels: {Object.values(MEAL_TYPE_LABELS).slice(0, 4).join(', ')}…
-        </p>
+        ) : (
+          <div className="mt-4 flex justify-end gap-2">
+            <GameButton
+              variant="ghost"
+              className="!w-auto px-4"
+              disabled={saving}
+              onClick={() => {
+                setOpen(false);
+                setDraft(null);
+                setReminderConfirm(false);
+              }}
+            >
+              Cancelar
+            </GameButton>
+            <GameButton
+              className="!w-auto px-5"
+              disabled={!draft || draft.scanned || draft.meals.length === 0 || saving}
+              onClick={() => void applyDraft()}
+            >
+              {saving ? 'Salvando…' : 'Confirmar plano'}
+            </GameButton>
+          </div>
+        )}
       </Modal>
     </>
   );
