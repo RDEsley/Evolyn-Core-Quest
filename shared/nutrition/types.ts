@@ -88,6 +88,28 @@ export interface NutritionPreferences {
   planned_meal_slots?: MealType[];
   /** ISO timestamp da última importação confirmada de plano. */
   plan_imported_at?: string | null;
+  /**
+   * Plano alimentar importado (PDF/TXT) — fonte prioritária do Plano do dia.
+   * Não cria food_logs; consumo só via Registrar.
+   */
+  imported_meal_plan?: {
+    source: 'pdf' | 'txt' | 'text';
+    imported_at: string;
+    meals: Array<{
+      meal_type: MealType;
+      label: string;
+      time: string | null;
+      items: Array<{
+        raw_line: string;
+        food_query: string;
+        quantity: number | null;
+        unit: string | null;
+        matched_food_name: string | null;
+        status: 'matched' | 'unmatched';
+      }>;
+    }>;
+    raw_excerpt?: string;
+  } | null;
   /** Sugestões fixadas no Plano recomendado (por refeição → nomes de alimentos). */
   recommended_pins?: Partial<Record<MealType, string[]>>;
   /** Nonces de troca determinística por refeição (sugestões não fixadas). */

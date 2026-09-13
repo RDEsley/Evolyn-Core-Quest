@@ -273,6 +273,36 @@ export function NutritionProgress({
             >
               Importar / substituir
             </GameButton>
+            {lastImportAt ? (
+              <GameButton
+                size="sm"
+                variant="ghost"
+                className="!w-auto px-3"
+                onClick={() => {
+                  void (async () => {
+                    try {
+                      const saved = await upsertNutritionProfile({
+                        preferences: {
+                          ...profile.preferences,
+                          imported_meal_plan: null,
+                          plan_imported_at: null,
+                        },
+                      });
+                      onProfileSaved(saved);
+                      showGameToast('Plano importado removido. Histórico de refeições mantido.', {
+                        variant: 'success',
+                      });
+                    } catch (error) {
+                      showGameToast(getErrorMessage(error, 'Não foi possível remover o plano.'), {
+                        variant: 'error',
+                      });
+                    }
+                  })();
+                }}
+              >
+                Remover plano
+              </GameButton>
+            ) : null}
           </div>
           {lastImportAt ? (
             <small>Última importação: {new Date(lastImportAt).toLocaleDateString('pt-BR')}</small>

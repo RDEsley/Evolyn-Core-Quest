@@ -1,4 +1,4 @@
-import type { DietStyle, MealType, NutritionGoal } from './types.js';
+import type { DietStyle, MealType, NutritionGoal, NutritionPreferences } from './types.js';
 import { foldText } from '../utils/text-fold.js';
 
 export interface NutritionRecommendation {
@@ -731,6 +731,8 @@ export interface MealPlanInput extends RecommendationInput {
   swap_nonce?: Partial<Record<MealType, number>>;
   /** Meta diária (kcal) para comparar o plano completo. */
   calorie_target?: number | null;
+  /** Plano importado do nutricionista — tem prioridade sobre sugestões automáticas. */
+  imported_meal_plan?: NutritionPreferences['imported_meal_plan'];
 }
 
 export interface MealPlanDaySummary {
@@ -820,10 +822,31 @@ function withMacros(foods: MealPlanFoodSuggestion[], rest: Omit<MealPlanSuggesti
 /**
  * Plano recomendado por refeição planejada.
  * Combinações coerentes por meal_type; itens fixados não mudam.
+ * Plano importado tem prioridade e não é trocado automaticamente.
  */
 export function buildRecommendedMealPlan(input: MealPlanInput): MealPlanSuggestion[] {
   const diet = resolveDiet(input);
   const blocked = allergyFolds(input.allergies, input.avoid_foods);
+  const imported = input.imported_meal_plan?.meals ?? [];
+
+  if (imported.length > 0) {
+    return imported.map((meal) => {
+      const foods: MealPlanFoodSuggestion[] = meal.items
+        .map((item) => item.matched_food_name || item.food_query)
+        .map((name) => String(name).trim())
+        .filter(Boolean)
+        .slice(0, POOL_SIZE)
+        .map((name) => ({ name, pinned: true }));
+      return withMacros(foods, {
+        meal_type: meal.meal_type,
+        message: meal.time
+          ? `Plano importado · ${meal.time}`
+          : 'Plano importado do nutricionista',
+        reason: 'Fonte: plano importado — Trocar diverge do original.',
+      });
+    });
+  }
+
   const slots = input.planned_slots.length > 0 ? input.planned_slots : (['breakfast', 'lunch', 'snack', 'dinner'] as MealType[]);
 
   return slots.map((meal) => {

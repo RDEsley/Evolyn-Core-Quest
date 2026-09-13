@@ -1444,6 +1444,43 @@
 /* Alimentação — surfaces alinhadas ao idioma Evolyn */
 .nutrition-page {
   min-width: 0;
+  position: relative;
+  isolation: isolate;
+}
+
+.nutrition-page::before {
+  content: '';
+  position: absolute;
+  inset: -0.5rem -0.35rem auto;
+  z-index: -1;
+  height: 11rem;
+  border-radius: 1.4rem;
+  background:
+    radial-gradient(ellipse 70% 80% at 12% 20%, rgb(16 185 129 / 14%), transparent 55%),
+    radial-gradient(ellipse 55% 70% at 88% 0%, rgb(251 191 36 / 12%), transparent 50%),
+    linear-gradient(180deg, rgb(240 253 248 / 70%), transparent 85%);
+  pointer-events: none;
+}
+
+.nutrition-import-reminder-confirm {
+  margin-top: 0.85rem;
+  padding: 0.85rem 0.9rem;
+  border: 1px solid rgb(15 118 110 / 16%);
+  border-radius: 1rem;
+  background: linear-gradient(165deg, #fff, #f0fdf9);
+}
+
+.nutrition-import-reminder-confirm strong {
+  display: block;
+  color: #134e4a;
+  font-size: 0.9rem;
+}
+
+.nutrition-import-reminder-confirm p {
+  margin: 0.35rem 0 0;
+  color: #64736f;
+  font-size: 0.78rem;
+  line-height: 1.45;
 }
 
 .nutrition-setup-pending {
@@ -3319,6 +3356,49 @@
   background: linear-gradient(180deg, #f5f3ff 0%, #fff 70%);
 }
 
+.nutrition-recommended__meal.is-swapping {
+  opacity: 0.72;
+  transform: translateY(2px);
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+
+.nutrition-recommended__meal.is-registered {
+  box-shadow: 0 0 0 2px rgb(16 185 129 / 35%);
+  animation: nutrition-meal-registered 700ms ease;
+}
+
+.nutrition-recommended__swap .is-spinning {
+  animation: nutrition-spin 700ms linear infinite;
+}
+
+@keyframes nutrition-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes nutrition-meal-registered {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.015);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nutrition-recommended__meal.is-swapping,
+  .nutrition-recommended__meal.is-registered,
+  .nutrition-recommended__swap .is-spinning {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
 .nutrition-recommended__meal > header {
   align-items: flex-start;
 }
@@ -3485,4 +3565,152 @@
 .nutrition-surface-card {
   border: 1px solid rgb(13 148 136 / 16%);
   box-shadow: 0 8px 22px rgb(15 118 110 / 6%);
+}
+
+.nutrition-meal-progress.is-ready {
+  cursor: pointer;
+  border-color: rgb(16 185 129 / 35%);
+  background:
+    radial-gradient(circle at 90% 0%, rgb(167 243 208 / 55%), transparent 45%),
+    linear-gradient(145deg, #ecfdf5, #fff);
+  box-shadow:
+    0 0 0 1px rgb(16 185 129 / 12%),
+    0 12px 28px rgb(16 185 129 / 12%);
+  animation: nutrition-meal-ready-pulse 2.4s ease-in-out infinite;
+}
+
+.nutrition-meal-progress.is-claimed {
+  opacity: 0.92;
+}
+
+.nutrition-meal-progress__ready-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0.35rem 0 0;
+  color: #047857;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.nutrition-meal-progress__claiming {
+  margin: 0.35rem 0 0;
+  color: #0f766e;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.nutrition-meal-reward-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: grid;
+  place-items: center;
+  padding: 1.25rem;
+  background: rgb(15 23 42 / 42%);
+  backdrop-filter: blur(6px);
+}
+
+.nutrition-meal-reward-overlay__light {
+  position: absolute;
+  inset: 10% 5% auto;
+  height: min(22rem, 55vh);
+  pointer-events: none;
+  opacity: 0.9;
+}
+
+.nutrition-meal-reward-overlay__card {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  gap: 0.45rem;
+  min-width: min(18rem, 100%);
+  padding: 1.4rem 1.2rem;
+  border-radius: 1.25rem;
+  background: linear-gradient(165deg, #fff, #ecfdf5);
+  box-shadow: 0 18px 40px rgb(15 23 42 / 22%);
+  text-align: center;
+}
+
+.nutrition-meal-reward-overlay__card strong {
+  color: #065f46;
+  font-size: 1.35rem;
+  font-weight: 950;
+}
+
+.nutrition-meal-reward-overlay__card span {
+  color: #57534e;
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+
+@keyframes nutrition-meal-ready-pulse {
+  0%, 100% { box-shadow: 0 0 0 1px rgb(16 185 129 / 12%), 0 12px 28px rgb(16 185 129 / 10%); }
+  50% { box-shadow: 0 0 0 2px rgb(16 185 129 / 22%), 0 14px 32px rgb(16 185 129 / 18%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nutrition-meal-progress.is-ready {
+    animation: none;
+  }
+}
+
+.nutrition-import-review {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 0.85rem;
+  max-height: min(50vh, 24rem);
+  overflow: auto;
+}
+
+.nutrition-import-review__summary {
+  margin: 0;
+  color: #57534e;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.nutrition-import-meal {
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.7rem;
+  border: 1px solid rgb(15 118 110 / 14%);
+  border-radius: 0.9rem;
+  background: #fff;
+}
+
+.nutrition-import-meal header {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(5.5rem, 0.7fr) auto;
+  gap: 0.35rem;
+  align-items: center;
+}
+
+.nutrition-import-meal ul {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nutrition-import-meal li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) 4rem 4rem minmax(0, 0.9fr) auto;
+  gap: 0.3rem;
+  align-items: center;
+}
+
+.nutrition-import-meal small.is-ok { color: #047857; font-weight: 750; }
+.nutrition-import-meal small.is-warn { color: #b45309; font-weight: 750; }
+
+@media (max-width: 430px) {
+  .nutrition-import-meal li {
+    grid-template-columns: minmax(0, 1fr) 3.5rem 3.5rem;
+  }
+  .nutrition-import-meal li small,
+  .nutrition-import-meal li .game-icon-btn {
+    grid-column: span 1;
+  }
 }

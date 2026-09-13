@@ -1,13 +1,23 @@
-import { useRef, useState } from 'react';
-import { Check, Leaf } from 'lucide-react';
-import { GameButton } from '@/components/ui/GameButton';
+import { useCallback, useRef, useState, type KeyboardEvent } from 'react';
+import { createPortal } from 'react-dom';
+import { Leaf } from 'lucide-react';
+import { motion, useReducedMotion } from 'framer-motion';
+import { LottieView } from '@/components/ui/LottieView';
+import { MiniErrorBoundary } from '@/components/ui/MiniErrorBoundary';
+import { GameLeafIcon } from '@/components/ui/CurrencyIcon';
+import { useLottieAsset } from '@/hooks/useLottieAsset';
 import { showGameToast } from '@/lib/game-toast';
 import { getErrorMessage } from '@/lib/api-errors';
 import { claimNutritionMealReward, type NutritionMealRewardStatus } from '@/lib/api/nutrition';
 import { emitLeafFlight } from '@/lib/leaf-flight';
 import { emitWalletChanged } from '@/lib/wallet-events';
 import { useAuth } from '@/hooks/useAuth';
-import { MEAL_TYPE_LABELS } from '@shared/nutrition';
+import { playSuccess } from '@/lib/sounds';
+import { successHaptic } from '@/lib/platform/native-runtime';
+
+const REWARD_LIGHT_LOTTIE_URL = '/assets/RewardLight.json';
+
+type Phase = 'idle' | 'reveal';
 
 export function NutritionMealProgress({
   reward,
@@ -19,27 +29,51 @@ export function NutritionMealProgress({
   compact?: boolean;
 }) {
   const { applyUser } = useAuth();
+  const reduceMotion = Boolean(useReducedMotion());
   const [claiming, setClaiming] = useState(false);
-  const claimOriginRef = useRef<HTMLDivElement | null>(null);
+  const [phase, setPhase] = useState<Phase>('idle');
+  const [grantedLeaves, setGrantedLeaves] = useState(0);
+  const [claimedLocally, setClaimedLocally] = useState(false);
+  const claimOriginRef = useRef<HTMLElement | null>(null);
+  const rewardCardRef = useRef<HTMLDivElement | null>(null);
+  const rewardLight = useLottieAsset(REWARD_LIGHT_LOTTIE_URL, phase === 'reveal');
+
+  const finishReveal = useCallback(() => {
+    if (phase !== 'reveal' || !reward) return;
+    const origin = rewardCardRef.current ?? claimOriginRef.current;
+    emitLeafFlight(grantedLeaves || reward.leaves, 'leaf', origin);
+    setPhase('idle');
+  }, [grantedLeaves, phase, reward]);
 
   if (!reward || reward.total_slots === 0) return null;
 
   const pct = Math.round((reward.completed_count / reward.total_slots) * 100);
-  const stateClass = reward.claimed
+  const ready = reward.complete && !reward.claimed && !claimedLocally;
+  const stateClass = reward.claimed || claimedLocally
     ? ' is-claimed'
-    : reward.complete
+    : ready
       ? ' is-ready'
       : ' is-blocked';
 
   const onClaim = async () => {
-    if (claiming || reward.claimed || !reward.complete) return;
+    if (claiming || reward.claimed || claimedLocally || !reward.complete) return;
     setClaiming(true);
     try {
       const result = await claimNutritionMealReward();
+      if (result.already_claimed) {
+        setClaimedLocally(true);
+        applyUser(result.user);
+        onClaimed(result.status);
+        showGameToast('Recompensa de hoje já coletada.', { variant: 'info' });
+        return;
+      }
+      setClaimedLocally(true);
       applyUser(result.user);
       onClaimed(result.status);
-      const leaves = result.leaves;
-      emitLeafFlight(leaves, 'leaf', claimOriginRef.current);
+      setGrantedLeaves(result.leaves);
+      setPhase('reveal');
+      void playSuccess();
+      void successHaptic();
       const balance =
         typeof result.user.cosmeticos?.moedas === 'number'
           ? result.user.cosmeticos.moedas
@@ -48,16 +82,12 @@ export function NutritionMealProgress({
         if (balance != null) {
           emitWalletChanged({
             currency: 'leaves',
-            delta: leaves,
+            delta: result.leaves,
             balanceAfter: balance,
             source: 'nutrition_meal_reward',
           });
         }
       }, 820);
-      showGameToast(
-        result.already_claimed ? 'Recompensa já resgatada hoje.' : `+${leaves} Folhas!`,
-        { variant: 'success' },
-      );
     } catch (error) {
       showGameToast(getErrorMessage(error, 'Não foi possível resgatar.'), { variant: 'error' });
     } finally {
@@ -65,66 +95,109 @@ export function NutritionMealProgress({
     }
   };
 
+  const title = reward.claimed || claimedLocally
+    ? 'Recompensa de hoje coletada'
+    : ready
+      ? 'Dia alimentar completo!'
+      : 'Refeições do dia';
+
+  const copy = reward.claimed || claimedLocally
+    ? `${reward.completed_count} de ${reward.total_slots} refeições · +${reward.leaves} Folhas já suas.`
+    : ready
+      ? `Você cumpriu suas ${reward.total_slots} refeições. Uma recompensa está esperando por você.`
+      : `${reward.completed_count} de ${reward.total_slots} refeições. Continue registrando seu dia.`;
+
+  const interactive = ready && !claiming;
+
   return (
-    <section
-      className={`nutrition-meal-progress${compact ? ' is-compact' : ''}${stateClass}`}
-      aria-label="Refeições do dia"
-    >
-      <header className="nutrition-section-head">
-        <h3>
-          <Leaf size={15} aria-hidden /> Refeições do dia
-        </h3>
-        <span
-          className={`nutrition-status-chip ${reward.claimed ? 'is-done' : reward.complete ? 'is-soon' : ''}`}
-        >
-          {reward.claimed
-            ? 'Concluído hoje'
-            : `${reward.completed_count}/${reward.total_slots} concluídas`}
-        </span>
-      </header>
-
-      <div className="nutrition-bar nutrition-meal-progress__bar" aria-hidden>
-        <i style={{ width: `${pct}%` }} />
-      </div>
-
-      {!compact ? (
-        <ul className="nutrition-meal-progress__slots">
-          {reward.slots.map((slot) => (
-            <li key={slot.meal_type} className={slot.complete ? 'is-done' : undefined}>
-              <span className="nutrition-meal-progress__check" aria-hidden>
-                {slot.complete ? <Check size={12} /> : null}
-              </span>
-              {MEAL_TYPE_LABELS[slot.meal_type]}
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="nutrition-meal-progress__compact-copy">
-          {reward.claimed
-            ? `+${reward.leaves} Folhas já resgatadas hoje.`
-            : reward.complete
-              ? `Pronto para resgatar +${reward.leaves} Folhas.`
-              : `Complete as refeições planejadas para liberar +${reward.leaves} Folhas.`}
-        </p>
-      )}
-
-      {reward.claimed ? (
-        <p className="nutrition-meal-progress__done">Meta do dia concluída.</p>
-      ) : (
-        <div ref={claimOriginRef}>
-          <GameButton
-            className="nutrition-meal-progress__claim"
-            disabled={!reward.complete || claiming}
-            onClick={() => void onClaim()}
+    <>
+      <section
+        ref={claimOriginRef}
+        className={`nutrition-meal-progress${compact ? ' is-compact' : ''}${stateClass}`}
+        aria-label="Refeições do dia"
+        {...(interactive
+          ? {
+              role: 'button' as const,
+              tabIndex: 0,
+              'aria-label': `Coletar ${reward.leaves} Folhas do dia alimentar`,
+              onClick: () => void onClaim(),
+              onKeyDown: (event: KeyboardEvent) => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
+                  void onClaim();
+                }
+              },
+            }
+          : {})}
+      >
+        <header className="nutrition-section-head">
+          <h3>
+            <Leaf size={15} aria-hidden /> {title}
+          </h3>
+          <span
+            className={`nutrition-status-chip ${
+              reward.claimed || claimedLocally
+                ? 'is-done'
+                : ready
+                  ? 'is-soon'
+                  : ''
+            }`}
           >
-            {claiming
-              ? 'Resgatando…'
-              : reward.complete
-                ? `Resgatar ${reward.leaves} Folhas`
-                : `+${reward.leaves} Folhas ao completar`}
-          </GameButton>
+            {reward.claimed || claimedLocally
+              ? 'Coletada'
+              : `${reward.completed_count}/${reward.total_slots}`}
+          </span>
+        </header>
+
+        <div className="nutrition-bar nutrition-meal-progress__bar" aria-hidden>
+          <i style={{ width: `${pct}%` }} />
         </div>
-      )}
-    </section>
+
+        <p className="nutrition-meal-progress__compact-copy">{copy}</p>
+
+        {ready ? (
+          <p className="nutrition-meal-progress__ready-hint" aria-hidden>
+            <GameLeafIcon size={16} /> +{reward.leaves} Folhas · toque para abrir
+          </p>
+        ) : null}
+
+        {claiming ? <p className="nutrition-meal-progress__claiming">Preparando recompensa…</p> : null}
+      </section>
+
+      {phase === 'reveal'
+        ? createPortal(
+            <motion.div
+              className="nutrition-meal-reward-overlay"
+              role="dialog"
+              aria-modal="true"
+              aria-label={`+${grantedLeaves || reward.leaves} Folhas`}
+              initial={reduceMotion ? false : { opacity: 0 }}
+              animate={{ opacity: 1 }}
+              onClick={finishReveal}
+              onKeyDown={(event) => {
+                if (event.key === 'Escape' || event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
+                  finishReveal();
+                }
+              }}
+              tabIndex={0}
+            >
+              <div className="nutrition-meal-reward-overlay__light" aria-hidden>
+                {rewardLight ? (
+                  <MiniErrorBoundary>
+                    <LottieView data={rewardLight} loop={!reduceMotion} contain />
+                  </MiniErrorBoundary>
+                ) : null}
+              </div>
+              <div ref={rewardCardRef} className="nutrition-meal-reward-overlay__card">
+                <GameLeafIcon size={42} />
+                <strong>+{grantedLeaves || reward.leaves} Folhas</strong>
+                <span>Toque em qualquer lugar para enviar à sua carteira</span>
+              </div>
+            </motion.div>,
+            document.body,
+          )
+        : null}
+    </>
   );
 }
