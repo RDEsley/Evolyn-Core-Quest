@@ -559,31 +559,28 @@
   align-items: center;
   justify-content: center;
   gap: 0.45rem;
-  border: 2px solid rgb(13 148 136 / 55%);
+  border: 2.5px solid #16332e;
   border-radius: 1rem;
-  background: linear-gradient(165deg, #ecfdf5, #6ee7b7 42%, #2dd4bf);
-  color: #064e3b;
+  background: linear-gradient(165deg, #12b981, #0d9679 42%, #08725f);
+  color: #fff;
   font-size: 0.82rem;
   font-weight: 900;
   letter-spacing: 0.01em;
-  box-shadow:
-    0 4px 0 rgb(15 118 110 / 22%),
-    0 10px 22px rgb(15 118 110 / 18%);
-  transition: box-shadow 0.15s ease, background 0.15s ease, translate 0.15s ease;
+  box-shadow: 0 3px 0 #16332e;
+  transition:
+    box-shadow 0.15s ease,
+    background 0.15s ease,
+    translate 0.15s ease;
 }
 
 .activities-toolbar__primary:hover {
-  background: linear-gradient(165deg, #d1fae5, #5eead4 45%, #14b8a6);
-  box-shadow:
-    0 4px 0 rgb(15 118 110 / 26%),
-    0 12px 24px rgb(15 118 110 / 22%);
+  background: linear-gradient(165deg, #10a874, #0b896f 45%, #075f50);
+  box-shadow: 0 3px 0 #16332e;
 }
 
 .activities-toolbar__primary:active {
   translate: 0 2px;
-  box-shadow:
-    0 2px 0 rgb(15 118 110 / 22%),
-    0 6px 14px rgb(15 118 110 / 14%);
+  box-shadow: 0 1px 0 #16332e;
 }
 
 .activities-toolbar__primary.is-compact {
