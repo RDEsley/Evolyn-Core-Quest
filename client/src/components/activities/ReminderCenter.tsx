@@ -15,7 +15,6 @@ import {
   PERSONAL_NOTIFICATION_VERSION,
   summarizePersonalNotificationSchedule,
   normalizePersonalizedReminders,
-  normalizeReminderSource,
   normalizeReminderTimes,
   normalizeReminderWeekdays,
   deriveActivityReminders,
@@ -43,16 +42,36 @@ import { ReminderNotificationPreview } from './ReminderNotificationPreview';
 import { ReminderPersonalizePanel } from './ReminderPersonalizePanel';
 import type { RecurrenceDraft, ReminderDraftSlice } from './reminder-form-types';
 
-const SOURCE_BADGE: Record<
-  ReturnType<typeof normalizeReminderSource>,
-  { label: string; className: string } | null
-> = {
-  personal: null,
+const SOURCE_BADGE = {
   activity: { label: 'Atividade', className: 'reminder-source-badge reminder-source-badge--activity' },
   routine: { label: 'Rotina', className: 'reminder-source-badge reminder-source-badge--routine' },
   nutrition: { label: 'Alimentação', className: 'reminder-source-badge reminder-source-badge--nutrition' },
   system: { label: 'Treino', className: 'reminder-source-badge reminder-source-badge--training' },
+} as const;
+
+type DerivedFilterKind = 'all' | 'activity' | 'routine' | 'nutrition' | 'training';
+
+const DERIVED_FILTER_LABELS: Record<Exclude<DerivedFilterKind, 'all'>, string> = {
+  activity: 'Atividade',
+  routine: 'Rotina',
+  nutrition: 'Alimentação',
+  training: 'Treino',
 };
+
+function derivedFilterKind(reminderId: string): Exclude<DerivedFilterKind, 'all'> {
+  if (reminderId.startsWith('nutrition:')) return 'nutrition';
+  if (reminderId.startsWith('system:')) return 'training';
+  if (reminderId.startsWith('routine:') || reminderId.startsWith('routine-item:')) return 'routine';
+  return 'activity';
+}
+
+function derivedSourceBadge(reminderId: string): { label: string; className: string } | null {
+  const kind = derivedFilterKind(reminderId);
+  if (kind === 'training') return SOURCE_BADGE.system;
+  if (kind === 'nutrition') return SOURCE_BADGE.nutrition;
+  if (kind === 'routine') return SOURCE_BADGE.routine;
+  return SOURCE_BADGE.activity;
+}
 
 type DerivedReminderEditTarget = {
   to: string;
@@ -255,6 +274,7 @@ export function ReminderCenter() {
   const [colorFilter, setColorFilter] = useState<PersonalNotificationColor | 'all'>('all');
   const [iconFilter, setIconFilter] = useState<PersonalNotificationIcon | 'all'>('all');
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [derivedFilter, setDerivedFilter] = useState<DerivedFilterKind>('all');
   const filtersPanelRef = useRef<HTMLDivElement | null>(null);
 
   const activeFilterCount =
@@ -314,6 +334,32 @@ export function ReminderCenter() {
       user?.ab_training_profile_v2,
     ],
   );
+
+  const derivedFilterOptions = useMemo(() => {
+    const present = new Set<Exclude<DerivedFilterKind, 'all'>>();
+    for (const reminder of derivedReminders) {
+      present.add(derivedFilterKind(reminder.id));
+    }
+    const order: Array<Exclude<DerivedFilterKind, 'all'>> = [
+      'activity',
+      'routine',
+      'nutrition',
+      'training',
+    ];
+    return order.filter((kind) => present.has(kind));
+  }, [derivedReminders]);
+
+  useEffect(() => {
+    if (derivedFilter === 'all') return;
+    if (!derivedFilterOptions.includes(derivedFilter)) {
+      setDerivedFilter('all');
+    }
+  }, [derivedFilter, derivedFilterOptions]);
+
+  const filteredDerivedReminders = useMemo(() => {
+    if (derivedFilter === 'all') return derivedReminders;
+    return derivedReminders.filter((reminder) => derivedFilterKind(reminder.id) === derivedFilter);
+  }, [derivedReminders, derivedFilter]);
 
   const filteredReminders = useMemo(
     () =>
@@ -792,9 +838,40 @@ export function ReminderCenter() {
       {derivedReminders.length > 0 ? (
         <div className="personal-notifications__list personal-notifications__list--derived">
           <p className="personal-notifications__list-label">Lembretes derivados</p>
-          {derivedReminders.map((reminder) => {
-            const source = normalizeReminderSource(reminder.id);
-            const badge = SOURCE_BADGE[source];
+          {derivedFilterOptions.length > 1 ? (
+            <div
+              className="derived-reminder-filters"
+              role="tablist"
+              aria-label="Filtrar lembretes derivados"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={derivedFilter === 'all'}
+                className={`derived-reminder-filters__chip${derivedFilter === 'all' ? ' is-on' : ''}`}
+                onClick={() => setDerivedFilter('all')}
+              >
+                Todos
+              </button>
+              {derivedFilterOptions.map((kind) => (
+                <button
+                  key={kind}
+                  type="button"
+                  role="tab"
+                  aria-selected={derivedFilter === kind}
+                  className={`derived-reminder-filters__chip${derivedFilter === kind ? ' is-on' : ''}`}
+                  onClick={() => setDerivedFilter(kind)}
+                >
+                  {DERIVED_FILTER_LABELS[kind]}
+                </button>
+              ))}
+            </div>
+          ) : null}
+          {filteredDerivedReminders.length === 0 ? (
+            <p className="derived-reminder-filters__empty">Nenhum lembrete neste filtro.</p>
+          ) : null}
+          {filteredDerivedReminders.map((reminder) => {
+            const badge = derivedSourceBadge(reminder.id);
             const editTarget = derivedReminderEditTarget(reminder.id);
             return (
               <article

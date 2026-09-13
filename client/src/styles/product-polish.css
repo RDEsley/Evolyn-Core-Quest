@@ -2299,16 +2299,17 @@ body {
 
 .personal-notification-card--derived {
   display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 0.45rem;
-  padding: 0.7rem 0.75rem;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.6rem 0.7rem;
   grid-template-columns: unset;
 }
 
 .personal-notification-card--derived .personal-notification-card__hit--static {
   display: block;
-  width: 100%;
+  flex: 1 1 auto;
+  width: auto;
   min-width: 0;
   padding: 0;
   cursor: default;
@@ -2323,28 +2324,30 @@ body {
 .personal-notification-card__content--derived {
   display: flex;
   flex-direction: column;
-  gap: 0.28rem;
+  gap: 0.22rem;
   min-width: 0;
   width: 100%;
 }
 
 .personal-notification-card__derived-head {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.28rem;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.28rem 0.4rem;
   min-width: 0;
 }
 
 .personal-notification-card__derived-title {
   display: -webkit-box;
   overflow: hidden;
-  width: 100%;
+  flex: 1 1 auto;
+  min-width: 0;
   max-width: 100%;
   color: #1c1917;
-  font-size: 0.88rem;
+  font-size: 0.86rem;
   font-weight: 850;
-  line-height: 1.3;
+  line-height: 1.28;
   white-space: normal;
   text-overflow: unset;
   -webkit-box-orient: vertical;
@@ -2374,9 +2377,9 @@ body {
   overflow: visible;
   margin-top: 0;
   color: #78716c;
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 650;
-  line-height: 1.4;
+  line-height: 1.35;
   white-space: normal;
   -webkit-line-clamp: unset;
   line-clamp: unset;
@@ -2385,19 +2388,20 @@ body {
 }
 
 .personal-notification-card--derived .personal-notification-card__cta {
-  align-self: flex-end;
+  align-self: center;
+  flex: 0 0 auto;
   justify-content: center;
-  min-height: 2.35rem;
+  min-height: 2.2rem;
   margin: 0;
-  padding: 0.3rem 0.85rem;
+  padding: 0.28rem 0.7rem;
   width: auto;
   max-width: 100%;
-  border: 1px solid rgb(13 148 136 / 22%);
-  border-radius: 0.75rem;
+  border: 1.5px solid rgb(22 51 46 / 28%);
+  border-radius: 0.7rem;
   background: linear-gradient(180deg, #fff 0%, #f0fdfa 100%);
-  box-shadow: 0 1px 2px rgb(15 118 110 / 6%);
+  box-shadow: 0 2px 0 rgb(22 51 46 / 12%);
   color: #0f766e;
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   font-weight: 850;
   letter-spacing: 0.01em;
   text-decoration: none;
@@ -2405,21 +2409,59 @@ body {
 }
 
 .personal-notification-card--derived .personal-notification-card__cta:active {
-  transform: scale(0.98);
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 rgb(22 51 46 / 12%);
 }
 
-@media (min-width: 430px) {
-  .personal-notification-card__derived-head {
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0.35rem 0.5rem;
-  }
+.derived-reminder-filters {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  width: 100%;
+  margin: 0.15rem 0 0.55rem;
+  padding: 0.1rem 0.05rem 0.2rem;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  /* pan-x + pan-y: arrasta horizontal no filtro sem prender a rolagem da página */
+  touch-action: pan-x pan-y;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
 
-  .personal-notification-card__derived-title {
-    flex: 1 1 auto;
-    width: auto;
-  }
+.derived-reminder-filters::-webkit-scrollbar {
+  display: none;
+}
+
+.derived-reminder-filters__chip {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.15rem;
+  padding: 0.28rem 0.75rem;
+  border: 1.5px solid rgb(28 25 23 / 12%);
+  border-radius: 999px;
+  background: #fff;
+  color: #57534e;
+  font-size: 0.7rem;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.derived-reminder-filters__chip.is-on {
+  border-color: #16332e;
+  background: linear-gradient(165deg, #12b981, #0d9679);
+  color: #fff;
+  box-shadow: 0 2px 0 #16332e;
+}
+
+.derived-reminder-filters__empty {
+  margin: 0.35rem 0 0;
+  color: #78716c;
+  font-size: 0.78rem;
+  font-weight: 650;
 }
 
 .reminder-list-filters__clear {
