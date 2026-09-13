@@ -14,7 +14,7 @@ import {
 import { UserReports, type UserReportRow } from '../repositories/report-repository.js';
 import { removeAvatar } from '../services/avatar-storage.js';
 import { syncAdminMoldura, unlockEverythingForUser } from '../services/shop.js';
-import { executeAdminTestCode } from '../services/admin-test-codes.js';
+import { redeemCode } from '../services/code-redeem.js';
 import { consumeAuthRateLimit } from '../services/auth-rate-limit.js';
 import {
   NOME_MAX_LENGTH,
@@ -64,12 +64,7 @@ function requireAdmin(res: Response): boolean {
 adminRouter.post('/test-code', async (req: AuthRequest, res) => {
   try {
     if (!requireAdmin(res)) return;
-    const executionId = String(req.body?.execution_id ?? '');
     const code = String(req.body?.code ?? '');
-    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(executionId)) {
-      res.status(400).json({ error: 'execution_id inválido.' });
-      return;
-    }
     const rate = await consumeAuthRateLimit(
       req,
       { bucket: 'admin-test-code', limit: 20, windowSeconds: 60, blockSeconds: 60 },
@@ -80,7 +75,7 @@ adminRouter.post('/test-code', async (req: AuthRequest, res) => {
       res.status(429).json({ error: 'Muitas execuções. Aguarde um instante.' });
       return;
     }
-    res.json(await executeAdminTestCode(req.userId!, code, executionId));
+    res.json(await redeemCode(req.userId!, code, req.body?.execution_id));
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Erro ao executar ferramenta de teste.';
     const status =

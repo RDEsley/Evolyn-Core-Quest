@@ -9,19 +9,21 @@ const read = (path: string) => readFileSync(resolve(root, path), 'utf8');
 const migration = read('supabase/migrations/20260913012908_admin_qa_test_codes.sql');
 
 describe('admin-only QA test codes', () => {
-  it('removes public redemption and keeps the exact QA catalog', () => {
+  it('keeps the exact QA catalog and unified redeem entrypoint', () => {
     expect(ADMIN_TEST_CODES).toEqual([
       'levelup', 'streak', 'frozen', 'reset', 'evolucao', 'meta', 'missao', 'folhas', 'dourada',
     ]);
     expect(read('server/src/routes/shop.ts')).not.toContain('redeem-code');
     expect(read('server/src/services/shop.ts')).not.toContain('redeemGiftCode');
     expect(read('client/src/pages/SettingsPage.tsx')).not.toContain('GiftCodeSection');
-    expect(read('client/src/pages/SettingsPage.tsx')).toContain("user?.role === 'admin'");
+    expect(read('client/src/pages/SettingsPage.tsx')).toContain('RedeemCodeSection');
+    expect(read('server/src/routes/codes.ts')).toContain("codesRouter.post('/redeem'");
   });
 
   it('enforces admin ownership, idempotency, throttling and private RPCs', () => {
     const route = read('server/src/routes/admin.ts');
     expect(route).toContain("adminRouter.post('/test-code'");
+    expect(route).toContain('redeemCode');
     expect(route).toContain('if (!requireAdmin(res)) return');
     expect(route).toContain("bucket: 'admin-test-code'");
     expect(route).not.toMatch(/target_user|user_id.*req\.body/);

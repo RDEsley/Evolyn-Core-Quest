@@ -21,6 +21,7 @@ import { nutritionRouter } from './routes/nutrition.js';
 import { dailyGiftRouter } from './routes/daily-gift.js';
 import { levelRewardsRouter } from './routes/level-rewards.js';
 import { calendarRouter } from './routes/calendar.js';
+import { codesRouter } from './routes/codes.js';
 
 export function createApp() {
   const app = express();
@@ -114,6 +115,7 @@ export function createApp() {
   app.use('/api/level-rewards', levelRewardsRouter);
   app.use('/api/calendar', calendarRouter);
   app.use('/api/social', socialRouter);
+  app.use('/api/codes', codesRouter);
   app.use('/api/admin', adminRouter);
 
   return app;
