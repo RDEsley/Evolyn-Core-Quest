@@ -7,6 +7,7 @@ import {
   matchesActivityCategoryFilter,
   plannedOccurrencesForDay,
   resolveActivityCompletionFeedback,
+  splitBacklogByStatus,
   type ActivityOccurrence,
   type ActivityRecord,
 } from '../../shared/activities/index.js';
@@ -181,6 +182,34 @@ describe('TodayTab filters', () => {
     });
     expect(todas.planned).toHaveLength(1);
     expect(todas.backlog).toHaveLength(0);
+  });
+
+  it('backlog concluído (Fora de hoje) vai para done em splitBacklogByStatus', () => {
+    const item = activity({
+      id: 'fora',
+      name: 'Estudar Japonês',
+      schedule: {
+        kind: 'once',
+        weekdays: [],
+        times: [],
+        period: null,
+        once_at: '2026-09-05',
+      },
+    });
+    const planned = plannedOccurrencesForDay([item], today, []);
+    const todas = filterTodayTabOccurrences({
+      plannedToday: planned,
+      activities: [item],
+      dayKey: today,
+      logs: [{ id: 'log1', activity_id: 'fora', kind: 'done' }],
+      filter: 'todas',
+      query: '',
+    });
+    expect(todas.backlog).toHaveLength(1);
+    expect(todas.backlog[0]?.status).toBe('done');
+    const split = splitBacklogByStatus(todas.backlog);
+    expect(split.pending).toHaveLength(0);
+    expect(split.done.map((i) => i.activity_id)).toEqual(['fora']);
   });
 
   it('busca ignora acentos', () => {

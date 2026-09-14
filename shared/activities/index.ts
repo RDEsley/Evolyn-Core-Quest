@@ -99,6 +99,7 @@ export {
   filterTodayTabOccurrences,
   matchesActivityCategoryFilter,
   occurrenceListKey,
+  splitBacklogByStatus,
   type ActivityListFilter,
 } from './today-list.js';
 export { insertActivityBySortOrder } from './list-order.js';

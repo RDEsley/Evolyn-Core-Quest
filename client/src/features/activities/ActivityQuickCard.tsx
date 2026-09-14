@@ -301,7 +301,6 @@ export function ActivityQuickCard({
           void animate(x, 0, { type: 'spring', stiffness: 480, damping: 34 });
         }}
       >
-        {showStrike ? <span className="activity-quick-card__strike" aria-hidden /> : null}
         {!done ? (
           <button
             ref={checkRef}
@@ -322,7 +321,10 @@ export function ActivityQuickCard({
           disabled={interactionLocked}
         >
           <span className="activity-quick-card__title-row">
-            <strong>{occurrence.name}</strong>
+            <span className="activity-quick-card__title">
+              <strong>{occurrence.name}</strong>
+              {showStrike ? <span className="activity-quick-card__strike" aria-hidden /> : null}
+            </span>
             {xpLabel ? (
               <span className="activity-quick-card__xp" aria-label={`Recompensa ${xpLabel}`}>
                 {xpLabel}
