@@ -76,20 +76,20 @@ export function NutritionMealTimeline({
           const hasLogs = (block?.logs.length ?? 0) > 0;
           const skipped = skippedSet.has(mealType);
           const status = resolveMealTimelineStatus(reminder, hasLogs, { skipped });
+          const metaParts = [
+            reminder.time || null,
+            hasLogs ? `${Math.round(block!.totals.calories)} kcal` : null,
+          ].filter(Boolean);
           return (
             <li
               key={`${mealType}-${reminder.time}`}
               className={`nutrition-timeline__item is-${mealType} is-${status}`}
             >
               <div className="nutrition-timeline__main nutrition-timeline__main--static">
-                <div>
+                <span className="nutrition-timeline__dot" aria-hidden />
+                <div className="nutrition-timeline__copy">
                   <strong>{reminder.label || MEAL_TYPE_LABELS[mealType]}</strong>
-                  <small>
-                    {reminder.time ? `${reminder.time} · ` : ''}
-                    {hasLogs
-                      ? `${Math.round(block!.totals.calories)} kcal`
-                      : STATUS_LABEL[status]}
-                  </small>
+                  <small>{metaParts.length > 0 ? metaParts.join(' · ') : 'Horário livre'}</small>
                 </div>
                 <span className={`nutrition-status-chip ${STATUS_CHIP[status]}`}>
                   {STATUS_LABEL[status]}
@@ -141,7 +141,7 @@ export function NutritionMealTimeline({
       </ul>
       {nextMeal ? (
         <p className="nutrition-timeline__footnote">
-          Próxima sugerida: {nextMeal.label || nextMeal.time || 'em breve'}
+          Próxima sugerida: <strong>{nextMeal.label || nextMeal.time || 'em breve'}</strong>
         </p>
       ) : null}
     </section>
