@@ -13,6 +13,12 @@ const schedulerSource = readFileSync(
   ),
   'utf8',
 );
+const deliveredCleanupSource = readFileSync(
+  fileURLToPath(
+    new URL('../../client/src/lib/platform/delivered-notifications.ts', import.meta.url),
+  ),
+  'utf8',
+);
 const permissionSource = readFileSync(
   fileURLToPath(
     new URL('../../client/src/context/NotificationPermissionContext.tsx', import.meta.url),
@@ -73,10 +79,12 @@ describe('installed app notification cleanup', () => {
   });
 
   it('clears delivered native/web notifications and stale app badges', () => {
-    expect(schedulerSource).toContain('removeAllDeliveredNotifications()');
-    expect(schedulerSource).toContain('registration?.getNotifications()');
-    expect(schedulerSource).toContain('notification.close()');
-    expect(schedulerSource).toContain('clearAppBadge?.()');
+    expect(schedulerSource).toContain("from '@/lib/platform/delivered-notifications'");
+    expect(deliveredCleanupSource).toContain('removeAllDeliveredNotifications()');
+    expect(deliveredCleanupSource).toContain('registration?.getNotifications?.()');
+    expect(deliveredCleanupSource).toContain('notification.close()');
+    expect(deliveredCleanupSource).toContain('clearAppBadge');
+    expect(deliveredCleanupSource).toContain('settleWithTimeout');
   });
 
   it('runs cleanup again whenever the installed app becomes active', () => {
