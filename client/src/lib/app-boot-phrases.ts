@@ -1,10 +1,20 @@
 export const BOOT_PHRASES = [
-  'Plantando a sua evolução.',
-  'Pequenos passos criam raízes.',
-  'Seu progresso está crescendo.',
-  'Preparando o seu próximo passo.',
-  'Constância também se cultiva.',
-  'Mais um dia para florescer.',
+  'Seu cérebro trata um hábito repetido como atalho — menos esforço a cada dia',
+  'Plantas crescem no escuro das raízes antes de aparecer acima da terra',
+  'Dormir bem consolida memória muscular quase tanto quanto o treino',
+  'Beber água primeiro pela manhã acorda o metabolismo mais rápido que o café',
+  'Constância de 10 minutos vence intensidade ocasional de uma hora',
+  'O músculo do core estabiliza até a respiração quando você fica em pé',
+  'Um dia ativo planta a sequência — o streak é só a memória disso',
+  'Proteína no café da manhã reduz a fome até o almoço com mais eficiência',
+  'Alongar após o treino melhora amplitude, não só “relaxa” o corpo',
+  'Folhas fazem fotossíntese; você faz progresso — ambos precisam de ritmo',
+  'Trocar o celular por 5 minutos de movimento já muda o humor do cérebro',
+  'Missões diárias existem para caber na vida real, não para te atrapalhar',
+  'O intestino e o humor conversam: fibra e rotina ajudam os dois',
+  'Recorde pessoal começa com “mais um” — não com perfeição',
+  'Plantar evolução é repetir o básico até ele parecer natural',
+  'Mesmo em dias curtos, uma ação válida mantém a raiz viva',
 ] as const;
 
 /** Fisher–Yates shuffle on a copy (does not mutate the source). */
