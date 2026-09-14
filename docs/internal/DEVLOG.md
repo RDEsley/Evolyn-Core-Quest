@@ -4,6 +4,13 @@ Memória curta de desenvolvimento para continuidade entre agentes e sessões.
 
 O Git continua sendo a fonte de verdade do histórico detalhado.
 
+### MyPlant V3 — vertical slice jogável
+
+- Substituída a página provisória por jardim persistente com hidratação por hold, evolução D0–D7, progresso de 30 dias e Folhas passivas.
+- Adicionados endpoints autenticados e migration transacional/idempotente, integrados ao Dia Ativo e à carteira de Folhas existente.
+- Criada composição modular de vaso/corpo/face SVG, reações leves, reduced motion, snapshot local somente para fallback de leitura e música ambiente exclusiva da página.
+- As 13 faixas foram organizadas em `client/public/media/myplant/music/`; os bodies e potes canônicos continuam bloqueados até que os arquivos raster originais aprovados sejam montados no workspace.
+
 ---
 
 ## 2026-09-12

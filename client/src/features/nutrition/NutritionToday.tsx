@@ -92,6 +92,8 @@ export function NutritionToday({
     <div className={`nutrition-today flex flex-col gap-3${justLogged ? ' is-logged-pulse' : ''}`}>
       <NutritionDaySummary day={day} animateTotals={justLogged} goal={profile?.goal} />
 
+      <NutritionMealProgress reward={day?.meal_reward} onClaimed={onMealRewardChange} />
+
       {nextMeal && nextMealType && !nextHasLogs && onSkipMeal && onUndoSkipMeal ? (
         <section className="nutrition-next-hero" aria-label="Próxima refeição">
           <div className="nutrition-next-hero__copy">
@@ -156,10 +158,9 @@ export function NutritionToday({
           onSkip={onSkipMeal}
           onUndoSkip={onUndoSkipMeal}
           skipBusyMeals={skipBusyMeals}
+          onOpenMeal={onOpenMeal}
         />
       ) : null}
-
-      <NutritionMealProgress reward={day?.meal_reward} onClaimed={onMealRewardChange} compact />
 
       <NutritionMealTimeline
         profile={profile}

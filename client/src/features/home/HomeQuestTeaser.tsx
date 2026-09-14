@@ -8,6 +8,7 @@ import { showGameToast } from '@/lib/game-toast';
 import { emitXpEarned } from '@/lib/xp-orbs';
 import { emitProgressionFeedback } from '@/lib/progression-feedback';
 import { GameButton } from '@/components/ui/GameButton';
+import { resolveHomeQuestTeaserState } from './home-quest-teaser-state';
 
 type FeaturedQuest = Pick<
   QuestStatus,
@@ -35,18 +36,33 @@ export function HomeQuestTeaser({
   const { applyUser } = useAuth();
   const [claiming, setClaiming] = useState(false);
   const [local, setLocal] = useState<FeaturedQuest | null | undefined>(undefined);
-
-  const quest = local === undefined ? featured : local;
+  /** ID coletado com sucesso — permanece escondido até o pai trazer outro featured.id. */
+  const [stickyClaimedId, setStickyClaimedId] = useState<string | null>(null);
 
   useEffect(() => {
-    const onQuestsChanged = () => setLocal(undefined);
-    window.addEventListener('evolyn:quests-changed', onQuestsChanged);
-    return () => window.removeEventListener('evolyn:quests-changed', onQuestsChanged);
-  }, []);
+    if (!stickyClaimedId) return;
+    // Pai reconciliou: sem featured, ou featured com outro ID.
+    if (featured == null || featured.id !== stickyClaimedId) {
+      setStickyClaimedId(null);
+      setLocal(undefined);
+    }
+  }, [featured, stickyClaimedId]);
 
-  if (!ready) {
+  const view = resolveHomeQuestTeaserState({
+    ready,
+    featured,
+    stickyClaimedId,
+    local,
+  });
+
+  if (view.phase === 'loading' || view.phase === 'waiting-next') {
     return (
-      <div className="home-quest-teaser home-quest-teaser--skeleton" aria-hidden>
+      <div
+        className="home-quest-teaser home-quest-teaser--skeleton"
+        aria-hidden={view.phase === 'loading' || undefined}
+        aria-busy={view.phase === 'waiting-next' || undefined}
+        aria-label={view.phase === 'waiting-next' ? 'Atualizando missão' : undefined}
+      >
         <div className="home-quest-teaser__skel-icon" />
         <div className="home-quest-teaser__skel-copy">
           <div className="home-quest-teaser__skel-line" />
@@ -56,7 +72,7 @@ export function HomeQuestTeaser({
     );
   }
 
-  if (!quest || quest.claimed) {
+  if (view.phase === 'empty' || !view.quest) {
     return (
       <div className="home-quest-teaser home-quest-teaser--empty">
         <Gift size={18} aria-hidden className="home-quest-teaser__icon" />
@@ -71,8 +87,9 @@ export function HomeQuestTeaser({
     );
   }
 
+  const quest = view.quest as FeaturedQuest;
   const pct = Math.min(100, Math.round((quest.progress / quest.goal) * 100));
-  const canClaim = quest.progress >= quest.goal && !quest.claimed;
+  const canClaim = view.canClaim;
 
   const handleClaim = async (origin: HTMLElement | null) => {
     if (claiming || !canClaim) return;
@@ -83,11 +100,17 @@ export function HomeQuestTeaser({
       if (res.xp_ganho > 0) emitXpEarned(res.xp_ganho, origin);
       emitProgressionFeedback({ level_up: res.level_up });
       void successHaptic();
-      showGameToast(`+${res.xp_ganho} XP pela missão "${quest.title}"!`, { variant: 'success' });
+      showGameToast(`+${res.xp_ganho} XP pela missão "${quest.title}"!`, {
+        variant: 'success',
+      });
+      // Sticky ANTES do dispatch — quests-changed NÃO limpa stickyClaimedId.
+      setStickyClaimedId(quest.id);
       setLocal({ ...quest, claimed: true, progress: quest.goal });
       window.dispatchEvent(new Event('evolyn:quests-changed'));
     } catch (err) {
-      showGameToast(err instanceof Error ? err.message : 'Erro ao coletar.', { variant: 'error' });
+      showGameToast(err instanceof Error ? err.message : 'Erro ao coletar.', {
+        variant: 'error',
+      });
     } finally {
       setClaiming(false);
     }
@@ -97,9 +120,7 @@ export function HomeQuestTeaser({
     <section className="home-quest-teaser" aria-label="Missão em destaque">
       <Sparkles size={18} aria-hidden className="home-quest-teaser__icon" />
       <div className="home-quest-teaser__copy">
-        <p className="home-quest-teaser__kicker">
-          Missão em destaque · {SCOPE_LABEL[quest.scope]}
-        </p>
+        <p className="home-quest-teaser__kicker">Missão em destaque · {SCOPE_LABEL[quest.scope]}</p>
         <p className="home-quest-teaser__title">{quest.title}</p>
         <div className="home-quest-teaser__bar" aria-hidden>
           <div className="home-quest-teaser__bar-fill" style={{ width: `${pct}%` }} />
@@ -113,9 +134,7 @@ export function HomeQuestTeaser({
           <GameButton
             size="sm"
             disabled={claiming}
-            onClick={(event: MouseEvent<HTMLButtonElement>) =>
-              void handleClaim(event.currentTarget)
-            }
+            onClick={(event: MouseEvent<HTMLButtonElement>) => void handleClaim(event.currentTarget)}
           >
             Coletar
           </GameButton>

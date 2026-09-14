@@ -5,7 +5,7 @@ import {
   reminderSoundLabel,
   type ReminderSoundId,
 } from '@shared/reminder-sounds';
-import { previewSfxPack } from '@/lib/sounds';
+import { playReminderCue } from '@/lib/sounds';
 import { selectionHaptic } from '@/lib/platform/native-runtime';
 
 const SPECIAL: Array<{ id: ReminderSoundId; hint: string }> = [
@@ -41,7 +41,16 @@ export function ReminderSoundPicker({
   const audition = (id: ReminderSoundId, previewPack?: string) => {
     void selectionHaptic();
     setCandidate(id);
-    if (previewPack) previewSfxPack(previewPack);
+    if (id === 'silent') return;
+    if (previewPack) {
+      playReminderCue(previewPack);
+      return;
+    }
+    if (id === 'random' && unlocked[0]) {
+      playReminderCue(unlocked[0].id);
+      return;
+    }
+    playReminderCue();
   };
 
   const confirm = () => {

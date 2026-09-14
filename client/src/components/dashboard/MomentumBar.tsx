@@ -1,4 +1,7 @@
+import { useEffect, useState } from 'react';
 import { Check, Cloud, Moon, Sun } from 'lucide-react';
+import { usePageEntranceReady } from '@/hooks/usePageEntranceReady';
+import { getTodaySaoPaulo } from '@/lib/timezone';
 
 interface MomentumPeriod {
   planned: number;
@@ -12,6 +15,8 @@ interface Props {
     tarde: MomentumPeriod;
     noite: MomentumPeriod;
   };
+  /** day_key SP; fallback = hoje local */
+  dayKey?: string;
 }
 
 const PERIOD_CONFIG = {
@@ -20,9 +25,62 @@ const PERIOD_CONFIG = {
   noite: { label: 'Noite', Icon: Moon },
 } as const;
 
-export function MomentumBar({ currentPeriod, periods }: Props) {
+const CHECK_ANIM_SEEN_KEY = 'evolyn:home-momentum-check-anim';
+
+function readSeenDay(): string | null {
+  try {
+    return localStorage.getItem(CHECK_ANIM_SEEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function writeSeenDay(dayKey: string) {
+  try {
+    localStorage.setItem(CHECK_ANIM_SEEN_KEY, dayKey);
+  } catch {
+    /* ignore quota / private mode */
+  }
+}
+
+function prefersReducedMotion(): boolean {
+  if (typeof window === 'undefined') return true;
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+export function MomentumBar({ currentPeriod, periods, dayKey }: Props) {
   const keys = ['manha', 'tarde', 'noite'] as const;
   const totalPlanned = keys.reduce((s, k) => s + periods[k].planned, 0);
+  const pageReady = usePageEntranceReady();
+  const resolvedDay = dayKey || getTodaySaoPaulo();
+  const [checkAnim, setCheckAnim] = useState<'idle' | 'pop' | 'static'>(() => {
+    if (typeof window === 'undefined') return 'idle';
+    if (prefersReducedMotion()) return 'static';
+    if (readSeenDay() === (dayKey || getTodaySaoPaulo())) return 'static';
+    return 'idle';
+  });
+
+  useEffect(() => {
+    if (!pageReady || checkAnim !== 'idle') return undefined;
+
+    const reduced = prefersReducedMotion();
+    const alreadySeen = readSeenDay() === resolvedDay;
+
+    if (reduced || alreadySeen) {
+      setCheckAnim('static');
+      if (!alreadySeen) writeSeenDay(resolvedDay);
+      return undefined;
+    }
+
+    // Home já carregou + entrance pronto — pop curto só na 1ª visita do dia.
+    const timer = window.setTimeout(() => {
+      setCheckAnim('pop');
+      writeSeenDay(resolvedDay);
+    }, 80);
+
+    return () => window.clearTimeout(timer);
+  }, [checkAnim, pageReady, resolvedDay]);
+
   if (totalPlanned === 0) return null;
 
   return (
@@ -33,6 +91,8 @@ export function MomentumBar({ currentPeriod, periods }: Props) {
         const isCurrent = key === currentPeriod;
         const complete = planned > 0 && done >= planned;
         const pct = planned > 0 ? Math.min(100, Math.round((done / planned) * 100)) : 0;
+        const showCheck = complete && checkAnim !== 'idle';
+        const popCheck = showCheck && checkAnim === 'pop';
 
         return (
           <div
@@ -40,9 +100,16 @@ export function MomentumBar({ currentPeriod, periods }: Props) {
             className={`momentum-period momentum-period--${key}${isCurrent ? ' is-current' : ''}${complete ? ' is-complete' : ''}`}
           >
             <div className="momentum-period__ambient" aria-hidden />
+            {showCheck ? (
+              <span
+                className={`momentum-period__check${popCheck ? ' is-pop' : ''}`}
+                aria-hidden
+              >
+                <Check size={10} strokeWidth={3} />
+              </span>
+            ) : null}
             <div className="momentum-period__icon-wrap">
               <Icon size={16} className="momentum-period__icon" aria-hidden />
-              {complete ? <Check size={11} className="momentum-period__check" aria-hidden /> : null}
             </div>
             <p className="momentum-period__label">{label}</p>
             {planned > 0 ? (

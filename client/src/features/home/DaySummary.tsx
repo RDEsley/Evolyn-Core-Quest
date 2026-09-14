@@ -32,7 +32,14 @@ function resolveTone(input: {
   return 'pending';
 }
 
-function buildCopy(tone: DaySummaryTone, actionsDone: number, treinoHoje: boolean): {
+function buildCopy(
+  tone: DaySummaryTone,
+  actionsDone: number,
+  treinoHoje: boolean,
+  giftReady: boolean,
+  activityXp: number,
+  activityCap: number,
+): {
   kicker: string;
   title: string;
   hint: string;
@@ -42,25 +49,25 @@ function buildCopy(tone: DaySummaryTone, actionsDone: number, treinoHoje: boolea
       return {
         kicker: 'Bom dia',
         title: 'O dia ainda está aberto.',
-        hint: 'Uma ação válida já planta a sequência.',
+        hint: 'Uma ação válida (atividade, check ou treino) já garante o Dia Ativo.',
       };
     case 'pending':
       return {
         kicker: 'Ainda dá tempo',
         title: 'Nenhuma ação registrada ainda.',
-        hint: 'Treino, atividade ou rotina — qualquer uma conta.',
+        hint: 'Atividade, check ou treino — qualquer ação válida planta a sequência.',
       };
     case 'risk':
       return {
         kicker: 'Quase virando o dia',
         title: 'Ainda dá para garantir a sequência.',
-        hint: 'Uma ação válida hoje mantém o ritmo.',
+        hint: 'Uma ação válida hoje mantém o ritmo. Frozen protege se você tiver.',
       };
     case 'first_action':
       return {
         kicker: 'Primeiro passo',
         title: treinoHoje ? 'Treino registrado hoje.' : 'Você já começou o dia.',
-        hint: 'Pode seguir no seu ritmo — o progresso está contando.',
+        hint: `Dia Ativo em andamento — o pool de atividades segue à parte (até ${activityCap} XP).`,
       };
     case 'progressing':
       return {
@@ -69,13 +76,17 @@ function buildCopy(tone: DaySummaryTone, actionsDone: number, treinoHoje: boolea
           actionsDone === 1
             ? '1 ação concluída hoje.'
             : `${actionsDone} ações concluídas hoje.`,
-        hint: treinoHoje ? 'Treino incluso no dia.' : 'Continue quando fizer sentido.',
+        hint: treinoHoje
+          ? 'Treino fora do pool de atividades. Continue quando fizer sentido.'
+          : `Meta de atividades: ${activityXp}/${activityCap} XP · libera o Presente Diário.`,
       };
     case 'meta_full':
       return {
-        kicker: 'Meta de atividades',
-        title: 'Pool diário completo.',
-        hint: 'Presente do dia disponível se ainda não resgatou.',
+        kicker: 'Metas de Atividade',
+        title: giftReady ? 'Presente Diário liberado.' : 'Pool de atividades completo.',
+        hint: giftReady
+          ? 'Resgate o presente quando quiser. Treinos e missões continuam fora deste teto.'
+          : 'Presente já resgatado. Treinos e missões continuam fora deste teto.',
       };
     case 'secured':
     default:
@@ -85,7 +96,10 @@ function buildCopy(tone: DaySummaryTone, actionsDone: number, treinoHoje: boolea
           actionsDone > 0
             ? `${actionsDone} ação${actionsDone === 1 ? '' : 'ões'} · sequência segura.`
             : 'Sequência do dia garantida.',
-        hint: 'Pode seguir no seu ritmo.',
+        hint:
+          activityXp > 0
+            ? `Meta de atividades: ${activityXp}/${activityCap} XP · Presente Diário ao completar.`
+            : 'Pode seguir no seu ritmo — a sequência está segura.',
       };
   }
 }
@@ -114,6 +128,7 @@ export function DaySummary({
   const activityXp = day?.activity_xp_hoje ?? 0;
   const activityCap = day?.activity_xp_cap ?? 250;
   const treinoHoje = Boolean(day?.treino_hoje);
+  const giftReady = Boolean(day?.daily_gift_ready);
 
   const tone = useMemo(
     () =>
@@ -127,10 +142,10 @@ export function DaySummary({
       }),
     [actionsDone, activityCap, activityXp, diaAtivo, hour, treinoHoje],
   );
-  const copy = buildCopy(tone, actionsDone, treinoHoje);
+  const copy = buildCopy(tone, actionsDone, treinoHoje, giftReady, activityXp, activityCap);
 
   return (
-    <section className={`day-summary day-summary--${tone}`} aria-live="polite">
+    <section className={`day-summary glass-card day-summary--${tone}`} aria-live="polite">
       <div className="day-summary__ambient" aria-hidden />
       <p className="day-summary__kicker">{copy.kicker}</p>
       <h2 className="day-summary__title">{copy.title}</h2>

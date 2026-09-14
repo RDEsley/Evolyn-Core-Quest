@@ -11,7 +11,7 @@ const read = (path: string) => readFileSync(resolve(root, path), 'utf8');
 
 describe('push endpoint ownership', () => {
   it('migration torna endpoint único global e deduplica', () => {
-    const sql = read('supabase/migrations/20260911180000_push_endpoint_global_unique.sql');
+    const sql = read('supabase/migrations/20260911163123_push_endpoint_global_unique.sql');
     expect(sql).toMatch(/push_subscriptions_endpoint_uidx|unique index.*endpoint/i);
     expect(sql).toMatch(/delete from public\.push_subscriptions/i);
   });
@@ -53,7 +53,7 @@ describe('native reminder schedule packing', () => {
 describe('activity xp 30', () => {
   it('shared e migration usam 30 XP full', () => {
     expect(read('shared/economy/activity-xp.ts')).toContain('ACTIVITY_XP_FULL = 30');
-    expect(read('supabase/migrations/20260911180100_activity_xp_full_30.sql')).toMatch(
+    expect(read('supabase/migrations/20260911163250_activity_xp_full_30_recorded.sql')).toMatch(
       /else 30 end/,
     );
   });

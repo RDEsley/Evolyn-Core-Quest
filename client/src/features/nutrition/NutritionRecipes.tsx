@@ -14,7 +14,13 @@ import {
   searchFoods,
   setRecipeFavorite,
 } from '@/lib/api/nutrition';
-import type { FoodRecord, MealType, RecipeRecord } from '@shared/nutrition';
+import {
+  MEAL_TYPE_LABELS,
+  MEAL_TYPE_ORDER,
+  type FoodRecord,
+  type MealType,
+  type RecipeRecord,
+} from '@shared/nutrition';
 import { FoodEmojiMark } from './FoodEmojiMark';
 
 type RecipeFilter =
@@ -23,6 +29,7 @@ type RecipeFilter =
   | 'cafe'
   | 'almoco'
   | 'lanches'
+  | 'outro'
   | 'vegetariana'
   | 'favoritas'
   | 'minhas';
@@ -33,11 +40,17 @@ const FILTERS: Array<{ id: RecipeFilter; label: string }> = [
   { id: 'cafe', label: 'Café' },
   { id: 'almoco', label: 'Almoço/Jantar' },
   { id: 'lanches', label: 'Lanches' },
+  { id: 'outro', label: 'Outro' },
   { id: 'vegetariana', label: 'Vegetariana' },
   { id: 'favoritas', label: 'Favoritas' },
   { id: 'minhas', label: 'Minhas' },
 ];
 
+/**
+ * Outro rule: recipes tagged only with `other` show under Outro / Todas.
+ * They do not auto-enter Plano do dia main slots (breakfast/lunch/…).
+ * They remain usable when registering free-form as Outro via the food picker.
+ */
 function matchesFilter(recipe: RecipeRecord, filter: RecipeFilter): boolean {
   if (filter === 'all') return true;
   if (filter === 'rapidas') {
@@ -53,6 +66,7 @@ function matchesFilter(recipe: RecipeRecord, filter: RecipeFilter): boolean {
   if (filter === 'lanches') {
     return recipe.meal_types.includes('snack') || recipe.meal_types.includes('supper');
   }
+  if (filter === 'outro') return recipe.meal_types.includes('other');
   if (filter === 'vegetariana') {
     return recipe.tags.includes('vegetariano') || recipe.tags.includes('vegano');
   }
@@ -68,7 +82,14 @@ function heroMessage(filter: RecipeFilter, query: string): string {
   if (filter === 'minhas') return 'Combinações que você montou com o catálogo.';
   if (filter === 'rapidas') return 'Prontas em cerca de 20 minutos.';
   if (filter === 'vegetariana') return 'Opções vegetarianas e veganas.';
+  if (filter === 'outro') return 'Receitas livres — use ao registrar como Outro.';
   return 'Ideias leves para montar o prato do dia.';
+}
+
+function toggleMealType(current: MealType[], meal: MealType): MealType[] {
+  return current.includes(meal)
+    ? current.filter((item) => item !== meal)
+    : [...current, meal];
 }
 
 export function NutritionRecipes({
@@ -82,6 +103,7 @@ export function NutritionRecipes({
   const [loading, setLoading] = useState(true);
   const [createOpen, setCreateOpen] = useState(false);
   const [name, setName] = useState('');
+  const [mealTypes, setMealTypes] = useState<MealType[]>([]);
   const [foodQuery, setFoodQuery] = useState('');
   const [foodResults, setFoodResults] = useState<FoodRecord[]>([]);
   const [items, setItems] = useState<Array<{ food: FoodRecord; quantity: number }>>([]);
@@ -103,13 +125,15 @@ export function NutritionRecipes({
               ? { meal_type: 'breakfast' as MealType }
               : filter === 'lanches'
                 ? { meal_type: 'snack' as MealType }
-                : filter === 'vegetariana'
-                  ? { tag: 'vegetariano' }
-                  : filter === 'rapidas'
-                    ? { tag: 'rapido' }
-                    : query.trim()
-                      ? { q: query.trim() }
-                      : undefined;
+                : filter === 'outro'
+                  ? { meal_type: 'other' as MealType }
+                  : filter === 'vegetariana'
+                    ? { tag: 'vegetariano' }
+                    : filter === 'rapidas'
+                      ? { tag: 'rapido' }
+                      : query.trim()
+                        ? { q: query.trim() }
+                        : undefined;
       if (query.trim() && params && !('q' in params)) Object.assign(params, { q: query.trim() });
       const list = await listRecipes(params);
       if (epoch === requestEpoch.current) {
@@ -146,9 +170,21 @@ export function NutritionRecipes({
     return () => window.clearTimeout(handle);
   }, [createOpen, foodQuery]);
 
+  const resetCreateForm = () => {
+    setName('');
+    setMealTypes([]);
+    setItems([]);
+    setFoodQuery('');
+    setFoodResults([]);
+  };
+
   const saveRecipe = async () => {
     if (!name.trim()) {
       showGameToast('Informe o nome da receita.', { variant: 'warn' });
+      return;
+    }
+    if (mealTypes.length === 0) {
+      showGameToast('Escolha ao menos um tipo de refeição.', { variant: 'warn' });
       return;
     }
     if (items.length === 0) {
@@ -160,6 +196,7 @@ export function NutritionRecipes({
       const created = await createUserRecipe({
         name: name.trim(),
         servings: 1,
+        meal_types: mealTypes,
         items: items.map((item, index) => ({
           food_id: item.food.id,
           quantity: item.quantity,
@@ -167,9 +204,7 @@ export function NutritionRecipes({
         })),
       });
       setCreateOpen(false);
-      setName('');
-      setItems([]);
-      setFoodQuery('');
+      resetCreateForm();
       showGameToast('Receita criada.', { variant: 'success' });
       onOpenRecipe(created.id);
       void reload();
@@ -239,7 +274,11 @@ export function NutritionRecipes({
                 ? 'Tente outro termo ou remova alguns filtros.'
                 : 'Crie uma combinação com os alimentos do catálogo.'}
             </p>
-            <GameButton variant="secondary" onClick={() => setCreateOpen(true)}>
+            <GameButton
+              variant="secondary"
+              className="nutrition-recipes-create"
+              onClick={() => setCreateOpen(true)}
+            >
               <Plus size={15} /> Criar receita
             </GameButton>
           </section>
@@ -319,7 +358,10 @@ export function NutritionRecipes({
 
       <Modal
         open={createOpen}
-        onClose={() => setCreateOpen(false)}
+        onClose={() => {
+          setCreateOpen(false);
+          resetCreateForm();
+        }}
         labelledBy="nutrition-create-recipe-title"
         variant="wide"
         autoFocus={false}
@@ -336,6 +378,26 @@ export function NutritionRecipes({
             placeholder="Ex.: Bowl de aveia"
           />
         </label>
+        <div className="mt-3">
+          <p className="nutrition-field-label">Tipos de refeição</p>
+          <div
+            className="nutrition-chip-row nutrition-recipe-meal-chips"
+            role="group"
+            aria-label="Tipos de refeição"
+          >
+            {MEAL_TYPE_ORDER.map((meal) => (
+              <button
+                key={meal}
+                type="button"
+                className={mealTypes.includes(meal) ? 'is-on' : undefined}
+                aria-pressed={mealTypes.includes(meal)}
+                onClick={() => setMealTypes((current) => toggleMealType(current, meal))}
+              >
+                {MEAL_TYPE_LABELS[meal]}
+              </button>
+            ))}
+          </div>
+        </div>
         <label className="mt-3 block text-sm">
           Buscar alimento
           <input
@@ -404,7 +466,10 @@ export function NutritionRecipes({
           <GameButton
             variant="ghost"
             className="!w-auto px-4"
-            onClick={() => setCreateOpen(false)}
+            onClick={() => {
+              setCreateOpen(false);
+              resetCreateForm();
+            }}
             disabled={saving}
           >
             Cancelar

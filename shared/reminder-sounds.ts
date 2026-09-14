@@ -1,6 +1,17 @@
 import { COSMETICS } from './cosmetics.js';
 
-/** Sons de notificação nativa — reutilizam os pacotes de SFX do Evolyn. */
+/**
+ * Sons de notificação nativa — reutilizam os pacotes de SFX do Evolyn.
+ *
+ * Plataformas:
+ * - iOS: arquivo `.wav` via `sound` no schedule (quando empacotado no app).
+ * - Android: som amarrado ao NotificationChannel na criação. O volume do canal
+ *   OS NÃO é controlável pelo app em runtime — o usuário/OEM pode sobrescrever
+ *   nas configurações do sistema. `preferencias.notification_volume` afeta só
+ *   prévias e cues in-app (foreground / picker).
+ * - Foreground (Capacitor): `localNotificationReceived` toca SFX do Evolyn
+ *   via `playReminderCue` para manter o feedback do pacote escolhido.
+ */
 export const REMINDER_SOUND_PACK_IDS = COSMETICS.filter((item) => item.kind === 'som').map(
   (item) => item.id,
 );

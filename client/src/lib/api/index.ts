@@ -13,3 +13,4 @@ export * from './nutrition';
 export * from './daily-gift';
 export * from './level-rewards';
 export * from './codes';
+export * from './plant';

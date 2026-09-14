@@ -5,6 +5,7 @@ import { clearToken, getToken, setSavedEmail, setToken } from '@/lib/auth-storag
 import { flagJustRegistered } from '@/lib/welcome-storage';
 import { clearLegacyLocalData } from '@/lib/user-dados';
 import { setSfxPack, setSoundSettings } from '@/lib/sounds';
+import { resolveAudioVolumes } from '@shared/settings/audio-persist';
 import {
   clearDeliveredSystemNotifications,
   notificationScheduler,
@@ -14,7 +15,12 @@ import type { IUserDocument } from '@/types';
 import { AuthContext } from '@/context/auth-context';
 
 function applyPreferences(next: IUserDocument) {
-  setSoundSettings(next.preferencias?.som_habilitado ?? true, next.preferencias?.sfx_volume ?? 0.7);
+  const volumes = resolveAudioVolumes(next.preferencias);
+  setSoundSettings(next.preferencias?.som_habilitado ?? true, volumes.sfx_volume, {
+    click: volumes.click_volume,
+    music: volumes.music_volume,
+    notification: volumes.notification_volume,
+  });
   setSfxPack(next.cosmeticos?.som_equipado ?? 'som_classico');
 }
 

@@ -1,6 +1,7 @@
 -- Economy 2.0: conclusão full de atividade 25 → 30 XP (teto diário 250 permanece).
 -- Copia a assinatura/corpo atuais e altera apenas o valor base full.
 
+-- Production recorded this version as a no-op after manual application; keep the full SQL for fresh databases.
 create or replace function public.complete_activity_atomic(
   p_user_id uuid,
   p_activity_id uuid,

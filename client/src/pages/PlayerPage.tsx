@@ -158,7 +158,11 @@ export function PlayerPage() {
   useEffect(() => {
     mutedRef.current = muted;
     prefsRef.current = authUser?.preferencias;
-    setSoundSettings(!muted, authUser?.preferencias?.sfx_volume ?? 0.7);
+    setSoundSettings(!muted, authUser?.preferencias?.sfx_volume ?? 0.7, {
+      click: authUser?.preferencias?.click_volume,
+      music: authUser?.preferencias?.music_volume,
+      notification: authUser?.preferencias?.notification_volume,
+    });
   }, [muted, authUser?.preferencias]);
 
   useEffect(() => {
@@ -825,7 +829,11 @@ export function PlayerPage() {
               onClick={() => {
                 const next = !muted;
                 setMuted(next);
-                setSoundSettings(!next, authUser?.preferencias?.sfx_volume ?? 0.7);
+                setSoundSettings(!next, authUser?.preferencias?.sfx_volume ?? 0.7, {
+                  click: authUser?.preferencias?.click_volume,
+                  music: authUser?.preferencias?.music_volume,
+                  notification: authUser?.preferencias?.notification_volume,
+                });
               }}
               className={`game-player-toggle${!muted ? ' game-player-toggle--on' : ''}`}
               aria-label={muted ? 'Ativar sons' : 'Silenciar sons'}

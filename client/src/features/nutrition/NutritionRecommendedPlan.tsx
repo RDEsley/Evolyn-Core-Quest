@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check, ChefHat, Pencil, Pin, RefreshCw, Sparkles } from 'lucide-react';
+import { Check, ChefHat, ChevronDown, LoaderCircle, Pencil, Pin, Plus, RefreshCw, Sparkles } from 'lucide-react';
 import { showGameToast } from '@/lib/game-toast';
 import { getErrorMessage } from '@/lib/api-errors';
 import {
@@ -11,6 +11,7 @@ import {
 } from '@/lib/api/nutrition';
 import {
   MEAL_TYPE_LABELS,
+  MEAL_TYPE_ORDER,
   mealComposerLineFromFood,
   sumComposerMacros,
   type MealComposerLine,
@@ -25,6 +26,7 @@ import { FoodEmojiMark } from './FoodEmojiMark';
 import { NutritionMealComposer } from './NutritionMealComposer';
 
 const FOOD_PREVIEW_LIMIT = 4;
+const CORE_MEAL_TYPES = MEAL_TYPE_ORDER.filter((type) => type !== 'other');
 
 function mealTime(profile: NutritionProfile, mealType: MealType): string | null {
   return (
@@ -66,6 +68,7 @@ export function NutritionRecommendedPlan({
   onUndoSkip,
   skipBusyMeals,
   dayMeals,
+  onOpenMeal,
 }: {
   plan: MealPlanSuggestion[];
   summary: MealPlanDaySummary;
@@ -79,6 +82,7 @@ export function NutritionRecommendedPlan({
   onUndoSkip?: (meal: MealType) => void;
   skipBusyMeals?: ReadonlySet<MealType>;
   dayMeals?: Array<{ meal_type: MealType; logs: unknown[] }>;
+  onOpenMeal?: (meal: MealType) => void;
 }) {
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [flashMeal, setFlashMeal] = useState<MealType | null>(null);
@@ -86,6 +90,7 @@ export function NutritionRecommendedPlan({
   const [drafts, setDrafts] = useState<Partial<Record<MealType, MealComposerLine[]>>>({});
   const [editingMeal, setEditingMeal] = useState<MealType | null>(null);
   const [editLines, setEditLines] = useState<MealComposerLine[]>([]);
+  const [expandedRegistered, setExpandedRegistered] = useState<Partial<Record<MealType, boolean>>>({});
   const today = getTodaySaoPaulo();
   const skippedSet = useMemo(() => new Set(skippedMeals ?? []), [skippedMeals]);
 
@@ -157,6 +162,7 @@ export function NutritionRecommendedPlan({
       delete next[meal.meal_type];
       return next;
     });
+    setExpandedRegistered((current) => ({ ...current, [meal.meal_type]: false }));
     setRegisteredFlash(meal.meal_type);
     window.setTimeout(
       () => setRegisteredFlash((current) => (current === meal.meal_type ? null : current)),
@@ -173,6 +179,11 @@ export function NutritionRecommendedPlan({
 
   const cancelRegistration = async (mealType: MealType) => {
     const result = await clearMealLogs({ meal_type: mealType, day_key: today });
+    setExpandedRegistered((current) => {
+      const next = { ...current };
+      delete next[mealType];
+      return next;
+    });
     showGameToast(
       result.removed > 0 ? 'Registro da refeição cancelado.' : 'Nada para cancelar.',
       { variant: 'success' },
@@ -183,6 +194,9 @@ export function NutritionRecommendedPlan({
   const totals = summary.totals;
   const pct = summary.plan_vs_target_pct;
   const editingPlan = editingMeal ? plan.find((meal) => meal.meal_type === editingMeal) : null;
+  const missingTypes = CORE_MEAL_TYPES.filter(
+    (type) => !plan.some((meal) => meal.meal_type === type),
+  );
 
   return (
     <>
@@ -225,6 +239,12 @@ export function NutritionRecommendedPlan({
               ? sumComposerMacros(drafts[meal.meal_type]!)
               : meal.macros;
             const statusLabel = registered ? 'Registrada' : skipped ? 'Pulada' : 'Pendente';
+            const collapsed = registered && !expandedRegistered[meal.meal_type];
+            const registering = busyKey === `log-meal:${meal.meal_type}`;
+            const cancelling = busyKey === `cancel:${meal.meal_type}`;
+            const mealBusy = Boolean(
+              busyKey?.includes(`:${meal.meal_type}`) || busyKey?.endsWith(`:${meal.meal_type}`),
+            );
 
             return (
               <article
@@ -236,7 +256,9 @@ export function NutritionRecommendedPlan({
                     ? 'is-swapping'
                     : '',
                   registeredFlash === meal.meal_type || registered ? 'is-registered' : '',
+                  collapsed ? 'is-collapsed' : '',
                   skipped ? 'is-skipped' : '',
+                  mealBusy ? 'is-busy' : '',
                 ]
                   .filter(Boolean)
                   .join(' ')}
@@ -244,200 +266,272 @@ export function NutritionRecommendedPlan({
                 <span className="nutrition-plan-meal__rail" aria-hidden />
                 <div className="nutrition-plan-meal__body">
                   <header className="nutrition-plan-meal__head">
-                    <div className="nutrition-plan-meal__title">
+                    <button
+                      type="button"
+                      className="nutrition-plan-meal__title"
+                      aria-expanded={registered ? !collapsed : undefined}
+                      onClick={() => {
+                        if (!registered) return;
+                        setExpandedRegistered((current) => ({
+                          ...current,
+                          [meal.meal_type]: !current[meal.meal_type],
+                        }));
+                      }}
+                    >
                       <span
-                        className={`nutrition-plan-meal__bubble is-${meal.meal_type}`}
+                        className={`nutrition-plan-meal__bubble is-${meal.meal_type}${registered ? ' is-checked' : ''}`}
                         aria-hidden
-                      />
+                      >
+                        {registered ? <Check size={11} strokeWidth={3} /> : null}
+                      </span>
                       <div>
                         <strong>{MEAL_TYPE_LABELS[meal.meal_type]}</strong>
                         <small>
                           {time ? `${time} · ` : ''}
                           {statusLabel}
-                          {drafts[meal.meal_type] ? ' · editada' : ''}
+                          {drafts[meal.meal_type] && !registered ? ' · editada' : ''}
                         </small>
                       </div>
-                    </div>
-                    <p className="nutrition-plan-meal__macroline">
-                      <em>{Math.round(draftMacros.calories)} kcal</em>
-                      <span>
-                        P {Math.round(draftMacros.protein_g)}g · C {Math.round(draftMacros.carbs_g)}g
-                        · G {Math.round(draftMacros.fat_g)}g
-                      </span>
-                    </p>
+                      {registered ? (
+                        <ChevronDown
+                          size={16}
+                          className={`nutrition-plan-meal__chevron${collapsed ? '' : ' is-open'}`}
+                          aria-hidden
+                        />
+                      ) : null}
+                    </button>
+                    {!collapsed ? (
+                      <p className="nutrition-plan-meal__macroline">
+                        <em>{Math.round(draftMacros.calories)} kcal</em>
+                        <span>
+                          P {Math.round(draftMacros.protein_g)}g · C{' '}
+                          {Math.round(draftMacros.carbs_g)}g · G {Math.round(draftMacros.fat_g)}g
+                        </span>
+                      </p>
+                    ) : null}
                   </header>
 
-                  {meal.reason && !drafts[meal.meal_type] ? (
-                    <p className="nutrition-plan-meal__reason">{meal.reason}</p>
-                  ) : null}
+                  {!collapsed ? (
+                    <>
+                      {meal.reason && !drafts[meal.meal_type] ? (
+                        <p className="nutrition-plan-meal__reason">{meal.reason}</p>
+                      ) : null}
 
-                  <ul className="nutrition-plan-meal__foods">
-                    {preview.map((line) => {
-                      const pinned = meal.foods.find((food) => food.name === line.name)?.pinned;
-                      return (
-                        <li key={line.key}>
-                          <span className={`nutrition-plan-meal__food${pinned ? ' is-pinned' : ''}`}>
-                            <FoodEmojiMark
-                              name={line.name}
-                              name_fold={line.name_fold}
-                              emoji={line.emoji}
-                              className="nutrition-plan-meal__emoji"
-                            />
-                            <span>
-                              {line.name}
-                              {line.quantity !== 1 ? ` · ${line.quantity}×` : ''}
-                            </span>
-                            {pinned ? (
-                              <span className="nutrition-plan-meal__pin">
-                                <Pin size={11} aria-hidden /> Fixada
+                      <ul className="nutrition-plan-meal__foods">
+                        {preview.map((line) => {
+                          const pinned = meal.foods.find((food) => food.name === line.name)?.pinned;
+                          return (
+                            <li key={line.key}>
+                              <span
+                                className={`nutrition-plan-meal__food${pinned ? ' is-pinned' : ''}`}
+                              >
+                                <FoodEmojiMark
+                                  name={line.name}
+                                  name_fold={line.name_fold}
+                                  emoji={line.emoji}
+                                  className="nutrition-plan-meal__emoji"
+                                />
+                                <span>
+                                  {line.name}
+                                  {line.quantity !== 1 ? ` · ${line.quantity}×` : ''}
+                                </span>
+                                {pinned ? (
+                                  <span className="nutrition-plan-meal__pin">
+                                    <Pin size={11} aria-hidden /> Fixada
+                                  </span>
+                                ) : null}
                               </span>
-                            ) : null}
-                          </span>
-                          {!registered && !skipped ? (
+                              {!registered && !skipped ? (
+                                <button
+                                  type="button"
+                                  className="nutrition-plan-meal__pin-btn"
+                                  aria-label={
+                                    pinned ? `Desafixar ${line.name}` : `Fixar ${line.name}`
+                                  }
+                                  disabled={busyKey === `pin:${meal.meal_type}:${line.name}`}
+                                  onClick={() =>
+                                    void run(`pin:${meal.meal_type}:${line.name}`, async () => {
+                                      const next = await pinRecommendedFood({
+                                        meal_type: meal.meal_type,
+                                        food_name: line.name,
+                                        pin: !pinned,
+                                      });
+                                      onProfileChange(next);
+                                      onLogged();
+                                    })
+                                  }
+                                >
+                                  <Pin size={12} />
+                                </button>
+                              ) : null}
+                            </li>
+                          );
+                        })}
+                        {!registered && !skipped ? (
+                          <li>
                             <button
                               type="button"
-                              className="nutrition-plan-meal__pin-btn"
-                              aria-label={pinned ? `Desafixar ${line.name}` : `Fixar ${line.name}`}
-                              disabled={busyKey === `pin:${meal.meal_type}:${line.name}`}
-                              onClick={() =>
-                                void run(`pin:${meal.meal_type}:${line.name}`, async () => {
-                                  const next = await pinRecommendedFood({
-                                    meal_type: meal.meal_type,
-                                    food_name: line.name,
-                                    pin: !pinned,
-                                  });
-                                  onProfileChange(next);
-                                  onLogged();
-                                })
-                              }
+                              className="nutrition-plan-meal__edit-chip"
+                              onClick={() => void openEditor(meal)}
                             >
-                              <Pin size={12} />
+                              <Pencil size={12} aria-hidden /> Editar
                             </button>
-                          ) : null}
-                        </li>
-                      );
-                    })}
-                    {!registered && !skipped ? (
-                      <li>
+                          </li>
+                        ) : null}
+                      </ul>
+                      {hidden > 0 ? (
                         <button
                           type="button"
-                          className="nutrition-plan-meal__edit-chip"
+                          className="nutrition-plan-meal__more"
                           onClick={() => void openEditor(meal)}
                         >
-                          <Pencil size={12} aria-hidden /> Editar
+                          +{hidden} {hidden === 1 ? 'item' : 'itens'}
                         </button>
-                      </li>
-                    ) : null}
-                  </ul>
-                  {hidden > 0 ? (
-                    <button
-                      type="button"
-                      className="nutrition-plan-meal__more"
-                      onClick={() => void openEditor(meal)}
-                    >
-                      +{hidden} {hidden === 1 ? 'item' : 'itens'}
-                    </button>
-                  ) : null}
+                      ) : null}
 
-                  <div className="nutrition-plan-meal__actions">
-                    {!registered ? (
-                      <button
-                        type="button"
-                        className="nutrition-plan-meal__swap"
-                        disabled={busyKey === `swap:${meal.meal_type}`}
-                        aria-busy={busyKey === `swap:${meal.meal_type}`}
-                        onClick={() =>
-                          void run(`swap:${meal.meal_type}`, async () => {
-                            setFlashMeal(meal.meal_type);
-                            const next = await swapRecommendedMeal({ meal_type: meal.meal_type });
-                            setDrafts((current) => {
-                              const copy = { ...current };
-                              delete copy[meal.meal_type];
-                              return copy;
-                            });
-                            onProfileChange(next);
-                            onLogged();
-                            window.setTimeout(
-                              () =>
-                                setFlashMeal((current) =>
-                                  current === meal.meal_type ? null : current,
-                                ),
-                              420,
-                            );
-                          })
-                        }
-                      >
-                        <RefreshCw
-                          size={13}
-                          aria-hidden
-                          className={
-                            busyKey === `swap:${meal.meal_type}` ? 'is-spinning' : undefined
-                          }
-                        />
-                        Trocar
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        className="nutrition-plan-meal__cancel"
-                        disabled={busyKey === `cancel:${meal.meal_type}`}
-                        onClick={() =>
-                          void run(`cancel:${meal.meal_type}`, () =>
-                            cancelRegistration(meal.meal_type),
-                          )
-                        }
-                      >
-                        Cancelar registro
-                      </button>
-                    )}
-
-                    {!registered && !skipped ? (
-                      <button
-                        type="button"
-                        className="nutrition-plan-meal__register"
-                        disabled={busyKey === `log-meal:${meal.meal_type}`}
-                        onClick={() =>
-                          void run(`log-meal:${meal.meal_type}`, () => registerMeal(meal))
-                        }
-                      >
-                        {registeredFlash === meal.meal_type ? (
-                          <>
-                            <Check size={13} aria-hidden /> Registrado
-                          </>
+                      <div className="nutrition-plan-meal__actions">
+                        {!registered ? (
+                          <button
+                            type="button"
+                            className="nutrition-plan-meal__swap"
+                            disabled={busyKey === `swap:${meal.meal_type}`}
+                            aria-busy={busyKey === `swap:${meal.meal_type}`}
+                            onClick={() =>
+                              void run(`swap:${meal.meal_type}`, async () => {
+                                setFlashMeal(meal.meal_type);
+                                const next = await swapRecommendedMeal({
+                                  meal_type: meal.meal_type,
+                                });
+                                setDrafts((current) => {
+                                  const copy = { ...current };
+                                  delete copy[meal.meal_type];
+                                  return copy;
+                                });
+                                onProfileChange(next);
+                                onLogged();
+                                window.setTimeout(
+                                  () =>
+                                    setFlashMeal((current) =>
+                                      current === meal.meal_type ? null : current,
+                                    ),
+                                  420,
+                                );
+                              })
+                            }
+                          >
+                            <RefreshCw
+                              size={13}
+                              aria-hidden
+                              className={
+                                busyKey === `swap:${meal.meal_type}` ? 'is-spinning' : undefined
+                              }
+                            />
+                            Trocar
+                          </button>
                         ) : (
-                          'Registrar'
+                          <button
+                            type="button"
+                            className="nutrition-plan-meal__cancel"
+                            disabled={cancelling || Boolean(busyKey)}
+                            aria-busy={cancelling}
+                            onClick={() =>
+                              void run(`cancel:${meal.meal_type}`, () =>
+                                cancelRegistration(meal.meal_type),
+                              )
+                            }
+                          >
+                            {cancelling ? (
+                              <>
+                                <LoaderCircle size={13} className="is-spinning" aria-hidden />{' '}
+                                Cancelando…
+                              </>
+                            ) : (
+                              'Cancelar registro'
+                            )}
+                          </button>
                         )}
-                      </button>
-                    ) : null}
 
-                    {!registered && onSkip && onUndoSkip ? (
-                      skipped ? (
-                        <button
-                          type="button"
-                          className="nutrition-plan-meal__skip"
-                          disabled={skipBusyMeals?.has(meal.meal_type)}
-                          onClick={() => onUndoSkip(meal.meal_type)}
-                        >
-                          Desfazer
-                        </button>
-                      ) : (
-                        <button
-                          type="button"
-                          className="nutrition-plan-meal__skip"
-                          disabled={skipBusyMeals?.has(meal.meal_type)}
-                          onClick={() => onSkip(meal.meal_type)}
-                        >
-                          {skipBusyMeals?.has(meal.meal_type)
-                            ? 'Salvando…'
-                            : 'Pulei essa refeição'}
-                        </button>
-                      )
-                    ) : null}
-                  </div>
+                        {!registered && !skipped ? (
+                          <button
+                            type="button"
+                            className="nutrition-plan-meal__register"
+                            disabled={registering || Boolean(busyKey)}
+                            aria-busy={registering}
+                            onClick={() =>
+                              void run(`log-meal:${meal.meal_type}`, () => registerMeal(meal))
+                            }
+                          >
+                            {registering ? (
+                              <>
+                                <LoaderCircle size={13} className="is-spinning" aria-hidden />{' '}
+                                Registrando…
+                              </>
+                            ) : registeredFlash === meal.meal_type ? (
+                              <>
+                                <Check size={13} aria-hidden /> Registrado
+                              </>
+                            ) : (
+                              'Registrar'
+                            )}
+                          </button>
+                        ) : null}
+
+                        {!registered && onSkip && onUndoSkip ? (
+                          skipped ? (
+                            <button
+                              type="button"
+                              className="nutrition-plan-meal__skip"
+                              disabled={skipBusyMeals?.has(meal.meal_type)}
+                              onClick={() => onUndoSkip(meal.meal_type)}
+                            >
+                              Desfazer
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              className="nutrition-plan-meal__skip"
+                              disabled={skipBusyMeals?.has(meal.meal_type)}
+                              onClick={() => onSkip(meal.meal_type)}
+                            >
+                              {skipBusyMeals?.has(meal.meal_type)
+                                ? 'Salvando…'
+                                : 'Pulei essa refeição'}
+                            </button>
+                          )
+                        ) : null}
+                      </div>
+                    </>
+                  ) : null}
                 </div>
               </article>
             );
           })}
+
+          {onOpenMeal && missingTypes.length > 0 ? (
+            <button
+              type="button"
+              className="nutrition-plan-add"
+              onClick={() => onOpenMeal(missingTypes[0]!)}
+            >
+              <Plus size={16} aria-hidden />
+              <span>
+                <strong>Adicionar refeição</strong>
+                <small>Incluir {MEAL_TYPE_LABELS[missingTypes[0]!].toLowerCase()} ou outra</small>
+              </span>
+            </button>
+          ) : onOpenMeal ? (
+            <button
+              type="button"
+              className="nutrition-plan-add"
+              onClick={() => onOpenMeal('other')}
+            >
+              <Plus size={16} aria-hidden />
+              <span>
+                <strong>Adicionar refeição</strong>
+                <small>Registrar algo a mais no dia</small>
+              </span>
+            </button>
+          ) : null}
         </div>
 
         {recipeSuggestion && onOpenRecipe ? (

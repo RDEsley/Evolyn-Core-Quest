@@ -62,11 +62,43 @@ describe('card structural namespaces', () => {
     expect(source).not.toContain('emitXpPreview');
     expect(source).toContain('activity-quick-card__xp');
     expect(source).toContain('acquireActivityCompletionLock');
-    expect(source).toContain("setExiting('complete')");
-    expect(source).toContain('x.set(0)');
+    expect(source).toMatch(/setExiting\(["']complete["']\)/);
+    expect(source).toContain('onComplete(origin)');
+    expect(source).toContain('INTERACTION_LOCK_MS');
+    expect(source).not.toContain('waitActivityRewardFlights');
+    expect(source).toContain('activity-quick-card--interaction-locked');
     expect(css).toMatch(/activity-quick-card--done[\s\S]*196 181 253/);
     expect(css).toContain('activity-complete-sheen');
     expect(css).toContain('activity-strike-through');
     expect(css).toContain('activity-quick-card--rollback');
+    expect(css).toContain('activity-quick-card--interaction-locked');
+  });
+
+  it('starts complete mutation immediately — not after strike/check timers', () => {
+    const source = readSrc('client/src/features/activities/ActivityQuickCard.tsx');
+    const lock = readSrc('client/src/lib/activity-completion-lock.ts');
+    const data = readSrc('client/src/features/activities/useActivitiesData.ts');
+
+    // onComplete must appear before any setTimeout that advances choreography.
+    const commitIdx = source.indexOf('const commitComplete');
+    const onCompleteIdx = source.indexOf('onComplete(origin)', commitIdx);
+    const lockTimerIdx = source.indexOf('releaseHeldLock()', onCompleteIdx);
+    const strikeTimerIdx = source.indexOf('setPhase((current)', onCompleteIdx);
+    expect(commitIdx).toBeGreaterThan(-1);
+    expect(onCompleteIdx).toBeGreaterThan(commitIdx);
+    expect(lockTimerIdx).toBeGreaterThan(onCompleteIdx);
+    expect(strikeTimerIdx).toBeGreaterThan(onCompleteIdx);
+    expect(source).not.toMatch(/setTimeout\([\s\S]{0,120}onComplete\(/);
+
+    const lockMs = Number(source.match(/const INTERACTION_LOCK_MS\s*=\s*(\d+)/)?.[1] ?? NaN);
+    expect(lockMs).toBeGreaterThan(0);
+    expect(lockMs).toBeLessThan(500);
+
+    expect(source).not.toContain('waitActivityRewardFlights');
+    expect(lock).toContain('Micro-lock');
+    expect(data).toContain('inFlightCompletesRef');
+    expect(data).toContain('reconcileNeededRef');
+    expect(data).toContain('reloadSeqRef');
+    expect(data).not.toContain('void refresh();');
   });
 });

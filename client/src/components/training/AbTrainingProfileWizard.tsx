@@ -56,7 +56,7 @@ import type {
   ShopCatalogItem,
 } from '@/types';
 import { useAuth } from '@/hooks/useAuth';
-import { equipShopItem, getShop, updateAbTrainingProfileV2 } from '@/lib/api';
+import { equipShopItem, getShop, updateAbTrainingProfileV2, updateMe } from '@/lib/api';
 import {
   actionHaptic,
   errorHaptic,
@@ -69,7 +69,12 @@ import { showGameToast } from '@/lib/game-toast';
 import { LottieView } from '@/components/ui/LottieView';
 import { useLottieAsset } from '@/hooks/useLottieAsset';
 import { BrandMark } from '@/components/brand/BrandMark';
-import { getSfxPack, previewSfxPack, restoreSfxPack, setSfxPack } from '@/lib/sounds';
+import { getSfxPack, previewSfxPack, restoreSfxPack, setSfxPack, setSoundSettings } from '@/lib/sounds';
+import {
+  buildAudioPreferenciasPatch,
+  resolveAudioVolumes,
+  type AudioVolumesPatch,
+} from '@shared/settings/audio-persist';
 import {
   reminderPermissionHint,
   useEnsureReminderPermission,
@@ -241,6 +246,12 @@ export function AbTrainingProfileWizard({
     canDeliverReminders,
   );
   const originalPack = useRef(getSfxPack());
+  /** Seleção local é autoridade no step 2 — não sobrescrever após clique intencional. */
+  const soundTouchedRef = useRef(false);
+  const selectedSoundRef = useRef<string | null>(
+    firstVisit ? null : (user?.cosmeticos?.som_equipado ?? 'som_classico'),
+  );
+  const volumesPersistTimer = useRef<number | null>(null);
   const [phase, setPhase] = useState<'intro' | 'steps'>(firstVisit ? 'intro' : 'steps');
   const [step, setStep] = useState<NumberedStep>(0);
   const [saving, setSaving] = useState(false);
@@ -250,6 +261,9 @@ export function AbTrainingProfileWizard({
   const [soundOptions, setSoundOptions] = useState<ShopCatalogItem[] | null>(null);
   const [selectedSoundId, setSelectedSoundId] = useState<string | null>(
     firstVisit ? null : (user?.cosmeticos?.som_equipado ?? 'som_classico'),
+  );
+  const [audioVolumes, setAudioVolumes] = useState<AudioVolumesPatch>(() =>
+    resolveAudioVolumes(user?.preferencias),
   );
   const [shakeNonce, setShakeNonce] = useState(0);
   const [hint, setHint] = useState<string | null>(null);
@@ -273,6 +287,7 @@ export function AbTrainingProfileWizard({
 
   useEffect(() => {
     if (!open) return;
+    soundTouchedRef.current = false;
     originalPack.current = user?.cosmeticos?.som_equipado ?? 'som_classico';
     const base = firstVisit ? emptyDraft() : draftFromProfile(user);
     if (entryScreen === 'custom') {
@@ -292,7 +307,12 @@ export function AbTrainingProfileWizard({
       setPhase(firstVisit ? 'intro' : 'steps');
       setStep(0);
     }
-    setSelectedSoundId(firstVisit ? null : (user?.cosmeticos?.som_equipado ?? 'som_classico'));
+    if (!soundTouchedRef.current) {
+      const initialSound = firstVisit ? null : (user?.cosmeticos?.som_equipado ?? 'som_classico');
+      setSelectedSoundId(initialSound);
+      selectedSoundRef.current = initialSound;
+    }
+    setAudioVolumes(resolveAudioVolumes(user?.preferencias));
     setHint(null);
     setLeafBurst(0);
     let cancelled = false;
@@ -305,10 +325,59 @@ export function AbTrainingProfileWizard({
       });
     return () => {
       cancelled = true;
+      if (volumesPersistTimer.current != null) {
+        window.clearTimeout(volumesPersistTimer.current);
+        volumesPersistTimer.current = null;
+      }
       restoreSfxPack(originalPack.current);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, entryScreen]);
+
+  const reassertWizardPack = () => {
+    const pack = selectedSoundRef.current;
+    if (soundTouchedRef.current && pack) setSfxPack(pack);
+  };
+
+  const applyLocalVolumes = (next: AudioVolumesPatch) => {
+    setAudioVolumes(next);
+    setSoundSettings(user?.preferencias?.som_habilitado ?? true, next.sfx_volume, {
+      click: next.click_volume,
+      music: next.music_volume,
+      notification: next.notification_volume,
+    });
+    if (volumesPersistTimer.current != null) window.clearTimeout(volumesPersistTimer.current);
+    volumesPersistTimer.current = window.setTimeout(() => {
+      volumesPersistTimer.current = null;
+      void updateMe({
+        preferencias: buildAudioPreferenciasPatch(
+          user?.preferencias?.som_habilitado ?? true,
+          next,
+        ),
+      })
+        .then((updated) => {
+          applyUser(updated);
+          reassertWizardPack();
+        })
+        .catch(() => {
+          /* best-effort — UI already reflects local volumes */
+        });
+    }, 280);
+  };
+
+  const selectSoundPack = (item: ShopCatalogItem) => {
+    if (!item.desbloqueada) {
+      showGameToast(item.unlock_label, { variant: 'info' });
+      return;
+    }
+    soundTouchedRef.current = true;
+    selectedSoundRef.current = item.id;
+    void selectionHaptic();
+    setSelectedSoundId(item.id);
+    setSfxPack(item.id);
+    setHint(null);
+    void previewSfxPack(item.id);
+  };
 
   const profilePreview = toProfile(draft, user?.ab_training_profile_v2 ?? null);
   const choose = (update: Partial<WizardDraft>) => {
@@ -751,23 +820,14 @@ export function AbTrainingProfileWizard({
                       {sortedSounds.map((item) => {
                         const selected = selectedSoundId === item.id;
                         return (
-                          <motion.button
+                          <button
                             type="button"
                             role="radio"
                             aria-checked={selected}
                             aria-disabled={!item.desbloqueada}
                             key={item.id}
                             className={`${selected ? 'is-selected' : ''}${!item.desbloqueada ? ' is-locked' : ''}`}
-                            whileTap={reduceMotion || !item.desbloqueada ? undefined : { scale: 0.985 }}
-                            onClick={() => {
-                              if (!item.desbloqueada) {
-                                showGameToast(item.unlock_label, { variant: 'info' });
-                                return;
-                              }
-                              void selectionHaptic();
-                              setSelectedSoundId(item.id);
-                              void previewSfxPack(item.id);
-                            }}
+                            onClick={() => selectSoundPack(item)}
                           >
                             <span className="ab-plan-sound-option__icon">
                               {item.desbloqueada ? <Music2 size={16} aria-hidden /> : <Lock size={14} aria-hidden />}
@@ -779,11 +839,48 @@ export function AbTrainingProfileWizard({
                             <span className="ab-plan-sound-option__status">
                               {selected ? <Check size={14} aria-hidden /> : <Volume2 size={14} aria-hidden />}
                             </span>
-                          </motion.button>
+                          </button>
                         );
                       })}
                     </div>
                   )}
+
+                  <div className="ab-plan-sound-volumes" aria-label="Volumes">
+                    <p className="ab-plan-sound-volumes__title">
+                      <SlidersHorizontal size={14} aria-hidden /> Volumes
+                    </p>
+                    {(
+                      [
+                        { key: 'click_volume' as const, label: 'Som de toque' },
+                        { key: 'sfx_volume' as const, label: 'Som geral' },
+                        { key: 'music_volume' as const, label: 'Música de fundo' },
+                        {
+                          key: 'notification_volume' as const,
+                          label: 'Notificação (app aberto)',
+                        },
+                      ] as const
+                    ).map((row) => (
+                      <label key={row.key} className="ab-plan-sound-volume">
+                        <span>
+                          <strong>{row.label}</strong>
+                          <output>{Math.round(audioVolumes[row.key] * 100)}%</output>
+                        </span>
+                        <input
+                          type="range"
+                          min={0}
+                          max={1}
+                          step={0.05}
+                          value={audioVolumes[row.key]}
+                          onChange={(event) =>
+                            applyLocalVolumes({
+                              ...audioVolumes,
+                              [row.key]: Number(event.target.value),
+                            })
+                          }
+                        />
+                      </label>
+                    ))}
+                  </div>
                 </div>
               )}
 
