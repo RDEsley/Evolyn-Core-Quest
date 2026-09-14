@@ -110,6 +110,24 @@ export function deleteFoodLog(id: string): Promise<{ ok: boolean }> {
   return fetchJson(`/nutrition/logs/${id}`, { method: 'DELETE' });
 }
 
+export function clearMealLogs(body: {
+  meal_type: MealType;
+  day_key?: string;
+}): Promise<{ ok: boolean; removed: number }> {
+  return fetchJson('/nutrition/logs/clear-meal', {
+    method: 'POST',
+    body: JSON.stringify(body),
+  });
+}
+
+export function getFoodComponents(foodId: string): Promise<{
+  composite: boolean;
+  parent: FoodRecord;
+  components: Array<{ food: FoodRecord; quantity: number }>;
+}> {
+  return fetchJson(`/nutrition/foods/${encodeURIComponent(foodId)}/components`);
+}
+
 export function repeatMeal(body: {
   from_day: string;
   to_day?: string;

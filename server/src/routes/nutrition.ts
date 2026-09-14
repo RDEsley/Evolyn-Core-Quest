@@ -242,6 +242,20 @@ nutritionRouter.delete('/foods/:id', async (req: AuthRequest, res) => {
   }
 });
 
+nutritionRouter.get('/foods/:id/components', async (req: AuthRequest, res) => {
+  try {
+    const resolved = await Foods.resolveComponents(req.userId!, String(req.params.id));
+    if (!resolved) {
+      res.status(404).json({ error: 'Alimento não encontrado.' });
+      return;
+    }
+    res.json(resolved);
+  } catch (error) {
+    console.error('GET /api/nutrition/foods/:id/components error:', error);
+    res.status(500).json({ error: 'Erro ao carregar componentes.' });
+  }
+});
+
 nutritionRouter.post('/foods/:id/favorite', async (req: AuthRequest, res) => {
   try {
     const favorite = req.body?.favorite !== false;
@@ -451,6 +465,24 @@ nutritionRouter.delete('/logs/:id', async (req: AuthRequest, res) => {
   } catch (error) {
     console.error('DELETE /api/nutrition/logs/:id error:', error);
     res.status(500).json({ error: 'Erro ao remover registro.' });
+  }
+});
+
+nutritionRouter.post('/logs/clear-meal', async (req: AuthRequest, res) => {
+  try {
+    if (!isMealType(req.body?.meal_type)) {
+      res.status(400).json({ error: 'Tipo de refeição inválido.' });
+      return;
+    }
+    const dayKey =
+      typeof req.body?.day_key === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(req.body.day_key)
+        ? req.body.day_key
+        : getTodaySaoPaulo();
+    const removed = await FoodLogs.removeMeal(req.userId!, dayKey, req.body.meal_type);
+    res.json({ ok: true, removed });
+  } catch (error) {
+    console.error('POST /api/nutrition/logs/clear-meal error:', error);
+    res.status(500).json({ error: 'Erro ao cancelar registro da refeição.' });
   }
 });
 
