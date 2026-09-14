@@ -1,50 +1,73 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { useReducedMotion } from 'framer-motion';
-import { APP_BOOT_MARK_SRC } from '@/lib/brand';
 import {
-  advanceBootPhraseState,
-  createInitialBootPhraseState,
-  randomBootPhrase,
-} from '@/lib/app-boot-phrases';
+  advanceBootTipState,
+  BOOT_TIP_ROTATE_MS,
+  createInitialBootTipState,
+  randomBootTip,
+} from '@/lib/boot-tips';
+import type { BootProgressState } from '@/lib/boot-progress';
+import type { BootThemeId } from '@/lib/boot-theme';
+import { BOOT_BACKGROUND_SRC } from '@/lib/boot-theme';
 
-const PHRASE_INTERVAL_MS = 4000;
+interface Props {
+  theme: BootThemeId;
+  progress: BootProgressState;
+  exiting?: boolean;
+}
 
 /** Loading inicial exclusivo da abertura do app — não substitui loaders internos. */
-export function AppBootScreen() {
+export function AppBootScreen({ theme, progress, exiting = false }: Props) {
   const reduceMotion = Boolean(useReducedMotion());
-  const [staticPhrase] = useState(randomBootPhrase);
-  const [{ order, index }, setPhraseState] = useState(createInitialBootPhraseState);
+  const halloween = theme === 'halloween';
+  const [staticTip] = useState(() => randomBootTip(halloween));
+  const [{ order, index }, setTipState] = useState(() => createInitialBootTipState(halloween));
+  const backgroundSrc = BOOT_BACKGROUND_SRC[theme];
 
   useEffect(() => {
-    if (reduceMotion) return undefined;
-    const id = window.setInterval(() => {
-      setPhraseState((current) => advanceBootPhraseState(current.order, current.index));
-    }, PHRASE_INTERVAL_MS);
-    return () => window.clearInterval(id);
-  }, [reduceMotion]);
+    const image = new Image();
+    image.src = backgroundSrc;
+  }, [backgroundSrc]);
 
-  const phrase = reduceMotion ? staticPhrase : (order[index] ?? order[0]);
+  useEffect(() => {
+    if (reduceMotion || exiting || progress.phase === 'error') return undefined;
+    const id = window.setInterval(() => {
+      setTipState((current) => advanceBootTipState(current.order, current.index, halloween));
+    }, BOOT_TIP_ROTATE_MS);
+    return () => window.clearInterval(id);
+  }, [exiting, halloween, progress.phase, reduceMotion]);
+
+  const tip = reduceMotion ? staticTip : (order[index] ?? order[0]);
+  const percent = Math.max(0, Math.min(100, Math.round(progress.percent)));
+  const status = progress.status;
 
   return (
     <div
-      className="app-boot-screen"
+      className={`app-boot-screen app-boot-screen--${theme}${exiting ? ' is-exiting' : ''}`}
+      style={{ '--boot-bg-image': `url('${backgroundSrc}')` } as CSSProperties}
       role="status"
       aria-live="polite"
       aria-label="Carregando Evolyn"
     >
-      <div className="app-boot-screen__glow" aria-hidden />
-      <div className="app-boot-screen__mark-wrap">
-        <img
-          src={APP_BOOT_MARK_SRC}
-          alt=""
-          className="app-boot-screen__mark"
-          width={128}
-          height={128}
-        />
+      <div className="app-boot-screen__scrim" aria-hidden />
+      <div className="app-boot-screen__panel">
+        <p className="app-boot-screen__status" key={status}>
+          {status}
+        </p>
+        <div
+          className="app-boot-screen__track"
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={percent}
+          aria-label="Progresso da inicialização"
+        >
+          <span className="app-boot-screen__fill" style={{ width: `${percent}%` }} />
+        </div>
+        <p className="app-boot-screen__tip" key={tip}>
+          {tip}
+        </p>
       </div>
-      <p className="app-boot-screen__tagline" key={phrase}>
-        {phrase}
-      </p>
     </div>
   );
 }

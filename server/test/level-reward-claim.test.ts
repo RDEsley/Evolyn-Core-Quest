@@ -185,6 +185,53 @@ describe('level reward claims', () => {
     expect(result.summary.leaves).toBe(0);
   });
 
+  it('resolves Mega Plant drops on the server before the atomic claim', async () => {
+    findById.mockResolvedValue({ gamificacao: { nivel_xp: xpFloorForLevel(5) } });
+    rpc.mockImplementation(async (_name: string, args: { p_rewards: Array<Record<string, unknown>> }) => ({
+      data: {
+        ...awarded,
+        claimed_levels: [5],
+        rewards: args.p_rewards,
+      },
+      error: null,
+    }));
+
+    const result = await claimLevelReward('user-1', 5);
+    const persistedCandidate = (rpc.mock.calls[0]?.[1] as { p_rewards: Array<{ megaPlant?: { resolved: boolean; drops: unknown[] } }> }).p_rewards[0];
+    expect(persistedCandidate.megaPlant?.resolved).toBe(true);
+    expect(persistedCandidate.megaPlant?.drops.length).toBeGreaterThanOrEqual(3);
+    expect(persistedCandidate.megaPlant?.drops.length).toBeLessThanOrEqual(5);
+    expect(result.rewards[0]?.megaPlant?.drops).toEqual(persistedCandidate.megaPlant?.drops);
+  });
+
+  it('returns the persisted Mega Plant pack on retry instead of the new candidate', async () => {
+    findById.mockResolvedValue({ gamificacao: { nivel_xp: xpFloorForLevel(5) } });
+    let persisted: Record<string, unknown> | undefined;
+    rpc.mockImplementation(async (_name: string, args: { p_rewards: Array<Record<string, unknown>> }) => {
+      if (!persisted) {
+        persisted = args.p_rewards[0];
+        return { data: { ...awarded, claimed_levels: [5], rewards: [persisted] }, error: null };
+      }
+      return {
+        data: {
+          ...awarded,
+          status: 'already_claimed',
+          claimed_levels: [],
+          already_claimed_levels: [5],
+          rewards: [persisted],
+          summary: { leaves: 0, goldenLeaves: 0, frozenStreak: 0, fallbackLeaves: 0, cosmeticIds: [] },
+        },
+        error: null,
+      };
+    });
+
+    const first = await claimLevelReward('user-1', 5);
+    const retry = await claimLevelReward('user-1', 5);
+    expect(retry.alreadyClaimed).toBe(true);
+    expect(retry.rewards[0]?.megaPlant?.drops).toEqual(first.rewards[0]?.megaPlant?.drops);
+    expect(retry.summary).toEqual({ leaves: 0, goldenLeaves: 0, frozenStreak: 0, fallbackLeaves: 0, cosmeticIds: [] });
+  });
+
   it('keeps concurrent requests exactly-once according to the locked RPC', async () => {
     rpc
       .mockResolvedValueOnce({ data: awarded, error: null })

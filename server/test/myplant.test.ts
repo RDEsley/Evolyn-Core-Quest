@@ -4,8 +4,12 @@ import { resolve } from 'node:path';
 import {
   calculatePassiveLeaves,
   PLANT_WATER_DOSE_ML,
+  resolveGardenTime,
+  resolvePlantLevel,
   resolvePlantStage,
 } from '../../shared/myplant.js';
+import { deriveMyPlantReminder, reminderDeepLinkUrl } from '../../shared/reminders.js';
+import { normalizePlantName } from '../src/services/myplant.js';
 
 const migration = readFileSync(
   resolve(process.cwd(), '../supabase/migrations/20260914141228_myplant_vertical_slice.sql'),
@@ -15,6 +19,12 @@ const visualManifest = readFileSync(
   resolve(process.cwd(), '../client/src/features/myplant/myplant-assets.ts'),
   'utf8',
 );
+const v4Migration = readFileSync(
+  resolve(process.cwd(), '../supabase/migrations/20260914192945_myplant_v4_experience.sql'),
+  'utf8',
+);
+const plantRoutes = readFileSync(resolve(process.cwd(), 'src/routes/plant.ts'), 'utf8');
+const plantClient = readFileSync(resolve(process.cwd(), '../client/src/lib/api/plant.ts'), 'utf8');
 
 describe('MyPlant stage resolver', () => {
   it.each([
@@ -27,6 +37,24 @@ describe('MyPlant stage resolver', () => {
   it('normaliza entradas inválidas sem produzir estágio impossível', () => {
     expect(resolvePlantStage(Number.NaN)).toBe('d0');
     expect(resolvePlantStage(-3)).toBe('d0');
+  });
+});
+
+describe('MyPlant conceptual levels', () => {
+  it.each([[0, 1], [3, 1], [4, 2], [10, 2], [11, 3], [20, 3], [21, 4], [29, 4], [30, 5]] as const)(
+    'maps growth day %s to level %s',
+    (day, level) => expect(resolvePlantLevel(day).level).toBe(level),
+  );
+});
+
+describe('MyPlant garden clock', () => {
+  it.each([
+    ['2026-09-14T08:00:00Z', 'morning'],
+    ['2026-09-14T15:00:00Z', 'day'],
+    ['2026-09-14T20:30:00Z', 'sunset'],
+    ['2026-09-15T02:00:00Z', 'night'],
+  ] as const)('resolves %s in Sao Paulo as %s', (iso, expected) => {
+    expect(resolveGardenTime(new Date(iso))).toBe(expected);
   });
 });
 
@@ -83,5 +111,76 @@ describe('MyPlant visual contract', () => {
     const matches = visualManifest.match(/\.mp3'/g) ?? [];
     expect(matches).toHaveLength(13);
     expect(visualManifest).toContain("`${ROOT}/music/${name}`");
+  });
+});
+
+describe('MyPlant V4 rewards and settings', () => {
+  it('defines all 30 currency-only rewards without unlock catalog fields', () => {
+    const values = v4Migration.match(/\(\d+, \d+, \d+\)/g) ?? [];
+    expect(values).toHaveLength(30);
+    expect(v4Migration).not.toMatch(/species_unlock|pot_unlock|skin_unlock|rarity|price/);
+    expect(v4Migration).toContain('(30, 120, 2)');
+  });
+
+  it('guards reward claim by progress and two independent uniqueness constraints', () => {
+    expect(v4Migration).toContain('p_reward_day > v_plant.growth_day');
+    expect(v4Migration).toContain('unique (user_id, idempotency_key)');
+    expect(v4Migration).toContain('unique (user_plant_id, reward_day)');
+    expect(v4Migration).toContain('pg_advisory_xact_lock');
+    expect(v4Migration).toContain("'already_claimed'");
+  });
+
+  it('keeps day 30 active without advancing past the cap', () => {
+    expect(v4Migration).toContain('v_daily.growth_awarded := true');
+    expect(v4Migration).toContain('if v_plant.growth_day < 30 then');
+    expect(v4Migration).toContain('v_plant.growth_day := v_plant.growth_day + 1');
+  });
+
+  it('keeps tables and the claim RPC service-role only', () => {
+    expect(v4Migration).toContain('enable row level security');
+    expect(v4Migration).toContain('from public, anon, authenticated');
+    expect(v4Migration).toContain('to service_role');
+  });
+
+  it('keeps ownership server-side and never accepts reward amounts from the client', () => {
+    expect(plantRoutes).toContain('plantRouter.use(requireAuth)');
+    expect(plantRoutes).toContain('claimMyPlantGrowthReward(req.userId!, day, idempotencyKey)');
+    const claimClient = plantClient.slice(plantClient.indexOf('claimMyPlantGrowthReward'));
+    expect(claimClient).not.toMatch(/leaves\s*:/);
+    expect(claimClient).not.toMatch(/golden_leaves\s*:/);
+  });
+});
+
+describe('MyPlant naming', () => {
+  it('normalizes valid names without changing accents', () => {
+    expect(normalizePlantName('  Lírio   Verde  ')).toBe('Lírio Verde');
+  });
+
+  it.each(['', 'A', 'nome com <tag>', 'x'.repeat(25)])('rejects invalid name %s', (name) => {
+    expect(() => normalizePlantName(name)).toThrow();
+  });
+});
+
+describe('MyPlant reminders', () => {
+  const settings = {
+    reminders_enabled: true,
+    reminder_start: '08:00',
+    reminder_end: '20:00',
+    reminder_interval_minutes: 180,
+    cup_size_ml: 250,
+    daily_water_goal_ml: 2_000,
+  } as const;
+  const today = { day_key: '2026-09-14', water_ml: 500, goal_ml: 2_000, percent: 0.25, growth_awarded: false };
+
+  it('uses the canonical scheduler and MyPlant deep link while care is pending', () => {
+    const [reminder] = deriveMyPlantReminder(settings, today, '2026-09-14T12:00:00Z');
+    expect(reminder?.schedule).toEqual({ kind: 'recurring', times: ['08:00', '11:00', '14:00', '17:00', '20:00'], weekdays: [0, 1, 2, 3, 4, 5, 6] });
+    expect(reminderDeepLinkUrl(reminder!.id)).toBe('/myplant');
+  });
+
+  it('suppresses reminders after the daily growth threshold or opt-out', () => {
+    expect(deriveMyPlantReminder({ ...settings, reminders_enabled: false }, today)).toEqual([]);
+    expect(deriveMyPlantReminder(settings, { ...today, percent: 0.8 })).toEqual([]);
+    expect(deriveMyPlantReminder(settings, { ...today, growth_awarded: true })).toEqual([]);
   });
 });

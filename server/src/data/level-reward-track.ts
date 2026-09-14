@@ -1,14 +1,113 @@
+import { randomInt } from 'node:crypto';
 import { MAX_ACCOUNT_LEVEL, xpFloorForLevel } from '../types/index.js';
 import {
   LEVEL_REWARD_TRACK_VERSION,
+  isMegaPlantLevel,
   resolveLevelCheckpointTier,
   type LevelCheckpointTier,
   type LevelRewardDefinition,
   type LevelRewardItem,
   type LevelRewardLane,
+  type MegaPlantDrop,
+  type MegaPlantDropRarity,
 } from '../../../shared/progression/level-reward-types.js';
 
 export const LEVEL_REWARD_FROZEN_FALLBACK_LEAVES = 25;
+
+export const MEGA_PLANT_MAX_SLOTS = 5 as const;
+export const MEGA_PLANT_SLOT_CHANCES = Object.freeze([1, 1, 1, 0.55, 0.25] as const);
+
+interface MegaPlantPoolEntry {
+  id: string;
+  rarity: MegaPlantDropRarity;
+  weight: number;
+  resolveItem: (level: number, lane: LevelRewardLane) => MegaPlantDrop['item'];
+}
+
+/** Pool V1 publicado em um único lugar. Somente tipos já suportados pela economia. */
+export const MEGA_PLANT_DROP_POOL: readonly MegaPlantPoolEntry[] = Object.freeze<MegaPlantPoolEntry[]>([
+  {
+    id: 'leaves_common', rarity: 'common', weight: 58,
+    resolveItem: (level, lane) => ({
+      type: 'leaves',
+      amount: Math.round((18 + Math.floor(level / 25) * 4) * (lane === 'premium' ? 1.25 : 1)),
+    }),
+  },
+  {
+    id: 'leaves_uncommon', rarity: 'uncommon', weight: 25,
+    resolveItem: (level, lane) => ({
+      type: 'leaves',
+      amount: Math.round((34 + Math.floor(level / 25) * 7) * (lane === 'premium' ? 1.25 : 1)),
+    }),
+  },
+  {
+    id: 'golden_rare', rarity: 'rare', weight: 12,
+    resolveItem: (level) => ({
+      type: 'golden_leaves',
+      amount: level === MAX_ACCOUNT_LEVEL ? 5 : level >= 150 ? 3 : level >= 50 ? 2 : 1,
+    }),
+  },
+  {
+    id: 'frozen_very_rare', rarity: 'very_rare', weight: 5,
+    resolveItem: () => ({
+      type: 'frozen_streak', amount: 1, fallbackLeaves: LEVEL_REWARD_FROZEN_FALLBACK_LEAVES,
+    }),
+  },
+]);
+
+const MEGA_PLANT_POOL_WEIGHT = MEGA_PLANT_DROP_POOL.reduce((total, entry) => total + entry.weight, 0);
+
+function secureRandomUnit(): number {
+  return randomInt(0, 1_000_000) / 1_000_000;
+}
+
+function selectMegaPlantPoolEntry(randomUnit: number): MegaPlantPoolEntry {
+  let cursor = Math.min(Math.max(randomUnit, 0), 0.999999999) * MEGA_PLANT_POOL_WEIGHT;
+  for (const entry of MEGA_PLANT_DROP_POOL) {
+    cursor -= entry.weight;
+    if (cursor < 0) return entry;
+  }
+  return MEGA_PLANT_DROP_POOL[MEGA_PLANT_DROP_POOL.length - 1]!;
+}
+
+function aggregateMegaPlantItems(drops: readonly MegaPlantDrop[]): LevelRewardItem[] {
+  const leaves = drops.reduce((total, drop) => total + (drop.item.type === 'leaves' ? drop.item.amount : 0), 0);
+  const golden = drops.reduce((total, drop) => total + (drop.item.type === 'golden_leaves' ? drop.item.amount : 0), 0);
+  const frozen = drops.reduce((total, drop) => total + (drop.item.type === 'frozen_streak' ? drop.item.amount : 0), 0);
+  return [
+    ...(leaves > 0 ? [{ type: 'leaves' as const, amount: leaves }] : []),
+    ...(golden > 0 ? [{ type: 'golden_leaves' as const, amount: golden }] : []),
+    ...(frozen > 0 ? [{ type: 'frozen_streak' as const, amount: frozen, fallbackLeaves: LEVEL_REWARD_FROZEN_FALLBACK_LEAVES }] : []),
+  ];
+}
+
+export function resolveMegaPlantReward(
+  reward: LevelRewardDefinition,
+  randomUnit: () => number = secureRandomUnit,
+): LevelRewardDefinition {
+  if (!isMegaPlantLevel(reward.level)) return reward;
+  const drops: MegaPlantDrop[] = [];
+  for (let index = 0; index < MEGA_PLANT_SLOT_CHANCES.length; index += 1) {
+    if (randomUnit() >= MEGA_PLANT_SLOT_CHANCES[index]!) continue;
+    const entry = selectMegaPlantPoolEntry(randomUnit());
+    drops.push({
+      slot: index + 1,
+      poolId: entry.id,
+      rarity: entry.rarity,
+      item: entry.resolveItem(reward.level, reward.lane),
+    });
+  }
+  const fixedCosmetics = reward.items.filter((item) => item.type === 'cosmetic');
+  return Object.freeze({
+    ...reward,
+    items: Object.freeze([...aggregateMegaPlantItems(drops), ...fixedCosmetics]),
+    megaPlant: Object.freeze({
+      maxSlots: MEGA_PLANT_MAX_SLOTS,
+      resolved: true,
+      drops: Object.freeze(drops),
+    }),
+  });
+}
 
 interface TrackCosmeticReward {
   cosmeticId: string;
@@ -47,17 +146,18 @@ function buildEconomyItems(
   checkpoint: LevelCheckpointTier,
   lane: LevelRewardLane,
 ): LevelRewardItem[] {
+  // Folhas douradas: bump leve/moderado (2026-09) — ver docs/internal/NOTES.md.
   const base: LevelRewardItem[] = (() => {
     switch (checkpoint) {
       case 'final':
         return [
           { type: 'leaves', amount: 280 },
-          { type: 'golden_leaves', amount: 12 },
+          { type: 'golden_leaves', amount: 14 },
         ];
       case 'prestige':
         return [
           { type: 'leaves', amount: 92 + Math.floor(level / 2) },
-          { type: 'golden_leaves', amount: 4 },
+          { type: 'golden_leaves', amount: 5 },
           {
             type: 'frozen_streak',
             amount: 1,
@@ -67,7 +167,7 @@ function buildEconomyItems(
       case 'major':
         return [
           { type: 'leaves', amount: 72 + Math.floor(level / 5) * 2 },
-          { type: 'golden_leaves', amount: 3 },
+          { type: 'golden_leaves', amount: 4 },
           {
             type: 'frozen_streak',
             amount: 1,
@@ -77,10 +177,14 @@ function buildEconomyItems(
       case 'checkpoint':
         return [
           { type: 'leaves', amount: 38 + Math.floor(level / 10) * 3 },
-          { type: 'golden_leaves', amount: 2 },
+          { type: 'golden_leaves', amount: 3 },
         ];
       case 'minor':
-        return [{ type: 'leaves', amount: 28 + Math.floor(level / 10) * 3 }];
+        // Mega Plant (a cada 5): folhas + 1 dourada — UI apresenta como presente especial.
+        return [
+          { type: 'leaves', amount: 30 + Math.floor(level / 10) * 3 },
+          { type: 'golden_leaves', amount: 1 },
+        ];
       default:
         return [{ type: 'leaves', amount: leavesForStandardLevel(level) }];
     }
@@ -111,6 +215,9 @@ function buildLevelReward(level: number): LevelRewardDefinition {
       ...buildEconomyItems(level, checkpoint, lane),
       ...cosmetics.map<LevelRewardItem>((item) => ({ type: 'cosmetic', ...item })),
     ]),
+    ...(isMegaPlantLevel(level)
+      ? { megaPlant: Object.freeze({ maxSlots: MEGA_PLANT_MAX_SLOTS, resolved: false, drops: Object.freeze([]) }) }
+      : {}),
   });
 }
 

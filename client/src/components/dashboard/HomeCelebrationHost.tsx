@@ -9,7 +9,14 @@ import {
   type HomeCelebration,
 } from '@/lib/home-celebrations';
 import { setCelebrationNavLocked, isCelebrationNavLocked } from '@/lib/celebration-nav-lock';
-import { playStreak } from '@/lib/sounds';
+import {
+  playFrozenStreakCeremonySound,
+  playStreak,
+  playStreakUpCeremonySound,
+  preloadEventSounds,
+  stopFrozenStreakCeremonySound,
+  stopStreakUpCeremonySound,
+} from '@/lib/sounds';
 import { successHaptic } from '@/lib/platform/native-runtime';
 import {
   acquireFullscreenCelebration,
@@ -126,12 +133,15 @@ export function HomeCelebrationHost() {
 
     const idleTimer = window.setTimeout(() => {
       void prewarmLottieAsset(FIRE_STREAK_URL);
+      preloadEventSounds(['streakUp', 'frozenStreak']);
     }, 2500);
 
     return () => {
       window.removeEventListener(HOME_CELEBRATION_QUEUED_EVENT, tryStart);
       window.clearTimeout(idleTimer);
       setCelebrationNavLocked(false);
+      stopStreakUpCeremonySound(80);
+      stopFrozenStreakCeremonySound(80);
       if (showingRef.current) {
         releaseFullscreenCelebration('streak');
         releaseFullscreenCelebration('frozen');
@@ -148,6 +158,8 @@ export function HomeCelebrationHost() {
       timers.push(
         window.setTimeout(() => {
           const slot = event.kind === 'frozen' ? 'frozen' : 'streak';
+          if (event.kind === 'streak_up') stopStreakUpCeremonySound(140);
+          else stopFrozenStreakCeremonySound(140);
           consumeHomeCelebration(event.id);
           releaseFullscreenCelebration(slot);
           showingRef.current = false;
@@ -171,6 +183,7 @@ export function HomeCelebrationHost() {
 
   const dismissFrozen = () => {
     if (!event || event.kind !== 'frozen') return;
+    stopFrozenStreakCeremonySound(120);
     consumeHomeCelebration(event.id);
     releaseFullscreenCelebration('frozen');
     showingRef.current = false;
@@ -207,19 +220,19 @@ function StreakUpOverlay({ event, reduceMotion }: StreakUpOverlayProps) {
   useEffect(() => {
     if (reduceMotion) {
       setPhase('to');
-      playStreak();
+      playStreakUpCeremonySound(playStreak);
       if (!hapticDone.current) {
         hapticDone.current = true;
         void successHaptic();
       }
-      return;
+      return () => stopStreakUpCeremonySound(160);
     }
 
     setPhase('from');
     const spin = window.setTimeout(() => setPhase('spin'), STREAK_HOLD_FROM_MS);
     const impact = window.setTimeout(() => {
       setPhase('impact');
-      playStreak();
+      playStreakUpCeremonySound(playStreak);
       if (!hapticDone.current) {
         hapticDone.current = true;
         void successHaptic();
@@ -231,6 +244,7 @@ function StreakUpOverlay({ event, reduceMotion }: StreakUpOverlayProps) {
       window.clearTimeout(spin);
       window.clearTimeout(impact);
       window.clearTimeout(to);
+      stopStreakUpCeremonySound(160);
     };
   }, [event.id, reduceMotion]);
 
@@ -296,6 +310,8 @@ interface FrozenOverlayProps {
 function FrozenOverlay({ event, reduceMotion, onDismiss }: FrozenOverlayProps) {
   useEffect(() => {
     void successHaptic();
+    playFrozenStreakCeremonySound();
+    return () => stopFrozenStreakCeremonySound(160);
   }, [event.id]);
 
   return (

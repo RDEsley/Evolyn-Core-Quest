@@ -113,8 +113,16 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
   - Reminders derivados (`routine-item:`) já ignoram Activity ausente/arquivada.
   - Archive de Activity/rotina é soft; sem hard delete automático de rotinas arquivadas.
 
+## Boot / splash
+
+- UI: `AppBootGate` + `AppBootScreen` + `styles/app-boot.css`. Backgrounds em `client/public/media/boot/` (arte fornecida; não regenerar).
+- Tema: `resolveBootTheme` (`boot-theme.ts`) — Halloween **24 out–1 nov** civil `America/Sao_Paulo`.
+- Progresso: `resolveBootProgress` — milestones reais `authLoading` / `dataReady`; nunca 100% enquanto bloqueado; shell HTML espelha o visual até React montar.
+- Tips: `boot-tips.ts` (rotação ≥4.5s). Sem autoplay de `opening.mp3`.
+
 ## Economy 2.0 / Presente Diário
 
+- **SFX de eventos Evolyn** (`client/public/media/sounds/events/` + `event-assets.ts` / slots em `engine.ts`): levelup, streakup, frozen, opening-gift, plant-grown-up, water hold. Respeitam `som_habilitado` + `sfx_volume` (ganho local). Packs de click/rest/timer intactos. `opening.mp3` e `animated-music.mp3` estão versionados mas **sem hook** (boot é gate curto; sem sequência “animated” inequívoca). `frozen-streak-sound.mp3` é áudio **original Evolyn** (substituiu o SampleFocus).
 - **Pool de Atividades/Checks**: `ACTIVITY_DAILY_XP_CAP = 250` (`shared/economy/activity-xp.ts`). XP full = 30, mínimo = 10. `ACTIVITY_XP_DISTINCT_CAP` está deprecado (não limita mais).
 - Releases grandes lançadas aos usuários devem bumpa a `version` em `package.json` (ex.: `0.3.0`). Commits internos não precisam de bump; clientes usam a version para detectar atualização.
 - Persistência no JSON `xp_diario` (sem migration de coluna): `activity_ganho_hoje`, `workout_awarded_today`, `workout_reward_xp`, `note_rewarded_ids`. `ganho_hoje` continua como total de display do dia.
@@ -124,6 +132,16 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
 - **Presente Diário**: unlock quando `activity_ganho_hoje >= 250`; tabela `daily_reward_claims` (migration `20260907120000_daily_reward_claims.sql`); `GET/POST /api/daily-gift/status|claim`. RNG server-side (55/36/5/2/1/0.9/0.1%); retry idempotente. Secret pool nunca inclui `borda_admin`. Fallbacks: secret vazio → 100 Folhas douradas; mythic titles vazios → 1000 Folhas.
 - UI: `DailyXpMetaCard` (Atividades) + `DailyGiftOverlay`; Home NextUp mostra card opcional se `daily_gift_ready`. `/workouts/stats` e `/day` expõem `activity_xp_hoje` / cap. Cosméticos novos do gift vão em `preferencias.unseen_cosmetic_ids` (badge no Perfil).
 - Cosméticos (ondas de raridade): `borda_prata` unobtainable; esmeralda/ametista/imparável → lendária; fogo/lendária → mítica; `titulo_mestre`/`titulo_fenix` → mítico; `titulo_dono_do_jogo` → secreto.
+
+## Caminho da Evolução / Level Rewards
+
+- Trilha: `server/src/data/level-reward-track.ts` (`buildEconomyItems`). UI: `/progresso/niveis` (`LevelPathPage` + `level-path.css`).
+- Free = níveis ímpares; Premium = pares. Entitlement: `has_level_pass`. Compra de Level Pass ainda é **stub** na UI (pagamento não configurado); upsell abre modal ao tocar reward premium bloqueada.
+- **Mega Plant real**: a cada nível múltiplo de 5 (`isMegaPlantLevel`). O servidor resolve até 5 slots usando o pool ponderado central de `level-reward-track.ts`: 3 slots garantidos, 4º com 55% e 5º com 25%; pesos 58% Folhas, 25% Folhas maiores, 12% Folhas douradas e 5% Frozen Streak. Itens iguais são agregados para o grant, mas cada drop permanece no snapshot/reveal.
+- O claim reutiliza a transação `claim_level_rewards`: lock do perfil + PK `(user_id, level, track_version)` + `reward_snapshot`. Assim retry/concorrência retornam o mesmo pack persistido e não rolam/concedem novamente. Free/premium e grandfather continuam validados antes do RPC; cosméticos fixos dos grandes marcos são preservados fora do RNG.
+- Visual: Mega Plant dourado; free=1 presente, premium=Mega+2 accents. Compra do Level Pass continua indisponível e o backend nunca libera lane premium sem entitlement/grandfather válido.
+- **Folhas douradas (ajuste moderado 2026-09)**: final 14 (era 12), prestige 5 (4), major 4 (3), checkpoint 3 (2); minor passa a 1 golden + folhas. Premium: +1 golden e ×1.4 folhas sobre a base free (inalterado).
+- Claim/API inalterados; sem migration nesta entrega.
 
 ## Alimentação — emoji de alimentos
 
@@ -255,3 +273,10 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
 - Compras de áudio, resgates públicos e recuperações pagas de streak são serializados no banco. Respostas de débito expõem `balanceAfter` para feedback de carteira sem adivinhar saldo no cliente.
 - Preços dos sons e recompensas dos códigos públicos são validados contra a RPC SQL por teste de paridade. Como a migration publicada é imutável, qualquer mudança futura nesses catálogos exige uma migration/RPC nova junto da alteração TypeScript.
 - Retry de conclusão de Activity usa o `completed_at` e o `day_key` do log persistido para reconciliar Dia Ativo, bônus de rotina e Presente Diário. Um retorno `duplicate` significa retomar efeitos derivados idempotentes, não encerrar o fluxo.
+# MyPlant V4
+
+- Jardim Evolyn imersivo com quatro períodos do dia, rega circular por hold, efeitos leves e renda passiva coletável diretamente no cenário.
+- Vertical slice continua restrito a `sprout_01` + vaso `default`; sem catálogo, loja ou unlock fictício.
+- Trilha fixa de 30 dias usa apenas Folhas/Folhas Douradas e claims atômicos/idempotentes.
+- Coleção e personalização exibem somente itens reais; nome e lembretes de cuidado são persistidos server-side.
+- Modo foto é apenas visual nesta versão: não oferece botão falso de salvar quando captura cross-platform não é garantida.

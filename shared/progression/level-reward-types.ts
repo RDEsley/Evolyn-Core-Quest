@@ -19,6 +19,21 @@ export type LevelRewardItem =
   | { type: 'frozen_streak'; amount: number; fallbackLeaves: number }
   | { type: 'cosmetic'; cosmeticId: string; fallbackLeaves: number };
 
+export type MegaPlantDropRarity = 'common' | 'uncommon' | 'rare' | 'very_rare';
+
+export interface MegaPlantDrop {
+  slot: number;
+  poolId: string;
+  rarity: MegaPlantDropRarity;
+  item: Exclude<LevelRewardItem, { type: 'cosmetic' }>;
+}
+
+export interface MegaPlantPack {
+  maxSlots: 5;
+  resolved: boolean;
+  drops: readonly MegaPlantDrop[];
+}
+
 export interface LevelRewardDefinition {
   level: number;
   trackVersion: typeof LEVEL_REWARD_TRACK_VERSION;
@@ -27,6 +42,8 @@ export interface LevelRewardDefinition {
   checkpoint: LevelCheckpointTier;
   xpFloor: number;
   items: readonly LevelRewardItem[];
+  /** Presente ponderado de marcos múltiplos de 5; drops só existem após resolução server-side. */
+  megaPlant?: MegaPlantPack;
 }
 
 export interface LevelRewardGrantSummary {
@@ -86,6 +103,11 @@ export function resolveLevelCheckpointTier(level: number): LevelCheckpointTier {
   if (level % 10 === 0) return 'checkpoint';
   if (level % 5 === 0) return 'minor';
   return 'standard';
+}
+
+/** Marcos a cada 5 níveis — presentes “Mega Plant” na UI do Caminho. */
+export function isMegaPlantLevel(level: number): boolean {
+  return Number.isInteger(level) && level > 0 && level % 5 === 0;
 }
 
 export function lastVisibleLevelFor(currentLevel: number, maxLevel = MAX_ACCOUNT_LEVEL): number {

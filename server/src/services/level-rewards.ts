@@ -3,6 +3,7 @@ import { User } from '../domain/User.js';
 import {
   LEVEL_REWARD_TRACK_V1,
   canClaimLevelReward,
+  resolveMegaPlantReward,
   resolveClaimableReward,
   resolveLevelReward,
 } from '../data/level-reward-track.js';
@@ -249,12 +250,13 @@ async function claimResolvedRewards(
   levels: readonly number[],
   entitlement: LevelPassEntitlement,
 ): Promise<LevelRewardClaimResponse> {
-  const rewards = levels.map((level) =>
-    resolveClaimableReward(level, {
+  const rewards = levels.map((level) => {
+    const reward = resolveClaimableReward(level, {
       hasLevelPass: entitlement.hasLevelPass,
       legacyThrough: entitlement.legacyThrough,
-    }),
-  );
+    });
+    return reward ? resolveMegaPlantReward(reward) : null;
+  });
   if (rewards.some((reward) => !reward)) {
     throw serviceError('Recompensa de nível inválida.', 400);
   }
@@ -301,13 +303,14 @@ async function claimPreviewRewards(
   const rewards = claimedLevels
     .map((level) => resolveClaimableReward(level, entitlement))
     .filter((reward): reward is NonNullable<typeof reward> => reward != null);
+  const resolvedRewards = rewards.map((reward) => resolveMegaPlantReward(reward));
   return {
     status: claimedLevels.length ? 'awarded' : 'already_claimed',
     alreadyClaimed: claimedLevels.length === 0,
     claimedLevels,
     alreadyClaimedLevels: requestedLevels.filter((level) => !claimedLevels.includes(level)),
-    rewards,
-    summary: summarizePreviewRewards(rewards),
+    rewards: resolvedRewards,
+    summary: summarizePreviewRewards(resolvedRewards),
   };
 }
 

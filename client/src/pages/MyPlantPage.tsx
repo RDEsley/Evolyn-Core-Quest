@@ -1,25 +1,30 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Leaf, LoaderCircle, RefreshCw, Sparkles } from 'lucide-react';
-import type { PlantExpression, PlantHomeSnapshot } from '@shared/myplant';
-import { claimMyPlantPassive, getMyPlantHome, waterMyPlant } from '@/lib/api/plant';
+import { BellRing, ChevronRight, Info, Leaf, LoaderCircle, RefreshCw, Sprout, X } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import {
+  resolveGardenTime,
+  resolvePlantLevel,
+  type PlantExpression,
+  type PlantHomeSnapshot,
+  type PlantSettings,
+} from '@shared/myplant';
+import {
+  claimMyPlantGrowthReward,
+  claimMyPlantPassive,
+  getMyPlantHome,
+  updateMyPlantSettings,
+  waterMyPlant,
+} from '@/lib/api/plant';
 import { emitWalletChanged } from '@/lib/wallet-events';
+import { emitLeafFlight } from '@/lib/leaf-flight';
 import { successHaptic } from '@/lib/platform/native-runtime';
-import { playSuccess } from '@/lib/sounds/engine';
+import { playPlantGrowthSound, playPlantHappy, playPlantWaterComplete, preloadEventSounds, stopPlantGrowthSound } from '@/lib/sounds/engine';
 import { useAuth } from '@/hooks/useAuth';
-import { MyPlantScene } from '@/features/myplant/MyPlantScene';
-import { WaterHoldButton } from '@/features/myplant/WaterHoldButton';
-import { MyPlantMusicButton } from '@/features/myplant/MyPlantMusicButton';
+import { MyPlantGarden } from '@/features/myplant/MyPlantGarden';
+import { GrowthTrack } from '@/features/myplant/GrowthTrack';
 import { useMyPlantMusic } from '@/features/myplant/useMyPlantMusic';
 import { MYPLANT_STAGE_ASSETS } from '@/features/myplant/myplant-assets';
 import '@/features/myplant/myplant.css';
-
-function timeOfDay(): 'morning' | 'day' | 'evening' | 'night' {
-  const hour = new Date().getHours();
-  if (hour < 6 || hour >= 21) return 'night';
-  if (hour < 11) return 'morning';
-  if (hour < 18) return 'day';
-  return 'evening';
-}
 
 function nextStage(stage: PlantHomeSnapshot['stage']): PlantHomeSnapshot['stage'] | null {
   const stages = ['d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7'] as const;
@@ -27,20 +32,40 @@ function nextStage(stage: PlantHomeSnapshot['stage']): PlantHomeSnapshot['stage'
   return index >= 0 && index < stages.length - 1 ? stages[index + 1] : null;
 }
 
+function readCachedSnapshot(cacheKey: string): PlantHomeSnapshot | null {
+  try {
+    const value = JSON.parse(localStorage.getItem(cacheKey) ?? 'null') as Partial<PlantHomeSnapshot> | null;
+    if (!value?.plant_id || !value.today || !value.passive || !value.stage) return null;
+    return {
+      ...value,
+      display_name: value.display_name || 'Broto Evolyn',
+      level: value.level ?? resolvePlantLevel(value.growth_day ?? 0),
+      settings: value.settings ?? {
+        reminders_enabled: false, reminder_start: '08:00', reminder_end: '20:00',
+        reminder_interval_minutes: 180, cup_size_ml: 250, daily_water_goal_ml: value.today.goal_ml,
+      },
+      rewards: value.rewards ?? [],
+    } as PlantHomeSnapshot;
+  } catch { return null; }
+}
+
 export function MyPlantPage() {
+  const navigate = useNavigate();
   const { user, applyUser } = useAuth();
   const cacheKey = `evolyn:myplant:snapshot:${user?.id ?? 'anonymous'}`;
-  const [snapshot, setSnapshot] = useState<PlantHomeSnapshot | null>(() => {
-    try { return JSON.parse(localStorage.getItem(cacheKey) ?? 'null') as PlantHomeSnapshot | null; }
-    catch { return null; }
-  });
+  const [snapshot, setSnapshot] = useState<PlantHomeSnapshot | null>(() => readCachedSnapshot(cacheKey));
   const [loading, setLoading] = useState(!snapshot);
   const [error, setError] = useState<string | null>(null);
   const [watering, setWatering] = useState(false);
   const [claiming, setClaiming] = useState(false);
+  const [claimingDay, setClaimingDay] = useState<number | null>(null);
   const [reaction, setReaction] = useState<PlantExpression>('idle');
+  const [waterProgress, setWaterProgress] = useState(0);
   const [message, setMessage] = useState<string | null>(null);
-  const [background] = useState(timeOfDay);
+  const [background, setBackground] = useState(resolveGardenTime);
+  const [photoMode, setPhotoMode] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsSaving, setSettingsSaving] = useState(false);
   const requestVersion = useRef(0);
   const reactionTimer = useRef<number | undefined>(undefined);
   const globalSound = user?.preferencias?.som_habilitado ?? true;
@@ -60,7 +85,7 @@ export function MyPlantPage() {
       const next = await getMyPlantHome();
       if (version === requestVersion.current) commitSnapshot(next);
     } catch {
-      if (version === requestVersion.current) setError('Não foi possível atualizar agora. Mostrando o último estado salvo.');
+      if (version === requestVersion.current) setError('Sem conexão. Você ainda pode ver o último estado salvo.');
     } finally {
       if (version === requestVersion.current) setLoading(false);
     }
@@ -69,6 +94,20 @@ export function MyPlantPage() {
   useEffect(() => { void load(); return () => { requestVersion.current += 1; }; }, [load]);
   useEffect(() => () => { if (reactionTimer.current) window.clearTimeout(reactionTimer.current); }, []);
   useEffect(() => {
+    preloadEventSounds(['plantWatering', 'plantGrownUp']);
+    return () => stopPlantGrowthSound(80);
+  }, []);
+  useEffect(() => {
+    const update = () => setBackground(resolveGardenTime());
+    const timer = window.setInterval(update, 60_000);
+    document.addEventListener('visibilitychange', update);
+    return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', update); };
+  }, []);
+  useEffect(() => {
+    document.documentElement.classList.toggle('myplant-photo-active', photoMode);
+    return () => document.documentElement.classList.remove('myplant-photo-active');
+  }, [photoMode]);
+  useEffect(() => {
     if (background !== 'night' || reaction !== 'idle') return;
     const sleepTimer = window.setTimeout(() => setReaction('sleep'), 30_000);
     return () => window.clearTimeout(sleepTimer);
@@ -76,16 +115,13 @@ export function MyPlantPage() {
   useEffect(() => {
     if (!snapshot) return;
     const following = nextStage(snapshot.stage);
-    if (following) {
-      const image = new Image();
-      image.src = MYPLANT_STAGE_ASSETS[following];
-    }
+    if (following) { const image = new Image(); image.src = MYPLANT_STAGE_ASSETS[following]; }
   }, [snapshot]);
 
-  const reactHappy = () => {
-    setReaction('happy');
+  const reactFor = (next: PlantExpression, duration = 1_650) => {
+    setReaction(next);
     if (reactionTimer.current) window.clearTimeout(reactionTimer.current);
-    reactionTimer.current = window.setTimeout(() => setReaction('idle'), 1_650);
+    reactionTimer.current = window.setTimeout(() => setReaction('idle'), duration);
   };
 
   const handleWater = async () => {
@@ -94,91 +130,140 @@ export function MyPlantPage() {
     setLoading(false);
     setWatering(true);
     setMessage(null);
+    const previousStage = snapshot?.stage;
     try {
       const result = await waterMyPlant(crypto.randomUUID());
       commitSnapshot(result.snapshot);
-      reactHappy();
-      playSuccess();
+      playPlantWaterComplete();
       void successHaptic();
-      setMessage(result.growth_advanced ? 'Sua planta cresceu!' : 'Água recebida. Que refrescante!');
+      if (result.growth_advanced && result.snapshot.stage !== previousStage) {
+        playPlantGrowthSound(playPlantHappy);
+        reactFor('growth_surprise', 1_350);
+        setMessage('Sua planta cresceu!');
+      } else {
+        playPlantHappy();
+        reactFor(result.snapshot.today.growth_awarded ? 'complete_today' : 'happy');
+        setMessage(`+${result.amount_ml} ml · Que refrescante!`);
+      }
     } catch {
+      reactFor('waiting', 1_200);
       setMessage('A rega não foi salva. Tente novamente.');
     } finally {
       setWatering(false);
+      setWaterProgress(0);
     }
   };
 
-  const handleClaim = async () => {
+  const handleClaimPassive = async (origin: HTMLElement) => {
     if (claiming || watering || !snapshot?.passive.claimable) return;
     requestVersion.current += 1;
     setLoading(false);
     setClaiming(true);
+    const prior = snapshot;
+    commitSnapshot({ ...snapshot, passive: { ...snapshot.passive, accrued_leaves: 0, claimable: false } });
     try {
       const result = await claimMyPlantPassive(crypto.randomUUID());
       commitSnapshot(result.snapshot);
       applyUser(result.user);
-      if (result.wallet_event) emitWalletChanged(result.wallet_event);
-      reactHappy();
-      playSuccess();
-      void successHaptic();
-      setMessage(result.leaves > 0 ? `+${result.leaves} Folhas coletadas` : 'As próximas Folhas ainda estão crescendo.');
+      if (result.wallet_event) {
+        emitLeafFlight(result.leaves, 'leaf', origin);
+        emitWalletChanged(result.wallet_event);
+      }
+      reactFor('happy');
+      setMessage(result.leaves > 0 ? `+${result.leaves} Folhas` : 'As próximas Folhas ainda estão crescendo.');
     } catch {
-      setMessage('Não foi possível coletar agora.');
+      commitSnapshot(prior);
+      setMessage('Não foi possível coletar agora. As Folhas voltaram ao jardim.');
+    } finally { setClaiming(false); }
+  };
+
+  const handleReward = async (day: number, origin: HTMLElement) => {
+    if (claimingDay !== null) return;
+    setClaimingDay(day);
+    try {
+      const result = await claimMyPlantGrowthReward(day, crypto.randomUUID());
+      commitSnapshot(result.snapshot);
+      applyUser(result.user);
+      for (const event of result.wallet_events) {
+        emitLeafFlight(event.delta, event.currency === 'leaves' ? 'leaf' : 'golden', origin);
+        emitWalletChanged(event);
+      }
+      reactFor('happy');
+      setMessage('Recompensa do crescimento coletada!');
+    } catch { setMessage('Não foi possível coletar essa recompensa.'); }
+    finally { setClaimingDay(null); }
+  };
+
+  const saveSettings = async (settings: Partial<PlantSettings>) => {
+    if (!snapshot || settingsSaving) return;
+    const previous = snapshot;
+    const optimisticGoal = settings.daily_water_goal_ml ?? snapshot.today.goal_ml;
+    commitSnapshot({
+      ...snapshot,
+      settings: { ...snapshot.settings, ...settings },
+      today: { ...snapshot.today, goal_ml: optimisticGoal, percent: Math.min(1, snapshot.today.water_ml / optimisticGoal) },
+    });
+    setSettingsSaving(true);
+    try {
+      const saved = await updateMyPlantSettings(settings);
+      commitSnapshot({
+        ...snapshot,
+        settings: saved,
+        today: { ...snapshot.today, goal_ml: saved.daily_water_goal_ml, percent: Math.min(1, snapshot.today.water_ml / saved.daily_water_goal_ml) },
+      });
+      window.dispatchEvent(new Event('evolyn:myplant-reminders-updated'));
+      setMessage('Preferências de cuidado salvas.');
+    } catch {
+      commitSnapshot(previous);
+      setMessage('Não foi possível salvar as preferências.');
     } finally {
-      setClaiming(false);
+      setSettingsSaving(false);
     }
   };
 
-  const percent = Math.round((snapshot?.today.percent ?? 0) * 100);
-  if (loading && !snapshot) {
-    return <div className="myplant-loading"><LoaderCircle className="animate-spin" aria-hidden /><span>Preparando seu jardim…</span></div>;
-  }
-
-  if (!snapshot) {
-    return (
-      <section className="myplant-empty" role="alert">
-        <Leaf size={34} aria-hidden />
-        <h1>Seu jardim espera por você</h1>
-        <p>{error ?? 'Não foi possível iniciar o MyPlant.'}</p>
-        <button type="button" onClick={() => void load()}><RefreshCw size={17} aria-hidden /> Tentar novamente</button>
-      </section>
-    );
-  }
+  if (loading && !snapshot) return <div className="myplant-loading"><LoaderCircle className="animate-spin" aria-hidden /><span>Preparando seu jardim…</span></div>;
+  if (!snapshot) return (
+    <section className="myplant-empty" role="alert"><Leaf size={34} aria-hidden /><h1>Seu jardim espera por você</h1><p>{error ?? 'Não foi possível iniciar o MyPlant.'}</p><button type="button" onClick={() => void load()}><RefreshCw size={17} aria-hidden /> Tentar novamente</button></section>
+  );
+  const nextReward = snapshot.rewards.find((reward) => reward.status === 'claimable')
+    ?? snapshot.rewards.find((reward) => reward.status === 'locked');
+  const nextRewardLabel = nextReward
+    ? `Dia ${nextReward.day} · ${nextReward.leaves > 0 ? `${nextReward.leaves} Folhas` : `${nextReward.golden_leaves} Folha${nextReward.golden_leaves === 1 ? '' : 's'} Dourada${nextReward.golden_leaves === 1 ? '' : 's'}`}`
+    : 'Trilha completa';
 
   return (
-    <main className={`myplant-page myplant-page--${background}`} aria-labelledby="myplant-title">
-      <header className="myplant-header">
-        <div>
-          <span><Sparkles size={13} aria-hidden /> Seu cantinho vivo</span>
-          <h1 id="myplant-title">MyPlant</h1>
-        </div>
-        <MyPlantMusicButton muted={music.muted} globalEnabled={globalSound} blocked={music.blocked} onToggle={music.toggle} />
-      </header>
-
+    <main className={`myplant-page myplant-page--${background}${photoMode ? ' myplant-page--photo' : ''}`} aria-labelledby="myplant-title">
+      {photoMode ? <button className="myplant-photo-close" type="button" onClick={() => setPhotoMode(false)}><X aria-hidden /> Sair do modo foto</button> : null}
+      <header className="myplant-header"><div><span><Sprout size={13} aria-hidden /> Jardim Evolyn</span><h1 id="myplant-title">MyPlant</h1></div><small>Dia {snapshot.growth_day} de 30</small></header>
       {error ? <button type="button" className="myplant-offline" onClick={() => void load()}>{error} <RefreshCw size={14} aria-hidden /></button> : null}
+      <MyPlantGarden
+        snapshot={snapshot} reaction={reaction} watering={watering} claiming={claiming}
+        waterProgress={waterProgress} message={message} muted={music.muted} globalSound={globalSound}
+        musicBlocked={music.blocked} onMusicToggle={music.toggle} onWater={handleWater}
+        onHoldingChange={(holding, progress) => { setWaterProgress(progress); if (holding) setReaction('watering'); else if (reaction === 'watering') setReaction('idle'); }}
+        onClaimPassive={(origin) => void handleClaimPassive(origin)} onPhoto={() => setPhotoMode(true)}
+        onCustomize={() => navigate('/myplant/customize')} onCollection={() => navigate('/myplant/collection')}
+      />
 
-      <section className="myplant-garden-card">
-        <div className="myplant-stage-label">Estágio {snapshot.stage.toUpperCase()} · Dia de crescimento {snapshot.growth_day}/30</div>
-        <MyPlantScene stage={snapshot.stage} reaction={reaction} />
-        <div className="myplant-progress-card">
-          <div className="myplant-progress-card__row">
-            <span>Água de hoje</span>
-            <strong>{snapshot.today.water_ml} / {snapshot.today.goal_ml} ml</strong>
-          </div>
-          <div className="myplant-progress" role="progressbar" aria-label="Hidratação diária" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
-            <span style={{ width: `${percent}%` }} />
-          </div>
-          <small>{snapshot.today.growth_awarded ? 'Crescimento de hoje conquistado' : `Chegue a 80% para crescer · ${percent}%`}</small>
-        </div>
-        <WaterHoldButton busy={watering || claiming} onComplete={handleWater} />
-        {message ? <p className="myplant-message" role="status">{message}</p> : null}
-      </section>
-
-      <button type="button" className="myplant-passive-card" disabled={claiming || watering || !snapshot.passive.claimable} onClick={() => void handleClaim()}>
-        <span className="myplant-passive-card__icon"><Leaf size={21} aria-hidden /></span>
-        <span><strong>Folhas crescendo</strong><small>Até {snapshot.passive.cap} a cada 24 horas</small></span>
-        <b>{claiming ? 'Coletando…' : snapshot.passive.claimable ? `Coletar ${snapshot.passive.accrued_leaves}` : 'Crescendo…'}</b>
-      </button>
+      <div className="myplant-workbench">
+        <GrowthTrack growthDay={snapshot.growth_day} rewards={snapshot.rewards} claimingDay={claimingDay} onClaim={(day, origin) => void handleReward(day, origin)} />
+        <section className="myplant-panel myplant-next-card">
+          <Sprout aria-hidden /><div><span>Próxima recompensa</span><strong>{nextRewardLabel}</strong></div>
+        </section>
+        <button type="button" className="myplant-panel myplant-link-card" onClick={() => navigate('/myplant/collection')}><Leaf aria-hidden /><span><strong>Minha coleção</strong><small>Veja sua planta, vaso e estatísticas reais</small></span><ChevronRight aria-hidden /></button>
+        <button type="button" className="myplant-panel myplant-link-card" onClick={() => setSettingsOpen((open) => !open)}><BellRing aria-hidden /><span><strong>Lembretes de cuidado</strong><small>{snapshot.settings.reminders_enabled ? 'Ativos no seu horário' : 'Desativados'}</small></span><ChevronRight aria-hidden /></button>
+        {settingsOpen ? (
+          <section className="myplant-panel myplant-settings" aria-label="Configurações de cuidado">
+            <label><span>Ativar lembretes</span><input disabled={settingsSaving} type="checkbox" checked={snapshot.settings.reminders_enabled} onChange={(event) => void saveSettings({ reminders_enabled: event.target.checked })} /></label>
+            <div><label>Início<input disabled={settingsSaving} type="time" value={snapshot.settings.reminder_start} onChange={(event) => void saveSettings({ reminder_start: event.target.value })} /></label><label>Fim<input disabled={settingsSaving} type="time" value={snapshot.settings.reminder_end} onChange={(event) => void saveSettings({ reminder_end: event.target.value })} /></label></div>
+            <label><span>Lembrar a cada</span><select disabled={settingsSaving} value={snapshot.settings.reminder_interval_minutes} onChange={(event) => void saveSettings({ reminder_interval_minutes: Number(event.target.value) })}><option value={60}>1 hora</option><option value={120}>2 horas</option><option value={180}>3 horas</option><option value={240}>4 horas</option></select></label>
+            <label><span>Meu copo</span><select disabled={settingsSaving} value={snapshot.settings.cup_size_ml} onChange={(event) => void saveSettings({ cup_size_ml: Number(event.target.value) })}>{[150, 200, 250, 300, 350, 500].map((ml) => <option key={ml} value={ml}>{ml} ml</option>)}</select></label>
+            <label><span>Meta diária</span><select disabled={settingsSaving} value={snapshot.settings.daily_water_goal_ml} onChange={(event) => void saveSettings({ daily_water_goal_ml: Number(event.target.value) })}>{[1000, 1500, 2000, 2500, 3000, 3500].map((ml) => <option key={ml} value={ml}>{ml.toLocaleString('pt-BR')} ml</option>)}</select></label>
+            <output className="myplant-settings__status" aria-live="polite">{settingsSaving ? 'Salvando…' : ''}</output>
+          </section>
+        ) : null}
+        <section className="myplant-panel myplant-info"><Info aria-hidden /><div><strong>Um cuidado por dia</strong><p>Ao alcançar 80% da meta, sua planta cresce no máximo uma vez naquele dia. A rega continua sendo registrada pelo servidor.</p></div></section>
+      </div>
     </main>
   );
 }

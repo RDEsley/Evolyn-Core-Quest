@@ -3,6 +3,7 @@ import { buildWebPushNotificationPayload } from '../../../shared/notification-ca
 import {
   deriveActivityReminders,
   deriveNutritionReminders,
+  deriveMyPlantReminder,
   deriveTrainingReminder,
   deriveWeightReminder,
   derivedReminderSource,
@@ -30,6 +31,7 @@ import {
   PushSubscriptions,
   type PushSubscriptionRow,
 } from '../repositories/push-subscription-repository.js';
+import { getMyPlantHome } from './myplant.js';
 
 export { ReminderPushMisconfiguredError } from './reminder-push-config.js';
 
@@ -108,13 +110,14 @@ export async function dispatchDuePersonalReminders(now = new Date()): Promise<{
     if (!derived) {
       try {
         const todayKey = getTodaySaoPaulo();
-        const [activities, routines, nutritionProfile, latestWeight, skippedMealsToday] =
+        const [activities, routines, nutritionProfile, latestWeight, skippedMealsToday, plant] =
           await Promise.all([
             Activities.list(user.id),
             Routines.list(user.id),
             NutritionProfiles.getOrNull(user.id).catch(() => null),
             WeightLogs.latest(user.id).catch(() => null),
             NutritionDailyMealStates.listSkippedMealTypes(user.id, todayKey).catch(() => []),
+            getMyPlantHome(user.id).catch(() => null),
           ]);
         derived = [
           ...deriveActivityReminders(activities, routines),
@@ -130,6 +133,7 @@ export async function dispatchDuePersonalReminders(now = new Date()): Promise<{
             now.toISOString(),
           ),
           ...deriveTrainingReminder(user.ab_training_profile_v2),
+          ...deriveMyPlantReminder(plant?.settings, plant?.today, now.toISOString()),
         ];
       } catch (error) {
         console.error('Falha ao derivar lembretes de atividade:', error);

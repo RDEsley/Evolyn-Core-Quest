@@ -11,7 +11,8 @@ export function PlantFaceRig({ expression, gaze, blinking, layout }: Props) {
   const gazeX = gaze === 'left' ? -3.2 : gaze === 'right' ? 3.2 : 0;
   const eyeCenters = [70 - layout.eyeGap, 70 + layout.eyeGap];
   const asleep = expression === 'sleep';
-  const eyeScaleY = blinking ? 0.08 : expression === 'happy' ? 0.82 : 1;
+  const delighted = expression === 'happy' || expression === 'complete_today' || expression === 'growth_surprise';
+  const eyeScaleY = blinking ? 0.08 : delighted ? 0.82 : expression === 'waiting' ? 0.9 : 1;
   const style = {
     '--face-x': `${layout.xPct}%`,
     '--face-y': `${layout.yPct}%`,
@@ -53,10 +54,12 @@ export function PlantFaceRig({ expression, gaze, blinking, layout }: Props) {
         <path d="M26 18 Q41 7 55 16" />
         <path d="M85 16 Q99 7 114 18" />
       </g>
-      {expression === 'happy' ? (
+      {delighted ? (
         <path className="myplant-face__mouth myplant-face__mouth--happy" d="M58 68 Q70 84 83 68 Q71 72 58 68Z" />
       ) : asleep ? (
         <path className="myplant-face__mouth" d="M64 73 Q70 69 76 73" />
+      ) : expression === 'watering' ? (
+        <ellipse className="myplant-face__mouth myplant-face__mouth--watering" cx="70" cy="72" rx="6" ry="8" />
       ) : (
         <path className="myplant-face__mouth myplant-face__mouth--happy" d="M59 68 Q70 82 82 68 Q70 73 59 68Z" />
       )}

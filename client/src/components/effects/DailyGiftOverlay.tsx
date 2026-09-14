@@ -20,7 +20,13 @@ import { emitLeafFlight } from '@/lib/leaf-flight';
 import { emitWalletChanged } from '@/lib/wallet-events';
 import { emitXpEarned } from '@/lib/xp-orbs';
 import { showGameToast } from '@/lib/game-toast';
-import { playSuccess, playUnlock } from '@/lib/sounds';
+import {
+  playGiftOpeningSound,
+  playSuccess,
+  playUnlock,
+  preloadEventSounds,
+  stopGiftOpeningSound,
+} from '@/lib/sounds';
 import { successHaptic } from '@/lib/platform/native-runtime';
 import { useAuth } from '@/hooks/useAuth';
 import { useApp } from '@/hooks/useApp';
@@ -144,6 +150,7 @@ export function DailyGiftOverlay() {
     pendingRewardRef.current = null;
     pendingBalanceRef.current = null;
     clearTimers();
+    stopGiftOpeningSound(100);
     busyRef.current = false;
     setPhase('closed');
     setReward(null);
@@ -206,6 +213,7 @@ export function DailyGiftOverlay() {
       if (revealedRef.current) return;
       revealedRef.current = true;
       clearTimers();
+      stopGiftOpeningSound(140);
       setReward(payload);
       setPhase('reveal');
       window.requestAnimationFrame(() => {
@@ -250,6 +258,7 @@ export function DailyGiftOverlay() {
     setPhase('opening');
     revealedRef.current = false;
     fxDone.current = false;
+    playGiftOpeningSound(playSuccess);
     try {
       const source = giftSourceRef.current;
       const result =
@@ -260,7 +269,6 @@ export function DailyGiftOverlay() {
         new Event(source === 'nutrition_day' ? NUTRITION_GIFT_CLAIMED_EVENT : 'evolyn:daily-gift-claimed'),
       );
       void refresh();
-      playSuccess();
       setReward(result.reward);
       const cosmeticos = resolveCosmeticos(result.user.cosmeticos, result.user.gamificacao.nivel_xp);
       const balance = {
@@ -292,7 +300,11 @@ export function DailyGiftOverlay() {
       void startClaim();
     };
     window.addEventListener(DAILY_GIFT_OPEN_EVENT, onOpen);
-    return () => window.removeEventListener(DAILY_GIFT_OPEN_EVENT, onOpen);
+    preloadEventSounds(['giftOpening', 'levelUp']);
+    return () => {
+      window.removeEventListener(DAILY_GIFT_OPEN_EVENT, onOpen);
+      stopGiftOpeningSound(80);
+    };
   }, [startClaim]);
 
   useEffect(() => () => clearTimers(), [clearTimers]);

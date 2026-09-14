@@ -9,8 +9,16 @@ export const PLANT_STAGES = ['d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7'] as 
 export type PlantStage = (typeof PLANT_STAGES)[number];
 export type PlantSpeciesKey = 'sprout_01';
 export type PlantPotKey = 'default';
-export type PlantExpression = 'idle' | 'happy' | 'sleep';
+export type PlantExpression =
+  | 'idle'
+  | 'happy'
+  | 'sleep'
+  | 'watering'
+  | 'complete_today'
+  | 'waiting'
+  | 'growth_surprise';
 export type PlantGaze = 'left' | 'center' | 'right';
+export type GardenTime = 'morning' | 'day' | 'sunset' | 'night';
 
 export interface PlantFaceLayout {
   xPct: number;
@@ -52,6 +60,52 @@ export interface PlantHomeSnapshot {
   planted_at: string;
   today: PlantTodayProgress;
   passive: PlantPassiveState;
+  display_name: string;
+  level: PlantLevel;
+  settings: PlantSettings;
+  rewards: PlantGrowthReward[];
+}
+
+export interface PlantLevel {
+  level: 1 | 2 | 3 | 4 | 5;
+  label: 'Semente' | 'Broto' | 'Jovem' | 'Crescida' | 'Completa';
+}
+
+export interface PlantSettings {
+  reminders_enabled: boolean;
+  reminder_start: string;
+  reminder_end: string;
+  reminder_interval_minutes: number;
+  cup_size_ml: number;
+  daily_water_goal_ml: number;
+}
+
+export interface PlantGrowthReward {
+  day: number;
+  leaves: number;
+  golden_leaves: number;
+  status: 'claimed' | 'claimable' | 'locked';
+}
+
+export interface PlantCollectionSnapshot {
+  plants: Array<{
+    id: string;
+    species: PlantSpeciesKey;
+    name: string;
+    growth_day: number;
+    stage: PlantStage;
+    equipped: boolean;
+    planted_at: string;
+    total_water_ml: number;
+  }>;
+  pots: Array<{ key: PlantPotKey; name: string; equipped: boolean }>;
+  stats: { total_water_ml: number; days_grown: number; planted_at: string };
+}
+
+export interface PlantRewardClaimResult {
+  status: 'claimed' | 'already_claimed';
+  reward: PlantGrowthReward;
+  snapshot: PlantHomeSnapshot;
 }
 
 export interface PlantWaterResult {
@@ -77,6 +131,25 @@ export function resolvePlantStage(growthDay: number): PlantStage {
   if (day <= 19) return 'd5';
   if (day <= 29) return 'd6';
   return 'd7';
+}
+
+export function resolvePlantLevel(growthDay: number): PlantLevel {
+  const day = Math.max(0, Math.min(MAX_PLANT_GROWTH_DAY, Math.floor(growthDay || 0)));
+  if (day <= 3) return { level: 1, label: 'Semente' };
+  if (day <= 10) return { level: 2, label: 'Broto' };
+  if (day <= 20) return { level: 3, label: 'Jovem' };
+  if (day <= 29) return { level: 4, label: 'Crescida' };
+  return { level: 5, label: 'Completa' };
+}
+
+export function resolveGardenTime(now = new Date(), timeZone = 'America/Sao_Paulo'): GardenTime {
+  const hour = Number(new Intl.DateTimeFormat('en-US', {
+    timeZone, hour: '2-digit', hour12: false,
+  }).format(now));
+  if (hour >= 5 && hour < 11) return 'morning';
+  if (hour >= 11 && hour < 17) return 'day';
+  if (hour >= 17 && hour < 19) return 'sunset';
+  return 'night';
 }
 
 export function calculatePassiveLeaves(

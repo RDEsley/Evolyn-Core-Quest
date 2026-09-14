@@ -4,6 +4,24 @@ Memória curta de desenvolvimento para continuidade entre agentes e sessões.
 
 O Git continua sendo a fonte de verdade do histórico detalhado.
 
+### Boot splash redesenhado (local, sem commit)
+
+- Backgrounds fornecidos em `client/public/media/boot/` (default + Halloween).
+- Barra de progresso por milestones reais (auth → dataReady); Halloween 24/10–01/11 SP.
+- `opening.mp3` continua sem hook.
+
+### SFX de eventos Evolyn (local, sem commit)
+
+- MP3s em `client/public/media/sounds/events/`; slots no sound engine existente (`event-assets.ts` + helpers em `engine.ts`).
+- Hooks: Level Up, streak_up, Frozen, gift opening, MyPlant growth, water hold 1.5s. `opening.mp3` / `animated-music.mp3` versionados sem hook.
+- `frozen-streak-sound.mp3` substituído por áudio **original Evolyn** (SampleFocus removido).
+
+### Caminho da Evolução — redesign UI (local, sem commit)
+
+- Trilha `/progresso/niveis` redesenhada (hero, gifts, Mega Plant a cada 5, glow claimable, modal Level Pass no lugar do painel Pass).
+- Economia leve de Folhas douradas em `buildEconomyItems`; snapshot atualizado. Bottom nav oculto em `min-width: 768px`.
+- Compra do Pass continua stub honesto. Sem migration / push / deploy nesta entrega.
+
 ### MyPlant V3 — vertical slice jogável
 
 - Substituída a página provisória por jardim persistente com hidratação por hold, evolução D0–D7, progresso de 30 dias e Folhas passivas.

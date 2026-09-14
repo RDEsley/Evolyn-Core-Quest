@@ -20,8 +20,12 @@ exports[`LEVEL_REWARD_TRACK_V1 > keeps checkpoint rewards stable in the publishe
       "checkpoint": "minor",
       "items": [
         {
-          "amount": 28,
+          "amount": 30,
           "type": "leaves",
+        },
+        {
+          "amount": 1,
+          "type": "golden_leaves",
         },
         {
           "cosmeticId": "titulo_guerreiro",
@@ -31,6 +35,11 @@ exports[`LEVEL_REWARD_TRACK_V1 > keeps checkpoint rewards stable in the publishe
       ],
       "lane": "free",
       "level": 5,
+      "megaPlant": {
+        "drops": [],
+        "maxSlots": 5,
+        "resolved": false,
+      },
       "trackVersion": 1,
       "xpFloor": 700,
     },
@@ -42,7 +51,7 @@ exports[`LEVEL_REWARD_TRACK_V1 > keeps checkpoint rewards stable in the publishe
           "type": "leaves",
         },
         {
-          "amount": 3,
+          "amount": 4,
           "type": "golden_leaves",
         },
         {
@@ -53,6 +62,11 @@ exports[`LEVEL_REWARD_TRACK_V1 > keeps checkpoint rewards stable in the publishe
       ],
       "lane": "premium",
       "level": 10,
+      "megaPlant": {
+        "drops": [],
+        "maxSlots": 5,
+        "resolved": false,
+      },
       "trackVersion": 1,
       "xpFloor": 2700,
     },
@@ -64,7 +78,7 @@ exports[`LEVEL_REWARD_TRACK_V1 > keeps checkpoint rewards stable in the publishe
           "type": "leaves",
         },
         {
-          "amount": 3,
+          "amount": 4,
           "type": "golden_leaves",
         },
         {
@@ -75,6 +89,11 @@ exports[`LEVEL_REWARD_TRACK_V1 > keeps checkpoint rewards stable in the publishe
       ],
       "lane": "free",
       "level": 25,
+      "megaPlant": {
+        "drops": [],
+        "maxSlots": 5,
+        "resolved": false,
+      },
       "trackVersion": 1,
       "xpFloor": 21950,
     },
@@ -86,7 +105,7 @@ exports[`LEVEL_REWARD_TRACK_V1 > keeps checkpoint rewards stable in the publishe
           "type": "leaves",
         },
         {
-          "amount": 5,
+          "amount": 6,
           "type": "golden_leaves",
         },
         {
@@ -102,6 +121,11 @@ exports[`LEVEL_REWARD_TRACK_V1 > keeps checkpoint rewards stable in the publishe
       ],
       "lane": "premium",
       "level": 50,
+      "megaPlant": {
+        "drops": [],
+        "maxSlots": 5,
+        "resolved": false,
+      },
       "trackVersion": 1,
       "xpFloor": 136200,
     },
@@ -113,7 +137,7 @@ exports[`LEVEL_REWARD_TRACK_V1 > keeps checkpoint rewards stable in the publishe
           "type": "leaves",
         },
         {
-          "amount": 5,
+          "amount": 6,
           "type": "golden_leaves",
         },
         {
@@ -129,6 +153,11 @@ exports[`LEVEL_REWARD_TRACK_V1 > keeps checkpoint rewards stable in the publishe
       ],
       "lane": "premium",
       "level": 100,
+      "megaPlant": {
+        "drops": [],
+        "maxSlots": 5,
+        "resolved": false,
+      },
       "trackVersion": 1,
       "xpFloor": 953700,
     },
@@ -140,7 +169,7 @@ exports[`LEVEL_REWARD_TRACK_V1 > keeps checkpoint rewards stable in the publishe
           "type": "leaves",
         },
         {
-          "amount": 5,
+          "amount": 6,
           "type": "golden_leaves",
         },
         {
@@ -156,6 +185,11 @@ exports[`LEVEL_REWARD_TRACK_V1 > keeps checkpoint rewards stable in the publishe
       ],
       "lane": "premium",
       "level": 150,
+      "megaPlant": {
+        "drops": [],
+        "maxSlots": 5,
+        "resolved": false,
+      },
       "trackVersion": 1,
       "xpFloor": 3077450,
     },
@@ -167,7 +201,7 @@ exports[`LEVEL_REWARD_TRACK_V1 > keeps checkpoint rewards stable in the publishe
           "type": "leaves",
         },
         {
-          "amount": 5,
+          "amount": 6,
           "type": "golden_leaves",
         },
         {
@@ -183,6 +217,11 @@ exports[`LEVEL_REWARD_TRACK_V1 > keeps checkpoint rewards stable in the publishe
       ],
       "lane": "premium",
       "level": 200,
+      "megaPlant": {
+        "drops": [],
+        "maxSlots": 5,
+        "resolved": false,
+      },
       "trackVersion": 1,
       "xpFloor": 7132450,
     },
@@ -194,7 +233,7 @@ exports[`LEVEL_REWARD_TRACK_V1 > keeps checkpoint rewards stable in the publishe
           "type": "leaves",
         },
         {
-          "amount": 13,
+          "amount": 15,
           "type": "golden_leaves",
         },
         {
@@ -210,6 +249,11 @@ exports[`LEVEL_REWARD_TRACK_V1 > keeps checkpoint rewards stable in the publishe
       ],
       "lane": "premium",
       "level": 250,
+      "megaPlant": {
+        "drops": [],
+        "maxSlots": 5,
+        "resolved": false,
+      },
       "trackVersion": 1,
       "xpFloor": 13743700,
     },

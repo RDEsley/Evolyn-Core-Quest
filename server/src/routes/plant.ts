@@ -1,6 +1,15 @@
 import { Router, type Response } from 'express';
 import { requireAuth, type AuthRequest } from '../middleware/auth.js';
-import { claimMyPlantPassive, getMyPlantHome, waterMyPlant } from '../services/myplant.js';
+import {
+  claimMyPlantGrowthReward,
+  claimMyPlantPassive,
+  getMyPlantCollection,
+  getMyPlantHome,
+  getMyPlantSettings,
+  renameMyPlant,
+  updateMyPlantSettings,
+  waterMyPlant,
+} from '../services/myplant.js';
 
 export const plantRouter = Router();
 plantRouter.use(requireAuth);
@@ -13,10 +22,12 @@ function readIdempotencyKey(req: AuthRequest): string | null {
 }
 
 function sendError(res: Response, error: unknown, fallback: string) {
-  const status = error && typeof error === 'object' && 'status' in error
+  const message = error instanceof Error ? error.message : fallback;
+  const domainStatus = message.includes('myplant_reward_locked') ? 409 : undefined;
+  const status = domainStatus ?? (error && typeof error === 'object' && 'status' in error
     ? Number((error as { status?: number }).status) || 500
-    : 500;
-  res.status(status).json({ error: error instanceof Error ? error.message : fallback });
+    : 500);
+  res.status(status).json({ error: domainStatus ? 'Essa recompensa ainda está bloqueada.' : message });
 }
 
 plantRouter.get('/home', async (req: AuthRequest, res) => {
@@ -26,6 +37,37 @@ plantRouter.get('/home', async (req: AuthRequest, res) => {
     console.error('GET /api/plant/home error:', error);
     sendError(res, error, 'Erro ao carregar sua planta.');
   }
+});
+
+plantRouter.get('/collection', async (req: AuthRequest, res) => {
+  try { res.json(await getMyPlantCollection(req.userId!)); }
+  catch (error) { sendError(res, error, 'Erro ao carregar a colecao.'); }
+});
+
+plantRouter.patch('/:id/name', async (req: AuthRequest, res) => {
+  try { res.json(await renameMyPlant(req.userId!, String(req.params.id), req.body?.name)); }
+  catch (error) { sendError(res, error, 'Erro ao renomear sua planta.'); }
+});
+
+plantRouter.get('/settings', async (req: AuthRequest, res) => {
+  try { res.json(await getMyPlantSettings(req.userId!)); }
+  catch (error) { sendError(res, error, 'Erro ao carregar as preferencias da planta.'); }
+});
+
+plantRouter.patch('/settings', async (req: AuthRequest, res) => {
+  try { res.json(await updateMyPlantSettings(req.userId!, req.body)); }
+  catch (error) { sendError(res, error, 'Erro ao salvar as preferencias da planta.'); }
+});
+
+plantRouter.post('/reward/claim', async (req: AuthRequest, res) => {
+  const idempotencyKey = readIdempotencyKey(req);
+  const day = Number(req.body?.day);
+  if (!idempotencyKey || !Number.isInteger(day) || day < 1 || day > 30) {
+    res.status(400).json({ error: 'Recompensa ou chave de idempotencia invalida.' });
+    return;
+  }
+  try { res.json(await claimMyPlantGrowthReward(req.userId!, day, idempotencyKey)); }
+  catch (error) { sendError(res, error, 'Erro ao coletar a recompensa.'); }
 });
 
 plantRouter.post('/water', async (req: AuthRequest, res) => {
