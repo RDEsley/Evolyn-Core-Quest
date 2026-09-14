@@ -56,6 +56,13 @@ describe('AppBootScreen phrase shuffle', () => {
     expect(state.index).toBeLessThan(BOOT_PHRASES.length);
     expect(state.order[state.index]).toBeTruthy();
   });
+
+  it('boot phrases have no trailing period', () => {
+    for (const phrase of BOOT_PHRASES) {
+      expect(phrase.endsWith('.')).toBe(false);
+      expect(phrase.trim().length).toBeGreaterThan(12);
+    }
+  });
 });
 
 describe('AppBootScreen reduced motion', () => {
