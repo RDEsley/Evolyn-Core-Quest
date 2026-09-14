@@ -1,60 +1,165 @@
 /* DaySummary — estados dinâmicos + ambient.
-   Borda/radius/sombra cartoon vêm de .glass-card (mesmo chrome do Nível & XP). */
+   Borda/radius/sombra cartoon vêm de .glass-card (mesmo chrome do Nível & XP).
+   Backgrounds usam especificidade >= `.game-app .glass-card` (product-polish)
+   para não perderem o gradient por tom. */
 
 .day-summary {
   position: relative;
   overflow: hidden;
   padding: 1rem 1.05rem;
-  background: linear-gradient(145deg, #f8faf9, #fff);
 }
 
 .day-summary__ambient {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background:
-    radial-gradient(ellipse 70% 55% at 100% 0%, rgb(16 185 129 / 0.12), transparent 60%),
-    radial-gradient(ellipse 50% 40% at 0% 100%, rgb(45 212 191 / 0.08), transparent 55%);
+  z-index: 0;
 }
 
-.day-summary--morning {
-  border-color: rgb(251 191 36 / 55%);
-  background: linear-gradient(155deg, #fffbeb 0%, #fef3c7 38%, #fff8ed 100%);
+.day-summary__ambient::after {
+  content: '';
+  position: absolute;
+  right: -2.4rem;
+  top: -2.1rem;
+  width: 9.5rem;
+  height: 9.5rem;
+  border-radius: 50%;
+  border: 1rem solid rgb(16 185 129 / 0.1);
+  box-shadow:
+    inset 0 0 0 1.2rem rgb(45 212 191 / 0.06),
+    0 0 0 2.1rem rgb(251 191 36 / 0.035);
+}
+
+.game-app .day-summary.glass-card {
+  background:
+    radial-gradient(circle at 95% 0%, rgb(16 185 129 / 0.18), transparent 9rem),
+    radial-gradient(circle at 0% 100%, rgb(45 212 191 / 0.12), transparent 10rem),
+    linear-gradient(145deg, #f0fdf4, #ecfeff 48%, #fffbeb);
+}
+
+.game-app .day-summary.day-summary--morning {
+  border-color: rgb(217 119 6 / 42%);
+  background:
+    radial-gradient(circle at 92% 0%, rgb(251 191 36 / 0.55), transparent 9rem),
+    radial-gradient(circle at 0% 100%, rgb(253 224 71 / 0.28), transparent 10rem),
+    linear-gradient(155deg, #fffbeb 0%, #fde68a 40%, #ffedd5 100%);
 }
 .day-summary--morning .day-summary__ambient {
   background:
-    radial-gradient(circle at 92% 8%, rgb(251 191 36 / 0.45), transparent 42%),
-    radial-gradient(ellipse 60% 50% at 0% 100%, rgb(253 224 71 / 0.18), transparent 55%);
+    radial-gradient(circle at 18% 72%, rgb(251 191 36 / 0.16) 0 1.4px, transparent 2px),
+    radial-gradient(circle at 62% 28%, rgb(245 158 11 / 0.14) 0 1.1px, transparent 1.8px);
+}
+.day-summary--morning .day-summary__ambient::after {
+  border-color: rgb(245 158 11 / 0.16);
+  box-shadow:
+    inset 0 0 0 1.2rem rgb(251 191 36 / 0.08),
+    0 0 0 2.1rem rgb(253 224 71 / 0.05);
 }
 
-.day-summary--pending {
-  border-color: rgb(52 211 153 / 35%);
-  background: linear-gradient(150deg, #f0fdf4, #ecfdf5 40%, #fff 100%);
+.game-app .day-summary.day-summary--pending {
+  border-color: rgb(16 185 129 / 38%);
+  background:
+    radial-gradient(circle at 95% 0%, rgb(52 211 153 / 0.42), transparent 9rem),
+    radial-gradient(circle at 0% 100%, rgb(45 212 191 / 0.22), transparent 10rem),
+    linear-gradient(150deg, #ecfdf5, #d1fae5 45%, #f0fdfa);
+}
+.day-summary--pending .day-summary__ambient {
+  background:
+    radial-gradient(circle at 22% 30%, rgb(16 185 129 / 0.14) 0 1.3px, transparent 2px),
+    radial-gradient(circle at 78% 68%, rgb(45 212 191 / 0.12) 0 1.1px, transparent 1.8px);
 }
 
-.day-summary--risk {
-  border-color: rgb(245 158 11 / 48%);
-  background: linear-gradient(150deg, #fff7ed 0%, #ffedd5 45%, #fffbeb 100%);
+.game-app .day-summary.day-summary--risk {
+  border-color: rgb(234 88 12 / 42%);
+  background:
+    radial-gradient(circle at 95% 0%, rgb(251 146 60 / 0.5), transparent 9rem),
+    radial-gradient(circle at 0% 100%, rgb(253 186 116 / 0.28), transparent 10rem),
+    linear-gradient(150deg, #fff7ed, #ffedd5 42%, #fef3c7);
+}
+.day-summary--risk .day-summary__ambient {
+  background:
+    radial-gradient(circle at 20% 70%, rgb(249 115 22 / 0.14) 0 1.3px, transparent 2px),
+    radial-gradient(circle at 70% 24%, rgb(251 146 60 / 0.14) 0 1.1px, transparent 1.8px);
+}
+.day-summary--risk .day-summary__ambient::after {
+  border-color: rgb(234 88 12 / 0.16);
+  box-shadow:
+    inset 0 0 0 1.2rem rgb(251 146 60 / 0.08),
+    0 0 0 2.1rem rgb(254 215 170 / 0.05);
 }
 
-.day-summary--first_action,
-.day-summary--progressing {
-  border-color: rgb(45 212 191 / 40%);
-  background: linear-gradient(150deg, #ccfbf1 0%, #ecfeff 42%, #f8fafc 100%);
+.game-app .day-summary.day-summary--first_action,
+.game-app .day-summary.day-summary--progressing {
+  border-color: rgb(13 148 136 / 40%);
+  background:
+    radial-gradient(circle at 95% 0%, rgb(45 212 191 / 0.45), transparent 9rem),
+    radial-gradient(circle at 0% 100%, rgb(103 232 249 / 0.28), transparent 10rem),
+    linear-gradient(150deg, #ccfbf1, #a5f3fc 40%, #ecfeff);
+}
+.day-summary--first_action .day-summary__ambient,
+.day-summary--progressing .day-summary__ambient {
+  background:
+    radial-gradient(circle at 16% 26%, rgb(13 148 136 / 0.14) 0 1.3px, transparent 2px),
+    radial-gradient(circle at 82% 70%, rgb(34 211 238 / 0.12) 0 1.1px, transparent 1.8px);
+}
+.day-summary--first_action .day-summary__ambient::after,
+.day-summary--progressing .day-summary__ambient::after {
+  border-color: rgb(13 148 136 / 0.14);
+  box-shadow:
+    inset 0 0 0 1.2rem rgb(45 212 191 / 0.08),
+    0 0 0 2.1rem rgb(103 232 249 / 0.05);
 }
 
-.day-summary--secured {
-  border-color: rgb(16 185 129 / 48%);
-  background: linear-gradient(150deg, #d1fae5 0%, #ecfdf5 48%, #fff 100%);
+.game-app .day-summary.day-summary--secured {
+  border-color: rgb(5 150 105 / 45%);
+  background:
+    radial-gradient(circle at 95% 0%, rgb(52 211 153 / 0.5), transparent 9rem),
+    radial-gradient(circle at 0% 100%, rgb(167 243 208 / 0.35), transparent 10rem),
+    linear-gradient(150deg, #d1fae5, #6ee7b7 38%, #ecfdf5);
+}
+.day-summary--secured .day-summary__ambient {
+  background:
+    radial-gradient(circle at 18% 28%, rgb(5 150 105 / 0.14) 0 1.3px, transparent 2px),
+    radial-gradient(circle at 76% 66%, rgb(16 185 129 / 0.12) 0 1.1px, transparent 1.8px);
+}
+.day-summary--secured .day-summary__ambient::after {
+  border-color: rgb(5 150 105 / 0.16);
+  box-shadow:
+    inset 0 0 0 1.2rem rgb(52 211 153 / 0.1),
+    0 0 0 2.1rem rgb(167 243 208 / 0.06);
 }
 
-.day-summary--meta_full {
-  border-color: rgb(167 139 250 / 45%);
-  background: linear-gradient(150deg, #ede9fe 0%, #f5f3ff 45%, #fff 100%);
+.game-app .day-summary.day-summary--meta_full {
+  border-color: rgb(124 58 237 / 42%);
+  background:
+    radial-gradient(circle at 95% 0%, rgb(167 139 250 / 0.58), transparent 10rem),
+    radial-gradient(circle at 0% 100%, rgb(244 114 182 / 0.22), transparent 11rem),
+    radial-gradient(circle at 55% 90%, rgb(45 212 191 / 0.16), transparent 8rem),
+    linear-gradient(150deg, #ede9fe 0%, #ddd6fe 38%, #fce7f3 72%, #f5f3ff 100%);
+}
+.day-summary--meta_full .day-summary__ambient {
+  background:
+    radial-gradient(circle at 16% 26%, rgb(124 58 237 / 0.16) 0 1.4px, transparent 2.1px),
+    radial-gradient(circle at 42% 78%, rgb(236 72 153 / 0.12) 0 1.1px, transparent 1.8px),
+    radial-gradient(circle at 84% 34%, rgb(167 139 250 / 0.14) 0 1.2px, transparent 1.9px);
+}
+.day-summary--meta_full .day-summary__ambient::after {
+  border-color: rgb(124 58 237 / 0.18);
+  box-shadow:
+    inset 0 0 0 1.2rem rgb(167 139 250 / 0.1),
+    0 0 0 2.1rem rgb(244 114 182 / 0.05);
+}
+
+.day-summary__kicker,
+.day-summary__title,
+.day-summary__meta,
+.day-summary__chips,
+.day-summary__hint {
+  position: relative;
+  z-index: 1;
 }
 
 .day-summary__kicker {
-  position: relative;
   margin: 0;
   font-size: 0.62rem;
   font-weight: 900;
@@ -72,7 +177,6 @@
 .day-summary--meta_full .day-summary__kicker { color: #6d28d9; }
 
 .day-summary__title {
-  position: relative;
   margin: 0.35rem 0 0;
   font-size: 1.05rem;
   font-weight: 950;
@@ -81,7 +185,6 @@
 }
 
 .day-summary__meta {
-  position: relative;
   margin: 0.4rem 0 0;
   font-size: 0.72rem;
   font-weight: 750;
@@ -89,7 +192,6 @@
 }
 
 .day-summary__chips {
-  position: relative;
   display: flex;
   flex-wrap: wrap;
   gap: 0.35rem;
@@ -103,16 +205,17 @@
   align-items: center;
   gap: 0.28rem;
   border-radius: 999px;
-  border: 1px solid rgb(28 25 23 / 8%);
-  background: rgb(255 255 255 / 0.72);
+  border: 1px solid rgb(255 255 255 / 0.55);
+  background: rgb(255 255 255 / 0.62);
+  backdrop-filter: blur(6px);
   padding: 0.28rem 0.55rem;
   font-size: 0.62rem;
   font-weight: 800;
   color: #44403c;
+  box-shadow: 0 1px 0 rgb(28 25 23 / 0.04);
 }
 
 .day-summary__hint {
-  position: relative;
   margin: 0.55rem 0 0;
   font-size: 0.72rem;
   font-weight: 650;
@@ -194,11 +297,6 @@
 .momentum-period--manha.is-current { border-color: rgb(217 119 6 / 65%); }
 .momentum-period--tarde.is-current { border-color: rgb(234 88 12 / 62%); }
 .momentum-period--noite.is-current { border-color: rgb(37 99 235 / 55%); }
-
-.momentum-period.is-complete {
-  /* preserva identidade do período — sem virar emerald genérico */
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.55);
-}
 
 .momentum-period__icon-wrap {
   position: relative;
