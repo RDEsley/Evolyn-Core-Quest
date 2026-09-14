@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { FileUp, Trash2, Upload } from 'lucide-react';
+import { CheckCircle2, FileUp, Trash2, Upload } from 'lucide-react';
 import { GameButton } from '@/components/ui/GameButton';
 import { Modal } from '@/components/ui/Modal';
 import { showGameToast } from '@/lib/game-toast';
@@ -250,6 +250,13 @@ export function NutritionPlanImport({
     await persistDraft(true);
   };
 
+  const closeModal = () => {
+    if (saving) return;
+    setOpen(false);
+    setDraft(null);
+    setReminderConfirm(false);
+  };
+
   return (
     <>
       <button type="button" className="nutrition-import-trigger" onClick={() => setOpen(true)}>
@@ -258,201 +265,215 @@ export function NutritionPlanImport({
 
       <Modal
         open={open}
-        onClose={() => {
-          if (saving) return;
-          setOpen(false);
-          setDraft(null);
-        }}
+        onClose={closeModal}
         labelledBy="nutrition-import-title"
+        variant="wide"
         autoFocus={false}
       >
-        <h2 id="nutrition-import-title" className="text-base font-extrabold text-stone-800">
-          Importar plano alimentar
-        </h2>
-        <p className="nutrition-modal-copy">
-          PDF com texto selecionável ou TXT. Isso salva um plano reutilizável — não registra
-          consumo nem libera Folhas.
-        </p>
+        <div className="nutrition-import-modal">
+          <header className="nutrition-import-modal__header">
+            <div>
+              <p className="nutrition-import-modal__eyebrow">Plano alimentar</p>
+              <h2 id="nutrition-import-title">Importar plano</h2>
+            </div>
+          </header>
 
-        <label className="nutrition-import-file">
-          <FileUp size={16} aria-hidden />
-          <span>{parsing ? 'Lendo arquivo…' : 'Escolher PDF ou TXT'}</span>
-          <input
-            type="file"
-            accept=".pdf,.txt,text/plain,application/pdf"
-            disabled={parsing || saving}
-            onChange={(event) => void onFile(event.target.files?.[0] ?? null)}
-          />
-        </label>
-
-        {draft?.scanned ? (
-          <p className="nutrition-wizard-hint" role="alert">
-            Este PDF parece escaneado (sem texto selecionável). Envie um PDF com texto ou um TXT —
-            OCR não está disponível nesta versão.
+          <p className="nutrition-import-modal__lead">
+            Envie um PDF com texto selecionável ou um TXT. O Evolyn monta um plano reutilizável —
+            sem registrar consumo nem liberar Folhas.
           </p>
-        ) : null}
 
-        {draft && !draft.scanned ? (
-          <div className="nutrition-import-review">
-            {previewTotals ? (
-              <p className="nutrition-import-review__summary">
-                {previewTotals.meals} refeições · {previewTotals.matched}/{previewTotals.items}{' '}
-                itens mapeados
-              </p>
-            ) : null}
-            {draft.meals.map((meal, mealIndex) => (
-              <article key={`${meal.meal_type}-${mealIndex}`} className="nutrition-import-meal">
-                <header>
-                  <select
-                    className="game-input"
-                    aria-label="Tipo de refeição"
-                    value={meal.meal_type}
-                    onChange={(event) =>
-                      updateMeal(mealIndex, {
-                        meal_type: event.target.value as MealType,
-                        label:
-                          MEAL_TYPE_LABELS[event.target.value as MealType] ?? meal.label,
-                      })
-                    }
-                  >
-                    {EDITABLE_MEALS.map((type) => (
-                      <option key={type} value={type}>
-                        {MEAL_TYPE_LABELS[type]}
-                      </option>
-                    ))}
-                  </select>
-                  <input
-                    className="game-input"
-                    type="time"
-                    aria-label="Horário"
-                    value={meal.time ?? ''}
-                    onChange={(event) =>
-                      updateMeal(mealIndex, { time: event.target.value || null })
-                    }
-                  />
-                  <button
-                    type="button"
-                    className="game-icon-btn"
-                    aria-label="Remover refeição"
-                    onClick={() => removeMeal(mealIndex)}
-                  >
-                    <Trash2 size={15} />
-                  </button>
-                </header>
-                <ul>
-                  {meal.items.map((item, itemIndex) => (
-                    <li key={`${item.raw_line}-${itemIndex}`}>
-                      <input
-                        className="game-input"
-                        value={item.food_query}
-                        aria-label="Alimento"
-                        onChange={(event) =>
-                          updateItem(mealIndex, itemIndex, {
-                            food_query: event.target.value,
-                            status: 'unmatched',
-                            matched_food_name: null,
-                          })
-                        }
-                        onBlur={(event) =>
-                          void rematchItem(mealIndex, itemIndex, event.target.value.trim())
-                        }
-                      />
-                      <input
-                        className="game-input"
-                        inputMode="decimal"
-                        value={item.quantity ?? ''}
-                        aria-label="Quantidade"
-                        onChange={(event) =>
-                          updateItem(mealIndex, itemIndex, {
-                            quantity: event.target.value
-                              ? Number(event.target.value.replace(',', '.'))
-                              : null,
-                          })
-                        }
-                      />
-                      <input
-                        className="game-input"
-                        value={item.unit ?? ''}
-                        aria-label="Unidade"
-                        onChange={(event) =>
-                          updateItem(mealIndex, itemIndex, {
-                            unit: event.target.value || null,
-                          })
-                        }
-                      />
-                      <small className={item.status === 'matched' ? 'is-ok' : 'is-warn'}>
-                        {item.status === 'matched'
-                          ? item.matched_food_name
-                          : 'Não mapeado'}
-                      </small>
-                      <button
-                        type="button"
-                        className="game-icon-btn"
-                        aria-label="Remover item"
-                        onClick={() => removeItem(mealIndex, itemIndex)}
-                      >
-                        <Trash2 size={14} />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </article>
-            ))}
-          </div>
-        ) : null}
+          <label className={`nutrition-import-file${parsing ? ' is-busy' : ''}`}>
+            <span className="nutrition-import-file__icon" aria-hidden>
+              <FileUp size={18} />
+            </span>
+            <span className="nutrition-import-file__copy">
+              <strong>{parsing ? 'Lendo arquivo…' : 'Escolher PDF ou TXT'}</strong>
+              <small>Texto selecionável funciona melhor. OCR ainda não está disponível.</small>
+            </span>
+            <input
+              type="file"
+              accept=".pdf,.txt,text/plain,application/pdf"
+              disabled={parsing || saving}
+              onChange={(event) => void onFile(event.target.files?.[0] ?? null)}
+            />
+          </label>
 
-        {reminderConfirm ? (
-          <div className="nutrition-import-reminder-confirm" role="alertdialog" aria-labelledby="nutrition-reminder-confirm-title">
-            <strong id="nutrition-reminder-confirm-title">Atualizar lembretes?</strong>
-            <p>
-              O plano importado tem horários diferentes dos lembretes atuais. Deseja sobrescrever os
-              lembretes de refeição?
+          {draft?.scanned ? (
+            <p className="nutrition-import-alert" role="alert">
+              Este PDF parece escaneado (sem texto selecionável). Envie um PDF com texto ou um TXT.
             </p>
-            <div className="mt-3 flex flex-wrap justify-end gap-2">
+          ) : null}
+
+          {draft && !draft.scanned ? (
+            <div className="nutrition-import-review">
+              {previewTotals ? (
+                <div className="nutrition-import-review__summary">
+                  <CheckCircle2 size={15} aria-hidden />
+                  <span>
+                    {previewTotals.meals} refeições · {previewTotals.matched}/
+                    {previewTotals.items} itens mapeados
+                  </span>
+                </div>
+              ) : null}
+              {draft.meals.map((meal, mealIndex) => (
+                <article key={`${meal.meal_type}-${mealIndex}`} className="nutrition-import-meal">
+                  <header>
+                    <select
+                      className="game-input"
+                      aria-label="Tipo de refeição"
+                      value={meal.meal_type}
+                      onChange={(event) =>
+                        updateMeal(mealIndex, {
+                          meal_type: event.target.value as MealType,
+                          label:
+                            MEAL_TYPE_LABELS[event.target.value as MealType] ?? meal.label,
+                        })
+                      }
+                    >
+                      {EDITABLE_MEALS.map((type) => (
+                        <option key={type} value={type}>
+                          {MEAL_TYPE_LABELS[type]}
+                        </option>
+                      ))}
+                    </select>
+                    <input
+                      className="game-input"
+                      type="time"
+                      aria-label="Horário"
+                      value={meal.time ?? ''}
+                      onChange={(event) =>
+                        updateMeal(mealIndex, { time: event.target.value || null })
+                      }
+                    />
+                    <button
+                      type="button"
+                      className="game-icon-btn"
+                      aria-label="Remover refeição"
+                      onClick={() => removeMeal(mealIndex)}
+                    >
+                      <Trash2 size={15} />
+                    </button>
+                  </header>
+                  <ul>
+                    {meal.items.map((item, itemIndex) => (
+                      <li key={`${item.raw_line}-${itemIndex}`}>
+                        <input
+                          className="game-input"
+                          value={item.food_query}
+                          aria-label="Alimento"
+                          onChange={(event) =>
+                            updateItem(mealIndex, itemIndex, {
+                              food_query: event.target.value,
+                              status: 'unmatched',
+                              matched_food_name: null,
+                            })
+                          }
+                          onBlur={(event) =>
+                            void rematchItem(mealIndex, itemIndex, event.target.value.trim())
+                          }
+                        />
+                        <input
+                          className="game-input"
+                          inputMode="decimal"
+                          value={item.quantity ?? ''}
+                          aria-label="Quantidade"
+                          onChange={(event) =>
+                            updateItem(mealIndex, itemIndex, {
+                              quantity: event.target.value
+                                ? Number(event.target.value.replace(',', '.'))
+                                : null,
+                            })
+                          }
+                        />
+                        <input
+                          className="game-input"
+                          value={item.unit ?? ''}
+                          aria-label="Unidade"
+                          onChange={(event) =>
+                            updateItem(mealIndex, itemIndex, {
+                              unit: event.target.value || null,
+                            })
+                          }
+                        />
+                        <small className={item.status === 'matched' ? 'is-ok' : 'is-warn'}>
+                          {item.status === 'matched'
+                            ? item.matched_food_name
+                            : 'Não mapeado'}
+                        </small>
+                        <button
+                          type="button"
+                          className="game-icon-btn"
+                          aria-label="Remover item"
+                          onClick={() => removeItem(mealIndex, itemIndex)}
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </article>
+              ))}
+            </div>
+          ) : null}
+
+          {reminderConfirm ? (
+            <div
+              className="nutrition-import-reminder-confirm"
+              role="alertdialog"
+              aria-labelledby="nutrition-reminder-confirm-title"
+            >
+              <strong id="nutrition-reminder-confirm-title">Atualizar lembretes?</strong>
+              <p>
+                O plano importado tem horários diferentes dos lembretes atuais. Deseja sobrescrever
+                os lembretes de refeição?
+              </p>
+              <div className="nutrition-import-modal__actions">
+                <GameButton
+                  variant="ghost"
+                  className="!w-auto px-4"
+                  disabled={saving}
+                  onClick={() => setReminderConfirm(false)}
+                >
+                  Voltar
+                </GameButton>
+                <GameButton
+                  variant="secondary"
+                  className="!w-auto px-4"
+                  disabled={saving}
+                  onClick={() => void persistDraft(false)}
+                >
+                  Só o plano
+                </GameButton>
+                <GameButton
+                  className="!w-auto px-4"
+                  disabled={saving}
+                  onClick={() => void persistDraft(true)}
+                >
+                  {saving ? 'Salvando…' : 'Atualizar lembretes'}
+                </GameButton>
+              </div>
+            </div>
+          ) : (
+            <div className="nutrition-import-modal__actions">
               <GameButton
                 variant="ghost"
                 className="!w-auto px-4"
                 disabled={saving}
-                onClick={() => setReminderConfirm(false)}
+                onClick={closeModal}
               >
-                Voltar
+                Cancelar
               </GameButton>
               <GameButton
-                variant="secondary"
-                className="!w-auto px-4"
-                disabled={saving}
-                onClick={() => void persistDraft(false)}
+                className="!w-auto px-5"
+                disabled={!draft || draft.scanned || draft.meals.length === 0 || saving}
+                onClick={() => void applyDraft()}
               >
-                Só o plano
-              </GameButton>
-              <GameButton className="!w-auto px-4" disabled={saving} onClick={() => void persistDraft(true)}>
-                {saving ? 'Salvando…' : 'Atualizar lembretes'}
+                {saving ? 'Salvando…' : 'Confirmar plano'}
               </GameButton>
             </div>
-          </div>
-        ) : (
-          <div className="mt-4 flex justify-end gap-2">
-            <GameButton
-              variant="ghost"
-              className="!w-auto px-4"
-              disabled={saving}
-              onClick={() => {
-                setOpen(false);
-                setDraft(null);
-                setReminderConfirm(false);
-              }}
-            >
-              Cancelar
-            </GameButton>
-            <GameButton
-              className="!w-auto px-5"
-              disabled={!draft || draft.scanned || draft.meals.length === 0 || saving}
-              onClick={() => void applyDraft()}
-            >
-              {saving ? 'Salvando…' : 'Confirmar plano'}
-            </GameButton>
-          </div>
-        )}
+          )}
+        </div>
       </Modal>
     </>
   );

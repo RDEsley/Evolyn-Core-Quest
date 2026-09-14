@@ -222,6 +222,15 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
 - Listas renderizam previews estáticos e o Player anima somente o exercício atual. `prefers-reduced-motion` congela a demonstração sem remover instruções textuais.
 - Holds isométricos com PNG são pose estática de primeira classe (sem Pausar e sem animação CSS). Preload via `Image()` ocorre para arquivos reais; procedural nunca busca `.svg` inexistente.
 
+## MyPlant V3
+
+- A espécie inicial usa oito corpos sem rosto (D0–D7), sendo D7 a forma final no `growth_day=30`; dias sem hidratação pausam, mas nunca matam ou fazem a planta regredir.
+- A cena é modular: `pot-back → PlantCharacterRig (body + face SVG em D5–D7) → pot-front`. Layout e paths ficam centralizados, sem coordenadas de viewport.
+- Rega é server-authoritative: dose fixa de 250 ml, threshold diário de 80%, máximo de um avanço por dia civil de São Paulo e idempotência persistida.
+- A planta equipada gera Folhas linearmente até o teto de 100/24h. Claims usam a economia existente, lock transacional e recibo idempotente; não existe carteira pública paralela.
+- Tabelas MyPlant têm RLS com acesso direto revogado para clientes. Inicialização lazy, progresso, rega e claim passam por RPCs service-role.
+- A música é um canal local da página, servido por assets estáticos, com mute em `localStorage`, master global prioritário, volume baixo e dois players para transição. Detalhes em `docs/internal/MYPLANT.md`.
+
 ## Consolidação, Calendar e Nutrição
 
 - Google Agenda exige `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_REDIRECT_URI` e `GOOGLE_TOKEN_ENCRYPTION_KEY` (base64 de exatamente 32 bytes), todas server-only. Os scopes são `calendar.calendarlist.readonly` e `calendar.events.owned`, além de `openid/email`; o scope permite eventos em agendas próprias, enquanto a regra que restringe alterações aos eventos Evolyn é garantida pelos mappings e metadados do backend. Refresh tokens são cifrados com AES-256-GCM e nunca entram no bundle/localStorage; `state` é de uso único e expira em 10 minutos.

@@ -6,7 +6,6 @@ import {
   NutritionProfiles,
 } from '../repositories/nutrition-repository.js';
 import {
-  NUTRITION_MEAL_REWARD_LEAVES,
   buildMealSlotProgress,
   countCompletedMealSlots,
   countSkippedMealSlots,
@@ -16,6 +15,11 @@ import {
   type MealType,
 } from '../../../shared/nutrition/index.js';
 import { getTodaySaoPaulo } from '../../../shared/utils/timezone.js';
+import { xpLevelFromTotal } from '../types/index.js';
+import {
+  rollDailyGiftReward,
+  type DailyGiftRewardPayload,
+} from './daily-gift.js';
 
 export interface NutritionMealRewardStatus {
   day_key: string;
@@ -27,7 +31,9 @@ export interface NutritionMealRewardStatus {
   complete: boolean;
   claimed: boolean;
   claimed_at: string | null;
+  /** Preview label only — real reward comes from claim payload. */
   leaves: number;
+  reward: DailyGiftRewardPayload | null;
 }
 
 async function getClaimRow(userId: string, dayKey: string) {
@@ -44,6 +50,7 @@ async function getClaimRow(userId: string, dayKey: string) {
     claimed_at: string;
     leaves_awarded: number;
     slots_snapshot: unknown;
+    reward_payload?: DailyGiftRewardPayload | null;
   } | null;
 }
 
@@ -64,6 +71,7 @@ export async function getNutritionMealRewardStatus(
   const slots = buildMealSlotProgress(planned, counts, skippedMeals);
   const claim = await getClaimRow(userId, dayKey);
   const complete = isDailyMealProgressComplete(slots);
+  const reward = (claim?.reward_payload as DailyGiftRewardPayload | null) ?? null;
 
   return {
     day_key: dayKey,
@@ -75,15 +83,18 @@ export async function getNutritionMealRewardStatus(
     complete,
     claimed: Boolean(claim),
     claimed_at: claim?.claimed_at ?? null,
-    leaves: NUTRITION_MEAL_REWARD_LEAVES,
+    leaves: reward?.leaves ?? claim?.leaves_awarded ?? 0,
+    reward,
   };
 }
 
 export async function claimNutritionMealReward(userId: string): Promise<{
   already_claimed: boolean;
   leaves: number;
+  reward: DailyGiftRewardPayload;
   status: NutritionMealRewardStatus;
   user: ReturnType<typeof sanitizeUser>;
+  level_up: { level_anterior: number; level_novo: number } | null;
 }> {
   const dayKey = getTodaySaoPaulo();
   const status = await getNutritionMealRewardStatus(userId, dayKey);
@@ -95,27 +106,44 @@ export async function claimNutritionMealReward(userId: string): Promise<{
     );
   }
 
+  const user = await User.findById(userId);
+  if (!user) throw Object.assign(new Error('Usuário não encontrado.'), { status: 404 });
+  const levelBefore = xpLevelFromTotal(user.gamificacao.nivel_xp);
+
+  // Candidate is only used when the atomic RPC awards; retries return the
+  // persisted reward_payload from the claim row (idempotent).
+  const rewardCandidate = rollDailyGiftReward(user);
   const { data, error } = await getSupabase().rpc('claim_nutrition_meal_reward_atomic', {
     p_user_id: userId,
     p_day_key: dayKey,
+    p_reward: rewardCandidate,
     p_slots_snapshot: status.slots,
   });
   if (error) throw error;
 
   const result = data as {
     status: 'awarded' | 'already_claimed';
-    leaves: number;
+    reward: DailyGiftRewardPayload;
+    leaves?: number;
     claimed_at: string;
-  };
+  } | null;
+  if (!result?.reward) throw new Error('Falha ao resgatar o presente das refeições.');
 
-  const user = await User.findById(userId);
-  if (!user) throw Object.assign(new Error('Usuário não encontrado.'), { status: 404 });
-
+  const refreshedUser = await User.findById(userId);
+  if (!refreshedUser) throw Object.assign(new Error('Usuário não encontrado.'), { status: 404 });
+  const levelAfter = xpLevelFromTotal(refreshedUser.gamificacao.nivel_xp);
   const refreshed = await getNutritionMealRewardStatus(userId, dayKey);
+  const leaves = Math.max(0, Number(result.reward.leaves ?? result.leaves ?? 0));
+
   return {
     already_claimed: result.status === 'already_claimed',
-    leaves: result.leaves ?? NUTRITION_MEAL_REWARD_LEAVES,
+    leaves,
+    reward: result.reward,
     status: refreshed,
-    user: sanitizeUser(user),
+    user: sanitizeUser(refreshedUser),
+    level_up:
+      result.status === 'awarded' && levelAfter > levelBefore
+        ? { level_anterior: levelBefore, level_novo: levelAfter }
+        : null,
   };
 }

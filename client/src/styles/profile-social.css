@@ -1118,6 +1118,54 @@ a.profile-counts__item:hover strong {
   opacity: 0.55;
 }
 
+.settings-audio-volumes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  margin-top: 1rem;
+}
+
+.settings-audio-volumes.is-disabled {
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.settings-audio-volumes__title {
+  margin: 0 0 0.15rem;
+  color: #29473f;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.settings-audio-volumes .settings-audio-volume {
+  margin-top: 0;
+}
+
+.settings-audio-volume__hint {
+  display: block;
+  margin-top: -0.35rem;
+  color: #7b8b86;
+  font-size: 0.68rem;
+  font-weight: 450;
+}
+
+.settings-audio-pack-card {
+  margin-top: 1rem;
+  padding: 0.85rem;
+  border: 1px solid rgba(28, 25, 23, 0.09);
+  border-radius: 1rem;
+  background:
+    radial-gradient(circle at 100% 0%, rgba(16, 185, 129, 0.08), transparent 8rem),
+    rgba(255, 255, 255, 0.88);
+}
+
+.settings-audio-pack-card .settings-sound-section {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
 .settings-sound-section {
   margin-top: 1rem;
   padding-top: 1rem;

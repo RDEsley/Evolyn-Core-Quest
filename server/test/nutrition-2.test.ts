@@ -10,7 +10,6 @@ import {
   isDailyMealProgressComplete,
   resolvePlannedMealSlots,
   parseNutritionPlanText,
-  NUTRITION_MEAL_REWARD_LEAVES,
 } from '../../shared/nutrition/index.js';
 
 const rpcMock = vi.fn();
@@ -27,10 +26,21 @@ vi.mock('../src/domain/User.js', () => ({
   User: {
     findById: vi.fn(async () => ({
       id: 'u1',
-      cosmeticos: { moedas: 200, moedas_total_ganhas: 200 },
+      gamificacao: { nivel_xp: 100, conquistas: [] },
+      cosmeticos: { moedas: 200, moedas_total_ganhas: 200, desbloqueados: [] },
+      preferencias: {},
+      gems: 0,
+      save: vi.fn(async function save(this: unknown) {
+        return this;
+      }),
     })),
   },
   sanitizeUser: (user: unknown) => user,
+}));
+
+vi.mock('../src/services/daily-gift.js', () => ({
+  rollDailyGiftReward: vi.fn(() => ({ type: 'leaves', leaves: 22 })),
+  applyDailyGiftReward: vi.fn((_user: unknown, payload: unknown) => payload),
 }));
 
 vi.mock('../src/repositories/nutrition-repository.js', () => ({
@@ -205,30 +215,70 @@ describe('nutrition meal reward claim idempotency', () => {
     });
     const status = await getNutritionMealRewardStatus('u1', '2026-09-12');
     expect(status.complete).toBe(true);
-    expect(status.leaves).toBe(NUTRITION_MEAL_REWARD_LEAVES);
     expect(status.claimed).toBe(false);
+    expect(status.reward).toBeNull();
+    // Preview leaves only after claim; unclaimed gift uses pool, not fixed 100.
+    expect(status.leaves).toBe(0);
   });
 
-  it('claim repetido retorna already_claimed sem novo grant lógico', async () => {
-    rpcMock
-      .mockResolvedValueOnce({
-        data: {
-          status: 'awarded',
-          leaves: 100,
+  it('claim repetido retorna already_claimed com o mesmo reward_payload', async () => {
+    const storedReward = { type: 'leaves' as const, leaves: 22 };
+    let claimedRow: Record<string, unknown> | null = null;
+
+    fromMock.mockImplementation(() => ({
+      select: () => ({
+        eq: () => ({
+          eq: () => ({
+            maybeSingle: async () => ({ data: claimedRow, error: null }),
+          }),
+        }),
+      }),
+    }));
+
+    rpcMock.mockImplementation(async (_name: string, args: { p_reward: unknown }) => {
+      if (!claimedRow) {
+        claimedRow = {
+          user_id: 'u1',
+          day_key: '2026-09-12',
           claimed_at: '2026-09-12T12:00:00.000Z',
-        },
-        error: null,
-      })
-      .mockResolvedValueOnce({
+          leaves_awarded: 22,
+          reward_payload: args.p_reward,
+          slots_snapshot: [],
+        };
+        return {
+          data: {
+            status: 'awarded',
+            reward: args.p_reward,
+            leaves: 22,
+            claimed_at: claimedRow.claimed_at,
+          },
+          error: null,
+        };
+      }
+      return {
         data: {
           status: 'already_claimed',
-          leaves: 100,
-          claimed_at: '2026-09-12T12:00:00.000Z',
+          reward: claimedRow.reward_payload,
+          leaves: claimedRow.leaves_awarded,
+          claimed_at: claimedRow.claimed_at,
         },
         error: null,
-      });
+      };
+    });
 
-    fromMock.mockReturnValue({
+    const first = await claimNutritionMealReward('u1');
+    const second = await claimNutritionMealReward('u1');
+    expect(first.already_claimed).toBe(false);
+    expect(second.already_claimed).toBe(true);
+    expect(first.reward).toEqual(storedReward);
+    expect(second.reward).toEqual(first.reward);
+    expect(rpcMock).toHaveBeenCalledTimes(2);
+    expect(rpcMock.mock.calls[0]?.[0]).toBe('claim_nutrition_meal_reward_atomic');
+  });
+
+  it('corrida/retry devolve o reward persistido sem segundo grant lógico', async () => {
+    const persisted = { type: 'xp' as const, xp: 35 };
+    fromMock.mockImplementation(() => ({
       select: () => ({
         eq: () => ({
           eq: () => ({
@@ -237,22 +287,34 @@ describe('nutrition meal reward claim idempotency', () => {
                 user_id: 'u1',
                 day_key: '2026-09-12',
                 claimed_at: '2026-09-12T12:00:00.000Z',
-                leaves_awarded: 100,
+                leaves_awarded: 0,
+                reward_payload: persisted,
+                slots_snapshot: [],
               },
               error: null,
             }),
           }),
         }),
       }),
+    }));
+    rpcMock.mockResolvedValue({
+      data: {
+        status: 'already_claimed',
+        reward: persisted,
+        leaves: 0,
+        claimed_at: '2026-09-12T12:00:00.000Z',
+      },
+      error: null,
     });
 
-    const first = await claimNutritionMealReward('u1');
-    const second = await claimNutritionMealReward('u1');
-    expect(first.already_claimed).toBe(false);
-    expect(second.already_claimed).toBe(true);
-    expect(first.leaves).toBe(100);
-    expect(second.leaves).toBe(100);
-    expect(rpcMock).toHaveBeenCalledTimes(2);
+    const [a, b] = await Promise.all([
+      claimNutritionMealReward('u1'),
+      claimNutritionMealReward('u1'),
+    ]);
+    expect(a.already_claimed).toBe(true);
+    expect(b.already_claimed).toBe(true);
+    expect(a.reward).toEqual(persisted);
+    expect(b.reward).toEqual(persisted);
   });
 });
 

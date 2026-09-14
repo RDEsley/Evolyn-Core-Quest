@@ -97,7 +97,7 @@ describe('hotfix 0.3.1 — white screen / BrowserRouter', () => {
   it('push upsert usa RPC atômica', () => {
     const repo = read('server/src/repositories/push-subscription-repository.ts');
     expect(repo).toContain('upsert_push_subscription_atomic');
-    expect(read('supabase/migrations/20260911190000_push_upsert_atomic.sql')).toContain(
+    expect(read('supabase/migrations/20260911171259_push_upsert_atomic.sql')).toContain(
       'upsert_push_subscription_atomic',
     );
   });

@@ -30,6 +30,7 @@ import { NutritionFoodPicker } from '@/features/nutrition/NutritionFoodPicker';
 import { NutritionSkeleton } from '@/features/nutrition/NutritionSkeleton';
 import { isMealTypeParam, enabledMealReminders, findNextMeal } from '@/features/nutrition/nutrition-utils';
 import { ChartNoAxesCombined, CookingPot, Utensils } from 'lucide-react';
+import { NUTRITION_GIFT_CLAIMED_EVENT } from '@/lib/daily-gift-ui';
 
 type TabId = 'hoje' | 'receitas' | 'progresso';
 
@@ -121,6 +122,14 @@ export function NutritionPage() {
 
   useEffect(() => {
     void reload();
+  }, [reload]);
+
+  useEffect(() => {
+    const onNutritionGiftClaimed = () => {
+      void reload();
+    };
+    window.addEventListener(NUTRITION_GIFT_CLAIMED_EVENT, onNutritionGiftClaimed);
+    return () => window.removeEventListener(NUTRITION_GIFT_CLAIMED_EVENT, onNutritionGiftClaimed);
   }, [reload]);
 
   useEffect(() => {

@@ -20,6 +20,7 @@ import {
   reminderSoundIosFile,
   resolveReminderSoundForOccurrence,
 } from '@shared/reminder-sounds';
+import { playReminderCue } from '@/lib/sounds';
 
 export type NotificationPermissionState = 'prompt' | 'granted' | 'denied' | 'unsupported';
 
@@ -95,6 +96,16 @@ async function deliverFocusedWebReminders(reminders: PersonalizedReminder[]): Pr
     } else {
       new Notification(payload.title, options);
     }
+    // App está em foco: reforça com o SFX do pack (respeita notification_volume).
+    const resolved = resolveReminderSoundForOccurrence(
+      reminder.sound ?? 'app_default',
+      reminder.id,
+      occurrenceKey,
+      [],
+    );
+    if (resolved !== 'silent') {
+      playReminderCue(resolved.startsWith('som_') ? resolved : undefined);
+    }
     localStorage.setItem(deliveryKey, '1');
   }
 }
@@ -117,6 +128,30 @@ function createSyncQueue() {
 
 const enqueueNativeSync = createSyncQueue();
 const enqueueWebSync = createSyncQueue();
+
+let foregroundSoundHooked = false;
+
+/**
+ * Quando o app está em foreground, o OS pode silenciar/atenuar o canal.
+ * Tocamos o SFX do Evolyn (notification_volume) para manter feedback audível.
+ *
+ * Android: volume do canal OS NÃO é controlável em runtime após o usuário
+ * personalizar o canal nas configurações do sistema.
+ */
+async function ensureNativeForegroundSoundHook(): Promise<void> {
+  if (!Capacitor.isNativePlatform() || foregroundSoundHooked) return;
+  foregroundSoundHooked = true;
+  try {
+    const { LocalNotifications } = await import('@capacitor/local-notifications');
+    await LocalNotifications.addListener('localNotificationReceived', (notification) => {
+      const sound = notification.extra?.sound;
+      if (typeof sound !== 'string' || sound === 'silent') return;
+      playReminderCue(sound.startsWith('som_') ? sound : undefined);
+    });
+  } catch {
+    foregroundSoundHooked = false;
+  }
+}
 
 const webNotificationScheduler: NotificationScheduler = {
   async permissionState() {
@@ -170,6 +205,7 @@ const nativeNotificationScheduler: NotificationScheduler = {
   async sync(reminders, options) {
     await enqueueNativeSync(async () => {
       const { LocalNotifications } = await import('@capacitor/local-notifications');
+      await ensureNativeForegroundSoundHook();
       const permission = await LocalNotifications.checkPermissions();
       const pending = await LocalNotifications.getPending();
       const personalized = pending.notifications.filter((item) => item.extra?.reminderId);

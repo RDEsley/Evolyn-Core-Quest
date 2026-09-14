@@ -25,6 +25,7 @@ import { LayoutGroup } from 'framer-motion';
 import type { XpEarnedOriginRect } from '@/lib/xp-orbs';
 import {
   acquireActivityCompletionLock,
+  getActivityCompletionLockOwner,
   isActivityCompletionLocked,
   releaseActivityCompletionLock,
   subscribeActivityCompletionLock,
@@ -59,8 +60,16 @@ export function TodayTab({
   const [searchOpen, setSearchOpen] = useState(false);
   const [hintSlotUsed, setHintSlotUsed] = useState(false);
   const [completionLocked, setCompletionLocked] = useState(isActivityCompletionLocked());
+  const [lockOwnerKey, setLockOwnerKey] = useState<string | null>(getActivityCompletionLockOwner());
 
-  useEffect(() => subscribeActivityCompletionLock(() => setCompletionLocked(isActivityCompletionLocked())), []);
+  useEffect(
+    () =>
+      subscribeActivityCompletionLock(() => {
+        setCompletionLocked(isActivityCompletionLocked());
+        setLockOwnerKey(getActivityCompletionLockOwner());
+      }),
+    [],
+  );
 
   useEffect(() => {
     if (!focusActivityId) return;
@@ -71,13 +80,13 @@ export function TodayTab({
         data.logs.filter((log) => log.day_key === today),
       ),
     ];
-    const match =
-      all.find((item) => item.activity_id === focusActivityId) ??
-      null;
+    const match = all.find((item) => item.activity_id === focusActivityId) ?? null;
     if (match) {
       setDetails(match);
     } else {
-      showGameToast('Atividade não encontrada para editar.', { variant: 'info' });
+      showGameToast('Atividade não encontrada para editar.', {
+        variant: 'info',
+      });
     }
     onFocusActivityHandled?.();
   }, [focusActivityId, data.activities, data.logs, today, onFocusActivityHandled]);
@@ -119,8 +128,9 @@ export function TodayTab({
     const activity = activityById.get(activityId);
     if (!activity) return;
     markActivitySwipeHintDone();
+    // Sem optimisticUi: acknowledgement visual fica no card; mutation começa já;
+    // o grupo muda só com o log autoritativo (evita unmount antes da coreografia).
     void data.complete(activity, {
-      optimisticUi: true,
       suppressHaptic: true,
       origin: origin ?? null,
     });
@@ -181,6 +191,7 @@ export function TodayTab({
               occurrence={item}
               busy={data.isBusy(item.activity_id)}
               completionLocked={completionLocked}
+              interactionLocked={Boolean(completionLocked && lockOwnerKey !== cardKey)}
               xpLabel={formatActivityXpLabel(item.activity_id, todayLogs, activityXpToday, item.status)}
               playHint={!hintSlotUsed && firstHintKey === cardKey}
               onHintConsumed={() => setHintSlotUsed(true)}
@@ -203,11 +214,7 @@ export function TodayTab({
           title="Nenhuma atividade por aqui ainda"
           description="Crie algo que você quer repetir e o Evolyn organiza o resto."
           action={
-            <button
-              type="button"
-              className="activities-toolbar__primary"
-              onClick={() => setCreatorOpen(true)}
-            >
+            <button type="button" className="activities-toolbar__primary" onClick={() => setCreatorOpen(true)}>
               <Plus size={16} aria-hidden /> Nova atividade
             </button>
           }
@@ -241,11 +248,7 @@ export function TodayTab({
                 </label>
               </>
             ) : (
-              <button
-                type="button"
-                className="activities-toolbar__primary"
-                onClick={() => setCreatorOpen(true)}
-              >
+              <button type="button" className="activities-toolbar__primary" onClick={() => setCreatorOpen(true)}>
                 <Plus size={16} aria-hidden /> Nova atividade
               </button>
             )}
@@ -323,23 +326,20 @@ export function TodayTab({
         onConfirm={(payload) => {
           const activity = details ? activityById.get(details.activity_id) : null;
           if (!activity) return;
-          if (completionLocked || !acquireActivityCompletionLock()) {
+          if (completionLocked || !acquireActivityCompletionLock(activity.id)) {
             showGameToast('Aguarde a conclusão anterior.', { variant: 'info' });
             return;
           }
           void actionHaptic();
           setDetails(null);
-          void data
-            .complete(activity, {
-              kind: payload.kind,
-              note: payload.note,
-              metrics: payload.value != null ? { valor: payload.value } : undefined,
-              optimisticUi: true,
-              suppressHaptic: true,
-            })
-            .finally(() => {
-              releaseActivityCompletionLock();
-            });
+          window.setTimeout(() => releaseActivityCompletionLock(), 320);
+          void data.complete(activity, {
+            kind: payload.kind,
+            note: payload.note,
+            metrics: payload.value != null ? { valor: payload.value } : undefined,
+            optimisticUi: true,
+            suppressHaptic: true,
+          });
         }}
       />
     </div>

@@ -209,7 +209,18 @@ export interface AppRatingEntry {
 export interface UserPreferencias {
   descanso_padrao_seg: number;
   som_habilitado: boolean;
+  /** Volume geral de SFX (ações, feedback, UI). */
   sfx_volume: number;
+  /** Volume do som de toque/click. Default: sfx_volume. */
+  click_volume?: number;
+  /** Volume da música de fundo (ex.: MyPlant). Default: sfx_volume. */
+  music_volume?: number;
+  /**
+   * Volume de sons de notificação reproduzidos in-app (foreground).
+   * No Android, o volume do canal OS não é controlável pelo app.
+   * Default: sfx_volume.
+   */
+  notification_volume?: number;
   /** @deprecated Mantido apenas para ler contas antigas; a UI respeita reduced motion. */
   confetti_animacoes_habilitadas?: boolean;
   /** Contagem 3-2-1 antes de exercícios de tempo, pra dar tempo de se posicionar. Default: true. */
@@ -1590,6 +1601,9 @@ export const DEFAULT_PREFERENCIAS: UserPreferencias = {
   descanso_padrao_seg: 30,
   som_habilitado: true,
   sfx_volume: 0.7,
+  click_volume: 0.7,
+  music_volume: 0.7,
+  notification_volume: 0.7,
   confetti_animacoes_habilitadas: true,
   frozen_streak_auto_usar: true,
   idioma: 'pt',

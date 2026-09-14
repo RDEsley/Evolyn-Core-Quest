@@ -32,12 +32,16 @@ interface AtomicActivityResult {
 }
 
 export async function completeActivity(userId: string, input: CompleteActivityInput) {
-  const activity = await Activities.findById(userId, input.activityId);
+  const [activity, userBefore] = await Promise.all([
+    Activities.findById(userId, input.activityId),
+    User.findById(userId),
+  ]);
   if (!activity || activity.archived_at) {
-    throw Object.assign(new Error('Atividade não encontrada.'), { status: 404 });
+    throw Object.assign(new Error('Atividade não encontrada.'), {
+      status: 404,
+    });
   }
 
-  const userBefore = await User.findById(userId);
   if (!userBefore) throw Object.assign(new Error('Usuário não encontrado.'), { status: 404 });
   const previousAchievements = new Set(userBefore.gamificacao.conquistas);
   const streakBefore = userBefore.gamificacao.streak_atual;
@@ -74,8 +78,7 @@ export async function completeActivity(userId: string, input: CompleteActivityIn
   if (Number.isNaN(completedAt.getTime())) {
     throw new Error('Conclusão de atividade persistida com timestamp inválido.');
   }
-  const persistedActionSource =
-    log.kind === 'minimum' ? 'activity_minimum_completed' : 'activity_completed';
+  const persistedActionSource = log.kind === 'minimum' ? 'activity_minimum_completed' : 'activity_completed';
   const activeDay = await recordValidDailyAction(userId, persistedActionSource, completedAt);
   const persistedRoutineBonus = Math.max(0, Number(log.metrics.routine_bonus_xp ?? 0));
   if (log.routine_id && persistedRoutineBonus > 0) {
@@ -114,10 +117,7 @@ export async function completeActivity(userId: string, input: CompleteActivityIn
       streakAfter > streakBefore
         ? { streak_atual: streakAfter, streak_anterior: streakBefore }
         : null,
-    level_up:
-      !duplicate && levelAfter > levelBefore
-        ? { level_anterior: levelBefore, level_novo: levelAfter }
-        : null,
+    level_up: !duplicate && levelAfter > levelBefore ? { level_anterior: levelBefore, level_novo: levelAfter } : null,
     new_achievements: duplicate ? [] : newAchievements,
     routine_bonus_xp: routineBonus,
     first_of_day: !duplicate && atomic.first_of_day === true,

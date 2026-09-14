@@ -136,11 +136,17 @@ export function DailyXpMetaCard() {
           : '';
 
   return (
-    <section className="daily-xp-meta glass-card p-3.5" aria-label="Meta diária de atividades">
+    <section className="daily-xp-meta glass-card p-3.5" aria-label="Metas de Atividade">
       <div className="daily-xp-meta__head">
         <div className="min-w-0">
-          <h3 className="daily-xp-meta__title">Meta diária</h3>
-          <p className="daily-xp-meta__sub">Atividades e checks completados hoje</p>
+          <h3 className="daily-xp-meta__title">Metas de Atividade</h3>
+          <p className="daily-xp-meta__sub">
+            {claimed
+              ? 'Presente Diário já resgatado hoje'
+              : ready
+                ? 'Meta completa · Presente Diário liberado'
+                : 'Pool de atividades e checks de hoje'}
+          </p>
         </div>
         <button
           type="button"
@@ -150,15 +156,15 @@ export function DailyXpMetaCard() {
           onClick={() => setTipOpen((v) => !v)}
         >
           <HelpCircle size={16} aria-hidden />
-          <span className="sr-only">Sobre a meta de 250 XP</span>
+          <span className="sr-only">Sobre as Metas de Atividade</span>
         </button>
       </div>
 
       {tipOpen && (
         <p id="daily-xp-meta-tip" className="daily-xp-meta__tip" role="note">
           Este teto de {activityCap} XP vale só para atividades e checks. Treinos e missões
-          creditam XP à parte e não entram nesta barra. Ao completar a meta, você libera o
-          presente do dia.
+          creditam XP à parte e não entram nesta barra. Completar a meta libera o Presente
+          Diário (independente do presente de Alimentação).
         </p>
       )}
 
@@ -185,8 +191,13 @@ export function DailyXpMetaCard() {
         <button
           type="button"
           className={`daily-xp-meta__gift-cta${giftStateClass}`}
-          onClick={() => ready && !claimed && requestDailyGiftOpen()}
+          onClick={() => {
+            if (!ready || claimed) return;
+            requestDailyGiftOpen();
+          }}
           disabled={!giftResolved || !ready || claimed}
+          aria-disabled={!giftResolved || !ready || claimed}
+          tabIndex={claimed || !ready ? -1 : 0}
           aria-busy={!giftResolved}
           aria-label={
             !giftResolved

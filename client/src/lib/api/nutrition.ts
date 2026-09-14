@@ -64,7 +64,20 @@ export type NutritionMealRewardStatus = {
   claimed: boolean;
   claimed_at: string | null;
   leaves: number;
+  reward?: import('@shared/economy/daily-gift').DailyGiftRewardPayload | null;
 };
+
+export function claimNutritionMealReward(): Promise<{
+  already_claimed: boolean;
+  leaves: number;
+  reward: import('@shared/economy/daily-gift').DailyGiftRewardPayload;
+  status: NutritionMealRewardStatus;
+  user: IUserDocument;
+  level_up?: { level_anterior: number; level_novo: number } | null;
+}> {
+  return fetchJson('/nutrition/meal-reward/claim', { method: 'POST', body: '{}' });
+}
+
 
 export function getNutritionDay(day?: string): Promise<
   DayNutritionSummary & {
@@ -253,15 +266,6 @@ export function undoSkipNutritionMeal(body: {
     method: 'DELETE',
     body: JSON.stringify(body),
   });
-}
-
-export function claimNutritionMealReward(): Promise<{
-  already_claimed: boolean;
-  leaves: number;
-  status: NutritionMealRewardStatus;
-  user: IUserDocument;
-}> {
-  return fetchJson('/nutrition/meal-reward/claim', { method: 'POST', body: '{}' });
 }
 
 export function parseNutritionPlanImport(body: {

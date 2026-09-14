@@ -3,6 +3,7 @@ import { DEFAULT_PREFERENCIAS } from '../../shared/types/index.js';
 import {
   buildAudioPreferenciasPatch,
   createCoalescingAudioPersister,
+  resolveAudioVolumes,
 } from '../../shared/settings/audio-persist.js';
 import { mergePreferencias } from '../src/utils/user-patch.js';
 
@@ -37,13 +38,20 @@ describe('preferências do Evolyn', () => {
     };
 
     const patch = buildAudioPreferenciasPatch(false, 0.2);
-    expect(Object.keys(patch).sort()).toEqual(['sfx_volume', 'som_habilitado']);
+    expect(Object.keys(patch).sort()).toEqual([
+      'click_volume',
+      'music_volume',
+      'notification_volume',
+      'sfx_volume',
+      'som_habilitado',
+    ]);
     expect('tom_texto' in patch).toBe(false);
 
     const merged = mergePreferencias(current, patch);
 
     expect(merged.som_habilitado).toBe(false);
     expect(merged.sfx_volume).toBe(0.2);
+    expect(merged.click_volume).toBe(0.2);
     expect(merged.notificacoes_opt_out).toBe(true);
     expect(merged.frozen_streak_auto_usar).toBe(false);
     expect(merged.ciclo_treinos).toEqual(['A', 'B']);
@@ -51,6 +59,23 @@ describe('preferências do Evolyn', () => {
     expect(merged.contagem_regressiva_habilitada).toBe(true);
     expect(merged.tom_texto).toBe('jogo');
     expect(merged.tutorial_visto).toBe(true);
+  });
+
+  it('volumes independentes persistem no JSON de preferencias', () => {
+    const current = { ...DEFAULT_PREFERENCIAS };
+    const patch = buildAudioPreferenciasPatch(true, {
+      sfx_volume: 0.5,
+      click_volume: 0.3,
+      music_volume: 0.8,
+      notification_volume: 0.4,
+    });
+    const merged = mergePreferencias(current, patch);
+    expect(resolveAudioVolumes(merged)).toEqual({
+      sfx_volume: 0.5,
+      click_volume: 0.3,
+      music_volume: 0.8,
+      notification_volume: 0.4,
+    });
   });
 
   it('outra preferência mudou antes do flush de áudio — merge preserva a mudança', () => {
@@ -137,9 +162,9 @@ describe('persistência coalescida de áudio', () => {
       release = resolve;
     });
 
-    const persister = createCoalescingAudioPersister(async (_som, volume) => {
+    const persister = createCoalescingAudioPersister(async (_som, volumes) => {
       await gate;
-      writes.push(volume);
+      writes.push(volumes.sfx_volume);
     });
 
     void persister.persist(true, 0.1);
@@ -155,8 +180,8 @@ describe('persistência coalescida de áudio', () => {
 
   it('alterar volume e sair imediatamente: flush grava o último valor', async () => {
     const writes: number[] = [];
-    const persister = createCoalescingAudioPersister(async (_som, volume) => {
-      writes.push(volume);
+    const persister = createCoalescingAudioPersister(async (_som, volumes) => {
+      writes.push(volumes.sfx_volume);
     });
 
     await persister.persist(true, 0.42);

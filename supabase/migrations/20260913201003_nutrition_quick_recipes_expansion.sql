@@ -1,6 +1,7 @@
 -- Receitas práticas BR (5–15 min) — macros só via nutrition_recipe_items → foods.
 -- Idempotente: não recria receita global existente pelo nome.
 
+-- Production recorded this version as a no-op after an idempotent seed; keep the full SQL for fresh databases.
 do $$
 declare
   v_recipe_id uuid;

@@ -137,6 +137,26 @@
   animation: activity-rollback 0.48s ease-out;
 }
 
+/* Outros cards durante micro-lock de conclusão (sem transform — Framer Motion). */
+.activity-quick-card--interaction-locked {
+  opacity: 0.6;
+  filter: grayscale(0.22) saturate(0.72);
+  transition:
+    opacity 0.16s ease,
+    filter 0.16s ease;
+  pointer-events: none;
+}
+
+.activity-quick-card--interaction-locked .activity-quick-card__surface {
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .activity-quick-card--interaction-locked {
+    transition: none;
+  }
+}
+
 .activity-quick-card__reveal {
   position: absolute;
   inset: 0;

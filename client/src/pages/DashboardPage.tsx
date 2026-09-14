@@ -131,7 +131,11 @@ export function DashboardPage() {
 
       {day?.momentum && (
         <motion.div variants={item}>
-          <MomentumBar currentPeriod={day.momentum.current_period} periods={day.momentum.periods} />
+          <MomentumBar
+            currentPeriod={day.momentum.current_period}
+            periods={day.momentum.periods}
+            dayKey={day.day_key}
+          />
         </motion.div>
       )}
 

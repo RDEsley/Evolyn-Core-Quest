@@ -32,7 +32,7 @@ import { emitDailyXpUpdated } from '@/lib/daily-xp-events';
 import { ACTIVITY_DAILY_XP_CAP } from '@shared/economy/activity-xp';
 
 export function useActivitiesData() {
-  const { refresh, markStreakSecuredToday } = useApp();
+  const { markStreakSecuredToday } = useApp();
   const { applyUser, user } = useAuth();
   const [activities, setActivities] = useState<ActivityRecord[]>([]);
   const [routines, setRoutines] = useState<RoutineRecord[]>([]);
@@ -44,8 +44,18 @@ export function useActivitiesData() {
   const retryCompletionIds = useRef<Map<string, string>>(new Map());
   const confirmedLogs = useRef<Map<string, ActivityLogRecord>>(new Map());
   const lastResumeReloadAt = useRef(0);
+  const reloadSeqRef = useRef(0);
+  /** Monotonic seq so stale complete responses never overwrite newer applyUser/stats. */
+  const completeSeqRef = useRef(0);
+  const lastAppliedUserSeqRef = useRef(0);
+  const reconcileTimerRef = useRef<number | null>(null);
+  const mountedRef = useRef(true);
+  /** Completions ainda aguardando resposta — reconcile só após o burst estabilizar. */
+  const inFlightCompletesRef = useRef(0);
+  const reconcileNeededRef = useRef(false);
 
   const reload = useCallback(async () => {
+    const reloadSeq = ++reloadSeqRef.current;
     const today = getTodaySaoPaulo();
     const from = addDaysSaoPaulo(today, -29);
     const [nextActivities, nextRoutines, nextLogs, nextInsights] = await Promise.all([
@@ -54,6 +64,7 @@ export function useActivitiesData() {
       listActivityLogs(from, today),
       getInsights().catch(() => []),
     ]);
+    if (reloadSeq !== reloadSeqRef.current) return;
     setActivities(nextActivities);
     setRoutines(nextRoutines);
     setLogs((current) => {
@@ -107,6 +118,40 @@ export function useActivitiesData() {
     };
   }, [reload]);
 
+  const scheduleBackgroundReconcile = useCallback(() => {
+    if (!mountedRef.current) return;
+    if (reconcileTimerRef.current != null) {
+      window.clearTimeout(reconcileTimerRef.current);
+    }
+    // Uma reconciliação por burst — só dispara após settle (sem completes in-flight).
+    const tick = () => {
+      reconcileTimerRef.current = null;
+      if (!mountedRef.current) return;
+      if (inFlightCompletesRef.current > 0) {
+        reconcileTimerRef.current = window.setTimeout(tick, 750);
+        return;
+      }
+      if (!reconcileNeededRef.current) return;
+      reconcileNeededRef.current = false;
+      window.dispatchEvent(new Event('evolyn:quests-changed'));
+      void reload().catch(() => undefined);
+    };
+    reconcileTimerRef.current = window.setTimeout(tick, 750);
+  }, [reload]);
+
+  useEffect(
+    () => {
+      mountedRef.current = true;
+      return () => {
+        mountedRef.current = false;
+        if (reconcileTimerRef.current != null) {
+          window.clearTimeout(reconcileTimerRef.current);
+          reconcileTimerRef.current = null;
+        }
+      };
+    },
+    [],
+  );
   const complete = useCallback(
     async (
       activity: ActivityRecord,
@@ -119,7 +164,10 @@ export function useActivitiesData() {
         silentFeedback?: boolean;
         /** UI já deu haptic imediato (swipe/check/rotina); ainda emite XP/som/toast. */
         suppressHaptic?: boolean;
-        /** Quando true, o caller já aplicou UI otimista (ex.: swipe). */
+        /**
+         * Insere log otimista (move card de grupo). Preferir false no swipe/check
+         * quando o card já tem acknowledgement visual local.
+         */
         optimisticUi?: boolean;
         /** Snapshot da origem antes do card mudar de grupo no layout. */
         origin?: XpEarnedOriginRect | null;
@@ -127,7 +175,9 @@ export function useActivitiesData() {
     ) => {
       if (inFlightRef.current.has(activity.id)) return null;
       inFlightRef.current.add(activity.id);
+      inFlightCompletesRef.current += 1;
       setBusyIds((prev) => new Set(prev).add(activity.id));
+      const requestSeq = ++completeSeqRef.current;
 
       const today = getTodaySaoPaulo();
       const completionKey = [activity.id, options?.routineId ?? 'quick', options?.kind ?? 'full', today].join(':');
@@ -171,9 +221,15 @@ export function useActivitiesData() {
           metrics: options?.metrics,
           routine_id: options?.routineId,
         });
-        applyUser(result.user);
-        markStreakSecuredToday(result.user);
         retryCompletionIds.current.delete(completionKey);
+
+        // Sempre reconcilia o log desta atividade; user/stats só se a resposta não for stale.
+        const appliedUser = requestSeq >= lastAppliedUserSeqRef.current;
+        if (appliedUser) {
+          lastAppliedUserSeqRef.current = requestSeq;
+          applyUser(result.user);
+          markStreakSecuredToday(result.user);
+        }
 
         const dailyXpDetail = {
           dayKey: result.log.day_key,
@@ -199,14 +255,17 @@ export function useActivitiesData() {
         if (feedback.emitXpSoundToast) {
           // UMA coreografia: XP → TopNavbar; bolinha roxa → Meta (atualiza no pouso).
           emitXpEarned(result.xp_ganho, options?.origin, 'navbar');
-          emitMetaOrb(result.xp_ganho, options?.origin, dailyXpDetail);
+          // Snapshot diário só do applyUser mais recente — evita regressão A-tardio após B.
+          emitMetaOrb(result.xp_ganho, options?.origin, appliedUser ? dailyXpDetail : undefined);
           playCompleteSet();
           const ganho = result.xp_ganho > 0 ? `+${result.xp_ganho} XP` : 'Registrado';
           showGameToast(`${activity.name}: ${ganho}`, { variant: 'success' });
-        } else {
+        } else if (appliedUser) {
           emitDailyXpUpdated(dailyXpDetail);
         }
 
+        // Cada resposta idempotente carrega seus próprios unlocks. Mesmo quando
+        // o snapshot de user é antigo para aplicação, a celebração não pode sumir.
         emitProgressionFeedback({
           level_up: result.level_up,
           new_achievements: result.new_achievements,
@@ -226,9 +285,8 @@ export function useActivitiesData() {
           }
         }
 
-        window.dispatchEvent(new Event('evolyn:quests-changed'));
-        void reload().catch(() => undefined);
-        void refresh();
+        reconcileNeededRef.current = true;
+        scheduleBackgroundReconcile();
 
         return result;
       } catch (error) {
@@ -240,15 +298,20 @@ export function useActivitiesData() {
         });
         return null;
       } finally {
+        inFlightCompletesRef.current = Math.max(0, inFlightCompletesRef.current - 1);
         inFlightRef.current.delete(activity.id);
         setBusyIds((prev) => {
           const next = new Set(prev);
           next.delete(activity.id);
           return next;
         });
+        // Se o último do burst saiu após o timer ter adiado, agenda o settle final.
+        if (reconcileNeededRef.current && inFlightCompletesRef.current === 0) {
+          scheduleBackgroundReconcile();
+        }
       }
     },
-    [applyUser, markStreakSecuredToday, refresh, reload, routines, user],
+    [applyUser, markStreakSecuredToday, routines, scheduleBackgroundReconcile, user],
   );
 
   const createActivity = useCallback(

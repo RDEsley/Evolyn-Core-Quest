@@ -76,22 +76,7 @@ O projeto combina uma interface inspirada em jogos com ferramentas práticas par
 
 ### 🌱 MyPlant
 
-O **MyPlant** é uma experiência em desenvolvimento dentro do Evolyn. A proposta é expandir a representação visual da evolução do usuário.
-
----
-
-## 🖼️ Preview
-
-<div align="center">
-
-<img src="./docs/assets/preview-home.png" width="48%" alt="Tela inicial do Evolyn" />
-<img src="./docs/assets/preview-training.png" width="48%" alt="Tela de treino do Evolyn" />
-
-<br>
-
-<img src="./docs/assets/preview-profile.png" width="48%" alt="Perfil do usuário no Evolyn" />
-
-</div>
+O **MyPlant** é um jardim persistente: regue sua planta, acompanhe a evolução visual de 30 dias e colete Folhas produzidas ao longo do tempo. A experiência respeita a constância sem punir pausas — a planta nunca morre nem regride.
 
 ---
 

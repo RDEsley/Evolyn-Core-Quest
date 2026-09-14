@@ -42,6 +42,8 @@ import { AB_INTENSITY_LABELS } from '@shared/ab-training-profile';
 import {
   buildAudioPreferenciasPatch,
   createCoalescingAudioPersister,
+  resolveAudioVolumes,
+  type AudioVolumesPatch,
 } from '@shared/settings/audio-persist';
 import {
   AUDIO_VOLUME_DEBOUNCE_MS,
@@ -118,37 +120,43 @@ export function SettingsPage() {
   }, [location.hash]);
 
   const [som, setSom] = useState(user?.preferencias?.som_habilitado ?? true);
-  const [volume, setVolume] = useState(user?.preferencias?.sfx_volume ?? 0.7);
+  const [volumes, setVolumes] = useState<AudioVolumesPatch>(() =>
+    resolveAudioVolumes(user?.preferencias),
+  );
   const [hydratedUserId, setHydratedUserId] = useState<string | null>(user?.id ?? null);
   const volumeTimer = useRef<number | null>(null);
   const somRef = useRef(som);
-  const volumeRef = useRef(volume);
+  const volumesRef = useRef(volumes);
   const userPresentRef = useRef(Boolean(user));
   const applyUserRef = useRef(applyUser);
   const lastOkAudioRef = useRef({
     som: user?.preferencias?.som_habilitado ?? true,
-    volume: user?.preferencias?.sfx_volume ?? 0.7,
+    volumes: resolveAudioVolumes(user?.preferencias),
   });
   const persisterRef = useRef<ReturnType<typeof createCoalescingAudioPersister> | null>(null);
 
   const getAudioPersister = () => {
     if (!persisterRef.current) {
-      persisterRef.current = createCoalescingAudioPersister(async (nextSom, nextVolume) => {
+      persisterRef.current = createCoalescingAudioPersister(async (nextSom, nextVolumes) => {
         if (!userPresentRef.current) return;
         try {
           const updated = await updateMe({
-            preferencias: buildAudioPreferenciasPatch(nextSom, nextVolume),
+            preferencias: buildAudioPreferenciasPatch(nextSom, nextVolumes),
           });
-          lastOkAudioRef.current = { som: nextSom, volume: nextVolume };
+          lastOkAudioRef.current = { som: nextSom, volumes: nextVolumes };
           applyUserRef.current(updated);
-          setSoundSettings(nextSom, nextVolume);
+          setSoundSettings(nextSom, nextVolumes.sfx_volume, {
+            click: nextVolumes.click_volume,
+            music: nextVolumes.music_volume,
+            notification: nextVolumes.notification_volume,
+          });
         } catch (error) {
           showGameToast(getErrorMessage(error, 'Não foi possível salvar o áudio.'), {
             variant: 'error',
           });
           const ok = lastOkAudioRef.current;
           setSom(ok.som);
-          setVolume(ok.volume);
+          setVolumes(ok.volumes);
           throw error;
         }
       });
@@ -158,8 +166,8 @@ export function SettingsPage() {
 
   useEffect(() => {
     somRef.current = som;
-    volumeRef.current = volume;
-  }, [som, volume]);
+    volumesRef.current = volumes;
+  }, [som, volumes]);
 
   useEffect(() => {
     userPresentRef.current = Boolean(user);
@@ -170,22 +178,26 @@ export function SettingsPage() {
   }, [applyUser]);
 
   useEffect(() => {
-    setSoundSettings(som, volume);
-  }, [som, volume]);
+    setSoundSettings(som, volumes.sfx_volume, {
+      click: volumes.click_volume,
+      music: volumes.music_volume,
+      notification: volumes.notification_volume,
+    });
+  }, [som, volumes]);
 
   useEffect(() => {
     if (!user || hydratedUserId === user.id) return;
     const nextSom = user.preferencias?.som_habilitado ?? true;
-    const nextVolume = user.preferencias?.sfx_volume ?? 0.7;
+    const nextVolumes = resolveAudioVolumes(user.preferencias);
     setSom(nextSom);
-    setVolume(nextVolume);
-    lastOkAudioRef.current = { som: nextSom, volume: nextVolume };
+    setVolumes(nextVolumes);
+    lastOkAudioRef.current = { som: nextSom, volumes: nextVolumes };
     setHydratedUserId(user.id);
   }, [hydratedUserId, user]);
 
-  const persistAudio = (nextSom: boolean, nextVolume: number) => {
+  const persistAudio = (nextSom: boolean, nextVolumes: AudioVolumesPatch) => {
     if (!userPresentRef.current) return;
-    void getAudioPersister().persist(nextSom, nextVolume);
+    void getAudioPersister().persist(nextSom, nextVolumes);
   };
 
   const onSomChange = (next: boolean) => {
@@ -194,15 +206,19 @@ export function SettingsPage() {
       window.clearTimeout(volumeTimer.current);
       volumeTimer.current = null;
     }
-    persistAudio(next, volumeRef.current);
+    persistAudio(next, volumesRef.current);
   };
 
-  const onVolumeChange = (next: number) => {
-    setVolume(next);
+  const onVolumeKeyChange = (key: keyof AudioVolumesPatch, next: number) => {
+    setVolumes((current) => {
+      const updated = { ...current, [key]: next };
+      volumesRef.current = updated;
+      return updated;
+    });
     if (volumeTimer.current != null) window.clearTimeout(volumeTimer.current);
     volumeTimer.current = window.setTimeout(() => {
       volumeTimer.current = null;
-      persistAudio(somRef.current, next);
+      persistAudio(somRef.current, volumesRef.current);
     }, AUDIO_VOLUME_DEBOUNCE_MS);
   };
 
@@ -212,7 +228,7 @@ export function SettingsPage() {
         window.clearTimeout(volumeTimer.current);
         volumeTimer.current = null;
         if (userPresentRef.current) {
-          void getAudioPersister().persist(somRef.current, volumeRef.current);
+          void getAudioPersister().persist(somRef.current, volumesRef.current);
         }
       }
     };
@@ -433,7 +449,7 @@ export function SettingsPage() {
             <div>
               <h3 className="settings-section__title !mb-0">Sons</h3>
               <p className="settings-section__copy !mt-0.5">
-                O mesmo pacote acompanha ações, descanso e Player.
+                Pacote e volumes independentes para toque, SFX, música e alertas.
               </p>
             </div>
           </header>
@@ -451,22 +467,55 @@ export function SettingsPage() {
             />
             <i aria-hidden />
           </label>
-          <label className={`settings-audio-volume${som ? '' : ' is-disabled'}`}>
-            <span>
-              <strong>Volume</strong>
-              <output>{Math.round(volume * 100)}%</output>
-            </span>
-            <input
-              type="range"
-              min={0}
-              max={1}
-              step={0.1}
-              value={volume}
-              disabled={!som}
-              onChange={(e) => onVolumeChange(Number(e.target.value))}
-            />
-          </label>
-          <SoundPackSection />
+
+          <div className={`settings-audio-volumes${som ? '' : ' is-disabled'}`}>
+            <p className="settings-audio-volumes__title">Volumes</p>
+            {(
+              [
+                {
+                  key: 'click_volume' as const,
+                  label: 'Som de toque',
+                  hint: 'Clicks e taps da interface',
+                },
+                {
+                  key: 'sfx_volume' as const,
+                  label: 'Som geral',
+                  hint: 'Feedback, conquistas e ações',
+                },
+                {
+                  key: 'music_volume' as const,
+                  label: 'Música de fundo',
+                  hint: 'MyPlant e trilhas ambientes',
+                },
+                  {
+                  key: 'notification_volume' as const,
+                  label: 'Som de notificação',
+                  hint: 'Prévia e alertas com o app aberto (foreground). Volume de notificação nativa no Android é do sistema.',
+                },
+              ] as const
+            ).map((row) => (
+              <label key={row.key} className="settings-audio-volume">
+                <span>
+                  <strong>{row.label}</strong>
+                  <output>{Math.round(volumes[row.key] * 100)}%</output>
+                </span>
+                <small className="settings-audio-volume__hint">{row.hint}</small>
+                <input
+                  type="range"
+                  min={0}
+                  max={1}
+                  step={0.05}
+                  value={volumes[row.key]}
+                  disabled={!som}
+                  onChange={(e) => onVolumeKeyChange(row.key, Number(e.target.value))}
+                />
+              </label>
+            ))}
+          </div>
+
+          <div className="settings-audio-pack-card">
+            <SoundPackSection />
+          </div>
         </div>
       </SettingsSection>
 

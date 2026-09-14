@@ -2,20 +2,59 @@ import { PACKS, type ToneStep } from './catalog';
 
 let enabled = true;
 let volume = 0.7;
+let clickVolume = 0.7;
+let musicVolume = 0.7;
+let notificationVolume = 0.7;
 let sfxPack = 'som_classico';
+/** Pack escolhido pelo usuário (wizard/loja); preview nunca sobrescreve isto. */
+let intendedPack = 'som_classico';
 let audioContext: AudioContext | null = null;
 
-export function setSoundSettings(on: boolean, vol: number) {
+function clampVol(value: number): number {
+  return Math.max(0, Math.min(1, value));
+}
+
+export type SoundChannelVolumes = {
+  click?: number;
+  music?: number;
+  notification?: number;
+};
+
+export function setSoundSettings(on: boolean, vol: number, channels?: SoundChannelVolumes) {
   enabled = on;
-  volume = Math.max(0, Math.min(1, vol));
+  volume = clampVol(vol);
+  if (channels?.click != null) clickVolume = clampVol(channels.click);
+  if (channels?.music != null) musicVolume = clampVol(channels.music);
+  if (channels?.notification != null) notificationVolume = clampVol(channels.notification);
+}
+
+export function getSfxVolume() {
+  return volume;
+}
+
+export function getClickVolume() {
+  return clickVolume;
+}
+
+export function getMusicVolume() {
+  return musicVolume;
+}
+
+export function getNotificationVolume() {
+  return notificationVolume;
 }
 
 export function setSfxPack(pack: string) {
   sfxPack = PACKS[pack] ? pack : 'som_classico';
+  intendedPack = sfxPack;
 }
 
 export function getSfxPack() {
   return sfxPack;
+}
+
+export function getIntendedSfxPack() {
+  return intendedPack;
 }
 
 export function restoreSfxPack(pack: string) {
@@ -56,18 +95,27 @@ export async function unlockAudioContext(): Promise<AudioContext | null> {
   return ctx;
 }
 
+type VolumeChannel = 'sfx' | 'click' | 'notification';
+
+function channelVolume(channel: VolumeChannel): number {
+  if (channel === 'click') return clickVolume;
+  if (channel === 'notification') return notificationVolume;
+  return volume;
+}
+
 function playTone(
   freq: number,
   duration: number,
   type: OscillatorType = 'sine',
   gainPeak = 0.08,
   harmonic?: number,
+  channel: VolumeChannel = 'sfx',
 ) {
   const ctx = getAudioContext();
   if (!ctx) return;
 
   const now = ctx.currentTime;
-  const peak = gainPeak * volume;
+  const peak = gainPeak * channelVolume(channel);
 
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
@@ -94,19 +142,34 @@ function playTone(
   }
 }
 
-function playStep(step: ToneStep, fallbackType: OscillatorType = 'sine') {
-  playTone(step.freq, step.dur ?? 0.1, step.type ?? fallbackType, step.gain ?? 0.07, step.harmonic);
+function playStep(
+  step: ToneStep,
+  fallbackType: OscillatorType = 'sine',
+  channel: VolumeChannel = 'sfx',
+) {
+  playTone(
+    step.freq,
+    step.dur ?? 0.1,
+    step.type ?? fallbackType,
+    step.gain ?? 0.07,
+    step.harmonic,
+    channel,
+  );
 }
 
-function playSequence(steps: ToneStep[], fallbackType: OscillatorType = 'sine') {
+function playSequence(
+  steps: ToneStep[],
+  fallbackType: OscillatorType = 'sine',
+  channel: VolumeChannel = 'sfx',
+) {
   steps.forEach((step, index) => {
     const delay = steps.slice(0, index).reduce((total, prev) => total + (prev.gap ?? 80), 0);
-    setTimeout(() => playStep(step, fallbackType), delay);
+    setTimeout(() => playStep(step, fallbackType, channel), delay);
   });
 }
 
 export function playClick() {
-  playStep(getPack().click, 'triangle');
+  playStep(getPack().click, 'triangle', 'click');
 }
 
 export function playSuccess() {
@@ -192,14 +255,21 @@ export function playStreak() {
   playSequence(getPack().streak, 'triangle');
 }
 
+/** Prévia / alerta de lembrete in-app (respeita notification_volume). */
+export function playReminderCue(pack?: string) {
+  const target = pack && PACKS[pack] ? pack : sfxPack;
+  const def = PACKS[target] ?? PACKS.som_classico;
+  playSequence(def.shopPreview.slice(0, 2), def.click.type ?? 'triangle', 'notification');
+}
+
 /** Som de conquista — pack épico por padrão; usa o som equipado nas configurações. */
 export function playAchievementUnlock(customSoundUrl?: string) {
   if (!enabled) return;
 
   // Chime curto e suave (estilo notificação da Steam) — sem fanfarra estourada.
   const playDefaultChime = () => {
-    playTone(659.25, 0.16, 'sine', 0.04, 2);
-    setTimeout(() => playTone(987.77, 0.26, 'sine', 0.035, 2), 140);
+    playTone(659.25, 0.16, 'sine', 0.04, 2, 'notification');
+    setTimeout(() => playTone(987.77, 0.26, 'sine', 0.035, 2, 'notification'), 140);
   };
 
   const playUserPack = () => {
@@ -208,11 +278,12 @@ export function playAchievementUnlock(customSoundUrl?: string) {
         .unlock.slice(-2)
         .map((step) => ({ ...step, gain: Math.min(step.gain ?? 0.05, 0.05) })),
       'triangle',
+      'notification',
     );
   };
 
   if (customSoundUrl) {
-    void playSafeHtmlAudio(customSoundUrl, playDefaultChime);
+    void playSafeHtmlAudio(customSoundUrl, playDefaultChime, 'notification');
     return;
   }
 
@@ -223,10 +294,14 @@ export function playAchievementUnlock(customSoundUrl?: string) {
   }
 }
 
-async function playSafeHtmlAudio(url: string, fallback: () => void) {
+async function playSafeHtmlAudio(
+  url: string,
+  fallback: () => void,
+  channel: VolumeChannel = 'sfx',
+) {
   try {
     const audio = new Audio(url);
-    audio.volume = volume;
+    audio.volume = channelVolume(channel);
     await audio.play();
   } catch {
     fallback();
@@ -242,10 +317,15 @@ function sequenceDurationMs(steps: ToneStep[]): number {
   return gapMs + (last.dur ?? 0.1) * 1000 + 80;
 }
 
+/**
+ * Toca uma sequência no pack indicado sem alterar o pack global permanente.
+ * Usa swap temporário por step (mesmo padrão do preview).
+ */
 function playSequenceForPack(
   steps: ToneStep[],
   pack: string,
   fallbackType: OscillatorType = 'sine',
+  channel: VolumeChannel = 'sfx',
 ) {
   if (!PACKS[pack]) return;
   steps.forEach((step, index) => {
@@ -253,12 +333,16 @@ function playSequenceForPack(
     setTimeout(() => {
       const prev = sfxPack;
       sfxPack = pack;
-      playStep(step, step.type ?? fallbackType);
-      sfxPack = prev;
+      playStep(step, step.type ?? fallbackType, channel);
+      sfxPack = intendedPack || prev;
     }, delay);
   });
 }
 
+/**
+ * Prévia de pacote sem thrash do pack global.
+ * Restaura sempre para `intendedPack` (escolha sticky do wizard/loja).
+ */
 export async function previewSfxPack(pack: string) {
   if (!PACKS[pack]) return;
 
@@ -267,14 +351,17 @@ export async function previewSfxPack(pack: string) {
     previewRestoreTimer = null;
   }
 
-  const previous = sfxPack;
-  sfxPack = pack;
-
   await unlockAudioContext();
 
   const def = PACKS[pack];
   const fallbackType = def.click.type ?? 'triangle';
-  playStep(def.click, fallbackType);
+
+  {
+    const prev = sfxPack;
+    sfxPack = pack;
+    playStep(def.click, fallbackType, 'click');
+    sfxPack = intendedPack || prev;
+  }
 
   const previewStartMs = 90;
   setTimeout(() => playSequenceForPack(def.shopPreview, pack, fallbackType), previewStartMs);
@@ -282,7 +369,7 @@ export async function previewSfxPack(pack: string) {
   const previewMs = previewStartMs + sequenceDurationMs(def.shopPreview);
   previewRestoreTimer = setTimeout(
     () => {
-      sfxPack = previous;
+      sfxPack = intendedPack;
       previewRestoreTimer = null;
     },
     Math.max(previewMs + 120, 600),

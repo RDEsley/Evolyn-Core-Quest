@@ -8,8 +8,14 @@ import { LottieView } from '@/components/ui/LottieView';
 import { MiniErrorBoundary } from '@/components/ui/MiniErrorBoundary';
 import { useLottieAsset } from '@/hooks/useLottieAsset';
 import { claimDailyGift } from '@/lib/api/daily-gift';
+import { claimNutritionMealReward } from '@/lib/api/nutrition';
 import { getErrorMessage } from '@/lib/api-errors';
-import { DAILY_GIFT_OPEN_EVENT } from '@/lib/daily-gift-ui';
+import {
+  DAILY_GIFT_OPEN_EVENT,
+  NUTRITION_GIFT_CLAIMED_EVENT,
+  type EvolynGiftSource,
+  type GiftOpenDetail,
+} from '@/lib/daily-gift-ui';
 import { emitLeafFlight } from '@/lib/leaf-flight';
 import { emitWalletChanged } from '@/lib/wallet-events';
 import { emitXpEarned } from '@/lib/xp-orbs';
@@ -32,9 +38,9 @@ const REDUCED_OPEN_MS = 450;
 /** Safety if OpeningGift never fires onComplete / fails to load. */
 const OPENING_SAFETY_MS = 3200;
 const OPENING_ASSET_FAIL_MS = 1800;
+const XP_COUNT_MS = 700;
 
-function rewardLabel(reward: DailyGiftRewardPayload): string {
-  if (reward.type === 'xp' && reward.xp) return `+${reward.xp} XP`;
+function rewardStaticLabel(reward: DailyGiftRewardPayload): string {
   if (reward.type === 'leaves' && reward.leaves) return `+${reward.leaves} Folhas`;
   if (reward.type === 'golden' && reward.golden) return `+${reward.golden} Folhas douradas`;
   if (reward.type === 'frozen' && reward.frozen) return `+${reward.frozen} Frozen Streak`;
@@ -47,12 +53,61 @@ function rewardLabel(reward: DailyGiftRewardPayload): string {
   return 'Recompensa do dia';
 }
 
+function useCountUp(target: number, active: boolean, reduceMotion: boolean): number {
+  const [value, setValue] = useState(reduceMotion || !active ? target : 0);
+
+  useEffect(() => {
+    if (!active) {
+      setValue(0);
+      return;
+    }
+    if (reduceMotion || target <= 0) {
+      setValue(target);
+      return;
+    }
+    setValue(0);
+    let frame = 0;
+    const started = performance.now();
+    const tick = (now: number) => {
+      const progress = Math.min(1, (now - started) / XP_COUNT_MS);
+      const eased = 1 - (1 - progress) ** 3;
+      setValue(Math.round(target * eased));
+      if (progress < 1) frame = window.requestAnimationFrame(tick);
+    };
+    frame = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(frame);
+  }, [active, reduceMotion, target]);
+
+  return value;
+}
+
 function RewardIcon({ reward }: { reward: DailyGiftRewardPayload }) {
   if (reward.type === 'xp') return <Zap size={28} aria-hidden />;
   if (reward.type === 'leaves') return <GameLeafIcon size={30} aria-hidden />;
   if (reward.type === 'golden') return <GoldenLeafIcon size={30} aria-hidden />;
   if (reward.type === 'frozen') return <Snowflake size={28} aria-hidden />;
   return <Sparkles size={28} aria-hidden />;
+}
+
+function RewardAmount({
+  reward,
+  reduceMotion,
+}: {
+  reward: DailyGiftRewardPayload;
+  reduceMotion: boolean;
+}) {
+  const xpTarget = reward.type === 'xp' ? (reward.xp ?? 0) : 0;
+  const counted = useCountUp(xpTarget, reward.type === 'xp' && xpTarget > 0, reduceMotion);
+
+  if (reward.type === 'xp' && xpTarget > 0) {
+    return (
+      <strong className="daily-gift-reveal__amount" aria-label={`+${xpTarget} XP`}>
+        +{counted} XP
+      </strong>
+    );
+  }
+
+  return <strong>{rewardStaticLabel(reward)}</strong>;
 }
 
 /**
@@ -67,6 +122,8 @@ export function DailyGiftOverlay() {
   const [phase, setPhase] = useState<Phase>('closed');
   const [reward, setReward] = useState<DailyGiftRewardPayload | null>(null);
   const [claiming, setClaiming] = useState(false);
+  const giftSourceRef = useRef<EvolynGiftSource>('daily_goal');
+  const [giftSource, setGiftSource] = useState<EvolynGiftSource>('daily_goal');
   const busyRef = useRef(false);
   const timers = useRef<number[]>([]);
   const fxDone = useRef(false);
@@ -120,7 +177,8 @@ export function DailyGiftOverlay() {
               currency: 'leaves',
               delta: payload.leaves!,
               balanceAfter: balance.leaves,
-              source: 'daily_gift',
+              source:
+                giftSourceRef.current === 'nutrition_day' ? 'nutrition_meal_reward' : 'daily_gift',
             });
           }, reduceMotion ? 0 : 820);
         }
@@ -133,7 +191,8 @@ export function DailyGiftOverlay() {
               currency: 'golden_leaves',
               delta: payload.golden!,
               balanceAfter: balance.golden,
-              source: 'daily_gift',
+              source:
+                giftSourceRef.current === 'nutrition_day' ? 'nutrition_meal_reward' : 'daily_gift',
             });
           }, reduceMotion ? 0 : 820);
         }
@@ -192,10 +251,14 @@ export function DailyGiftOverlay() {
     revealedRef.current = false;
     fxDone.current = false;
     try {
-      const result = await claimDailyGift();
-      pendingLevelUp.current = result.level_up;
+      const source = giftSourceRef.current;
+      const result =
+        source === 'nutrition_day' ? await claimNutritionMealReward() : await claimDailyGift();
+      pendingLevelUp.current = result.level_up ?? null;
       applyUser(result.user);
-      window.dispatchEvent(new Event('evolyn:daily-gift-claimed'));
+      window.dispatchEvent(
+        new Event(source === 'nutrition_day' ? NUTRITION_GIFT_CLAIMED_EVENT : 'evolyn:daily-gift-claimed'),
+      );
       void refresh();
       playSuccess();
       setReward(result.reward);
@@ -221,7 +284,11 @@ export function DailyGiftOverlay() {
   }, [enterReveal, reward]);
 
   useEffect(() => {
-    const onOpen = () => {
+    const onOpen = (event: Event) => {
+      const detail = (event as CustomEvent<GiftOpenDetail>).detail;
+      const source = detail?.source === 'nutrition_day' ? 'nutrition_day' : 'daily_goal';
+      giftSourceRef.current = source;
+      setGiftSource(source);
       void startClaim();
     };
     window.addEventListener(DAILY_GIFT_OPEN_EVENT, onOpen);
@@ -295,7 +362,9 @@ export function DailyGiftOverlay() {
               </MiniErrorBoundary>
             </div>
             <div className="daily-gift-reveal">
-              <p className="daily-gift-reveal__eyebrow">Presente do dia</p>
+              <p className="daily-gift-reveal__eyebrow">
+                {giftSource === 'nutrition_day' ? 'Presente das refeições' : 'Presente do dia'}
+              </p>
               <h2 id="daily-gift-title" className="daily-gift-reveal__title">
                 Você ganhou!
               </h2>
@@ -306,7 +375,7 @@ export function DailyGiftOverlay() {
                 <span className="daily-gift-reveal__icon">
                   <RewardIcon reward={reward} />
                 </span>
-                <strong>{rewardLabel(reward)}</strong>
+                <RewardAmount reward={reward} reduceMotion={reduceMotion} />
               </div>
               <GameButton className="mt-4 w-full" onClick={close}>
                 Continuar
