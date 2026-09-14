@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { HelpCircle } from 'lucide-react';
+import { Bell, HelpCircle } from 'lucide-react';
 import { XpBar } from '@/components/ui/XpBar';
 import { LottieView } from '@/components/ui/LottieView';
 import { useLottieAsset } from '@/hooks/useLottieAsset';
@@ -209,6 +209,7 @@ export function DailyXpMetaCard() {
                   : 'Presente ainda bloqueado'
           }
         >
+          {ready && !claimed ? <span className="daily-xp-meta__gift-aura" aria-hidden /> : null}
           <span className="daily-xp-meta__gift-lottie" aria-hidden>
             {giftLottie && giftResolved ? (
               <LottieView data={giftLottie} loop={ready && !claimed} contain />
@@ -218,7 +219,7 @@ export function DailyXpMetaCard() {
           </span>
           {ready && !claimed ? (
             <span className="daily-xp-meta__gift-marker is-ready" aria-hidden>
-              ?
+              <Bell size={11} strokeWidth={2.8} />
             </span>
           ) : null}
         </button>
