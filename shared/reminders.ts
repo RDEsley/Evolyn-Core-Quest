@@ -9,6 +9,7 @@ import type { AbTrainingProfileV2 } from './types/index.js';
 import { normalizeWeightReminder, type NutritionWeightReminder } from './nutrition/index.js';
 import { normalizeTrainingReminder } from './ab-training-profile.js';
 import { normalizeActivitySchedule } from './activities/schedule.js';
+import type { PlantSettings, PlantTodayProgress } from './myplant.js';
 import { isRoutineFullyRunnable, resolveRoutineHealth } from './activities/routine-health.js';
 import {
   DEFAULT_REMINDER_SOUND,
@@ -624,7 +625,40 @@ export function reminderDeepLinkUrl(reminderId: string): string | undefined {
     return '/atividades';
   }
   if (reminderId.startsWith('system:training:')) return '/treino';
+  if (reminderId.startsWith('system:myplant:')) return '/myplant';
   return undefined;
+}
+
+export function deriveMyPlantReminder(
+  settings: PlantSettings | null | undefined,
+  today: PlantTodayProgress | null | undefined,
+  nowIso = new Date().toISOString(),
+): PersonalizedReminder[] {
+  if (!settings?.reminders_enabled || !today || today.growth_awarded || today.percent >= 0.8) return [];
+  const toMinutes = (clock: string) => {
+    const [hour, minute] = clock.split(':').map(Number);
+    return hour * 60 + minute;
+  };
+  const start = toMinutes(settings.reminder_start);
+  const end = toMinutes(settings.reminder_end);
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return [];
+  const times: string[] = [];
+  for (let minute = start; minute <= end; minute += settings.reminder_interval_minutes) {
+    times.push(`${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`);
+  }
+  return [{
+    version: PERSONAL_NOTIFICATION_VERSION,
+    id: 'system:myplant:care',
+    title: 'Seu MyPlant está com sede',
+    message: `Faltam ${Math.max(0, today.goal_ml - today.water_ml)} ml para o cuidado de hoje.`,
+    icon: 'water',
+    color: 'sky',
+    sound: DEFAULT_REMINDER_SOUND,
+    schedule: { kind: 'recurring', times, weekdays: [...ALL_WEEKDAYS] },
+    enabled: true,
+    createdAt: nowIso,
+    updatedAt: nowIso,
+  }];
 }
 
 function startOfWeekKey(dateKey: string): string {

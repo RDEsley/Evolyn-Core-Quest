@@ -4,18 +4,47 @@ import { recordValidDailyAction } from './active-day.js';
 import { getTodaySaoPaulo } from '../../../shared/utils/timezone.js';
 import {
   PLANT_WATER_DOSE_ML,
+  resolvePlantLevel,
   resolvePlantStage,
+  type PlantCollectionSnapshot,
+  type PlantGrowthReward,
   type PlantHomeSnapshot,
   type PlantPassiveClaimResult,
+  type PlantRewardClaimResult,
+  type PlantSettings,
   type PlantWaterResult,
 } from '../../../shared/myplant.js';
 
-type RawPlantSnapshot = Omit<PlantHomeSnapshot, 'stage'>;
+type RawPlantSnapshot = Omit<PlantHomeSnapshot, 'stage' | 'display_name' | 'level' | 'settings' | 'rewards'>;
 
-function normalizeSnapshot(raw: RawPlantSnapshot): PlantHomeSnapshot {
+const DEFAULT_SETTINGS: PlantSettings = {
+  reminders_enabled: false,
+  reminder_start: '08:00',
+  reminder_end: '20:00',
+  reminder_interval_minutes: 180,
+  cup_size_ml: 250,
+  daily_water_goal_ml: 2_000,
+};
+
+function normalizeSettings(raw: Partial<PlantSettings> | null | undefined): PlantSettings {
+  return {
+    reminders_enabled: raw?.reminders_enabled === true,
+    reminder_start: String(raw?.reminder_start ?? DEFAULT_SETTINGS.reminder_start).slice(0, 5),
+    reminder_end: String(raw?.reminder_end ?? DEFAULT_SETTINGS.reminder_end).slice(0, 5),
+    reminder_interval_minutes: Number(raw?.reminder_interval_minutes) || DEFAULT_SETTINGS.reminder_interval_minutes,
+    cup_size_ml: Number(raw?.cup_size_ml) || DEFAULT_SETTINGS.cup_size_ml,
+    daily_water_goal_ml: Number(raw?.daily_water_goal_ml) || DEFAULT_SETTINGS.daily_water_goal_ml,
+  };
+}
+
+function normalizeSnapshot(
+  raw: RawPlantSnapshot,
+  extras: { displayName?: string; settings?: Partial<PlantSettings>; rewards?: PlantGrowthReward[] } = {},
+): PlantHomeSnapshot {
+  const growthDay = Math.max(0, Math.min(30, Number(raw.growth_day) || 0));
   return {
     ...raw,
-    growth_day: Math.max(0, Math.min(30, Number(raw.growth_day) || 0)),
+    growth_day: growthDay,
     total_water_ml: Number(raw.total_water_ml) || 0,
     stage: resolvePlantStage(Number(raw.growth_day)),
     today: {
@@ -29,16 +58,182 @@ function normalizeSnapshot(raw: RawPlantSnapshot): PlantHomeSnapshot {
       accrued_leaves: Math.max(0, Math.floor(Number(raw.passive.accrued_leaves) || 0)),
       cap: Math.max(1, Number(raw.passive.cap) || 100),
     },
+    display_name: extras.displayName?.trim() || 'Broto Evolyn',
+    level: resolvePlantLevel(growthDay),
+    settings: normalizeSettings(extras.settings),
+    rewards: extras.rewards ?? [],
   };
 }
 
 export async function getMyPlantHome(userId: string): Promise<PlantHomeSnapshot> {
-  const { data, error } = await getSupabase().rpc('myplant_home_atomic', {
+  const db = getSupabase();
+  const { data, error } = await db.rpc('myplant_home_atomic', {
     p_user_id: userId,
     p_day_key: getTodaySaoPaulo(),
   });
   if (error) throw error;
-  return normalizeSnapshot(data as RawPlantSnapshot);
+  const raw = data as RawPlantSnapshot;
+  const [plantResult, settingsResult, rewardsResult, claimsResult] = await Promise.all([
+    db.from('user_plants').select('display_name').eq('id', raw.plant_id).eq('user_id', userId).maybeSingle(),
+    db.from('user_plant_settings').select('*').eq('user_id', userId).maybeSingle(),
+    db.from('plant_growth_rewards').select('reward_day, leaves, golden_leaves').order('reward_day'),
+    db.from('plant_growth_reward_claims').select('reward_day').eq('user_plant_id', raw.plant_id),
+  ]);
+  for (const result of [plantResult, settingsResult, rewardsResult, claimsResult]) {
+    if (result.error) throw result.error;
+  }
+  const plant = plantResult.data;
+  const settings = settingsResult.data;
+  const rewardRows = rewardsResult.data;
+  const claims = claimsResult.data;
+  const claimed = new Set((claims ?? []).map((row) => Number(row.reward_day)));
+  const growthDay = Number(raw.growth_day) || 0;
+  const rewards: PlantGrowthReward[] = (rewardRows ?? []).map((row) => ({
+    day: Number(row.reward_day),
+    leaves: Number(row.leaves) || 0,
+    golden_leaves: Number(row.golden_leaves) || 0,
+    status: claimed.has(Number(row.reward_day))
+      ? 'claimed'
+      : Number(row.reward_day) <= growthDay ? 'claimable' : 'locked',
+  }));
+  return normalizeSnapshot(raw, {
+    displayName: typeof plant?.display_name === 'string' ? plant.display_name : undefined,
+    settings: (settings as Partial<PlantSettings> | null) ?? undefined,
+    rewards,
+  });
+}
+
+export async function getMyPlantSettings(userId: string): Promise<PlantSettings> {
+  await getMyPlantHome(userId);
+  const { data, error } = await getSupabase().from('user_plant_settings').select('*').eq('user_id', userId).single();
+  if (error) throw error;
+  return normalizeSettings(data as Partial<PlantSettings>);
+}
+
+function validateClock(value: unknown): string | undefined {
+  if (value === undefined) return undefined;
+  if (typeof value !== 'string' || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value)) {
+    throw Object.assign(new Error('Horario invalido.'), { status: 400 });
+  }
+  return value;
+}
+
+export async function updateMyPlantSettings(userId: string, raw: unknown): Promise<PlantSettings> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    throw Object.assign(new Error('Preferencias invalidas.'), { status: 400 });
+  }
+  const input = raw as Record<string, unknown>;
+  const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
+  if (input.reminders_enabled !== undefined) patch.reminders_enabled = input.reminders_enabled === true;
+  const start = validateClock(input.reminder_start);
+  const end = validateClock(input.reminder_end);
+  if (start) patch.reminder_start = start;
+  if (end) patch.reminder_end = end;
+  if (input.reminder_interval_minutes !== undefined) {
+    const interval = Number(input.reminder_interval_minutes);
+    if (![60, 120, 180, 240].includes(interval)) throw Object.assign(new Error('Intervalo invalido.'), { status: 400 });
+    patch.reminder_interval_minutes = interval;
+  }
+  if (input.cup_size_ml !== undefined) {
+    const cup = Number(input.cup_size_ml);
+    if (![150, 200, 250, 300, 350, 500].includes(cup)) throw Object.assign(new Error('Tamanho de copo invalido.'), { status: 400 });
+    patch.cup_size_ml = cup;
+  }
+  if (input.daily_water_goal_ml !== undefined) {
+    const goal = Number(input.daily_water_goal_ml);
+    if (!Number.isInteger(goal) || goal < 250 || goal > 10_000) throw Object.assign(new Error('Meta diaria invalida.'), { status: 400 });
+    patch.daily_water_goal_ml = goal;
+  }
+  await getMyPlantHome(userId);
+  const { data, error } = await getSupabase().from('user_plant_settings').update(patch).eq('user_id', userId).select('*').single();
+  if (error) throw error;
+  return normalizeSettings(data as Partial<PlantSettings>);
+}
+
+export function normalizePlantName(rawName: unknown): string {
+  const name = typeof rawName === 'string' ? rawName.trim().replace(/\s+/g, ' ') : '';
+  if (name.length < 2 || name.length > 24 || !/^[\p{L}\p{N} .'-]+$/u.test(name)) {
+    throw Object.assign(new Error('Use de 2 a 24 caracteres no nome.'), { status: 400 });
+  }
+  return name;
+}
+
+export async function renameMyPlant(userId: string, plantId: string, rawName: unknown): Promise<{ name: string }> {
+  const name = normalizePlantName(rawName);
+  const { data, error } = await getSupabase().from('user_plants')
+    .update({ display_name: name, updated_at: new Date().toISOString() })
+    .eq('id', plantId).eq('user_id', userId).select('display_name').maybeSingle();
+  if (error) throw error;
+  if (!data) throw Object.assign(new Error('Planta nao encontrada.'), { status: 404 });
+  return { name: String(data.display_name) };
+}
+
+export async function getMyPlantCollection(userId: string): Promise<PlantCollectionSnapshot> {
+  await getMyPlantHome(userId);
+  const db = getSupabase();
+  const [{ data: plants, error: plantError }, { data: pots, error: potError }] = await Promise.all([
+    db.from('user_plants').select('id, display_name, growth_day, total_water_ml, equipped, planted_at, plant_species!inner(slug)').eq('user_id', userId).order('created_at'),
+    db.from('user_plant_pots').select('equipped, plant_pots!inner(slug,name)').eq('user_id', userId),
+  ]);
+  if (plantError) throw plantError;
+  if (potError) throw potError;
+  const normalizedPlants = (plants ?? []).map((row) => {
+    const species = Array.isArray(row.plant_species) ? row.plant_species[0] : row.plant_species;
+    const growthDay = Number(row.growth_day) || 0;
+    return {
+      id: String(row.id), species: String(species?.slug ?? 'sprout_01') as 'sprout_01',
+      name: String(row.display_name || 'Broto Evolyn'), growth_day: growthDay,
+      stage: resolvePlantStage(growthDay), equipped: row.equipped === true,
+      planted_at: String(row.planted_at), total_water_ml: Number(row.total_water_ml) || 0,
+    };
+  });
+  const equipped = normalizedPlants.find((plant) => plant.equipped) ?? normalizedPlants[0];
+  return {
+    plants: normalizedPlants,
+    pots: (pots ?? []).map((row) => {
+      const pot = Array.isArray(row.plant_pots) ? row.plant_pots[0] : row.plant_pots;
+      return { key: String(pot?.slug ?? 'default') as 'default', name: String(pot?.name ?? 'Vaso natural'), equipped: row.equipped === true };
+    }),
+    stats: {
+      total_water_ml: equipped?.total_water_ml ?? 0,
+      days_grown: equipped?.growth_day ?? 0,
+      planted_at: equipped?.planted_at ?? new Date(0).toISOString(),
+    },
+  };
+}
+
+export async function claimMyPlantGrowthReward(
+  userId: string,
+  rewardDay: number,
+  idempotencyKey: string,
+): Promise<PlantRewardClaimResult & {
+  user: ReturnType<typeof sanitizeUser>;
+  wallet_events: Array<{ currency: 'leaves' | 'golden_leaves'; delta: number; balanceAfter: number; source: 'reward' }>;
+}> {
+  const { data, error } = await getSupabase().rpc('claim_myplant_growth_reward_atomic', {
+    p_user_id: userId,
+    p_day_key: getTodaySaoPaulo(),
+    p_reward_day: rewardDay,
+    p_idempotency_key: idempotencyKey,
+  });
+  if (error) throw error;
+  const result = data as { status: 'claimed' | 'already_claimed'; reward: { day: number; leaves: number; golden_leaves: number } };
+  const account = await User.findById(userId);
+  if (!account) throw Object.assign(new Error('Usuario nao encontrado.'), { status: 404 });
+  const user = sanitizeUser(account);
+  const leavesBalance = Number((account.cosmeticos as { moedas?: number } | undefined)?.moedas ?? 0);
+  const goldenBalance = Number(account.gems ?? 0);
+  const isNew = result.status === 'claimed';
+  return {
+    status: result.status,
+    reward: { ...result.reward, status: 'claimed' },
+    snapshot: await getMyPlantHome(userId),
+    user,
+    wallet_events: isNew ? [
+      ...(result.reward.leaves > 0 ? [{ currency: 'leaves' as const, delta: result.reward.leaves, balanceAfter: leavesBalance, source: 'reward' as const }] : []),
+      ...(result.reward.golden_leaves > 0 ? [{ currency: 'golden_leaves' as const, delta: result.reward.golden_leaves, balanceAfter: goldenBalance, source: 'reward' as const }] : []),
+    ] : [],
+  };
 }
 
 export async function waterMyPlant(

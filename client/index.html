@@ -7,7 +7,7 @@
       html,
       body {
         margin: 0;
-        background-color: #f4faf7;
+        background-color: #0d3b2e;
       }
 
       #root {
@@ -25,7 +25,7 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="canonical" href="https://evolyn-core-quest.vercel.app/" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#f4faf7" />
+    <meta name="theme-color" content="#0d3b2e" />
     <meta
       name="description"
       content="Evolyn é um aplicativo mobile-first de evolução pessoal gamificada com treinos, atividades, organização, XP, conquistas e constância."
@@ -34,7 +34,14 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Evolyn" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link
+      id="evolyn-boot-preload"
+      rel="preload"
+      href="/media/boot/evolyn-initialization.jpg"
+      as="image"
+      type="image/jpeg"
+    />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="pt_BR" />
     <meta property="og:site_name" content="Evolyn" />
@@ -63,27 +70,80 @@
   <body>
     <div id="root">
       <div id="evolyn-shell-boot" class="evolyn-shell-boot" aria-hidden="true">
-        <img src="/brand/app-icon-192.png" alt="" width="56" height="56" />
-        <p>Abrindo o Evolyn…</p>
+        <div class="evolyn-shell-boot__panel">
+          <p class="evolyn-shell-boot__status">Preparando seu Evolyn…</p>
+          <div class="evolyn-shell-boot__track" aria-hidden="true"><span></span></div>
+        </div>
       </div>
     </div>
     <style>
       .evolyn-shell-boot {
+        position: fixed;
+        inset: 0;
+        z-index: 10000;
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
         min-height: 100vh;
         min-height: 100dvh;
-        display: grid;
-        place-content: center;
-        justify-items: center;
-        gap: 0.75rem;
-        padding: 1.5rem;
-        color: #5b716c;
-        font: 600 0.95rem/1.4 system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-        background: #f4faf7;
+        padding:
+          calc(1rem + env(safe-area-inset-top, 0px))
+          1.1rem
+          calc(1.35rem + env(safe-area-inset-bottom, 0px));
+        color: rgba(255, 255, 255, 0.94);
+        font: 700 0.92rem/1.35 system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+        background-color: #0d3b2e;
+        background-image: url('/media/boot/evolyn-initialization.jpg');
+        background-size: cover;
+        background-position: center;
+        text-align: center;
       }
-      .evolyn-shell-boot img {
-        border-radius: 14px;
+      .evolyn-shell-boot::before {
+        content: '';
+        position: absolute;
+        inset: auto 0 0;
+        height: min(48%, 22rem);
+        background: linear-gradient(180deg, rgba(6, 28, 22, 0) 0%, rgba(4, 22, 17, 0.72) 100%);
+        pointer-events: none;
+      }
+      .evolyn-shell-boot__panel {
+        position: relative;
+        z-index: 1;
+        width: min(100%, 26rem);
+        display: grid;
+        gap: 0.72rem;
+        margin-bottom: 0.35rem;
+      }
+      .evolyn-shell-boot__status {
+        margin: 0;
+        text-shadow: 0 1px 10px rgba(0, 0, 0, 0.35);
+      }
+      .evolyn-shell-boot__track {
+        height: 0.55rem;
+        border-radius: 999px;
+        background: rgba(6, 32, 24, 0.42);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        overflow: hidden;
+      }
+      .evolyn-shell-boot__track span {
+        display: block;
+        height: 100%;
+        width: 28%;
+        border-radius: inherit;
+        background: linear-gradient(90deg, #b7f34d, #34d399);
+        box-shadow: 0 0 12px rgba(167, 243, 120, 0.45);
       }
       .evolyn-shell-boot.is-recovery {
+        align-items: center;
+        background-image: none;
+        background: #f4faf7;
+        color: #17332c;
+      }
+      .evolyn-shell-boot.is-recovery::before {
+        display: none;
+      }
+      .evolyn-shell-boot.is-recovery .evolyn-shell-boot__panel {
+        justify-items: center;
         gap: 0.9rem;
       }
       .evolyn-shell-boot button {
@@ -108,19 +168,51 @@
         var shell = document.getElementById('evolyn-shell-boot');
         if (!shell) return;
 
+        function saoPauloDayKey(date) {
+          try {
+            return new Intl.DateTimeFormat('en-CA', {
+              timeZone: 'America/Sao_Paulo',
+              year: 'numeric',
+              month: '2-digit',
+              day: '2-digit',
+            }).format(date || new Date());
+          } catch (error) {
+            return '';
+          }
+        }
+
+        function applyBootTheme() {
+          var dayKey = saoPauloDayKey(new Date());
+          var year = dayKey.slice(0, 4);
+          var halloween = dayKey && dayKey >= year + '-10-24' && dayKey <= year + '-11-01';
+          var src = halloween
+            ? '/media/boot/evolyn-initialization-halloween.jpg'
+            : '/media/boot/evolyn-initialization.jpg';
+          document.documentElement.dataset.bootTheme = halloween ? 'halloween' : 'default';
+          document.documentElement.style.backgroundColor = halloween ? '#1a1630' : '#0d3b2e';
+          shell.style.backgroundImage = "url('" + src + "')";
+          var preload = document.getElementById('evolyn-boot-preload');
+          if (preload) preload.setAttribute('href', src);
+        }
+
+        applyBootTheme();
+
         function showRecovery(message) {
           if (shown || document.documentElement.classList.contains('evolyn-booted')) return;
           shown = true;
           shell.className = 'evolyn-shell-boot is-recovery';
           shell.style.display = '';
+          shell.style.backgroundImage = 'none';
           shell.setAttribute('aria-hidden', 'false');
           shell.innerHTML =
-            '<img src="/brand/app-icon-192.png" alt="" width="56" height="56" />' +
+            '<div class="evolyn-shell-boot__panel">' +
+            '<img src="/brand/app-icon-192.png" alt="" width="56" height="56" style="border-radius:14px;margin-inline:auto" />' +
             '<strong style="color:#17332c;font-size:1.05rem">Não foi possível iniciar o Evolyn</strong>' +
-            '<p style="margin:0;max-width:18rem;text-align:center">' +
+            '<p style="margin:0;max-width:18rem;text-align:center;font-weight:600;color:#5b716c">' +
             (message || 'O app demorou demais para abrir. Seus dados continuam salvos.') +
             '</p>' +
-            '<button type="button" id="evolyn-shell-reload">Recarregar app</button>';
+            '<button type="button" id="evolyn-shell-reload">Recarregar app</button>' +
+            '</div>';
           var btn = document.getElementById('evolyn-shell-reload');
           if (btn) btn.onclick = function () { window.location.reload(); };
         }

@@ -1,4 +1,17 @@
 import { PACKS, type ToneStep } from './catalog';
+import {
+  EVOLYN_EVENT_SOUNDS,
+  type EventSoundSlot,
+  type EvolynEventSoundKey,
+} from './event-assets';
+
+export {
+  EVOLYN_EVENT_SOUNDS,
+  EVOLYN_EVENT_SOUNDS_STAGED,
+  EVOLYN_EVENT_SOUNDS_WIRED,
+  type EventSoundSlot,
+  type EvolynEventSoundKey,
+} from './event-assets';
 
 let enabled = true;
 let volume = 0.7;
@@ -9,6 +22,8 @@ let sfxPack = 'som_classico';
 /** Pack escolhido pelo usuário (wizard/loja); preview nunca sobrescreve isto. */
 let intendedPack = 'som_classico';
 let audioContext: AudioContext | null = null;
+/** True enquanto o hold de rega usa o MP3 de evento (evita loop sintético por cima). */
+let wateringUsesEventMp3 = false;
 
 function clampVol(value: number): number {
   return Math.max(0, Math.min(1, value));
@@ -95,12 +110,244 @@ export async function unlockAudioContext(): Promise<AudioContext | null> {
   return ctx;
 }
 
-type VolumeChannel = 'sfx' | 'click' | 'notification';
+type VolumeChannel = 'sfx' | 'click' | 'notification' | 'music';
 
 function channelVolume(channel: VolumeChannel): number {
   if (channel === 'click') return clickVolume;
   if (channel === 'notification') return notificationVolume;
+  if (channel === 'music') return musicVolume;
   return volume;
+}
+
+type EventSlotState = {
+  audio: HTMLAudioElement | null;
+  generation: number;
+  fadeTimer: ReturnType<typeof setInterval> | null;
+};
+
+const eventSlots: Record<EventSoundSlot, EventSlotState> = {
+  levelUp: { audio: null, generation: 0, fadeTimer: null },
+  streakUp: { audio: null, generation: 0, fadeTimer: null },
+  frozen: { audio: null, generation: 0, fadeTimer: null },
+  giftOpening: { audio: null, generation: 0, fadeTimer: null },
+  plantGrowth: { audio: null, generation: 0, fadeTimer: null },
+  plantWater: { audio: null, generation: 0, fadeTimer: null },
+};
+
+const preloadCache = new Map<string, HTMLAudioElement>();
+
+function clearFade(slot: EventSoundSlot) {
+  const state = eventSlots[slot];
+  if (state.fadeTimer) {
+    clearInterval(state.fadeTimer);
+    state.fadeTimer = null;
+  }
+}
+
+function ensureSlotAudio(slot: EventSoundSlot, url: string): HTMLAudioElement {
+  const state = eventSlots[slot];
+  if (!state.audio) {
+    state.audio = new Audio();
+    state.audio.preload = 'auto';
+  }
+  if (state.audio.getAttribute('data-evolyn-src') !== url) {
+    state.audio.src = url;
+    state.audio.setAttribute('data-evolyn-src', url);
+  }
+  return state.audio;
+}
+
+/**
+ * Para um slot de evento (pause + reset). Fade curto opcional.
+ * Uma instância por slot — sem sobreposição.
+ */
+export function stopEventSound(slot: EventSoundSlot, fadeMs = 120) {
+  const state = eventSlots[slot];
+  clearFade(slot);
+  state.generation += 1;
+  const audio = state.audio;
+  if (!audio) {
+    if (slot === 'plantWater') wateringUsesEventMp3 = false;
+    return;
+  }
+
+  const finish = () => {
+    try {
+      audio.pause();
+      audio.currentTime = 0;
+    } catch {
+      /* ignore */
+    }
+    if (slot === 'plantWater') wateringUsesEventMp3 = false;
+  };
+
+  if (fadeMs <= 0 || audio.paused || audio.volume <= 0.001) {
+    finish();
+    return;
+  }
+
+  const steps = Math.max(4, Math.round(fadeMs / 40));
+  const startVol = audio.volume;
+  let step = 0;
+  state.fadeTimer = setInterval(() => {
+    step += 1;
+    audio.volume = Math.max(0, startVol * (1 - step / steps));
+    if (step >= steps) {
+      clearFade(slot);
+      finish();
+    }
+  }, Math.max(16, Math.round(fadeMs / steps)));
+}
+
+function playEventSound(
+  slot: EventSoundSlot,
+  url: string,
+  options?: {
+    channel?: VolumeChannel;
+    gain?: number;
+    fallback?: () => void;
+    fadeOutMs?: number;
+  },
+) {
+  if (!enabled) {
+    options?.fallback?.();
+    return;
+  }
+
+  const channel = options?.channel ?? 'sfx';
+  const gain = options?.gain ?? 1;
+  const targetVol = clampVol(channelVolume(channel) * gain);
+
+  stopEventSound(slot, 0);
+  void unlockAudioContext();
+
+  const state = eventSlots[slot];
+  const generation = state.generation;
+  const audio = ensureSlotAudio(slot, url);
+  audio.loop = false;
+  audio.volume = targetVol;
+
+  try {
+    audio.currentTime = 0;
+  } catch {
+    /* ignore seek errors before metadata */
+  }
+
+  void audio
+    .play()
+    .then(() => {
+      if (generation !== state.generation) {
+        try {
+          audio.pause();
+        } catch {
+          /* ignore */
+        }
+        return;
+      }
+      if (slot === 'plantWater') wateringUsesEventMp3 = true;
+    })
+    .catch(() => {
+      if (generation !== state.generation) return;
+      if (slot === 'plantWater') wateringUsesEventMp3 = false;
+      options?.fallback?.();
+    });
+}
+
+/** Preload seletivo — não carrega opening/animated longos por padrão. */
+export function preloadEventSounds(keys: readonly EvolynEventSoundKey[]) {
+  if (typeof Audio === 'undefined') return;
+  for (const key of keys) {
+    const { path } = EVOLYN_EVENT_SOUNDS[key];
+    if (preloadCache.has(path)) continue;
+    const audio = new Audio();
+    audio.preload = 'auto';
+    audio.src = path;
+    preloadCache.set(path, audio);
+  }
+}
+
+export function playLevelUpCeremonySound(fallback: () => void) {
+  const def = EVOLYN_EVENT_SOUNDS.levelUp;
+  playEventSound('levelUp', def.path, { channel: def.channel, gain: def.gain, fallback });
+}
+
+export function stopLevelUpCeremonySound(fadeMs = 100) {
+  stopEventSound('levelUp', fadeMs);
+}
+
+export function playStreakUpCeremonySound(fallback: () => void) {
+  const def = EVOLYN_EVENT_SOUNDS.streakUp;
+  playEventSound('streakUp', def.path, { channel: def.channel, gain: def.gain, fallback });
+}
+
+export function stopStreakUpCeremonySound(fadeMs = 160) {
+  stopEventSound('streakUp', fadeMs);
+}
+
+export function playFrozenStreakCeremonySound(fallback?: () => void) {
+  const def = EVOLYN_EVENT_SOUNDS.frozenStreak;
+  playEventSound('frozen', def.path, {
+    channel: def.channel,
+    gain: def.gain,
+    fallback: fallback ?? (() => undefined),
+  });
+}
+
+export function stopFrozenStreakCeremonySound(fadeMs = 160) {
+  stopEventSound('frozen', fadeMs);
+}
+
+export function playGiftOpeningSound(fallback?: () => void) {
+  const def = EVOLYN_EVENT_SOUNDS.giftOpening;
+  playEventSound('giftOpening', def.path, {
+    channel: def.channel,
+    gain: def.gain,
+    fallback: fallback ?? (() => undefined),
+  });
+}
+
+export function stopGiftOpeningSound(fadeMs = 140) {
+  stopEventSound('giftOpening', fadeMs);
+}
+
+export function playPlantGrowthSound(fallback?: () => void) {
+  const def = EVOLYN_EVENT_SOUNDS.plantGrownUp;
+  playEventSound('plantGrowth', def.path, {
+    channel: def.channel,
+    gain: def.gain,
+    fallback: fallback ?? (() => playPlantHappy()),
+  });
+}
+
+export function stopPlantGrowthSound(fadeMs = 140) {
+  stopEventSound('plantGrowth', fadeMs);
+}
+
+export function startPlantWateringSound() {
+  const def = EVOLYN_EVENT_SOUNDS.plantWatering;
+  playEventSound('plantWater', def.path, {
+    channel: def.channel,
+    gain: def.gain,
+    fallback: () => {
+      wateringUsesEventMp3 = false;
+      playPlantWaterStart();
+    },
+  });
+}
+
+export function stopPlantWateringSound(fadeMs = 100) {
+  stopEventSound('plantWater', fadeMs);
+}
+
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'hidden') return;
+    stopEventSound('streakUp', 80);
+    stopEventSound('frozen', 80);
+    stopEventSound('giftOpening', 80);
+    stopEventSound('plantWater', 80);
+    stopEventSound('plantGrowth', 80);
+  });
 }
 
 function playTone(
@@ -176,15 +423,44 @@ export function playSuccess() {
   playSequence(getPack().success, 'sine');
 }
 
+export function playPlantWaterStart() {
+  playTone(310, 0.12, 'sine', 0.035);
+  setTimeout(() => playTone(420, 0.1, 'sine', 0.025), 70);
+}
+
+export function playPlantWaterLoop(progress: number) {
+  if (wateringUsesEventMp3) return;
+  if (progress <= 0 || Math.round(progress * 10) % 3 !== 0) return;
+  playTone(360 + progress * 120, 0.045, 'sine', 0.012);
+}
+
+export function playPlantWaterComplete() {
+  playSequence([
+    { freq: 520, dur: 0.09, gain: 0.035, gap: 60 },
+    { freq: 690, dur: 0.12, gain: 0.04, gap: 70 },
+    { freq: 880, dur: 0.18, gain: 0.045 },
+  ], 'sine');
+}
+
+export function playPlantHappy() {
+  playSequence([
+    { freq: 660, dur: 0.1, gain: 0.028, gap: 55 },
+    { freq: 825, dur: 0.14, gain: 0.032 },
+  ], 'triangle');
+}
+
 export function playLevelUp(tier: 'common' | 'enhanced' | 'checkpoint' | 'major' | 'prestige' | 'final' = 'common') {
-  const base = getPack().levelUp;
-  const tailByTier: Partial<Record<typeof tier, ToneStep[]>> = {
-    checkpoint: [{ freq: 880, dur: 0.16, gain: 0.055, gap: 95 }],
-    major: [{ freq: 880, dur: 0.16, gain: 0.055, gap: 90 }, { freq: 1108, dur: 0.2, gain: 0.05 }],
-    prestige: [{ freq: 880, dur: 0.18, gain: 0.055, gap: 90 }, { freq: 1108, dur: 0.22, gain: 0.055, gap: 100 }, { freq: 1320, dur: 0.28, gain: 0.045 }],
-    final: [{ freq: 880, dur: 0.2, gain: 0.06, gap: 95 }, { freq: 1108, dur: 0.24, gain: 0.06, gap: 105 }, { freq: 1320, dur: 0.3, gain: 0.05, harmonic: 2 }],
+  const synth = () => {
+    const base = getPack().levelUp;
+    const tailByTier: Partial<Record<typeof tier, ToneStep[]>> = {
+      checkpoint: [{ freq: 880, dur: 0.16, gain: 0.055, gap: 95 }],
+      major: [{ freq: 880, dur: 0.16, gain: 0.055, gap: 90 }, { freq: 1108, dur: 0.2, gain: 0.05 }],
+      prestige: [{ freq: 880, dur: 0.18, gain: 0.055, gap: 90 }, { freq: 1108, dur: 0.22, gain: 0.055, gap: 100 }, { freq: 1320, dur: 0.28, gain: 0.045 }],
+      final: [{ freq: 880, dur: 0.2, gain: 0.06, gap: 95 }, { freq: 1108, dur: 0.24, gain: 0.06, gap: 105 }, { freq: 1320, dur: 0.3, gain: 0.05, harmonic: 2 }],
+    };
+    playSequence([...base, ...(tailByTier[tier] ?? [])], 'triangle');
   };
-  playSequence([...base, ...(tailByTier[tier] ?? [])], 'triangle');
+  playLevelUpCeremonySound(synth);
 }
 
 export function playBeep(freq = 520, duration = 0.05) {

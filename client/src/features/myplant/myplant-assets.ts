@@ -19,7 +19,7 @@ export const MYPLANT_POT_ASSETS = {
 } as const;
 
 export const PLANT_STAGE_VISUALS: Record<PlantStage, PlantStageVisualConfig> = {
-  d0: { scale: 0.72, xPct: 0, yPct: 5, showFace: false },
+  d0: { scale: 0.82, xPct: 0, yPct: 2, showFace: false },
   d1: { scale: 0.76, xPct: 0, yPct: 1, showFace: false },
   d2: { scale: 0.8, xPct: 0, yPct: -2, showFace: false },
   d3: { scale: 0.84, xPct: 0, yPct: -5, showFace: false },

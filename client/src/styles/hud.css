@@ -193,9 +193,13 @@
   box-shadow: inset 0 0 0 1px rgba(16, 185, 129, 0.08);
 }
 
-.game-bottom-nav__grass {
-  display: none;
+@media (min-width: 768px) {
+  /* Sidebar desktop — bottom nav mobile não deve aparecer no PC. */
+  .game-bottom-nav {
+    display: none !important;
+  }
 }
+
 
 /* Cabeçalhos de página */
 .game-page-header {

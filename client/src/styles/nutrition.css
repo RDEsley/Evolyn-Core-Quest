@@ -1,4 +1,4 @@
-/* NutriÃÂÃÂ§ÃÂÃÂ£o 0.7.1 ÃÂ¢ÃÂÃÂ tokens + acabamento premium (fonte de verdade dos componentes redesenhados). */
+/* NutriÃÂÃÂÃÂÃÂ§ÃÂÃÂÃÂÃÂ£o 0.7.1 ÃÂÃÂ¢ÃÂÃÂÃÂÃÂ tokens + acabamento premium (fonte de verdade dos componentes redesenhados). */
 :root {
   --nutrition-bg-top: #f4f7f4;
   --nutrition-bg-mid: #faf8f4;
@@ -57,7 +57,7 @@
   display: none;
 }
 
-/* SuperfÃÂÃÂ­cies principais ÃÂ¢ÃÂÃÂ borda neutra 1.5px, sem ÃÂ¢ÃÂÃÂborder soupÃÂ¢ÃÂÃÂ */
+/* SuperfÃÂÃÂÃÂÃÂ­cies principais ÃÂÃÂ¢ÃÂÃÂÃÂÃÂ borda neutra 1.5px, sem ÃÂÃÂ¢ÃÂÃÂÃÂÃÂborder soupÃÂÃÂ¢ÃÂÃÂÃÂÃÂ */
 .nutrition-page .nutrition-summary,
 .nutrition-page .nutrition-plan,
 .nutrition-page .nutrition-day-meals,
@@ -169,7 +169,7 @@
   font-weight: 700;
 }
 
-/* ÃÂ¢ÃÂÃÂÃÂ¢ÃÂÃÂ Plano do dia (0.7.1) ÃÂ¢ÃÂÃÂÃÂ¢ÃÂÃÂ */
+/* ÃÂÃÂ¢ÃÂÃÂÃÂÃÂÃÂÃÂ¢ÃÂÃÂÃÂÃÂ Plano do dia (0.7.1) ÃÂÃÂ¢ÃÂÃÂÃÂÃÂÃÂÃÂ¢ÃÂÃÂÃÂÃÂ */
 .nutrition-plan {
   padding: var(--nutrition-pad);
 }
@@ -545,7 +545,7 @@
   }
 }
 
-/* Ã¢ÂÂÃ¢ÂÂ RefeiÃÂ§ÃÂµes do dia / reward Ã¢ÂÂÃ¢ÂÂ */
+/* ÃÂ¢ÃÂÃÂÃÂ¢ÃÂÃÂ RefeiÃÂÃÂ§ÃÂÃÂµes do dia / reward ÃÂ¢ÃÂÃÂÃÂ¢ÃÂÃÂ */
 .nutrition-day-meals {
   padding: var(--nutrition-pad);
 }
@@ -806,7 +806,7 @@
   }
 }
 
-/* ÃÂ¢ÃÂÃÂÃÂ¢ÃÂÃÂ PrÃÂÃÂ³xima refeiÃÂÃÂ§ÃÂÃÂ£o (CTA destacado) ÃÂ¢ÃÂÃÂÃÂ¢ÃÂÃÂ */
+/* ÃÂÃÂ¢ÃÂÃÂÃÂÃÂÃÂÃÂ¢ÃÂÃÂÃÂÃÂ PrÃÂÃÂÃÂÃÂ³xima refeiÃÂÃÂÃÂÃÂ§ÃÂÃÂÃÂÃÂ£o (CTA destacado) ÃÂÃÂ¢ÃÂÃÂÃÂÃÂÃÂÃÂ¢ÃÂÃÂÃÂÃÂ */
 .nutrition-next-hero {
   display: grid;
   gap: 0.75rem;
@@ -888,7 +888,7 @@
   cursor: not-allowed;
 }
 
-/* ÃÂ¢ÃÂÃÂÃÂ¢ÃÂÃÂ Composer de refeiÃÂÃÂ§ÃÂÃÂ£o ÃÂ¢ÃÂÃÂÃÂ¢ÃÂÃÂ */
+/* ÃÂÃÂ¢ÃÂÃÂÃÂÃÂÃÂÃÂ¢ÃÂÃÂÃÂÃÂ Composer de refeiÃÂÃÂÃÂÃÂ§ÃÂÃÂÃÂÃÂ£o ÃÂÃÂ¢ÃÂÃÂÃÂÃÂÃÂÃÂ¢ÃÂÃÂÃÂÃÂ */
 .nutrition-composer__head {
   display: flex;
   align-items: flex-start;
@@ -1063,7 +1063,7 @@
   margin-top: 1rem;
 }
 
-/* ÃÂ¢ÃÂÃÂÃÂ¢ÃÂÃÂ Plano: editar / cancelar / pin ÃÂ¢ÃÂÃÂÃÂ¢ÃÂÃÂ */
+/* ÃÂÃÂ¢ÃÂÃÂÃÂÃÂÃÂÃÂ¢ÃÂÃÂÃÂÃÂ Plano: editar / cancelar / pin ÃÂÃÂ¢ÃÂÃÂÃÂÃÂÃÂÃÂ¢ÃÂÃÂÃÂÃÂ */
 .nutrition-plan-meal__edit-chip {
   display: inline-flex;
   align-items: center;
@@ -1135,7 +1135,7 @@
   cursor: not-allowed;
 }
 
-/* ÃÂ¢ÃÂÃÂÃÂ¢ÃÂÃÂ Receitas: hero + lista redesenhada ÃÂ¢ÃÂÃÂÃÂ¢ÃÂÃÂ */
+/* ÃÂÃÂ¢ÃÂÃÂÃÂÃÂÃÂÃÂ¢ÃÂÃÂÃÂÃÂ Receitas: hero + lista redesenhada ÃÂÃÂ¢ÃÂÃÂÃÂÃÂÃÂÃÂ¢ÃÂÃÂÃÂÃÂ */
 .nutrition-recipes {
   display: flex;
   flex-direction: column;
@@ -1315,20 +1315,45 @@
 }
 
 .nutrition-recipes-create {
-  margin-top: 0.15rem;
-  max-height: 44px;
-  min-height: 2.5rem !important;
-  padding-block: 0.35rem !important;
-  padding-inline: 0.85rem !important;
-  font-size: 0.82rem;
-  gap: 0.35rem;
+  display: inline-flex;
+  width: 100%;
+  min-height: 2.75rem !important;
+  max-height: none;
+  margin-top: 0.35rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem !important;
+  padding-block: 0.55rem !important;
+  padding-inline: 1rem !important;
+  border: 2.5px solid #16332e !important;
+  border-radius: 1rem !important;
+  background: linear-gradient(165deg, #12b981, #0d9679 42%, #08725f) !important;
+  color: #fff !important;
+  font-size: 0.82rem !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.01em;
+  box-shadow: 0 3px 0 #16332e !important;
+  transition:
+    box-shadow 0.15s ease,
+    background 0.15s ease,
+    translate 0.15s ease;
+}
+
+.nutrition-recipes-create:hover {
+  background: linear-gradient(165deg, #10a874, #0b896f 45%, #075f50) !important;
+  box-shadow: 0 3px 0 #16332e !important;
+}
+
+.nutrition-recipes-create:active {
+  translate: 0 2px;
+  box-shadow: 0 1px 0 #16332e !important;
 }
 
 .nutrition-recipe-meal-chips {
   margin-top: 0.15rem;
 }
 
-/* ÃÂ¢ÃÂÃÂÃÂ¢ÃÂÃÂ Plano alimentar: aÃÂÃÂ§ÃÂÃÂµes 50/50 no mobile ÃÂ¢ÃÂÃÂÃÂ¢ÃÂÃÂ */
+/* ÃÂÃÂ¢ÃÂÃÂÃÂÃÂÃÂÃÂ¢ÃÂÃÂÃÂÃÂ Plano alimentar: aÃÂÃÂÃÂÃÂ§ÃÂÃÂÃÂÃÂµes 50/50 no mobile ÃÂÃÂ¢ÃÂÃÂÃÂÃÂÃÂÃÂ¢ÃÂÃÂÃÂÃÂ */
 .nutrition-plan-card__actions {
   display: flex;
   flex-wrap: wrap;
@@ -1356,7 +1381,7 @@
   }
 }
 
-/* ââ Timeline resumo ââ */
+/* Ã¢ÂÂÃ¢ÂÂ Timeline resumo Ã¢ÂÂÃ¢ÂÂ */
 .nutrition-page .nutrition-timeline.is-summary,
 .nutrition-timeline.is-summary {
   padding: 1rem 1.05rem 0.95rem;
@@ -1534,7 +1559,7 @@
   line-height: 1.4;
 }
 
-/* ÃÂÃÂ Plano do dia: collapse / check / add / busy ÃÂÃÂ */
+/* ÃÂÃÂÃÂÃÂ Plano do dia: collapse / check / add / busy ÃÂÃÂÃÂÃÂ */
 .nutrition-plan-meal__bubble {
   display: grid;
   place-items: center;
@@ -1590,7 +1615,7 @@
   display: block; margin-top: 0.1rem; font-size: 0.7rem; font-weight: 650; color: #7c3aed; opacity: 0.85;
 }
 
-/* Ã¢ÂÂÃ¢ÂÂ RefeiÃÂ§ÃÂµes do dia gift card (espelha Metas de Atividade, barra verde) Ã¢ÂÂÃ¢ÂÂ */
+/* ÃÂ¢ÃÂÃÂÃÂ¢ÃÂÃÂ RefeiÃÂÃÂ§ÃÂÃÂµes do dia gift card (espelha Metas de Atividade, barra verde) ÃÂ¢ÃÂÃÂÃÂ¢ÃÂÃÂ */
 .nutrition-page .nutrition-day-meals.nutrition-day-meals--gift,
 .nutrition-day-meals--gift {
   position: relative;
@@ -1613,12 +1638,7 @@
 }
 
 .nutrition-day-meals__progress.is-gift-ready {
-  padding-right: 3.85rem;
-  overflow: visible;
-}
-
-.nutrition-day-meals--gift:has(.nutrition-day-meals__gift-cta.is-ready) {
-  overflow: visible;
+  padding-right: 3.35rem;
 }
 
 .nutrition-day-meals__progress.is-gift-claimed {
@@ -1671,8 +1691,8 @@
 
 .nutrition-day-meals__gift-cta {
   position: absolute;
-  right: -0.15rem;
-  bottom: -0.55rem;
+  right: 0;
+  bottom: -0.2rem;
   display: grid;
   place-items: center;
   width: 2.75rem;
@@ -1695,47 +1715,47 @@
 }
 
 .nutrition-day-meals__gift-cta.is-ready {
-  width: 3.55rem;
-  height: 3.55rem;
-  min-width: 52px;
-  min-height: 52px;
+  width: 3rem;
+  height: 3rem;
+  min-width: 48px;
+  min-height: 48px;
   border: 0;
   background:
     radial-gradient(circle at 50% 45%, rgb(255 255 255 / 0.95), rgb(240 253 244 / 0.55) 58%, transparent 72%);
   box-shadow:
-    0 0 0 2px rgb(255 255 255 / 0.95),
-    0 0 18px 4px rgb(74 222 128 / 0.55),
-    0 0 34px 10px rgb(34 197 94 / 0.35),
-    0 12px 26px rgb(22 163 74 / 0.28);
+    0 0 0 2px rgb(255 255 255 / 0.9),
+    0 0 12px 2px rgb(74 222 128 / 0.42),
+    0 0 22px 6px rgb(34 197 94 / 0.28),
+    0 8px 18px rgb(22 163 74 / 0.2);
   cursor: pointer;
-  transform: scale(1.14);
+  transform: scale(1.04);
   animation: nutrition-day-gift-ready-bob 2.4s ease-in-out infinite;
-  filter: saturate(1.25) brightness(1.06);
+  filter: saturate(1.2) brightness(1.04);
 }
 
 .nutrition-day-meals__gift-aura {
   position: absolute;
-  inset: -0.55rem;
+  inset: -0.28rem;
   border-radius: 999px;
   pointer-events: none;
   z-index: 0;
   background:
-    radial-gradient(circle, rgb(250 204 21 / 0.42) 0%, rgb(74 222 128 / 0.32) 38%, transparent 68%),
-    conic-gradient(from 120deg, rgb(34 197 94 / 0.35), rgb(250 204 21 / 0.4), rgb(45 212 191 / 0.35), rgb(34 197 94 / 0.35));
-  filter: blur(1px);
-  opacity: 0.9;
+    radial-gradient(circle, rgb(250 204 21 / 0.35) 0%, rgb(74 222 128 / 0.26) 42%, transparent 70%),
+    conic-gradient(from 120deg, rgb(34 197 94 / 0.28), rgb(250 204 21 / 0.32), rgb(45 212 191 / 0.28), rgb(34 197 94 / 0.28));
+  filter: blur(0.8px);
+  opacity: 0.85;
   animation: nutrition-day-gift-aura 2.1s ease-in-out infinite;
 }
 
 .nutrition-day-meals__gift-aura::after {
   content: '';
   position: absolute;
-  inset: 18%;
+  inset: 22%;
   border-radius: inherit;
-  border: 2px solid rgb(255 255 255 / 0.55);
+  border: 1.5px solid rgb(255 255 255 / 0.5);
   box-shadow:
-    0 0 12px rgb(250 204 21 / 0.6),
-    inset 0 0 10px rgb(255 255 255 / 0.35);
+    0 0 8px rgb(250 204 21 / 0.45),
+    inset 0 0 8px rgb(255 255 255 / 0.3);
   animation: nutrition-day-gift-ring 1.8s ease-out infinite;
 }
 
@@ -1760,9 +1780,9 @@
 }
 
 .nutrition-day-meals__gift-cta.is-ready .nutrition-day-meals__gift-lottie {
-  width: 2.35rem;
-  height: 2.35rem;
-  filter: drop-shadow(0 2px 8px rgb(22 163 74 / 0.35));
+  width: 2.15rem;
+  height: 2.15rem;
+  filter: drop-shadow(0 2px 6px rgb(22 163 74 / 0.3));
 }
 
 .nutrition-day-meals__gift-skeleton {
@@ -1772,31 +1792,6 @@
   border-radius: 0.45rem;
   background: linear-gradient(135deg, rgb(220 252 231), rgb(240 253 244));
   box-shadow: inset 0 0 0 1px rgb(134 239 172 / 45%);
-}
-
-.nutrition-day-meals__gift-marker {
-  position: absolute;
-  right: -0.15rem;
-  top: -0.2rem;
-  z-index: 3;
-  display: grid;
-  place-items: center;
-  width: 1.2rem;
-  height: 1.2rem;
-  border: 2px solid #fff;
-  border-radius: 999px;
-  color: #fff;
-  font-size: 0.62rem;
-  font-weight: 900;
-  line-height: 1;
-  background: linear-gradient(145deg, #f97316, #ef4444);
-  box-shadow:
-    0 2px 8px rgb(239 68 68 / 0.45),
-    0 0 0 3px rgb(254 226 226 / 0.65);
-}
-
-.nutrition-day-meals__gift-marker.is-ready {
-  animation: nutrition-day-gift-notify 1.5s ease-in-out infinite;
 }
 
 @keyframes nutrition-day-gift-wiggle {
@@ -1819,57 +1814,40 @@
 @keyframes nutrition-day-gift-ready-bob {
   0%,
   100% {
-    transform: scale(1.14) translateY(0);
+    transform: scale(1.04) translateY(0);
   }
   50% {
-    transform: scale(1.18) translateY(-2px);
+    transform: scale(1.07) translateY(-1px);
   }
 }
 
 @keyframes nutrition-day-gift-aura {
   0%,
   100% {
-    opacity: 0.72;
-    transform: scale(0.92) rotate(0deg);
+    opacity: 0.7;
+    transform: scale(0.94) rotate(0deg);
   }
   50% {
-    opacity: 1;
-    transform: scale(1.08) rotate(18deg);
+    opacity: 0.95;
+    transform: scale(1.04) rotate(14deg);
   }
 }
 
 @keyframes nutrition-day-gift-ring {
   0% {
-    opacity: 0.9;
-    transform: scale(0.85);
+    opacity: 0.85;
+    transform: scale(0.88);
   }
   100% {
     opacity: 0;
-    transform: scale(1.45);
-  }
-}
-
-@keyframes nutrition-day-gift-notify {
-  0%,
-  100% {
-    transform: scale(1) rotate(0deg);
-  }
-  35% {
-    transform: scale(1.18) rotate(-8deg);
-  }
-  55% {
-    transform: scale(1.08) rotate(6deg);
-  }
-  70% {
-    transform: scale(1.14) rotate(-3deg);
+    transform: scale(1.28);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .nutrition-day-meals__gift-cta.is-ready,
   .nutrition-day-meals__gift-aura,
-  .nutrition-day-meals__gift-aura::after,
-  .nutrition-day-meals__gift-marker.is-ready {
+  .nutrition-day-meals__gift-aura::after {
     animation: none;
   }
 }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Bell, Check, Coffee, HelpCircle, Leaf, Moon, Soup, UtensilsCrossed } from 'lucide-react';
+import { Check, Coffee, HelpCircle, Leaf, Moon, Soup, UtensilsCrossed } from 'lucide-react';
 import { LottieView } from '@/components/ui/LottieView';
 import { useLottieAsset } from '@/hooks/useLottieAsset';
 import { XpBar } from '@/components/ui/XpBar';
@@ -144,11 +144,6 @@ export function NutritionMealProgress({
               <span className="nutrition-day-meals__gift-skeleton" />
             )}
           </span>
-          {ready ? (
-            <span className="nutrition-day-meals__gift-marker is-ready" aria-hidden>
-              <Bell size={11} strokeWidth={2.8} />
-            </span>
-          ) : null}
         </button>
       </div>
 

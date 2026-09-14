@@ -7,9 +7,10 @@ import { PlantFaceRig } from './PlantFaceRig';
 interface Props {
   stage: PlantStage;
   reaction: PlantExpression;
+  waterProgress?: number;
 }
 
-export function MyPlantScene({ stage, reaction }: Props) {
+export function MyPlantScene({ stage, reaction, waterProgress = 0 }: Props) {
   const [blinking, setBlinking] = useState(false);
   const [gaze, setGaze] = useState<PlantGaze>('center');
   const [missing, setMissing] = useState(false);
@@ -36,8 +37,15 @@ export function MyPlantScene({ stage, reaction }: Props) {
   }, [reaction, visual.showFace]);
 
   return (
-    <div className={`myplant-scene myplant-scene--${reaction}`}>
+    <div className={`myplant-scene myplant-scene--${reaction}`} style={{ '--water-progress': waterProgress } as React.CSSProperties}>
       <div className="myplant-scene__halo" aria-hidden />
+      {waterProgress > 0 ? (
+        <div className="myplant-watering-fx" aria-hidden>
+          <span className="myplant-water-bubble">{Math.round(waterProgress * 250)} ml</span>
+          <i /><i /><i /><i />
+          <b />
+        </div>
+      ) : null}
       <img className="myplant-pot myplant-pot--back" src={MYPLANT_POT_ASSETS.back} alt="" onError={(event) => { event.currentTarget.hidden = true; setMissing(true); }} />
       <div
         className="myplant-character-rig"

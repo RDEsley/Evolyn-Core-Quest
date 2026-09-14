@@ -5,7 +5,7 @@ import { Gift } from 'lucide-react';
 import { resolveLevelCelebrationTier } from '@shared/progression/level-celebration';
 import { LottieView } from '@/components/ui/LottieView';
 import { useLottieAsset } from '@/hooks/useLottieAsset';
-import { playLevelUp } from '@/lib/sounds';
+import { playLevelUp, preloadEventSounds, stopLevelUpCeremonySound } from '@/lib/sounds';
 import { successHaptic } from '@/lib/platform/native-runtime';
 
 interface Props {
@@ -41,6 +41,7 @@ export function LevelUpOverlay({ level, previousLevel, onDone, onViewReward }: P
     setCanDismiss(false);
     setDisplay(previousLevel ?? Math.max(1, level - 1));
     hapticDone.current = false;
+    preloadEventSounds(['levelUp']);
 
     if (reduceMotion) {
       setDisplay(level);
@@ -51,7 +52,10 @@ export function LevelUpOverlay({ level, previousLevel, onDone, onViewReward }: P
       }
       setCanDismiss(true);
       const safety = window.setTimeout(onDone, AUTO_CLOSE_REDUCED_MS);
-      return () => window.clearTimeout(safety);
+      return () => {
+        window.clearTimeout(safety);
+        stopLevelUpCeremonySound(120);
+      };
     }
 
     const crossed = celebration.crossedLevels;
@@ -77,6 +81,7 @@ export function LevelUpOverlay({ level, previousLevel, onDone, onViewReward }: P
       window.clearTimeout(unlock);
       window.clearTimeout(safety);
       numberTimers.forEach(window.clearTimeout);
+      stopLevelUpCeremonySound(120);
     };
   }, [celebration.crossedLevels, celebration.durationMs, celebration.visualTier, level, previousLevel, onDone, reduceMotion]);
 

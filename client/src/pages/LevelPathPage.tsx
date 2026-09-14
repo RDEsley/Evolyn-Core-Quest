@@ -19,6 +19,7 @@ import type {
   LevelRewardTrackNode,
   LevelRewardTrackResponse,
 } from '@shared/progression/level-reward-types';
+import { isMegaPlantLevel } from '@shared/progression/level-reward-types';
 import { MAX_ACCOUNT_LEVEL } from '@shared/types/xp-level';
 import { GameLeafIcon, GoldenLeafIcon } from '@/components/ui/CurrencyIcon';
 import { GamePageHeader } from '@/components/ui/GamePageHeader';
@@ -32,6 +33,9 @@ import {
   getLevelRewardTrack,
 } from '@/lib/api/level-rewards';
 import { showGameToast } from '@/lib/game-toast';
+import { emitLeafFlight } from '@/lib/leaf-flight';
+import { successHaptic } from '@/lib/platform/native-runtime';
+import { playGiftOpeningSound, stopGiftOpeningSound } from '@/lib/sounds/engine';
 
 const CONFETTI_URL = '/assets/Confetti.json';
 
@@ -49,11 +53,68 @@ function rewardItemLabel(item: LevelRewardItem): string {
   return COSMETIC_BY_ID[item.cosmeticId]?.nome ?? 'Cosmético exclusivo';
 }
 
+function megaRarityLabel(rarity: 'common' | 'uncommon' | 'rare' | 'very_rare'): string {
+  if (rarity === 'very_rare') return 'Muito raro';
+  if (rarity === 'rare') return 'Raro';
+  if (rarity === 'uncommon') return 'Incomum';
+  return 'Comum';
+}
+
 function RewardIcon({ item }: { item: LevelRewardItem }) {
-  if (item.type === 'leaves') return <GameLeafIcon size={24} aria-hidden />;
-  if (item.type === 'golden_leaves') return <GoldenLeafIcon size={24} aria-hidden />;
-  if (item.type === 'frozen_streak') return <Snowflake size={21} aria-hidden />;
-  return <Sparkles size={21} aria-hidden />;
+  if (item.type === 'leaves') return <GameLeafIcon size={22} aria-hidden />;
+  if (item.type === 'golden_leaves') return <GoldenLeafIcon size={22} aria-hidden />;
+  if (item.type === 'frozen_streak') return <Snowflake size={20} aria-hidden />;
+  return <Sparkles size={20} aria-hidden />;
+}
+
+function GiftCluster({
+  lane,
+  mega,
+  claimable,
+}: {
+  lane: 'free' | 'premium';
+  mega: boolean;
+  claimable: boolean;
+}) {
+  const extras = lane === 'premium' ? 2 : 0;
+  return (
+    <div
+      className={[
+        'level-path-gifts',
+        lane === 'premium' ? 'level-path-gifts--pass' : '',
+        mega ? 'level-path-gifts--mega' : '',
+        claimable ? 'is-ready' : '',
+      ]
+        .filter(Boolean)
+        .join(' ')}
+      aria-hidden
+    >
+      {mega ? (
+        <span className="level-path-gift level-path-gift--mega">
+          <Gift size={18} strokeWidth={2.4} />
+          <em>Mega</em>
+        </span>
+      ) : (
+        <span className={`level-path-gift${lane === 'premium' ? ' level-path-gift--pass' : ''}`}>
+          <Gift size={15} strokeWidth={2.5} />
+        </span>
+      )}
+      {Array.from({ length: extras }, (_, index) => (
+        <span
+          key={index}
+          className={[
+            'level-path-gift',
+            'level-path-gift--pass',
+            mega ? 'level-path-gift--accent' : '',
+          ]
+            .filter(Boolean)
+            .join(' ')}
+        >
+          <Gift size={mega ? 12 : 15} strokeWidth={2.5} />
+        </span>
+      ))}
+    </div>
+  );
 }
 
 function LevelNode({
@@ -68,13 +129,14 @@ function LevelNode({
   busy: boolean;
   disabled: boolean;
   inClouds: boolean;
-  onClaim: (level: number) => void;
+  onClaim: (level: number, origin: HTMLElement) => void;
   onPassLocked: () => void;
 }) {
   const label = node.reward.items.map(rewardItemLabel).join(', ');
   const side = node.level % 2 === 0 ? 'right' : 'left';
   const lane = node.reward.lane;
   const fogged = inClouds && !node.claimed && node.level > 0;
+  const mega = isMegaPlantLevel(node.level);
 
   return (
     <article
@@ -87,6 +149,8 @@ function LevelNode({
         `level-path-node--lane-${lane}`,
         fogged ? 'level-path-node--clouded' : '',
         node.lockedByPass ? 'level-path-node--pass-locked' : '',
+        mega ? 'level-path-node--mega' : '',
+        node.canClaim ? 'is-collectable' : '',
       ]
         .filter(Boolean)
         .join(' ')}
@@ -109,57 +173,67 @@ function LevelNode({
         className="level-path-node__card"
         disabled={disabled || (!node.canClaim && !node.lockedByPass)}
         aria-disabled={(!node.canClaim && !node.lockedByPass) || disabled}
-        onClick={() => {
+        onClick={(event) => {
           if (node.lockedByPass && !disabled) {
             onPassLocked();
             return;
           }
-          if (node.canClaim && !disabled) onClaim(node.level);
+          if (node.canClaim && !disabled) onClaim(node.level, event.currentTarget);
         }}
         aria-label={
           fogged
             ? `Nível ${node.level}. Ainda envolvido pelas nuvens.`
-            : `Nível ${node.level}. ${lane === 'premium' ? 'Level Pass. ' : 'Free. '}${
+            : `Nível ${node.level}. ${lane === 'premium' ? 'Level Pass. ' : 'Grátis. '}${
+                mega ? 'Mega Plant. ' : ''
+              }${
                 node.canClaim
                   ? `Recompensa disponível: ${label}. Coletar.`
                   : node.claimed
                     ? `Recompensa coletada: ${label}.`
                     : node.lockedByPass
-                      ? 'Recompensa do Level Pass bloqueada.'
+                      ? 'Recompensa do Level Pass. Toque para conhecer o pass.'
                       : label
                         ? `Recompensa futura: ${label}.`
                         : 'Recompensa futura.'
               }`
         }
       >
-        <span className="level-path-node__lane" data-lane={lane}>
-          {lane === 'premium' ? (
-            <>
-              <Crown size={11} aria-hidden /> Level Pass
-            </>
-          ) : (
-            <>
-              <Sprout size={11} aria-hidden /> Free
-            </>
-          )}
+        <span className="level-path-node__top">
+          <span className="level-path-node__lane" data-lane={lane}>
+            {lane === 'premium' ? (
+              <>
+                <Crown size={11} aria-hidden /> Pass
+              </>
+            ) : (
+              <>
+                <Sprout size={11} aria-hidden /> Grátis
+              </>
+            )}
+          </span>
+          {mega ? <span className="level-path-node__mega-badge">Mega Plant</span> : null}
         </span>
         <span className="level-path-node__level">
           Nível {node.level}
           {node.isCurrent && <small>Você está aqui</small>}
         </span>
-        {!fogged && node.reward.items.length > 0 && (
+        {!fogged && (
+          <GiftCluster lane={lane} mega={mega} claimable={node.canClaim && !node.claimed} />
+        )}
+        {!fogged && mega ? (
+          <span className="level-path-node__mega-hint">Até 5 drops surpresa</span>
+        ) : !fogged && node.reward.items.length > 0 ? (
           <span className="level-path-node__rewards">
             {node.reward.items.map((item, index) => (
               <span
                 key={`${item.type}-${'cosmeticId' in item ? item.cosmeticId : index}`}
-                className="level-path-node__reward"
+                className={`level-path-node__reward level-path-node__reward--${item.type}`}
               >
                 <RewardIcon item={item} />
                 <span>{rewardItemLabel(item)}</span>
               </span>
             ))}
           </span>
-        )}
+        ) : null}
         {fogged && (
           <span className="level-path-node__fog-hint">
             <LockKeyhole size={12} aria-hidden /> Nas nuvens
@@ -169,12 +243,12 @@ function LevelNode({
           {busy ? (
             'Coletando…'
           ) : node.canClaim ? (
-            'Coletar'
+            'Coletar agora'
           ) : node.claimed ? (
             'Coletada'
           ) : node.lockedByPass ? (
             <span className="level-path-node__locked">
-              <LockKeyhole size={12} aria-hidden /> Level Pass
+              <LockKeyhole size={12} aria-hidden /> Desbloquear Pass
             </span>
           ) : (
             <span className="level-path-node__locked">
@@ -197,6 +271,7 @@ function ClaimSummary({
   onClose: () => void;
 }) {
   const { summary } = result;
+  const megaRewards = result.rewards.filter((reward) => reward.megaPlant?.resolved);
   const closeRef = useRef<HTMLButtonElement>(null);
   const multi = result.claimedLevels.length > 1;
   const confettiData = useLottieAsset(CONFETTI_URL, !reduceMotion);
@@ -207,7 +282,10 @@ function ClaimSummary({
       if (event.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', closeOnEscape);
-    return () => window.removeEventListener('keydown', closeOnEscape);
+    return () => {
+      window.removeEventListener('keydown', closeOnEscape);
+      stopGiftOpeningSound();
+    };
   }, [onClose]);
 
   return (
@@ -226,20 +304,40 @@ function ClaimSummary({
         </div>
       ) : null}
       <motion.div
-        className="level-claim-card"
+        className={`level-claim-card${megaRewards.length > 0 ? ' level-claim-card--mega' : ''}`}
         initial={reduceMotion ? false : { y: 24, scale: 0.94 }}
         animate={{ y: 0, scale: 1 }}
         transition={{ type: 'spring', stiffness: 320, damping: 24 }}
       >
         <span className="level-claim-card__burst" aria-hidden>
-          <Sparkles />
+          {megaRewards.length > 0 ? <Gift /> : <Sparkles />}
         </span>
-        <p className="level-claim-card__eyebrow">Caminho de Evolução</p>
+        <p className="level-claim-card__eyebrow">Caminho da Evolução</p>
         <h2 id="level-claim-title">
           {multi
             ? `${result.claimedLevels.length} recompensas coletadas`
-            : 'Sua recompensa chegou'}
+            : megaRewards.length > 0
+              ? 'Mega Plant aberto!'
+              : 'Presente aberto!'}
         </h2>
+        {megaRewards.length > 0 ? (
+          <div className="level-claim-card__mega-packs" aria-label="Drops recebidos no Mega Plant">
+            {megaRewards.map((reward) => (
+              <section key={reward.level} className="level-claim-card__mega-pack">
+                <strong>Mega Plant · Nível {reward.level}</strong>
+                <div>
+                  {reward.megaPlant?.drops.map((drop) => (
+                    <span key={`${reward.level}-${drop.slot}`} data-rarity={drop.rarity}>
+                      <RewardIcon item={drop.item} />
+                      <b>{rewardItemLabel(drop.item)}</b>
+                      <small>{megaRarityLabel(drop.rarity)}</small>
+                    </span>
+                  ))}
+                </div>
+              </section>
+            ))}
+          </div>
+        ) : null}
         <div className="level-claim-card__rewards">
           {summary.leaves > 0 && (
             <p>
@@ -279,13 +377,20 @@ function LevelPassModal({ open, onClose }: { open: boolean; onClose: () => void 
     <div className="level-pass-modal" role="dialog" aria-modal="true" aria-labelledby="level-pass-modal-title">
       <button type="button" className="level-pass-modal__backdrop" aria-label="Fechar" onClick={onClose} />
       <div className="level-pass-modal__card">
-        <Crown size={28} aria-hidden />
-        <h2 id="level-pass-modal-title">Level Pass</h2>
-        <p>
-          Desbloqueie as recompensas pares do caminho — Folhas douradas extras, Frozen Streak e marcos
-          especiais. Pagamento ainda não está configurado neste ambiente.
+        <span className="level-pass-modal__orb" aria-hidden>
+          <Crown size={26} />
+        </span>
+        <p className="level-pass-modal__eyebrow">Evolyn · Level Pass</p>
+        <h2 id="level-pass-modal-title">Desbloqueie a trilha Pass</h2>
+        <ul className="level-pass-modal__perks">
+          <li>Recompensas nos níveis pares</li>
+          <li>Mais Folhas e Folhas douradas</li>
+          <li>3 presentes por marco Pass · Mega Plant a cada 5</li>
+        </ul>
+        <p className="level-pass-modal__note">
+          Compra ainda não está disponível neste ambiente. Quando liberarmos, você ativa o Pass por aqui.
         </p>
-        <button type="button" onClick={onClose}>
+        <button type="button" className="level-pass-modal__primary" onClick={onClose}>
           Entendi
         </button>
       </div>
@@ -307,18 +412,20 @@ export function LevelPathPage() {
     direction: 'up',
   });
   const [passModal, setPassModal] = useState(false);
-  const [passCtaPulse, setPassCtaPulse] = useState(false);
   const currentNodeRef = useRef<HTMLElement | null>(null);
-  const passBaseRef = useRef<HTMLDivElement | null>(null);
   const didInitialScrollRef = useRef(false);
 
-  const scrollToPassBase = useCallback(() => {
-    const target = passBaseRef.current;
-    if (!target) return;
-    target.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
+  const openPassUpsell = useCallback(() => {
+    setPassModal(true);
+  }, []);
+
+  const playRewardFeedback = useCallback((result: LevelRewardClaimResponse, origin: HTMLElement) => {
+    if (result.alreadyClaimed) return;
+    playGiftOpeningSound();
+    void successHaptic();
     if (!reduceMotion) {
-      setPassCtaPulse(true);
-      window.setTimeout(() => setPassCtaPulse(false), 2600);
+      emitLeafFlight(result.summary.leaves, 'leaf', origin);
+      emitLeafFlight(result.summary.goldenLeaves, 'golden', origin);
     }
   }, [reduceMotion]);
 
@@ -390,11 +497,14 @@ export function LevelPathPage() {
     return () => observer.disconnect();
   }, [track]);
 
-  const claim = async (level: number) => {
+  const claim = async (level: number, origin: HTMLElement) => {
     setBusyLevel(level);
     try {
       const result = await claimLevelReward(level);
-      if (!result.alreadyClaimed) setSummary(result);
+      if (!result.alreadyClaimed) {
+        playRewardFeedback(result, origin);
+        setSummary(result);
+      }
       await Promise.all([loadTrack(), refresh()]);
     } catch (error) {
       const message = error instanceof Error ? error.message : '';
@@ -409,11 +519,14 @@ export function LevelPathPage() {
     }
   };
 
-  const claimAll = async () => {
+  const claimAll = async (origin: HTMLElement) => {
     setBusyLevel('all');
     try {
       const result = await claimAllLevelRewards();
-      if (!result.alreadyClaimed) setSummary(result);
+      if (!result.alreadyClaimed) {
+        playRewardFeedback(result, origin);
+        setSummary(result);
+      }
       await Promise.all([loadTrack(), refresh()]);
     } catch {
       showGameToast('Não foi possível coletar as recompensas.', { variant: 'error' });
@@ -455,34 +568,55 @@ export function LevelPathPage() {
     <div className="level-path-page">
       <GamePageHeader
         eyebrow="Sua jornada"
-        title="Caminho de Evolução"
+        title="Caminho da Evolução"
         onBack={() => navigate(-1)}
         backIcon="x"
         backAlign="right"
-        backAriaLabel="Fechar Caminho de Evolução"
+        backAriaLabel="Fechar Caminho da Evolução"
       />
       <section className="level-path-hero">
-        <div>
-          <span>Nível atual</span>
-          <strong>{track.currentLevel}</strong>
+        <div className="level-path-hero__glow" aria-hidden />
+        <div className="level-path-hero__row">
+          <div className="level-path-hero__level">
+            <span>Nível atual</span>
+            <strong>{track.currentLevel}</strong>
+          </div>
+          <div className="level-path-hero__meta">
+            <p>
+              {track.isMaxLevel
+                ? `Nível ${MAX_ACCOUNT_LEVEL} · Máximo alcançado`
+                : nextReward
+                  ? `Próximo marco · Nível ${nextReward.level}`
+                  : 'Seu próximo marco está logo adiante.'}
+            </p>
+            <div className="level-path-hero__lanes" aria-label="Legendas da trilha">
+              <span className="level-path-hero__chip is-free">
+                <Sprout size={12} aria-hidden /> Grátis
+              </span>
+              <span className="level-path-hero__chip is-pass">
+                <Crown size={12} aria-hidden /> Pass
+              </span>
+              <span className="level-path-hero__chip is-mega">
+                <Gift size={12} aria-hidden /> Mega Plant
+              </span>
+            </div>
+          </div>
         </div>
-        <p>
-          {track.isMaxLevel
-            ? `Nível ${MAX_ACCOUNT_LEVEL} · Máximo`
-            : nextReward
-              ? `Próximo marco · Nível ${nextReward.level}`
-              : 'Seu próximo marco está logo adiante.'}
-        </p>
         {track.unclaimedCount > 0 && (
-          <button type="button" onClick={() => void claimAll()} disabled={busyLevel !== null}>
+          <button
+            type="button"
+            className="level-path-hero__claim"
+            onClick={(event) => void claimAll(event.currentTarget)}
+            disabled={busyLevel !== null}
+          >
             <Gift size={18} />
             {busyLevel === 'all' ? 'Coletando…' : `Coletar disponíveis · ${track.unclaimedCount}`}
           </button>
         )}
-        {!track.hasLevelPass && track.unclaimedPremiumCount === 0 && (
-          <small className="level-path-hero__pass-hint">
-            Níveis pares pedem Level Pass após o progresso legado.
-          </small>
+        {!track.hasLevelPass && (
+          <button type="button" className="level-path-hero__pass-link" onClick={openPassUpsell}>
+            <Crown size={14} aria-hidden /> Conhecer Level Pass
+          </button>
         )}
       </section>
 
@@ -517,51 +651,18 @@ export function LevelPathPage() {
                 busy={busyLevel === node.level}
                 disabled={busyLevel !== null}
                 inClouds={inClouds}
-                onClaim={(level) => void claim(level)}
-                onPassLocked={scrollToPassBase}
+                onClaim={(level, origin) => void claim(level, origin)}
+                onPassLocked={openPassUpsell}
               />
             );
           })}
         </div>
-        <div
-          ref={passBaseRef}
-          id="level-path-pass-base"
-          className="level-path-track__base"
-          aria-labelledby="level-path-premium-title"
-        >
-          <div className="level-path-track__soil" aria-hidden />
-          <div className="level-path-track__roots" aria-hidden />
-          <div className="level-path-track__stem-foot" aria-hidden />
-          <div className="level-path-track__leaf level-path-track__leaf--l" aria-hidden />
-          <div className="level-path-track__leaf level-path-track__leaf--r" aria-hidden />
-          <div className="level-path-track__pass-panel">
-            <h2 id="level-path-premium-title">
-              {track.hasLevelPass ? 'Level Pass ativo' : 'Level Pass'}
-            </h2>
-            <p>
-              {track.hasLevelPass
-                ? 'Suas recompensas pares do caminho estão liberadas.'
-                : 'Recompensas pares do caminho — Folhas douradas extras, Frozen Streak e marcos especiais.'}
-            </p>
-            {!track.hasLevelPass && (
-              <>
-                <button
-                  type="button"
-                  className={[
-                    'level-path-track__pass-cta',
-                    passCtaPulse ? 'level-path-track__pass-cta--pulse' : '',
-                  ]
-                    .filter(Boolean)
-                    .join(' ')}
-                  onClick={() => setPassModal(true)}
-                >
-                  <Crown size={17} aria-hidden />
-                  Conhecer o Level Pass
-                </button>
-                <small>Pagamento ainda não configurado</small>
-              </>
-            )}
-          </div>
+        <div className="level-path-track__base" aria-hidden>
+          <div className="level-path-track__soil" />
+          <div className="level-path-track__roots" />
+          <div className="level-path-track__stem-foot" />
+          <div className="level-path-track__leaf level-path-track__leaf--l" />
+          <div className="level-path-track__leaf level-path-track__leaf--r" />
         </div>
       </section>
 
