@@ -90,6 +90,20 @@ export function filterTodayTabOccurrences(input: {
   return { planned, backlog };
 }
 
+/** Separa backlog pendente do já concluído (para listar em Concluídas). */
+export function splitBacklogByStatus(backlog: ActivityOccurrence[]): {
+  pending: ActivityOccurrence[];
+  done: ActivityOccurrence[];
+} {
+  const pending: ActivityOccurrence[] = [];
+  const done: ActivityOccurrence[] = [];
+  for (const item of backlog) {
+    if (item.status === 'done') done.push(item);
+    else pending.push(item);
+  }
+  return { pending, done };
+}
+
 /** Evita colisão de keys quando a mesma activity entra por paths diferentes. */
 export function occurrenceListKey(item: ActivityOccurrence): string {
   return `${item.occurrence_key}:${item.activity_id}:${item.not_planned_today ? 'b' : 't'}`;

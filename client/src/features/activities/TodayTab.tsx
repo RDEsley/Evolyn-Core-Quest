@@ -5,6 +5,7 @@ import {
   groupOccurrences,
   occurrenceListKey,
   plannedOccurrencesForDay,
+  splitBacklogByStatus,
   type ActivityListFilter,
   type ActivityOccurrence,
 } from '@shared/activities';
@@ -113,6 +114,8 @@ export function TodayTab({
   );
 
   const groups = groupOccurrences(planned);
+  const { pending: backlogPending, done: backlogDone } = splitBacklogByStatus(backlog);
+  const completed = [...groups.done, ...backlogDone];
   const visibleCount = planned.length + backlog.length;
   const activityById = useMemo(
     () => new Map(data.activities.map((activity) => [activity.id, activity])),
@@ -120,9 +123,12 @@ export function TodayTab({
   );
 
   const firstHintKey = useMemo(() => {
-    const pending = [...groups.now, ...groups.anytime, ...groups.later].find((item) => item.status !== 'done');
+    const grouped = groupOccurrences(planned);
+    const pending = [...grouped.now, ...grouped.anytime, ...grouped.later].find(
+      (item) => item.status !== 'done',
+    );
     return pending ? occurrenceListKey(pending) : null;
-  }, [groups.anytime, groups.later, groups.now]);
+  }, [planned]);
 
   const completeOptimistic = (activityId: string, origin?: XpEarnedOriginRect | null) => {
     const activity = activityById.get(activityId);
@@ -206,8 +212,8 @@ export function TodayTab({
 
   return (
     <div className="flex flex-col gap-4">
-      <QuickNote />
       <DailyXpMetaCard />
+      <QuickNote />
 
       {data.activities.length === 0 ? (
         <EvolynEmptyState
@@ -298,8 +304,8 @@ export function TodayTab({
         {renderList('Agora', groups.now)}
         {renderList('Quando eu quiser', groups.anytime)}
         {renderList('Mais tarde', groups.later)}
-        {renderList('Concluídas', groups.done)}
-        {renderList('Outras atividades', backlog)}
+        {renderList('Outras atividades', backlogPending)}
+        {renderList('Concluídas', completed)}
       </LayoutGroup>
 
       {visibleCount === 0 && data.activities.length > 0 && (

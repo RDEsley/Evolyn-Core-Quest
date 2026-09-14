@@ -67,7 +67,10 @@ describe('card structural namespaces', () => {
     expect(source).toContain('INTERACTION_LOCK_MS');
     expect(source).not.toContain('waitActivityRewardFlights');
     expect(source).toContain('activity-quick-card--interaction-locked');
-    expect(css).toMatch(/activity-quick-card--done[\s\S]*196 181 253/);
+    expect(source).toContain('activity-quick-card__title');
+    expect(css).toContain('activity-quick-card__strike');
+    expect(css).toContain('activity-quick-card__done-mark');
+    expect(css).not.toMatch(/activity-quick-card--done[\s\S]*196 181 253/);
     expect(css).toContain('activity-complete-sheen');
     expect(css).toContain('activity-strike-through');
     expect(css).toContain('activity-quick-card--rollback');
