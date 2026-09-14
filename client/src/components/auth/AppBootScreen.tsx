@@ -7,7 +7,7 @@ import {
   randomBootPhrase,
 } from '@/lib/app-boot-phrases';
 
-const PHRASE_INTERVAL_MS = 3000;
+const PHRASE_INTERVAL_MS = 4000;
 
 /** Loading inicial exclusivo da abertura do app — não substitui loaders internos. */
 export function AppBootScreen() {

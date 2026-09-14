@@ -188,14 +188,14 @@ export function TopNavbar({
 
         <div className="top-navbar__resources flex shrink-0 items-center gap-2.5 sm:gap-3">
           <ResourcePill
-            icon={<GameLeafIcon size={22} animated />}
+            icon={<GameLeafIcon size={22} />}
             amount={doriasAmount}
             label="Folhas"
             pulse={coinsEarnedPulse}
             tone="leaf"
           />
           <ResourcePill
-            icon={<GoldenLeafIcon size={21} animated />}
+            icon={<GoldenLeafIcon size={21} />}
             amount={gemsAmount}
             label="Folhas douradas"
             pulse={gemsEarnedPulse}
