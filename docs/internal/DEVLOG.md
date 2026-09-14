@@ -4,6 +4,11 @@ Memória curta de desenvolvimento para continuidade entre agentes e sessões.
 
 O Git continua sendo a fonte de verdade do histórico detalhado.
 
+### Hotfix 0.8.1 — boot vs notifications
+
+- Smoke 0.8.0: `getNotifications()` pendente no browser de automação bloqueava `bootstrap()` antes do `createRoot` → recovery do shell (~12s).
+- Fix: cleanup fire-and-forget após mount + soft timeout em `clearDeliveredSystemNotifications`. CI/deploy do 0.8.0 estavam verdes; o `exit_code:1` do watcher era só `vercel project ls --yes` (CLI 59).
+
 ### Boot splash redesenhado (local, sem commit)
 
 - Backgrounds fornecidos em `client/public/media/boot/` (default + Halloween).
