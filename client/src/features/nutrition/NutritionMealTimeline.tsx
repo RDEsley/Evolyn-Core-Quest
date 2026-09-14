@@ -1,4 +1,4 @@
-import { Plus, Utensils } from 'lucide-react';
+import { Utensils } from 'lucide-react';
 import {
   MEAL_TYPE_LABELS,
   type DayNutritionSummary,
@@ -34,10 +34,8 @@ export function NutritionMealTimeline({
   nextMeal,
   onOpenMeal,
   onRemoveLog,
-  onSkip,
-  onUndoSkip,
   removingIds,
-  skipBusyMeals,
+  summaryOnly = false,
 }: {
   profile: NutritionProfile | null;
   day: DayNutritionSummary | null;
@@ -45,19 +43,15 @@ export function NutritionMealTimeline({
   nextMeal?: ReturnType<typeof enabledMealReminders>[number] | null;
   onOpenMeal: (meal: MealType) => void;
   onRemoveLog: (id: string) => void;
-  onSkip?: (meal: MealType) => void;
-  onUndoSkip?: (meal: MealType) => void;
   removingIds?: ReadonlySet<string>;
-  skipBusyMeals?: ReadonlySet<MealType>;
+  summaryOnly?: boolean;
 }) {
   const reminders = enabledMealReminders(profile);
   const skippedSet = new Set(skippedMeals ?? []);
   const rows: NutritionMealReminder[] =
     reminders.length > 0
       ? reminders
-      : (
-          ['breakfast', 'lunch', 'snack', 'dinner'] as MealType[]
-        ).map((meal_type) => ({
+      : (['breakfast', 'lunch', 'snack', 'dinner'] as MealType[]).map((meal_type) => ({
           meal_type,
           label: MEAL_TYPE_LABELS[meal_type],
           time: '',
@@ -66,39 +60,28 @@ export function NutritionMealTimeline({
         }));
 
   return (
-    <section className="nutrition-timeline">
+    <section className={`nutrition-timeline${summaryOnly ? ' is-summary' : ''}`}>
       <header className="nutrition-section-head">
         <h3>
           <Utensils size={15} aria-hidden /> Refeições
         </h3>
-        {nextMeal ? (
-          <span className="nutrition-status-chip is-soon">
-            Próxima: {nextMeal.label || nextMeal.time || 'em breve'}
-          </span>
-        ) : null}
+        <span className="nutrition-status-chip is-ref">Resumo do dia</span>
       </header>
       <ul className="nutrition-timeline__list">
         {rows.map((reminder) => {
-          const mealType = (reminder.meal_type === 'custom'
-            ? 'other'
-            : reminder.meal_type) as MealType;
+          const mealType = (
+            reminder.meal_type === 'custom' ? 'other' : reminder.meal_type
+          ) as MealType;
           const block = day?.meals.find((entry) => entry.meal_type === mealType);
           const hasLogs = (block?.logs.length ?? 0) > 0;
           const skipped = skippedSet.has(mealType);
           const status = resolveMealTimelineStatus(reminder, hasLogs, { skipped });
-          const showActions =
-            !hasLogs &&
-            (status === 'past' || status === 'pending' || status === 'skipped');
           return (
             <li
               key={`${mealType}-${reminder.time}`}
               className={`nutrition-timeline__item is-${mealType} is-${status}`}
             >
-              <button
-                type="button"
-                className="nutrition-timeline__main"
-                onClick={() => onOpenMeal(mealType)}
-              >
+              <div className="nutrition-timeline__main nutrition-timeline__main--static">
                 <div>
                   <strong>{reminder.label || MEAL_TYPE_LABELS[mealType]}</strong>
                   <small>
@@ -111,40 +94,8 @@ export function NutritionMealTimeline({
                 <span className={`nutrition-status-chip ${STATUS_CHIP[status]}`}>
                   {STATUS_LABEL[status]}
                 </span>
-                {!skipped && !hasLogs ? (
-                  <span className="nutrition-timeline__add" aria-hidden>
-                    <Plus size={16} />
-                  </span>
-                ) : null}
-              </button>
-              {showActions && onSkip && onUndoSkip ? (
-                <div className="nutrition-timeline__actions">
-                  {status === 'skipped' ? (
-                    <button
-                      type="button"
-                      disabled={skipBusyMeals?.has(mealType)}
-                      onClick={() => onUndoSkip(mealType)}
-                    >
-                      {skipBusyMeals?.has(mealType) ? 'Desfazendo…' : 'Desfazer'}
-                    </button>
-                  ) : (
-                    <>
-                      <button type="button" onClick={() => onOpenMeal(mealType)}>
-                        Registrar
-                      </button>
-                      <button
-                        type="button"
-                        className="is-muted"
-                        disabled={skipBusyMeals?.has(mealType)}
-                        onClick={() => onSkip(mealType)}
-                      >
-                        {skipBusyMeals?.has(mealType) ? 'Salvando…' : 'Pulei essa refeição'}
-                      </button>
-                    </>
-                  )}
-                </div>
-              ) : null}
-              {hasLogs && (
+              </div>
+              {hasLogs ? (
                 <ul className="nutrition-timeline__logs">
                   {block!.logs.slice(0, 5).map((log) => (
                     <li key={log.id}>
@@ -169,17 +120,30 @@ export function NutritionMealTimeline({
                       </button>
                     </li>
                   ))}
-                  {block!.logs.length > 5 && (
+                  {block!.logs.length > 5 ? (
                     <li className="nutrition-timeline__more">
-                      +{block!.logs.length - 5} itens
+                      <button type="button" onClick={() => onOpenMeal(mealType)}>
+                        +{block!.logs.length - 5} itens · ver / complementar
+                      </button>
+                    </li>
+                  ) : (
+                    <li className="nutrition-timeline__more">
+                      <button type="button" onClick={() => onOpenMeal(mealType)}>
+                        Complementar
+                      </button>
                     </li>
                   )}
                 </ul>
-              )}
+              ) : null}
             </li>
           );
         })}
       </ul>
+      {nextMeal ? (
+        <p className="nutrition-timeline__footnote">
+          Próxima sugerida: {nextMeal.label || nextMeal.time || 'em breve'}
+        </p>
+      ) : null}
     </section>
   );
 }

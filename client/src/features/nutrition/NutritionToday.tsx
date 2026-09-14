@@ -1,5 +1,4 @@
-import { FileUp, Plus, RefreshCw, Star, Utensils } from 'lucide-react';
-import { GameButton } from '@/components/ui/GameButton';
+import { FileUp, RefreshCw, Star, Utensils } from 'lucide-react';
 import {
   MEAL_TYPE_LABELS,
   summarizeMealPlanDay,
@@ -85,38 +84,53 @@ export function NutritionToday({
   const plan = day?.recommended_plan ?? [];
   const planSummary =
     plan.length > 0
-      ? summarizeMealPlanDay(
-          plan,
-          day?.targets?.calorie_target,
-          profile?.goal,
-        )
+      ? summarizeMealPlanDay(plan, day?.targets?.calorie_target, profile?.goal)
       : null;
+  const planMeal = nextMealType ? plan.find((meal) => meal.meal_type === nextMealType) : null;
 
   return (
     <div className={`nutrition-today flex flex-col gap-3${justLogged ? ' is-logged-pulse' : ''}`}>
       <NutritionDaySummary day={day} animateTotals={justLogged} goal={profile?.goal} />
 
       {nextMeal && nextMealType && !nextHasLogs && onSkipMeal && onUndoSkipMeal ? (
-        <section className="nutrition-next-action" aria-label="Próxima refeição">
-          <p>
+        <section className="nutrition-next-hero" aria-label="Próxima refeição">
+          <div className="nutrition-next-hero__copy">
+            <span className="nutrition-next-hero__eyebrow">Próxima refeição</span>
             <strong>
-              Próxima: {nextMeal.label || MEAL_TYPE_LABELS[nextMealType]}
+              {nextMeal.label || MEAL_TYPE_LABELS[nextMealType]}
               {nextMeal.time ? ` · ${nextMeal.time}` : ''}
             </strong>
-          </p>
-          <div className="nutrition-next-action__buttons">
+            <small>
+              {nextSkipped
+                ? 'Você pulou esta refeição.'
+                : nextStatus === 'past'
+                  ? 'Ainda dá tempo de registrar.'
+                  : planMeal
+                    ? 'Use o plano abaixo ou registre do seu jeito.'
+                    : 'Registre o que você comeu.'}
+            </small>
+          </div>
+          <div className="nutrition-next-hero__actions">
             {nextSkipped ? (
-              <button type="button" onClick={() => onUndoSkipMeal(nextMealType)}>
+              <button
+                type="button"
+                className="nutrition-next-hero__primary"
+                onClick={() => onUndoSkipMeal(nextMealType)}
+              >
                 Desfazer
               </button>
             ) : (
               <>
-                <button type="button" onClick={() => onOpenMeal(nextMealType)}>
+                <button
+                  type="button"
+                  className="nutrition-next-hero__primary"
+                  onClick={() => onOpenMeal(nextMealType)}
+                >
                   {nextStatus === 'past' ? 'Registrar agora' : 'Registrar'}
                 </button>
                 <button
                   type="button"
-                  className="is-muted"
+                  className="nutrition-next-hero__secondary"
                   disabled={skipBusyMeals?.has(nextMealType)}
                   onClick={() => onSkipMeal(nextMealType)}
                 >
@@ -139,7 +153,6 @@ export function NutritionToday({
           onProfileChange={onProfileChange}
           onLogged={onReload}
           onOpenRecipe={onOpenRecipe}
-          onOpenMeal={onOpenMeal}
           onSkip={onSkipMeal}
           onUndoSkip={onUndoSkipMeal}
           skipBusyMeals={skipBusyMeals}
@@ -155,10 +168,8 @@ export function NutritionToday({
         nextMeal={nextMeal}
         onOpenMeal={onOpenMeal}
         onRemoveLog={onRemoveLog}
-        onSkip={onSkipMeal}
-        onUndoSkip={onUndoSkipMeal}
-        skipBusyMeals={skipBusyMeals}
         removingIds={removingIds}
+        summaryOnly
       />
 
       {repeatableMeals.length > 0 ? (
@@ -207,21 +218,6 @@ export function NutritionToday({
           <p>Registre a primeira refeição — o resumo e o plano ganham vida em seguida.</p>
         </section>
       ) : null}
-
-      <div className="nutrition-actions">
-        <GameButton
-          className="flex items-center justify-center gap-2"
-          onClick={() =>
-            onOpenMeal(
-              nextMeal
-                ? ((nextMeal.meal_type === 'custom' ? 'other' : nextMeal.meal_type) as MealType)
-                : 'lunch',
-            )
-          }
-        >
-          <Plus size={16} /> Adicionar alimento
-        </GameButton>
-      </div>
     </div>
   );
 }

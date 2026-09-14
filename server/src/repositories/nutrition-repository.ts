@@ -7,6 +7,8 @@ import {
   sumMacros,
   resolveFoodEmoji,
   isPlannedMealSlot,
+  getCompositeSpecsForFood,
+  looksLikeCompositeFoodName,
   type DayNutritionSummary,
   type FoodLogRecord,
   type FoodRecord,
@@ -381,6 +383,64 @@ export const Foods = {
       .filter(Boolean) as FoodRecord[];
   },
 
+  /**
+   * Resolve componentes editáveis de um alimento composto.
+   * Usa mapa explícito ou receita global com nome semelhante e itens.
+   */
+  async resolveComponents(
+    userId: string,
+    foodId: string,
+  ): Promise<{
+    composite: boolean;
+    parent: FoodRecord;
+    components: Array<{ food: FoodRecord; quantity: number }>;
+  } | null> {
+    const parent = await this.getVisibleToUser(userId, foodId);
+    if (!parent) return null;
+
+    const specs = getCompositeSpecsForFood(parent);
+    if (specs) {
+      const components: Array<{ food: FoodRecord; quantity: number }> = [];
+      for (const spec of specs) {
+        const matches = await this.search(userId, spec.name_fold, 8);
+        const match =
+          matches.find((item) => item.name_fold === spec.name_fold) ??
+          matches.find((item) => item.name_fold.includes(spec.name_fold)) ??
+          matches[0];
+        if (match) components.push({ food: match, quantity: spec.quantity });
+      }
+      if (components.length >= 2) {
+        return { composite: true, parent, components };
+      }
+    }
+
+    if (!looksLikeCompositeFoodName(parent.name)) {
+      return { composite: false, parent, components: [] };
+    }
+
+    const fold = parent.name_fold || foldFoodName(parent.name);
+    const recipes = await Recipes.list(userId, { q: parent.name.split(/\s+/)[0] ?? parent.name, limit: 20 });
+    const recipe =
+      recipes.find((row) => foldFoodName(row.name) === fold) ??
+      recipes.find((row) => {
+        const recipeFold = foldFoodName(row.name);
+        return recipeFold.includes(fold) || fold.includes(recipeFold);
+      }) ??
+      null;
+    if (!recipe) return { composite: false, parent, components: [] };
+    const full = await Recipes.getById(userId, recipe.id);
+    const items = full?.items ?? [];
+    if (items.length < 2) return { composite: false, parent, components: [] };
+
+    const components: Array<{ food: FoodRecord; quantity: number }> = [];
+    for (const item of items) {
+      const food = await this.getVisibleToUser(userId, item.food_id);
+      if (food) components.push({ food, quantity: item.quantity });
+    }
+    if (components.length < 2) return { composite: false, parent, components: [] };
+    return { composite: true, parent, components };
+  },
+
   async createUserFood(
     userId: string,
     input: Omit<FoodRecord, 'id' | 'owner_user_id' | 'source' | 'name_fold' | 'verified' | 'archived_at' | 'created_at' | 'updated_at' | 'favorited'>,
@@ -689,6 +749,21 @@ export const FoodLogs = {
     const sb = getSupabase();
     const { error } = await sb.from('food_logs').delete().eq('id', id).eq('user_id', userId);
     if (error) throw error;
+  },
+
+  /** Remove todos os logs de uma refeição no dia (cancelar registro). */
+  async removeMeal(userId: string, dayKey: string, mealType: MealType): Promise<number> {
+    const sb = getSupabase();
+    const { data, error } = await sb
+      .from('food_logs')
+      .delete()
+      .eq('user_id', userId)
+      .eq('day_key', dayKey)
+      .eq('meal_type', mealType)
+      .select('id');
+    throwIfMissingRelation(error, 'food_logs');
+    if (error) throw error;
+    return (data ?? []).length;
   },
 
   async daySummary(userId: string, dayKey: string, profile: NutritionProfile | null): Promise<DayNutritionSummary> {

@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Plus, Search, Star } from 'lucide-react';
+import { Clock, Flame, Plus, Search, Star } from 'lucide-react';
+import { useReducedMotion } from 'framer-motion';
 import { GameButton } from '@/components/ui/GameButton';
+import { LottieView } from '@/components/ui/LottieView';
+import { MiniErrorBoundary } from '@/components/ui/MiniErrorBoundary';
 import { Modal } from '@/components/ui/Modal';
+import { useLottieAsset } from '@/hooks/useLottieAsset';
 import { showGameToast } from '@/lib/game-toast';
 import { getErrorMessage } from '@/lib/api-errors';
 import {
@@ -57,6 +61,16 @@ function matchesFilter(recipe: RecipeRecord, filter: RecipeFilter): boolean {
   return true;
 }
 
+function heroMessage(filter: RecipeFilter, query: string): string {
+  const trimmed = query.trim();
+  if (trimmed) return `Resultados para “${trimmed}”.`;
+  if (filter === 'favoritas') return 'Suas favoritas, a um toque.';
+  if (filter === 'minhas') return 'Combinações que você montou com o catálogo.';
+  if (filter === 'rapidas') return 'Prontas em cerca de 20 minutos.';
+  if (filter === 'vegetariana') return 'Opções vegetarianas e veganas.';
+  return 'Ideias leves para montar o prato do dia.';
+}
+
 export function NutritionRecipes({
   onOpenRecipe,
 }: {
@@ -73,6 +87,8 @@ export function NutritionRecipes({
   const [items, setItems] = useState<Array<{ food: FoodRecord; quantity: number }>>([]);
   const [saving, setSaving] = useState(false);
   const requestEpoch = useRef(0);
+  const reduceMotion = useReducedMotion();
+  const cooking = useLottieAsset('/assets/cooking.json', true);
 
   const reload = useCallback(async () => {
     const epoch = ++requestEpoch.current;
@@ -167,12 +183,32 @@ export function NutritionRecipes({
   };
 
   return (
-    <div className="nutrition-recipes flex flex-col gap-3">
-      <label className="nutrition-search">
+    <div className="nutrition-recipes">
+      <header className="nutrition-recipes-hero">
+        {cooking ? (
+          <div className="nutrition-recipes-hero__lottie" aria-hidden>
+            <MiniErrorBoundary fallback={null}>
+              <LottieView data={cooking} loop={!reduceMotion} contain />
+            </MiniErrorBoundary>
+          </div>
+        ) : null}
+        <div className="nutrition-recipes-hero__copy">
+          <h3>Receitas</h3>
+          <p>{heroMessage(filter, query)}</p>
+        </div>
+      </header>
+
+      <label className="nutrition-search nutrition-recipes-search">
         <Search size={16} aria-hidden />
-        <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar receitas" aria-label="Buscar receitas" />
+        <input
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Buscar receitas"
+          aria-label="Buscar receitas"
+        />
       </label>
-      <div className="nutrition-filter-row" role="tablist" aria-label="Filtros de receitas">
+
+      <div className="nutrition-recipes-filters" role="tablist" aria-label="Filtros de receitas">
         {FILTERS.map((item) => (
           <button
             key={item.id}
@@ -187,61 +223,98 @@ export function NutritionRecipes({
         ))}
       </div>
 
-      {loading && <p className="text-sm text-stone-500">Carregando receitas…</p>}
+      <div className="nutrition-recipes-results">
+        {loading && <p className="nutrition-recipes-status">Carregando receitas…</p>}
 
-      {!loading && recipes.length === 0 && (
-        <section className="nutrition-empty nutrition-empty--recipes">
-          <span className="nutrition-empty__icon" aria-hidden>
-            <Plus size={20} />
-          </span>
-          <strong>{query ? 'Nenhuma receita encontrada' : 'Sua próxima receita começa aqui'}</strong>
-          <p>{query ? 'Tente outro termo ou remova alguns filtros.' : 'Crie uma combinação com os alimentos do catálogo.'}</p>
-          <GameButton variant="secondary" onClick={() => setCreateOpen(true)}><Plus size={15} /> Criar receita</GameButton>
-        </section>
-      )}
+        {!loading && recipes.length === 0 && (
+          <section className="nutrition-empty nutrition-empty--recipes">
+            <span className="nutrition-empty__icon" aria-hidden>
+              <Plus size={20} />
+            </span>
+            <strong>
+              {query ? 'Nenhuma receita encontrada' : 'Sua próxima receita começa aqui'}
+            </strong>
+            <p>
+              {query
+                ? 'Tente outro termo ou remova alguns filtros.'
+                : 'Crie uma combinação com os alimentos do catálogo.'}
+            </p>
+            <GameButton variant="secondary" onClick={() => setCreateOpen(true)}>
+              <Plus size={15} /> Criar receita
+            </GameButton>
+          </section>
+        )}
 
-      <ul className="nutrition-recipe-list">
-        {recipes.map((recipe) => (
-          <li key={recipe.id}>
-            <article className="nutrition-recipe-card">
-              <button type="button" className="nutrition-recipe-card__main" onClick={() => onOpenRecipe(recipe.id)}>
-                <span>
-                <strong>{recipe.name}</strong>
-                <small>
-                  {recipe.prep_minutes != null ? `${recipe.prep_minutes} min · ` : ''}
-                  {recipe.macros_per_serving
-                    ? `${Math.round(recipe.macros_per_serving.calories)} kcal/porção`
-                    : recipe.source === 'user'
-                      ? 'Sua receita'
-                      : 'Receita Evolyn'}
-                </small>
-                </span>
-              </button>
-              <button
-                type="button"
-                className="nutrition-recipe-card__favorite"
-                aria-label="Favoritar"
-                onClick={() => {
-                  void setRecipeFavorite(recipe.id, !recipe.favorited).then(() => {
-                    setRecipes((prev) =>
-                      prev.map((item) =>
-                        item.id === recipe.id
-                          ? { ...item, favorited: !recipe.favorited }
-                          : item,
-                      ),
-                    );
-                  });
-                }}
-              >
-                <Star size={14} fill={recipe.favorited ? 'currentColor' : 'none'} />
-              </button>
-            </article>
-          </li>
-        ))}
-      </ul>
+        <ul className="nutrition-recipe-list">
+          {recipes.map((recipe) => {
+            const kcal = recipe.macros_per_serving
+              ? `${Math.round(recipe.macros_per_serving.calories)} kcal`
+              : null;
+            const prep =
+              recipe.prep_minutes != null ? `${recipe.prep_minutes} min` : null;
+            const subtitle =
+              prep || kcal
+                ? null
+                : recipe.source === 'user'
+                  ? 'Sua receita'
+                  : 'Receita Evolyn';
 
-      <GameButton variant="secondary" onClick={() => setCreateOpen(true)}>
-        Criar receita
+            return (
+              <li key={recipe.id}>
+                <article className="nutrition-recipe-card">
+                  <button
+                    type="button"
+                    className="nutrition-recipe-card__main"
+                    onClick={() => onOpenRecipe(recipe.id)}
+                  >
+                    <strong className="nutrition-recipe-card__title">{recipe.name}</strong>
+                    <span className="nutrition-recipe-card__meta">
+                      {prep ? (
+                        <span>
+                          <Clock size={12} aria-hidden /> {prep}
+                        </span>
+                      ) : null}
+                      {kcal ? (
+                        <span>
+                          <Flame size={12} aria-hidden /> {kcal}
+                          {recipe.macros_per_serving ? '/porção' : ''}
+                        </span>
+                      ) : null}
+                      {subtitle ? <span>{subtitle}</span> : null}
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`nutrition-recipe-card__favorite${recipe.favorited ? ' is-on' : ''}`}
+                    aria-label={recipe.favorited ? 'Remover dos favoritos' : 'Favoritar'}
+                    aria-pressed={Boolean(recipe.favorited)}
+                    onClick={() => {
+                      void setRecipeFavorite(recipe.id, !recipe.favorited).then(() => {
+                        setRecipes((prev) =>
+                          prev.map((item) =>
+                            item.id === recipe.id
+                              ? { ...item, favorited: !recipe.favorited }
+                              : item,
+                          ),
+                        );
+                      });
+                    }}
+                  >
+                    <Star size={15} fill={recipe.favorited ? 'currentColor' : 'none'} />
+                  </button>
+                </article>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+
+      <GameButton
+        variant="secondary"
+        className="nutrition-recipes-create"
+        onClick={() => setCreateOpen(true)}
+      >
+        <Plus size={15} aria-hidden /> Criar receita
       </GameButton>
 
       <Modal
@@ -289,7 +362,10 @@ export function NutritionRecipes({
                   setFoodResults([]);
                 }}
               >
-                <span className="nutrition-food-row__copy" style={{ display: 'flex', gap: '0.45rem', alignItems: 'center' }}>
+                <span
+                  className="nutrition-food-row__copy"
+                  style={{ display: 'flex', gap: '0.45rem', alignItems: 'center' }}
+                >
                   <FoodEmojiMark
                     emoji={food.emoji}
                     name={food.name}

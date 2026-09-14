@@ -7,6 +7,7 @@ import { getErrorMessage } from '@/lib/api-errors';
 import {
   createFoodLog,
   createFoodLogsBatch,
+  getFoodComponents,
   listFavoriteFoods,
   listFrequentFoods,
   listRecentFoods,
@@ -16,10 +17,14 @@ import {
 import {
   MEAL_TYPE_LABELS,
   MEAL_TYPE_ORDER,
+  looksLikeCompositeFoodName,
+  mealComposerLineFromFood,
   type FoodRecord,
+  type MealComposerLine,
   type MealType,
 } from '@shared/nutrition';
 import { NutritionFoodEditor } from './NutritionFoodEditor';
+import { NutritionMealComposer } from './NutritionMealComposer';
 import { FoodEmojiMark } from './FoodEmojiMark';
 
 const PORTION_PRESETS = [0.5, 1, 1.5, 2] as const;
@@ -74,8 +79,12 @@ export function NutritionFoodPicker({
   const [favoriteOverrides, setFavoriteOverrides] = useState<Record<string, boolean>>({});
   const [favoriteBusyIds, setFavoriteBusyIds] = useState<Set<string>>(() => new Set());
   const [quickBusyIds, setQuickBusyIds] = useState<Set<string>>(() => new Set());
+  const [compositeOpen, setCompositeOpen] = useState(false);
+  const [compositeParent, setCompositeParent] = useState<FoodRecord | null>(null);
+  const [compositeLines, setCompositeLines] = useState<MealComposerLine[]>([]);
   const favoriteBusyRef = useRef(new Set<string>());
   const quickBusyRef = useRef(new Set<string>());
+  const compositeBusyRef = useRef(false);
 
   useEffect(() => {
     if (!open) {
@@ -140,7 +149,7 @@ export function NutritionFoodPicker({
     }, 420);
   };
 
-  const addToBasket = (food: FoodRecord) => {
+  const addSimpleToBasket = (food: FoodRecord) => {
     const defaultQty = readLastQty(food.id);
     setBasket((lines) => {
       const existing = lines.find((line) => line.food.id === food.id);
@@ -151,6 +160,43 @@ export function NutritionFoodPicker({
       return [...lines, { food, quantity: defaultQty }];
     });
     setActiveBasketFoodId(food.id);
+  };
+
+  const openComposite = async (food: FoodRecord) => {
+    if (compositeBusyRef.current) return;
+    compositeBusyRef.current = true;
+    try {
+      const resolved = await getFoodComponents(food.id);
+      if (!resolved.composite || resolved.components.length < 2) {
+        addSimpleToBasket(food);
+        return;
+      }
+      setCompositeParent(food);
+      setCompositeLines(
+        resolved.components.map(({ food: component, quantity }) =>
+          mealComposerLineFromFood(component, quantity, {
+            from_composite: true,
+            composite_parent_id: food.id,
+          }),
+        ),
+      );
+      setCompositeOpen(true);
+    } catch (error) {
+      showGameToast(getErrorMessage(error, 'Não foi possível abrir o composto.'), {
+        variant: 'error',
+      });
+      addSimpleToBasket(food);
+    } finally {
+      compositeBusyRef.current = false;
+    }
+  };
+
+  const addToBasket = (food: FoodRecord) => {
+    if (looksLikeCompositeFoodName(food.name)) {
+      void openComposite(food);
+      return;
+    }
+    addSimpleToBasket(food);
   };
 
   const setBasketQuantity = (foodId: string, quantity: number) => {
@@ -524,6 +570,61 @@ export function NutritionFoodPicker({
         onCreated={(food) => {
           setCreateOpen(false);
           addToBasket(food);
+        }}
+      />
+
+      <NutritionMealComposer
+        open={compositeOpen}
+        title={compositeParent ? compositeParent.name : 'Alimento composto'}
+        subtitle="Ajuste cada componente. Os macros vêm só dos itens — sem duplicar."
+        initialLines={compositeLines}
+        confirmLabel="Adicionar à cesta"
+        onClose={() => {
+          setCompositeOpen(false);
+          setCompositeParent(null);
+          setCompositeLines([]);
+        }}
+        onConfirm={(lines) => {
+          setBasket((current) => {
+            const next = [...current];
+            for (const line of lines) {
+              if (!line.food_id) continue;
+              const existing = next.find((row) => row.food.id === line.food_id);
+              if (existing) {
+                existing.quantity += line.quantity;
+                continue;
+              }
+              next.push({
+                food: {
+                  id: line.food_id,
+                  name: line.name,
+                  name_fold: line.name_fold ?? '',
+                  source: 'global',
+                  owner_user_id: null,
+                  brand: null,
+                  serving_description: line.serving_description ?? '1 porção',
+                  serving_grams: null,
+                  calories: line.calories ?? 0,
+                  protein_g: line.protein_g ?? 0,
+                  carbs_g: line.carbs_g ?? 0,
+                  fat_g: line.fat_g ?? 0,
+                  fiber_g: null,
+                  sodium_mg: null,
+                  verified: false,
+                  emoji: line.emoji ?? null,
+                  archived_at: null,
+                  created_at: '',
+                  updated_at: '',
+                  favorited: false,
+                },
+                quantity: line.quantity,
+              });
+            }
+            return next;
+          });
+          const last = lines.at(-1);
+          if (last?.food_id) setActiveBasketFoodId(last.food_id);
+          showGameToast('Componentes adicionados à cesta.', { variant: 'success' });
         }}
       />
     </>

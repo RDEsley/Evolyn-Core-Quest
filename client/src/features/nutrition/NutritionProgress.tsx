@@ -288,13 +288,13 @@ export function NutritionProgress({
           <strong>Plano alimentar</strong>
           <p>Veja ou substitua o plano que alimenta refeições, horários e recomendações.</p>
           <div className="nutrition-plan-card__actions">
-            <GameButton size="sm" className="!w-auto px-3" onClick={() => onOpenPlan?.()}>
+            <GameButton size="sm" className="px-3" onClick={() => onOpenPlan?.()}>
               Ver plano atual
             </GameButton>
             <GameButton
               size="sm"
               variant="secondary"
-              className="!w-auto px-3"
+              className="px-3"
               onClick={() => setImportOpen(true)}
             >
               Importar / substituir
@@ -303,7 +303,7 @@ export function NutritionProgress({
               <GameButton
                 size="sm"
                 variant="ghost"
-                className="!w-auto px-3"
+                className="px-3"
                 onClick={() => {
                   void (async () => {
                     try {

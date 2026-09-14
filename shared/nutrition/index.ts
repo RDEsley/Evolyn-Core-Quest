@@ -99,3 +99,12 @@ export {
   type ImportedMealItem,
   type ParsedNutritionPlan,
 } from './plan-import.js';
+export {
+  COMPOSITE_FOOD_COMPONENTS,
+  getCompositeSpecsForFood,
+  looksLikeCompositeFoodName,
+  mealComposerLineFromFood,
+  sumComposerMacros,
+  type CompositeComponentSpec,
+  type MealComposerLine,
+} from './composite-foods.js';

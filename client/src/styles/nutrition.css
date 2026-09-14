@@ -792,3 +792,585 @@
     transform: none !important;
   }
 }
+
+/* —— Próxima refeição (CTA destacado) —— */
+.nutrition-next-hero {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.95rem 1rem;
+  border: 1.5px solid rgb(5 150 105 / 22%);
+  border-radius: var(--nutrition-radius);
+  background:
+    linear-gradient(155deg, rgb(255 255 255 / 98%) 0%, rgb(236 253 245 / 92%) 100%);
+  box-shadow: 0 8px 22px rgb(5 150 105 / 8%);
+}
+
+.nutrition-next-hero__copy {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.nutrition-next-hero__eyebrow {
+  color: var(--nutrition-leaf);
+  font-size: 0.68rem;
+  font-weight: 850;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.nutrition-next-hero__copy strong {
+  color: var(--nutrition-ink);
+  font-size: 1.02rem;
+  font-weight: 850;
+  line-height: 1.25;
+}
+
+.nutrition-next-hero__copy small {
+  color: var(--nutrition-muted);
+  font-size: 0.78rem;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.nutrition-next-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.nutrition-next-hero__primary,
+.nutrition-next-hero__secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.35rem;
+  padding: 0.35rem 1rem;
+  border-radius: 0.85rem;
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.nutrition-next-hero__primary {
+  flex: 1 1 auto;
+  border: 0;
+  background: linear-gradient(180deg, #10b981 0%, #059669 100%);
+  color: #fff;
+  box-shadow: 0 6px 16px rgb(5 150 105 / 28%);
+}
+
+.nutrition-next-hero__primary:active {
+  transform: translateY(1px);
+}
+
+.nutrition-next-hero__secondary {
+  border: 1px solid var(--nutrition-border-subtle);
+  background: rgb(255 255 255 / 72%);
+  color: var(--nutrition-muted);
+}
+
+.nutrition-next-hero__secondary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* —— Composer de refeição —— */
+.nutrition-composer__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.nutrition-composer__head h2 {
+  margin: 0;
+  color: var(--nutrition-ink);
+  font-size: 1.05rem;
+  font-weight: 850;
+}
+
+.nutrition-composer__head p {
+  margin: 0.2rem 0 0;
+  color: var(--nutrition-muted);
+  font-size: 0.78rem;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.nutrition-composer__close {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.15rem;
+  height: 2.15rem;
+  border: 1px solid var(--nutrition-border-subtle);
+  border-radius: 0.75rem;
+  background: var(--nutrition-surface-soft);
+  color: var(--nutrition-muted);
+  cursor: pointer;
+}
+
+.nutrition-composer__totals {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.45rem 0.75rem;
+  margin-top: 0.85rem;
+  padding: 0.65rem 0.75rem;
+  border-radius: 0.85rem;
+  background: var(--nutrition-carbs-soft);
+}
+
+.nutrition-composer__totals strong {
+  color: var(--nutrition-carbs);
+  font-size: 1rem;
+  font-weight: 850;
+}
+
+.nutrition-composer__totals span {
+  color: var(--nutrition-muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.nutrition-composer__list {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0.85rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nutrition-composer__list > li {
+  display: flex;
+  align-items: stretch;
+  gap: 0.35rem;
+}
+
+.nutrition-composer__line {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid transparent;
+  border-radius: 0.85rem;
+  background: var(--nutrition-surface-soft);
+  text-align: left;
+  cursor: pointer;
+}
+
+.nutrition-composer__line.is-active {
+  border-color: rgb(13 148 136 / 28%);
+  background: #fff;
+  box-shadow: 0 4px 14px rgb(15 90 80 / 6%);
+}
+
+.nutrition-composer__line strong,
+.nutrition-composer__line small {
+  display: block;
+}
+
+.nutrition-composer__line strong {
+  color: var(--nutrition-ink);
+  font-size: 0.84rem;
+  font-weight: 800;
+}
+
+.nutrition-composer__line small {
+  margin-top: 0.1rem;
+  color: var(--nutrition-muted);
+  font-size: 0.7rem;
+  font-weight: 650;
+}
+
+.nutrition-composer__remove {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.15rem;
+  border: 0;
+  border-radius: 0.75rem;
+  background: transparent;
+  color: #a8a29e;
+  cursor: pointer;
+}
+
+.nutrition-composer__remove:hover {
+  color: #b91c1c;
+  background: #fef2f2;
+}
+
+.nutrition-composer__portions {
+  display: grid;
+  gap: 0.45rem;
+  margin-top: 0.75rem;
+}
+
+.nutrition-composer__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.nutrition-composer__chips button {
+  min-height: 2rem;
+  padding: 0.25rem 0.7rem;
+  border: 1px solid var(--nutrition-border-subtle);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--nutrition-muted);
+  font-size: 0.74rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.nutrition-composer__chips button.is-on {
+  border-color: rgb(13 148 136 / 35%);
+  background: var(--nutrition-carbs-soft);
+  color: var(--nutrition-carbs);
+}
+
+.nutrition-composer__results {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 0.55rem;
+  max-height: min(32vh, 14rem);
+  overflow: auto;
+}
+
+.nutrition-composer__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.45rem;
+  margin-top: 1rem;
+}
+
+/* —— Plano: editar / cancelar / pin —— */
+.nutrition-plan-meal__edit-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  min-height: 1.85rem;
+  padding: 0.2rem 0.65rem;
+  border: 1px dashed rgb(13 148 136 / 28%);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 70%);
+  color: #0f766e;
+  font-size: 0.68rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.nutrition-plan-meal__edit-chip:hover {
+  background: var(--nutrition-lunch-soft);
+}
+
+.nutrition-plan-meal__cancel {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.15rem;
+  padding: 0.3rem 0.75rem;
+  border: 1px solid rgb(168 162 158 / 35%);
+  border-radius: 0.75rem;
+  background: #fafaf9;
+  color: #78716c;
+  font-size: 0.72rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.nutrition-plan-meal__cancel:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.nutrition-plan-meal__foods > li {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  gap: 0.1rem;
+}
+
+.nutrition-plan-meal__pin-btn {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 1.85rem;
+  height: 1.85rem;
+  border: 0;
+  border-radius: 0.55rem;
+  background: transparent;
+  color: #94a3b8;
+  cursor: pointer;
+}
+
+.nutrition-plan-meal__pin-btn:hover,
+.nutrition-plan-meal__food.is-pinned .nutrition-plan-meal__pin-btn {
+  color: #047857;
+  background: rgb(236 253 245 / 80%);
+}
+
+.nutrition-plan-meal__pin-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* —— Receitas: hero + lista redesenhada —— */
+.nutrition-recipes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: var(--nutrition-pad);
+}
+
+.nutrition-recipes-hero {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.nutrition-recipes-hero__lottie {
+  flex: none;
+  width: 4.5rem;
+  height: 4.5rem;
+}
+
+.nutrition-recipes-hero__copy {
+  min-width: 0;
+}
+
+.nutrition-recipes-hero__copy h3 {
+  margin: 0;
+  color: var(--nutrition-ink);
+  font-size: 1.15rem;
+  font-weight: 850;
+  line-height: 1.2;
+}
+
+.nutrition-recipes-hero__copy p {
+  margin: 0.25rem 0 0;
+  color: var(--nutrition-muted);
+  font-size: 0.8rem;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.nutrition-recipes-search {
+  margin: 0;
+}
+
+.nutrition-recipes-filters {
+  display: flex;
+  gap: 0.4rem;
+  margin: 0 -0.15rem;
+  padding: 0.1rem 0.15rem 0.25rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  touch-action: pan-x pan-y;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.nutrition-recipes-filters::-webkit-scrollbar {
+  display: none;
+}
+
+.nutrition-recipes-filters button {
+  flex: none;
+  min-height: 2.2rem;
+  padding: 0.35rem 0.85rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--nutrition-surface-soft);
+  color: var(--nutrition-muted);
+  font-size: 0.76rem;
+  font-weight: 750;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    color 140ms ease,
+    background 140ms ease,
+    box-shadow 140ms ease;
+}
+
+.nutrition-recipes-filters button.is-on {
+  background: #fff;
+  color: var(--nutrition-leaf);
+  box-shadow:
+    0 2px 10px rgb(5 150 105 / 12%),
+    inset 0 0 0 1.5px rgb(5 150 105 / 28%);
+}
+
+.nutrition-recipes-results {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  min-width: 0;
+}
+
+.nutrition-recipes-status {
+  margin: 0;
+  color: var(--nutrition-muted);
+  font-size: 0.82rem;
+  font-weight: 650;
+}
+
+.nutrition-recipes .nutrition-recipe-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nutrition-recipes .nutrition-recipe-card {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: 0.15rem;
+  padding: 0;
+  border: 0;
+  border-radius: 1rem;
+  background: var(--nutrition-surface-soft);
+  box-shadow: none;
+  overflow: hidden;
+}
+
+.nutrition-recipes .nutrition-recipe-card__main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+  min-width: 0;
+  padding: 0.85rem 0.35rem 0.85rem 0.95rem;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.nutrition-recipes .nutrition-recipe-card__title {
+  display: block;
+  color: var(--nutrition-ink);
+  font-size: 0.92rem;
+  font-weight: 850;
+  line-height: 1.25;
+}
+
+.nutrition-recipes .nutrition-recipe-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.7rem;
+  color: var(--nutrition-muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.nutrition-recipes .nutrition-recipe-card__meta > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
+}
+
+.nutrition-recipes .nutrition-recipe-card__favorite {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  align-self: stretch;
+  width: 2.85rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #a8a29e;
+  cursor: pointer;
+}
+
+.nutrition-recipes .nutrition-recipe-card__favorite.is-on {
+  color: #d97706;
+}
+
+.nutrition-recipes-create {
+  margin-top: 0.15rem;
+}
+
+/* —— Plano alimentar: ações 50/50 no mobile —— */
+.nutrition-plan-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.nutrition-plan-card__actions > * {
+  flex: 1 1 calc(50% - 0.225rem);
+  min-width: 0;
+  width: auto !important;
+}
+
+.nutrition-plan-card__actions > :nth-child(n + 3) {
+  flex: 1 1 100%;
+}
+
+@media (min-width: 640px) {
+  .nutrition-plan-card__actions > * {
+    flex: 0 1 auto;
+    width: auto !important;
+  }
+
+  .nutrition-plan-card__actions > :nth-child(n + 3) {
+    flex: 0 1 auto;
+  }
+}
+
+/* —— Timeline resumo —— */
+.nutrition-timeline.is-summary {
+  padding: 0.85rem 0.95rem;
+}
+
+.nutrition-timeline.is-summary .nutrition-section-head {
+  margin-bottom: 0.55rem;
+}
+
+.nutrition-timeline__main--static {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  width: 100%;
+  cursor: default;
+  pointer-events: none;
+}
+
+.nutrition-timeline__main--static strong {
+  display: block;
+  color: var(--nutrition-ink);
+  font-size: 0.88rem;
+  font-weight: 800;
+}
+
+.nutrition-timeline__main--static small {
+  display: block;
+  margin-top: 0.1rem;
+  color: var(--nutrition-muted);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.nutrition-timeline__footnote {
+  margin: 0.7rem 0 0;
+  color: var(--nutrition-muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
