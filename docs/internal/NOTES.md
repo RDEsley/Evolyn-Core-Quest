@@ -119,6 +119,8 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
 - Tema: `resolveBootTheme` (`boot-theme.ts`) — Halloween **24 out–1 nov** civil `America/Sao_Paulo`.
 - Progresso: `resolveBootProgress` — milestones reais `authLoading` / `dataReady`; nunca 100% enquanto bloqueado; shell HTML espelha o visual até React montar.
 - Tips: `boot-tips.ts` (rotação ≥4.5s). Sem autoplay de `opening.mp3`.
+- **Boot vs notificações**: `main.tsx` monta React sem `await` de `clearDeliveredSystemNotifications` (fire-and-forget pós-mount). A limpeza em si usa soft timeout (~1s) em torno de `getNotifications` / badge — hang ou erro nunca bloqueia mount nem dispara recovery do shell.
+
 
 ## Economy 2.0 / Presente Diário
 
