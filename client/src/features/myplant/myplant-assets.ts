@@ -32,6 +32,7 @@ export const MYPLANT_LEAF_GREEN_VARIANTS = [
 export const MYPLANT_LEAF_GOLDEN_SRC = `${ROOT}/leaves/leaf-golden.png`;
 
 export const MYPLANT_BEE_LOTTIE = `${ROOT}/environment/Flying-Bee.json`;
+export const MYPLANT_BUTTERFLY_LOTTIE = `${ROOT}/environment/Butterfly.json`;
 
 export function resolveMyPlantLeafVariant(tone: 'green' | 'golden', variantIndex: number): string {
   if (tone === 'golden') return MYPLANT_LEAF_GOLDEN_SRC;

@@ -24,6 +24,7 @@ export function WaterHoldButton({ busy, completeToday = false, onComplete, onHol
   const holding = useRef(false);
   const lastSoundStep = useRef(-1);
   const completedHold = useRef(false);
+  const resetTimer = useRef<number | undefined>(undefined);
   const onCompleteRef = useRef(onComplete);
   const onHoldingChangeRef = useRef(onHoldingChange);
 
@@ -64,6 +65,7 @@ export function WaterHoldButton({ busy, completeToday = false, onComplete, onHol
     () => () => {
       holding.current = false;
       stopFrame();
+      if (resetTimer.current !== undefined) window.clearTimeout(resetTimer.current);
       stopPlantWateringSound(60);
     },
     [],
@@ -71,6 +73,10 @@ export function WaterHoldButton({ busy, completeToday = false, onComplete, onHol
 
   const start = () => {
     if (busy || completeToday || holding.current || completedHold.current) return;
+    if (resetTimer.current !== undefined) {
+      window.clearTimeout(resetTimer.current);
+      resetTimer.current = undefined;
+    }
     void actionHaptic();
     completedHold.current = false;
     startPlantWateringSound();
@@ -97,6 +103,10 @@ export function WaterHoldButton({ busy, completeToday = false, onComplete, onHol
         stopFrame();
         stopPlantWateringSound(90);
         onHoldingChangeRef.current?.(false, 1);
+        resetTimer.current = window.setTimeout(() => {
+          applyProgress(0);
+          resetTimer.current = undefined;
+        }, 140);
         void onCompleteRef.current().finally(() => {
           applyProgress(0);
           lastSoundStep.current = -1;

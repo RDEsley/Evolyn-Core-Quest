@@ -19,7 +19,7 @@ describe('Daily XP live state', () => {
     const updated = applyDailyXpUpdate(today, {
       dayKey: '2026-09-09',
       activityXp: 25,
-      cap: 250,
+      cap: 100,
     });
     expect(resolveDailyXpValue(updated, null, 0)).toBe(25);
   });
@@ -29,8 +29,8 @@ describe('Daily XP live state', () => {
     expect(
       applyDailyXpUpdate(today, {
         dayKey: '2026-09-08',
-        activityXp: 250,
-        cap: 250,
+        activityXp: 100,
+        cap: 100,
       }),
     ).toBe(today);
   });

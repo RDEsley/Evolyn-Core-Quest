@@ -50,11 +50,18 @@ describe('native reminder schedule packing', () => {
   });
 });
 
-describe('activity xp 30', () => {
-  it('shared e migration usam 30 XP full', () => {
-    expect(read('shared/economy/activity-xp.ts')).toContain('ACTIVITY_XP_FULL = 30');
+describe('activity xp 20 / cap 100', () => {
+  it('shared e migration usam 20 XP full e teto 100', () => {
+    expect(read('shared/economy/activity-xp.ts')).toContain('ACTIVITY_XP_FULL = 20');
+    expect(read('shared/economy/activity-xp.ts')).toContain('ACTIVITY_DAILY_XP_CAP = 100');
     expect(read('supabase/migrations/20260911163250_activity_xp_full_30_recorded.sql')).toMatch(
       /else 30 end/,
+    );
+    expect(read('supabase/migrations/20260915180000_activity_xp_20_cap_100.sql')).toMatch(
+      /else 20 end/,
+    );
+    expect(read('supabase/migrations/20260915180000_activity_xp_20_cap_100.sql')).toContain(
+      '100 - v_used',
     );
   });
 });

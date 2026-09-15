@@ -7,7 +7,7 @@ import {
 export { ACTIVITY_DAILY_XP_CAP, ACTIVITY_XP_FULL, ACTIVITY_XP_MINIMUM };
 
 /**
- * @deprecated Economy 2.0 — o teto passou a ser ACTIVITY_DAILY_XP_CAP (250 XP/dia).
+ * @deprecated Economy 2.0 — o teto passou a ser ACTIVITY_DAILY_XP_CAP (100 XP/dia).
  * Mantido só para imports legados; computeActivityReward não usa mais.
  */
 export const ACTIVITY_XP_DISTINCT_CAP = 4;
@@ -17,7 +17,7 @@ export const ROUTINE_BONUS_XP = 10;
 export interface ActivityRewardInput {
   kind: 'full' | 'minimum';
   alreadyCompletedToday: boolean;
-  /** @deprecated ignorado — pool diário de 250 XP no servidor. */
+  /** @deprecated ignorado — pool diário de 100 XP no servidor. */
   distinctXpActivitiesToday?: number;
 }
 

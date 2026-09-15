@@ -95,12 +95,12 @@ describe('awardWorkoutDailyXp variável', () => {
     expect(user.xp_diario.activity_ganho_hoje).toBe(ACTIVITY_DAILY_XP_CAP);
 
     expect(awardWorkoutDailyXp(user, 128)).toBe(128);
-    expect(user.xp_diario.activity_ganho_hoje).toBe(250);
-    expect(user.gamificacao.nivel_xp).toBe(250 + 128);
+    expect(user.xp_diario.activity_ganho_hoje).toBe(ACTIVITY_DAILY_XP_CAP);
+    expect(user.gamificacao.nivel_xp).toBe(ACTIVITY_DAILY_XP_CAP + 128);
 
     expect(awardQuestXp(user, 40)).toBe(40);
     expect(awardGiftXp(user, 35)).toBe(35);
-    expect(user.xp_diario.activity_ganho_hoje).toBe(250);
-    expect(user.gamificacao.nivel_xp).toBe(250 + 128 + 40 + 35);
+    expect(user.xp_diario.activity_ganho_hoje).toBe(ACTIVITY_DAILY_XP_CAP);
+    expect(user.gamificacao.nivel_xp).toBe(ACTIVITY_DAILY_XP_CAP + 128 + 40 + 35);
   });
 });

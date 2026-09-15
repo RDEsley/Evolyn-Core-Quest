@@ -109,7 +109,7 @@ function creditXp(user: UserRecord, amount: number): number {
   return amount;
 }
 
-/** Crédito de XP de treino (fora do pool 250). Exportado p/ claim diário. */
+/** Crédito de XP de treino (fora do pool 100). Exportado p/ claim diário. */
 export function creditXpForWorkout(user: UserRecord, amount: number): number {
   ensureActivityPoolFields(user);
   return creditXp(user, amount);
@@ -148,7 +148,7 @@ export function awardDailyXp(user: UserRecord, amount: number): number {
 
 /**
  * Economy 2.0 — XP de Atividades / Checks / bônus de rotina.
- * Consome `activity_ganho_hoje` até ACTIVITY_DAILY_XP_CAP (250).
+ * Consome `activity_ganho_hoje` até ACTIVITY_DAILY_XP_CAP (100).
  */
 export function awardActivityXp(user: UserRecord, amount: number): number {
   if (amount <= 0) return 0;

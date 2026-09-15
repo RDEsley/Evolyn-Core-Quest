@@ -169,6 +169,7 @@ describe('MyPlant reminders', () => {
     reminder_interval_minutes: 180,
     cup_size_ml: 250,
     daily_water_goal_ml: 2_000,
+    water_goal_mode: 'standard',
   } as const;
   const today = { day_key: '2026-09-14', water_ml: 500, goal_ml: 2_000, percent: 0.25, growth_awarded: false };
 

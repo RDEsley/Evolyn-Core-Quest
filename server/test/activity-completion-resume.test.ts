@@ -152,7 +152,7 @@ describe('completeActivity resume de efeitos derivados', () => {
   });
 
   it('reconcilia o Presente Diário elegível após retry duplicate', async () => {
-    totalXpOnDay.mockResolvedValue(250);
+    totalXpOnDay.mockResolvedValue(100);
     unlockGift.mockRejectedValueOnce(new Error('gift-transient')).mockResolvedValueOnce({ day_key: dayKey });
 
     await expect(completeActivity('user-1', input())).rejects.toThrow('gift-transient');

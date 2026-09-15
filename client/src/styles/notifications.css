@@ -778,6 +778,16 @@
   color: #7e22ce;
 }
 
+.reminder-source-badge--training {
+  background: #ecfdf5;
+  color: #047857;
+}
+
+.reminder-source-badge--myplant {
+  background: #f0fdf4;
+  color: #15803d;
+}
+
 .personal-notification-card__cta {
   display: inline-flex;
   align-items: center;

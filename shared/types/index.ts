@@ -1093,7 +1093,7 @@ export interface DashboardStats {
   xp_hoje: number;
   /** Economy 2.0 — XP do pool de atividades/checks hoje (teto activity_xp_limite). */
   activity_xp_hoje?: number;
-  /** Economy 2.0 — teto do pool de atividades (ACTIVITY_DAILY_XP_CAP = 250). */
+  /** Economy 2.0 — teto do pool de atividades (ACTIVITY_DAILY_XP_CAP = 100). */
   activity_xp_limite?: number;
   xp_diario_limite: number;
   xp_diario_cap_base: number;

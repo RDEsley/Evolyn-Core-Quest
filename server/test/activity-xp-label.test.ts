@@ -7,20 +7,20 @@ describe('formatActivityXpLabel', () => {
   });
 
   it('mostra valor cheio quando ainda cabe recompensa', () => {
-    expect(formatActivityXpLabel('a1', [], 0, 'pending')).toBe('+30 XP');
+    expect(formatActivityXpLabel('a1', [], 0, 'pending')).toBe('+20 XP');
   });
 
   it('mostra parcial quando o cap limita', () => {
-    expect(formatActivityXpLabel('a1', [], 240, 'pending')).toBe('até +10 XP');
+    expect(formatActivityXpLabel('a1', [], 90, 'pending')).toBe('até +10 XP');
   });
 
   it('esconde XP quando meta diária está cheia', () => {
-    expect(formatActivityXpLabel('a1', [], 250, 'pending')).toBeNull();
+    expect(formatActivityXpLabel('a1', [], 100, 'pending')).toBeNull();
   });
 
   it('esconde XP quando já há log do mesmo activity_id no dia', () => {
     expect(
-      formatActivityXpLabel('a1', [{ activity_id: 'a1' }], 30, 'pending'),
+      formatActivityXpLabel('a1', [{ activity_id: 'a1' }], 20, 'pending'),
     ).toBeNull();
   });
 });

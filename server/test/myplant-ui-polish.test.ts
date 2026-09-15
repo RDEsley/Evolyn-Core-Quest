@@ -86,7 +86,8 @@ describe('MyPlant polish — visual leaves + floating feedback', () => {
     expect(pot.onPot).toBe(true);
     expect(pot.xPct).toBeGreaterThanOrEqual(36);
     expect(pot.xPct).toBeLessThanOrEqual(64);
-    expect(pot.yPct).toBeGreaterThanOrEqual(48);
+    expect(pot.yPct).toBeGreaterThanOrEqual(31);
+    expect(pot.yPct).toBeLessThanOrEqual(43);
   });
 
   it('auto-dismisses floating feedback within the target window', () => {

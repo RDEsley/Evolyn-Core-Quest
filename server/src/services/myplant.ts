@@ -12,6 +12,7 @@ import {
   type PlantPassiveClaimResult,
   type PlantRewardClaimResult,
   type PlantSettings,
+  type PlantWaterGoalMode,
   type PlantWaterResult,
 } from '../../../shared/myplant.js';
 
@@ -24,6 +25,7 @@ const DEFAULT_SETTINGS: PlantSettings = {
   reminder_interval_minutes: 180,
   cup_size_ml: 250,
   daily_water_goal_ml: 2_000,
+  water_goal_mode: 'standard',
 };
 
 function normalizeSettings(raw: Partial<PlantSettings> | null | undefined): PlantSettings {
@@ -34,6 +36,9 @@ function normalizeSettings(raw: Partial<PlantSettings> | null | undefined): Plan
     reminder_interval_minutes: Number(raw?.reminder_interval_minutes) || DEFAULT_SETTINGS.reminder_interval_minutes,
     cup_size_ml: Number(raw?.cup_size_ml) || DEFAULT_SETTINGS.cup_size_ml,
     daily_water_goal_ml: Number(raw?.daily_water_goal_ml) || DEFAULT_SETTINGS.daily_water_goal_ml,
+    water_goal_mode: raw?.water_goal_mode === 'custom' || raw?.water_goal_mode === 'recommended'
+      ? raw.water_goal_mode
+      : 'standard',
   };
 }
 
@@ -143,6 +148,13 @@ export async function updateMyPlantSettings(userId: string, raw: unknown): Promi
     const goal = Number(input.daily_water_goal_ml);
     if (!Number.isInteger(goal) || goal < 250 || goal > 10_000) throw Object.assign(new Error('Meta diaria invalida.'), { status: 400 });
     patch.daily_water_goal_ml = goal;
+  }
+  if (input.water_goal_mode !== undefined) {
+    const mode = input.water_goal_mode as PlantWaterGoalMode;
+    if (!['standard', 'custom', 'recommended'].includes(mode)) {
+      throw Object.assign(new Error('Modo de meta diaria invalido.'), { status: 400 });
+    }
+    patch.water_goal_mode = mode;
   }
   await getMyPlantHome(userId);
   const { data, error } = await getSupabase().from('user_plant_settings').update(patch).eq('user_id', userId).select('*').single();

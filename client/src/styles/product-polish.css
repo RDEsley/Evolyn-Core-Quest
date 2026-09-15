@@ -2372,6 +2372,73 @@ body {
   color: #047857;
 }
 
+.reminder-source-badge--myplant {
+  background: #f0fdf4;
+  color: #15803d;
+}
+
+.derived-reminders-loading {
+  display: grid;
+  gap: 0.55rem;
+  width: 100%;
+}
+
+.derived-reminders-loading__status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0.1rem 0 0.15rem;
+  color: #57534e;
+  font-size: 0.78rem;
+  font-weight: 750;
+}
+
+.derived-reminders-loading__status .is-spinning {
+  flex: 0 0 auto;
+  color: #0f766e;
+  animation: derived-reminders-spin 0.85s linear infinite;
+}
+
+.derived-reminders-loading__card {
+  display: block;
+  height: 3.55rem;
+  border: 1.5px solid rgb(28 25 23 / 8%);
+  border-radius: 0.95rem;
+  background: linear-gradient(90deg, #f5f5f4 0%, #ecebe9 45%, #f5f5f4 90%);
+  background-size: 200% 100%;
+  animation: derived-reminders-shimmer 1.15s ease-in-out infinite;
+}
+
+.derived-reminders-loading__card:nth-child(3) {
+  animation-delay: 0.12s;
+}
+
+.derived-reminders-loading__card:nth-child(4) {
+  animation-delay: 0.24s;
+}
+
+@keyframes derived-reminders-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes derived-reminders-shimmer {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .derived-reminders-loading__status .is-spinning,
+  .derived-reminders-loading__card {
+    animation: none;
+  }
+}
+
 .personal-notification-card--derived .personal-notification-card__content small {
   display: block;
   overflow: visible;

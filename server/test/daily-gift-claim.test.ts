@@ -14,9 +14,9 @@ const fakeUser = {
   id: 'user-1',
   gamificacao: { nivel_xp: 500, streak_atual: 1, streak_maior: 1, total_minutos: 0, conquistas: [] },
   xp_diario: {
-    ganho_hoje: 250,
+    ganho_hoje: 100,
     data_reset: today,
-    activity_ganho_hoje: 250,
+    activity_ganho_hoje: 100,
     workout_awarded_today: false,
     note_rewarded_ids: [],
   },
@@ -62,8 +62,8 @@ describe('claimDailyGift idempotency', () => {
     vi.clearAllMocks();
     fakeUser.gamificacao.nivel_xp = 500;
     fakeUser.xp_diario.data_reset = today;
-    fakeUser.xp_diario.activity_ganho_hoje = 250;
-    fakeUser.xp_diario.ganho_hoje = 250;
+    fakeUser.xp_diario.activity_ganho_hoje = 100;
+    fakeUser.xp_diario.ganho_hoje = 100;
     fakeUser.cosmeticos.moedas = 0;
     fakeUser.gems = 0;
     rpc.mockReset();
