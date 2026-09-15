@@ -1,4 +1,4 @@
-import { Music2, X } from 'lucide-react';
+import { Music, X } from 'lucide-react';
 import { TRAINING_MUSIC_TRACKS } from './training-music-tracks';
 
 interface Props {
@@ -15,7 +15,7 @@ export function TrainingPlaylistSheet({ open, onClose }: Props) {
       <div className="training-playlist-sheet__panel">
         <header className="training-playlist-sheet__head">
           <span className="training-playlist-sheet__icon" aria-hidden>
-            <Music2 strokeWidth={2.5} />
+            <Music strokeWidth={2.5} />
           </span>
           <div>
             <p>Playlist Evolyn</p>

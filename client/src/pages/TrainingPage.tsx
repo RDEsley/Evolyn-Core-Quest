@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Bookmark, Check, Cloud, Cog, Flame, GraduationCap, Leaf, LibraryBig, Music2, Podium } from 'lucide-react';
+import { Bookmark, Check, Cloud, Cog, Flame, GraduationCap, Leaf, LibraryBig, Music, Podium } from 'lucide-react';
 import { arrayMove } from '@dnd-kit/sortable';
 import type { DragEndEvent } from '@dnd-kit/core';
 import { CreateSchemeModal } from '@/components/builder/CreateSchemeModal';
@@ -927,7 +927,7 @@ export function TrainingPage() {
             title="Playlist de treino"
             onClick={() => setShowTrainingPlaylist(true)}
           >
-            <Music2 size={20} aria-hidden />
+            <Music size={20} aria-hidden />
           </button>
           <Link
             to="/ranking"
