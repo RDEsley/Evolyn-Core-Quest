@@ -18,15 +18,35 @@ export const MYPLANT_POT_ASSETS = {
   front: `${ROOT}/pots/default/front.png`,
 } as const;
 
+export const MYPLANT_LEAF_DROP_ASSET = `${ROOT}/leaves/leaf-drop.png`;
+
+/** Common passive leaves (green). Yellow/golden variants are reserved for special rewards. */
+export const MYPLANT_LEAF_GREEN_VARIANTS = [
+  `${ROOT}/leaves/leaf-plant-variant-1.png`,
+  `${ROOT}/leaves/leaf-plant-variant-2.png`,
+  `${ROOT}/leaves/leaf-plant-variant-3.png`,
+] as const;
+
+export const MYPLANT_LEAF_GOLDEN_VARIANTS = [
+  `${ROOT}/leaves/leaf-plant-variant-4.png`,
+  `${ROOT}/leaves/leaf-plant-variant-5.png`,
+  `${ROOT}/leaves/leaf-plant-variant-6.png`,
+] as const;
+
+export function resolveMyPlantLeafVariant(tone: 'green' | 'golden', variantIndex: number): string {
+  const pool = tone === 'golden' ? MYPLANT_LEAF_GOLDEN_VARIANTS : MYPLANT_LEAF_GREEN_VARIANTS;
+  return pool[Math.abs(variantIndex) % pool.length] ?? pool[0];
+}
+
 export const PLANT_STAGE_VISUALS: Record<PlantStage, PlantStageVisualConfig> = {
-  d0: { scale: 0.82, xPct: 0, yPct: 2, showFace: false },
-  d1: { scale: 0.76, xPct: 0, yPct: 1, showFace: false },
-  d2: { scale: 0.8, xPct: 0, yPct: -2, showFace: false },
-  d3: { scale: 0.84, xPct: 0, yPct: -5, showFace: false },
-  d4: { scale: 0.88, xPct: 0, yPct: -7, showFace: false },
-  d5: { scale: 0.92, xPct: 0, yPct: -9, showFace: true, face: { xPct: 50, yPct: 64, scale: 0.78, eyeGap: 22 } },
-  d6: { scale: 0.98, xPct: 0, yPct: -11, showFace: true, face: { xPct: 50, yPct: 66, scale: 0.88, eyeGap: 23 } },
-  d7: { scale: 1.02, xPct: 0, yPct: -13, showFace: true, face: { xPct: 51, yPct: 68, scale: 0.96, eyeGap: 24 } },
+  d0: { scale: 0.78, xPct: 0, yPct: 4, showFace: false },
+  d1: { scale: 0.74, xPct: 0, yPct: 2, showFace: false },
+  d2: { scale: 0.78, xPct: 0, yPct: 0, showFace: false },
+  d3: { scale: 0.82, xPct: 0, yPct: -2, showFace: false },
+  d4: { scale: 0.86, xPct: 0, yPct: -4, showFace: false },
+  d5: { scale: 0.9, xPct: 0, yPct: -5, showFace: true, face: { xPct: 50, yPct: 64, scale: 0.78, eyeGap: 22 } },
+  d6: { scale: 0.96, xPct: 0, yPct: -7, showFace: true, face: { xPct: 50, yPct: 66, scale: 0.88, eyeGap: 23 } },
+  d7: { scale: 1, xPct: 0, yPct: -8, showFace: true, face: { xPct: 51, yPct: 68, scale: 0.96, eyeGap: 24 } },
 };
 
 export const MYPLANT_MUSIC_TRACKS = [
