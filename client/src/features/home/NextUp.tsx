@@ -13,7 +13,6 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import type { DayGuideEntry, DaySnapshot } from '@/lib/api/day';
-import { requestDailyGiftOpen } from '@/lib/daily-gift-ui';
 
 const KIND_ICON: Record<DayGuideEntry['kind'], LucideIcon> = {
   workout: Dumbbell,
@@ -61,10 +60,9 @@ function GuideCard({
 
 function GiftReadyCard({ layer }: { layer: 'primary' | 'secondary' }) {
   return (
-    <button
-      type="button"
+    <Link
+      to="/atividades?focus=presente-diario"
       className={`next-up-card next-up-card--gift next-up-gift next-up-card--${layer}`}
-      onClick={() => requestDailyGiftOpen()}
       tabIndex={layer === 'secondary' ? -1 : undefined}
       aria-hidden={layer === 'secondary' ? true : undefined}
     >
@@ -77,10 +75,10 @@ function GiftReadyCard({ layer }: { layer: 'primary' | 'secondary' }) {
         <span className="next-up-card__subtitle">Meta de atividades completa</span>
       </div>
       <span className="next-up-card__cta">
-        Abrir
+        Ir até o presente
         <ChevronRight size={14} aria-hidden />
       </span>
-    </button>
+    </Link>
   );
 }
 

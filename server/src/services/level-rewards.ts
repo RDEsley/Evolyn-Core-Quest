@@ -1,6 +1,7 @@
 import { getSupabase } from '../db.js';
 import { User } from '../domain/User.js';
 import {
+  LEVEL_REWARD_FROZEN_FALLBACK_LEAVES,
   LEVEL_REWARD_TRACK_V1,
   canClaimLevelReward,
   resolveMegaPlantReward,
@@ -11,15 +12,22 @@ import {
   LEVEL_REWARD_TRACK_VERSION,
   lastVisibleLevelFor,
   type ClaimedLevelReward,
+  type LevelPathGiftCandidate,
+  type LevelPathGiftRoll,
   type LevelRewardClaimResponse,
+  type LevelRewardDefinition,
   type LevelRewardGrantSummary,
+  type LevelRewardItem,
   type LevelRewardTrackResponse,
 } from '../../../shared/progression/level-reward-types.js';
+import { levelPathNormalGiftRollCount } from '../../../shared/progression/level-path-gifts.js';
 import { xpLevelFromTotal } from '../../../shared/types/xp-level.js';
 import {
   claimAdminTestLevelRewards,
   getAdminTestState,
 } from './admin-test-state.js';
+import { rollDailyGiftRewardPair } from './daily-gift.js';
+import type { UserRecord } from '../domain/User.js';
 
 interface LevelRewardClaimRow {
   level: number;
@@ -48,6 +56,69 @@ const EMPTY_SUMMARY: LevelRewardGrantSummary = {
   fallbackLeaves: 0,
   cosmeticIds: [],
 };
+
+function toGiftRoll(payload: {
+  type: string;
+  xp?: number;
+  leaves?: number;
+  golden?: number;
+  frozen?: number;
+  cosmetic_id?: string;
+  fallback?: boolean;
+}): LevelPathGiftRoll {
+  return {
+    type: payload.type as LevelPathGiftRoll['type'],
+    ...(payload.xp != null ? { xp: payload.xp } : {}),
+    ...(payload.leaves != null ? { leaves: payload.leaves } : {}),
+    ...(payload.golden != null ? { golden: payload.golden } : {}),
+    ...(payload.frozen != null ? { frozen: payload.frozen } : {}),
+    ...(payload.cosmetic_id ? { cosmetic_id: payload.cosmetic_id } : {}),
+    ...(payload.fallback ? { fallback: true } : {}),
+  };
+}
+
+export function giftRollToLevelItem(roll: LevelPathGiftRoll): LevelRewardItem | null {
+  if ((roll.xp ?? 0) > 0 || roll.type === 'xp') {
+    return { type: 'xp', amount: Math.max(0, roll.xp ?? 0) };
+  }
+  if ((roll.leaves ?? 0) > 0 || roll.type === 'leaves') {
+    return { type: 'leaves', amount: Math.max(0, roll.leaves ?? 0) };
+  }
+  if ((roll.golden ?? 0) > 0 || roll.type === 'golden') {
+    return { type: 'golden_leaves', amount: Math.max(0, roll.golden ?? 0) };
+  }
+  if ((roll.frozen ?? 0) > 0 || roll.type === 'frozen') {
+    return {
+      type: 'frozen_streak',
+      amount: Math.max(0, roll.frozen ?? 0),
+      fallbackLeaves: LEVEL_REWARD_FROZEN_FALLBACK_LEAVES,
+    };
+  }
+  if (roll.cosmetic_id) {
+    return { type: 'cosmetic', cosmeticId: roll.cosmetic_id, fallbackLeaves: 0 };
+  }
+  return null;
+}
+
+function attachLevelPathGiftCandidates(
+  reward: LevelRewardDefinition,
+  user: UserRecord,
+): LevelRewardDefinition {
+  const count = levelPathNormalGiftRollCount(reward.level, reward.lane);
+  if (count <= 0) return reward;
+  const giftCandidates: LevelPathGiftCandidate[] = [];
+  for (let i = 0; i < count; i += 1) {
+    const pair = rollDailyGiftRewardPair(user);
+    giftCandidates.push({
+      candidate: toGiftRoll(pair.candidate),
+      nonXp: toGiftRoll(pair.nonXp),
+    });
+  }
+  return Object.freeze({
+    ...reward,
+    giftCandidates: Object.freeze(giftCandidates),
+  });
+}
 
 function serviceError(message: string, status: number): Error & { status: number } {
   return Object.assign(new Error(message), { status });
@@ -250,12 +321,16 @@ async function claimResolvedRewards(
   levels: readonly number[],
   entitlement: LevelPassEntitlement,
 ): Promise<LevelRewardClaimResponse> {
+  const user = await User.findById(userId);
+  if (!user) throw serviceError('Usuário não encontrado.', 404);
+
   const rewards = levels.map((level) => {
     const reward = resolveClaimableReward(level, {
       hasLevelPass: entitlement.hasLevelPass,
       legacyThrough: entitlement.legacyThrough,
     });
-    return reward ? resolveMegaPlantReward(reward) : null;
+    if (!reward) return null;
+    return attachLevelPathGiftCandidates(resolveMegaPlantReward(reward), user);
   });
   if (rewards.some((reward) => !reward)) {
     throw serviceError('Recompensa de nível inválida.', 400);
@@ -282,15 +357,27 @@ async function claimResolvedRewards(
 }
 
 function summarizePreviewRewards(rewards: ClaimedLevelReward[]): LevelRewardGrantSummary {
-  const summary = { ...EMPTY_SUMMARY, cosmeticIds: [] as string[] };
+  const summary: LevelRewardGrantSummary = { ...EMPTY_SUMMARY, cosmeticIds: [] as string[] };
+  let xp = 0;
   for (const reward of rewards) {
     for (const item of reward.items) {
       if (item.type === 'leaves') summary.leaves += item.amount;
       else if (item.type === 'golden_leaves') summary.goldenLeaves += item.amount;
       else if (item.type === 'frozen_streak') summary.frozenStreak += item.amount;
+      else if (item.type === 'xp') xp += item.amount;
+      else summary.cosmeticIds.push(item.cosmeticId);
+    }
+    for (const roll of reward.giftRolls ?? []) {
+      const item = giftRollToLevelItem(roll);
+      if (!item) continue;
+      if (item.type === 'leaves') summary.leaves += item.amount;
+      else if (item.type === 'golden_leaves') summary.goldenLeaves += item.amount;
+      else if (item.type === 'frozen_streak') summary.frozenStreak += item.amount;
+      else if (item.type === 'xp') xp += item.amount;
       else summary.cosmeticIds.push(item.cosmeticId);
     }
   }
+  if (xp > 0) summary.xp = xp;
   return summary;
 }
 
@@ -299,18 +386,34 @@ async function claimPreviewRewards(
   requestedLevels: number[],
   entitlement: LevelPassEntitlement,
 ): Promise<LevelRewardClaimResponse> {
+  const user = await User.findById(userId);
+  if (!user) throw serviceError('Usuário não encontrado.', 404);
   const claimedLevels = await claimAdminTestLevelRewards(userId, requestedLevels);
   const rewards = claimedLevels
     .map((level) => resolveClaimableReward(level, entitlement))
-    .filter((reward): reward is NonNullable<typeof reward> => reward != null);
-  const resolvedRewards = rewards.map((reward) => resolveMegaPlantReward(reward));
+    .filter((reward): reward is NonNullable<typeof reward> => reward != null)
+    .map((reward) => {
+      const withMega = resolveMegaPlantReward(reward);
+      const withGifts = attachLevelPathGiftCandidates(withMega, user);
+      // Preview: resolve candidates locally (no DB pity) so UI can show rolls.
+      const giftRolls = (withGifts.giftCandidates ?? []).map((pair) => pair.candidate);
+      const giftItems = giftRolls
+        .map(giftRollToLevelItem)
+        .filter((item): item is LevelRewardItem => item != null);
+      return {
+        ...withGifts,
+        items: [...withGifts.items, ...giftItems],
+        giftRolls,
+        giftCandidates: undefined,
+      };
+    });
   return {
     status: claimedLevels.length ? 'awarded' : 'already_claimed',
     alreadyClaimed: claimedLevels.length === 0,
     claimedLevels,
     alreadyClaimedLevels: requestedLevels.filter((level) => !claimedLevels.includes(level)),
-    rewards: resolvedRewards,
-    summary: summarizePreviewRewards(resolvedRewards),
+    rewards,
+    summary: summarizePreviewRewards(rewards),
   };
 }
 

@@ -1,7 +1,10 @@
-import { Camera, Leaf, Palette, Sparkles } from 'lucide-react';
+import { Camera, Leaf, Palette } from 'lucide-react';
 import type { PlantExpression, PlantHomeSnapshot } from '@shared/myplant';
+import { FloatingFeedbackLayer } from './FloatingFeedbackLayer';
+import type { FloatingFeedbackItem } from './floating-feedback';
 import { MyPlantMusicButton } from './MyPlantMusicButton';
 import { MyPlantScene } from './MyPlantScene';
+import { PassiveGroundLeaves } from './PassiveGroundLeaves';
 import { WaterHoldButton } from './WaterHoldButton';
 
 interface Props {
@@ -10,7 +13,8 @@ interface Props {
   watering: boolean;
   claiming: boolean;
   waterProgress: number;
-  message: string | null;
+  feedbacks: FloatingFeedbackItem[];
+  onFeedbackExpire: (id: string) => void;
   muted: boolean;
   globalSound: boolean;
   musicBlocked: boolean;
@@ -21,24 +25,6 @@ interface Props {
   onPhoto: () => void;
   onCustomize: () => void;
   onCollection: () => void;
-}
-
-function PassiveLeaves({ amount, busy, onCollect }: { amount: number; busy: boolean; onCollect: (origin: HTMLElement) => void }) {
-  const count = amount <= 0 ? 0 : Math.min(7, Math.max(1, Math.ceil(amount / 15)));
-  return (
-    <div className="myplant-ground-leaves" aria-label={`${amount} Folhas prontas para coletar`}>
-      {Array.from({ length: count }, (_, index) => (
-        <button
-          key={index}
-          type="button"
-          className={`myplant-ground-leaf myplant-ground-leaf--${index + 1}`}
-          disabled={busy}
-          onClick={(event) => onCollect(event.currentTarget)}
-          aria-label={`Coletar todas as ${amount} Folhas`}
-        ><Leaf aria-hidden /></button>
-      ))}
-    </div>
-  );
 }
 
 export function MyPlantGarden(props: Props) {
@@ -67,18 +53,40 @@ export function MyPlantGarden(props: Props) {
           <b>{percent}%</b>
         </div>
       </div>
-      <div className="myplant-water-track" role="progressbar" aria-label="Água de hoje" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
+      <div
+        className="myplant-water-track"
+        role="progressbar"
+        aria-label="Água de hoje"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={percent}
+      >
         <span style={{ width: `${percent}%` }} />
       </div>
 
-      <div className="myplant-table" aria-hidden />
-      <MyPlantScene stage={props.snapshot.stage} reaction={props.reaction} waterProgress={props.waterProgress} />
-      <PassiveLeaves amount={props.snapshot.passive.accrued_leaves} busy={props.claiming || props.watering} onCollect={props.onClaimPassive} />
+      <div className="myplant-shelf" aria-hidden>
+        <span className="myplant-shelf__top" />
+        <span className="myplant-shelf__face" />
+        <span className="myplant-shelf__shadow" />
+      </div>
 
-      {props.message ? <div className="myplant-float-message" role="status"><Sparkles size={15} aria-hidden />{props.message}</div> : null}
+      <MyPlantScene stage={props.snapshot.stage} reaction={props.reaction} waterProgress={props.waterProgress} />
+
+      <PassiveGroundLeaves
+        amount={props.snapshot.passive.accrued_leaves}
+        busy={props.claiming || props.watering}
+        onCollect={props.onClaimPassive}
+      />
+
+      <FloatingFeedbackLayer items={props.feedbacks} onExpire={props.onFeedbackExpire} />
 
       <div className="myplant-garden-controls">
-        <MyPlantMusicButton muted={props.muted} globalEnabled={props.globalSound} blocked={props.musicBlocked} onToggle={props.onMusicToggle} />
+        <MyPlantMusicButton
+          muted={props.muted}
+          globalEnabled={props.globalSound}
+          blocked={props.musicBlocked}
+          onToggle={props.onMusicToggle}
+        />
         <button type="button" onClick={props.onPhoto} aria-label="Abrir modo foto"><Camera aria-hidden /></button>
         <button type="button" onClick={props.onCustomize} aria-label="Personalizar planta"><Palette aria-hidden /></button>
         <button type="button" onClick={props.onCollection} aria-label="Abrir coleção"><Leaf aria-hidden /></button>

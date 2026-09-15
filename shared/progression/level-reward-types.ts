@@ -17,7 +17,23 @@ export type LevelRewardItem =
   | { type: 'leaves'; amount: number }
   | { type: 'golden_leaves'; amount: number }
   | { type: 'frozen_streak'; amount: number; fallbackLeaves: number }
-  | { type: 'cosmetic'; cosmeticId: string; fallbackLeaves: number };
+  | { type: 'cosmetic'; cosmeticId: string; fallbackLeaves: number }
+  | { type: 'xp'; amount: number };
+
+export type LevelPathGiftRoll = {
+  type: 'xp' | 'leaves' | 'frozen' | 'golden' | 'legendary_border' | 'mythic_title' | 'secret';
+  xp?: number;
+  leaves?: number;
+  golden?: number;
+  frozen?: number;
+  cosmetic_id?: string;
+  fallback?: boolean;
+};
+
+export type LevelPathGiftCandidate = {
+  candidate: LevelPathGiftRoll;
+  nonXp: LevelPathGiftRoll;
+};
 
 export type MegaPlantDropRarity = 'common' | 'uncommon' | 'rare' | 'very_rare';
 
@@ -44,6 +60,10 @@ export interface LevelRewardDefinition {
   items: readonly LevelRewardItem[];
   /** Presente ponderado de marcos múltiplos de 5; drops só existem após resolução server-side. */
   megaPlant?: MegaPlantPack;
+  /** Candidatos RNG (claim-time only) — RPC resolve pity e grava giftRolls. */
+  giftCandidates?: readonly LevelPathGiftCandidate[];
+  /** Presentes RNG finais persistidos no receipt. */
+  giftRolls?: readonly LevelPathGiftRoll[];
 }
 
 export interface LevelRewardGrantSummary {
@@ -52,6 +72,7 @@ export interface LevelRewardGrantSummary {
   frozenStreak: number;
   fallbackLeaves: number;
   cosmeticIds: string[];
+  xp?: number;
 }
 
 export interface ClaimedLevelReward extends LevelRewardDefinition {

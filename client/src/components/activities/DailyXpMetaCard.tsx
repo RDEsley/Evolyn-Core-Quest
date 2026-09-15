@@ -28,17 +28,25 @@ const GIFT_LOTTIE_URL = '/assets/Gift.json';
  * Meta diária do pool de Atividades/Checks (250 XP) — Presente Diário.
  * Treinos e missões ficam fora deste teto.
  */
-export function DailyXpMetaCard() {
+export function DailyXpMetaCard({
+  focusGift = false,
+  onFocusGiftHandled,
+}: {
+  focusGift?: boolean;
+  onFocusGiftHandled?: () => void;
+} = {}) {
   const { stats, refresh } = useApp();
   const [tipOpen, setTipOpen] = useState(false);
   const [gift, setGift] = useState<DailyGiftStatus | null>(null);
   const [valuePulse, setValuePulse] = useState(false);
+  const [giftHighlight, setGiftHighlight] = useState(false);
   const [liveXp, setLiveXp] = useState<DailyXpLiveState>(() => ({
     dayKey: getTodaySaoPaulo(),
     value: null,
   }));
   const liveXpRef = useRef(liveXp);
   const giftRequestId = useRef(0);
+  const giftButtonRef = useRef<HTMLButtonElement | null>(null);
   const giftLottie = useLottieAsset(GIFT_LOTTIE_URL);
 
   const activityXp = resolveDailyXpValue(liveXp, gift, stats?.activity_xp_hoje);
@@ -92,6 +100,17 @@ export function DailyXpMetaCard() {
     window.addEventListener('evolyn:daily-gift-claimed', onClaimed);
     return () => window.removeEventListener('evolyn:daily-gift-claimed', onClaimed);
   }, [loadGift, refresh]);
+
+  useEffect(() => {
+    if (!focusGift) return;
+    const node = giftButtonRef.current;
+    if (node) {
+      node.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setGiftHighlight(true);
+      window.setTimeout(() => setGiftHighlight(false), 1600);
+    }
+    onFocusGiftHandled?.();
+  }, [focusGift, onFocusGiftHandled]);
 
   useEffect(() => {
     const onUpdated = (event: Event) => {
@@ -190,7 +209,10 @@ export function DailyXpMetaCard() {
         </div>
         <button
           type="button"
-          className={`daily-xp-meta__gift-cta${giftStateClass}`}
+          id="presente-diario"
+          ref={giftButtonRef}
+          data-focus-target="presente-diario"
+          className={`daily-xp-meta__gift-cta${giftStateClass}${giftHighlight ? ' is-focus-pulse' : ''}`}
           onClick={() => {
             if (!ready || claimed) return;
             requestDailyGiftOpen();

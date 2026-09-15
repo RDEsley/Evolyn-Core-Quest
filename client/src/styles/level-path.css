@@ -220,63 +220,36 @@
 .level-path-track__base {
   position: relative;
   z-index: 3;
-  margin-top: 0.35rem;
-  min-height: 5.5rem;
-  padding: 0 0.35rem 0.25rem;
-}
-.level-path-track__soil {
-  position: absolute;
-  z-index: 0;
-  inset: 1.2rem -0.35rem -0.15rem;
-  border-radius: 1.65rem 1.65rem 1.35rem 1.35rem;
+  margin-top: -0.35rem;
+  min-height: 11.5rem;
+  padding: 0;
+  overflow: hidden;
   pointer-events: none;
-  background:
-    radial-gradient(ellipse 90% 55% at 50% 0%, rgb(120 53 15 / 0.14), transparent 62%),
-    linear-gradient(180deg, rgb(180 83 9 / 0.12), rgb(120 53 15 / 0.22) 38%, rgb(69 26 3 / 0.28) 100%);
-  box-shadow: inset 0 1px rgb(255 255 255 / 0.12);
 }
-.level-path-track__roots {
-  position: absolute;
-  z-index: 1;
-  left: 50%;
-  top: 0.15rem;
-  width: 11.5rem;
-  height: 4.6rem;
-  transform: translateX(-50%);
+.level-path-track__footer-art {
+  display: block;
+  width: 100%;
+  height: 11.5rem;
+  object-fit: cover;
+  object-position: center bottom;
+  user-select: none;
+  -webkit-user-drag: none;
   pointer-events: none;
-  background:
-    radial-gradient(ellipse 28% 42% at 22% 88%, rgb(120 53 15 / 0.35), transparent 72%),
-    radial-gradient(ellipse 24% 38% at 78% 90%, rgb(120 53 15 / 0.32), transparent 70%),
-    radial-gradient(ellipse 18% 30% at 38% 92%, rgb(16 185 129 / 0.22), transparent 68%),
-    radial-gradient(ellipse 16% 28% at 62% 94%, rgb(16 185 129 / 0.18), transparent 66%),
-    radial-gradient(ellipse 55% 70% at 50% 100%, rgb(120 53 15 / 0.28), transparent 72%);
 }
-.level-path-track__stem-foot {
-  position: absolute;
-  z-index: 2;
-  left: 50%;
-  top: -0.15rem;
-  width: 0.7rem;
-  height: 3.4rem;
-  transform: translateX(-50%);
-  border-radius: 999px;
-  pointer-events: none;
-  background: linear-gradient(180deg, #34d399, #047857 72%, #78350f 100%);
-  box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.22);
+@media (min-width: 430px) {
+  .level-path-track__base,
+  .level-path-track__footer-art {
+    min-height: 13rem;
+    height: 13rem;
+  }
 }
-.level-path-track__leaf {
-  position: absolute;
-  z-index: 2;
-  top: 0.55rem;
-  width: 1.65rem;
-  height: 0.95rem;
-  border-radius: 88% 12% 88% 12%;
-  pointer-events: none;
-  background: linear-gradient(135deg, #6ee7b7, #059669);
-  box-shadow: 0 2px 6px rgb(6 95 70 / 0.18);
+@media (max-width: 370px) {
+  .level-path-track__base,
+  .level-path-track__footer-art {
+    min-height: 10.2rem;
+    height: 10.2rem;
+  }
 }
-.level-path-track__leaf--l { left: calc(50% - 2.35rem); transform: rotate(-32deg); }
-.level-path-track__leaf--r { left: calc(50% + 0.85rem); transform: rotate(28deg) scaleX(-1); }
 
 .level-path-node--pass-locked .level-path-node__card:not(:disabled) { cursor: pointer; }
 .level-path-node__lane {
@@ -547,8 +520,34 @@
   box-shadow: 0 3px 0 #4c1d95;
 }
 .level-path-node__locked { display: inline-flex; align-items: center; gap: .2rem; }
-.level-path-track__stem { position: absolute; z-index: -1; top: 0; bottom: 5.2rem; left: 50%; width: .6rem; transform: translateX(-50%); border-radius: 999px; background: linear-gradient(90deg, #059669, #34d399 46%, #047857 54%, #065f46); box-shadow: inset 0 0 0 2px rgb(255 255 255 / .28), 0 0 0 4px rgb(167 243 208 / .3); }
-.level-path-track__stem::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 0 5%, #bbf7d0 0 3px, transparent 4px), radial-gradient(ellipse at 100% 13%, #86efac 0 3px, transparent 4px); background-size: 1.4rem 4.5rem; }
+.level-path-track__stem {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  bottom: 4.6rem;
+  left: 50%;
+  width: .6rem;
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: linear-gradient(90deg, #059669, #34d399 46%, #047857 54%, #065f46);
+  box-shadow: inset 0 0 0 2px rgb(255 255 255 / .28), 0 0 0 4px rgb(167 243 208 / .3);
+  pointer-events: none;
+}
+.level-path-track__stem::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at 0 5%, #bbf7d0 0 3px, transparent 4px),
+    radial-gradient(ellipse at 100% 13%, #86efac 0 3px, transparent 4px);
+  background-size: 1.4rem 4.5rem;
+}
+@media (min-width: 430px) {
+  .level-path-track__stem { bottom: 5.2rem; }
+}
+@media (max-width: 370px) {
+  .level-path-track__stem { bottom: 4rem; }
+}
 .level-path-node { position: relative; min-height: 7.8rem; content-visibility: auto; contain-intrinsic-size: auto 124px; }
 .level-path-node__stem-dot { position: absolute; z-index: 2; left: 50%; top: 2.15rem; display: grid; width: 2.45rem; height: 2.45rem; place-items: center; transform: translateX(-50%); border: 4px solid #d1fae5; border-radius: 50%; background: #fff; color: #047857; font-size: .72rem; font-weight: 950; box-shadow: 0 4px 12px rgb(6 95 70 / .18); }
 .level-path-node__level { display: flex; flex-direction: column; color: #173a31; font-size: .88rem; font-weight: 950; }
