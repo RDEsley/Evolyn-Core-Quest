@@ -24,44 +24,44 @@
   width: 9.5rem;
   height: 9.5rem;
   border-radius: 50%;
-  border: 1rem solid rgb(16 185 129 / 0.1);
+  border: 1rem solid rgb(50 145 111 / 0.07);
   box-shadow:
-    inset 0 0 0 1.2rem rgb(45 212 191 / 0.06),
-    0 0 0 2.1rem rgb(251 191 36 / 0.035);
+    inset 0 0 0 1.2rem rgb(82 177 149 / 0.04),
+    0 0 0 2.1rem rgb(206 173 99 / 0.025);
 }
 
 .game-app .day-summary.glass-card {
   background:
-    radial-gradient(circle at 95% 0%, rgb(16 185 129 / 0.18), transparent 9rem),
-    radial-gradient(circle at 0% 100%, rgb(45 212 191 / 0.12), transparent 10rem),
-    linear-gradient(145deg, #f0fdf4, #ecfeff 48%, #fffbeb);
+    radial-gradient(circle at 95% 0%, rgb(69 160 126 / 0.11), transparent 9rem),
+    radial-gradient(circle at 0% 100%, rgb(100 176 153 / 0.07), transparent 10rem),
+    linear-gradient(145deg, #f7fbf8, #f2f8f5 48%, #faf8f1);
 }
 
 .game-app .day-summary.day-summary--morning {
-  border-color: rgb(217 119 6 / 42%);
+  border-color: rgb(173 137 78 / 24%);
   background:
-    radial-gradient(circle at 92% 0%, rgb(251 191 36 / 0.55), transparent 9rem),
-    radial-gradient(circle at 0% 100%, rgb(253 224 71 / 0.28), transparent 10rem),
-    linear-gradient(155deg, #fffbeb 0%, #fde68a 40%, #ffedd5 100%);
+    radial-gradient(circle at 92% 0%, rgb(220 177 92 / 0.13), transparent 9rem),
+    radial-gradient(circle at 0% 100%, rgb(235 215 171 / 0.18), transparent 10rem),
+    linear-gradient(155deg, #fffdf8 0%, #fbf7ee 48%, #faf6ef 100%);
 }
 .day-summary--morning .day-summary__ambient {
   background:
-    radial-gradient(circle at 18% 72%, rgb(251 191 36 / 0.16) 0 1.4px, transparent 2px),
-    radial-gradient(circle at 62% 28%, rgb(245 158 11 / 0.14) 0 1.1px, transparent 1.8px);
+    radial-gradient(circle at 18% 72%, rgb(184 143 73 / 0.07) 0 1.4px, transparent 2px),
+    radial-gradient(circle at 62% 28%, rgb(152 121 70 / 0.055) 0 1.1px, transparent 1.8px);
 }
 .day-summary--morning .day-summary__ambient::after {
-  border-color: rgb(245 158 11 / 0.16);
+  border-color: rgb(185 146 78 / 0.08);
   box-shadow:
-    inset 0 0 0 1.2rem rgb(251 191 36 / 0.08),
-    0 0 0 2.1rem rgb(253 224 71 / 0.05);
+    inset 0 0 0 1.2rem rgb(214 177 98 / 0.035),
+    0 0 0 2.1rem rgb(231 216 181 / 0.045);
 }
 
 .game-app .day-summary.day-summary--pending {
-  border-color: rgb(16 185 129 / 38%);
+  border-color: rgb(59 145 111 / 27%);
   background:
-    radial-gradient(circle at 95% 0%, rgb(52 211 153 / 0.42), transparent 9rem),
-    radial-gradient(circle at 0% 100%, rgb(45 212 191 / 0.22), transparent 10rem),
-    linear-gradient(150deg, #ecfdf5, #d1fae5 45%, #f0fdfa);
+    radial-gradient(circle at 95% 0%, rgb(82 177 139 / 0.14), transparent 9rem),
+    radial-gradient(circle at 0% 100%, rgb(91 171 148 / 0.08), transparent 10rem),
+    linear-gradient(150deg, #f4fbf7, #edf8f3 45%, #f7fbf9);
 }
 .day-summary--pending .day-summary__ambient {
   background:
@@ -70,11 +70,11 @@
 }
 
 .game-app .day-summary.day-summary--risk {
-  border-color: rgb(234 88 12 / 42%);
+  border-color: rgb(185 109 67 / 28%);
   background:
-    radial-gradient(circle at 95% 0%, rgb(251 146 60 / 0.5), transparent 9rem),
-    radial-gradient(circle at 0% 100%, rgb(253 186 116 / 0.28), transparent 10rem),
-    linear-gradient(150deg, #fff7ed, #ffedd5 42%, #fef3c7);
+    radial-gradient(circle at 95% 0%, rgb(218 139 91 / 0.16), transparent 9rem),
+    radial-gradient(circle at 0% 100%, rgb(224 172 126 / 0.09), transparent 10rem),
+    linear-gradient(150deg, #fffaf6, #fbf3ec 42%, #faf7ef);
 }
 .day-summary--risk .day-summary__ambient {
   background:
@@ -82,19 +82,19 @@
     radial-gradient(circle at 70% 24%, rgb(251 146 60 / 0.14) 0 1.1px, transparent 1.8px);
 }
 .day-summary--risk .day-summary__ambient::after {
-  border-color: rgb(234 88 12 / 0.16);
+  border-color: rgb(180 101 61 / 0.09);
   box-shadow:
-    inset 0 0 0 1.2rem rgb(251 146 60 / 0.08),
-    0 0 0 2.1rem rgb(254 215 170 / 0.05);
+    inset 0 0 0 1.2rem rgb(204 133 86 / 0.045),
+    0 0 0 2.1rem rgb(226 193 159 / 0.035);
 }
 
 .game-app .day-summary.day-summary--first_action,
 .game-app .day-summary.day-summary--progressing {
-  border-color: rgb(13 148 136 / 40%);
+  border-color: rgb(53 137 126 / 27%);
   background:
-    radial-gradient(circle at 95% 0%, rgb(45 212 191 / 0.45), transparent 9rem),
-    radial-gradient(circle at 0% 100%, rgb(103 232 249 / 0.28), transparent 10rem),
-    linear-gradient(150deg, #ccfbf1, #a5f3fc 40%, #ecfeff);
+    radial-gradient(circle at 95% 0%, rgb(79 170 155 / 0.14), transparent 9rem),
+    radial-gradient(circle at 0% 100%, rgb(103 178 184 / 0.08), transparent 10rem),
+    linear-gradient(150deg, #f2faf8, #ebf6f5 40%, #f6fbfa);
 }
 .day-summary--first_action .day-summary__ambient,
 .day-summary--progressing .day-summary__ambient {
@@ -104,18 +104,18 @@
 }
 .day-summary--first_action .day-summary__ambient::after,
 .day-summary--progressing .day-summary__ambient::after {
-  border-color: rgb(13 148 136 / 0.14);
+  border-color: rgb(51 132 123 / 0.085);
   box-shadow:
-    inset 0 0 0 1.2rem rgb(45 212 191 / 0.08),
-    0 0 0 2.1rem rgb(103 232 249 / 0.05);
+    inset 0 0 0 1.2rem rgb(74 163 149 / 0.045),
+    0 0 0 2.1rem rgb(113 178 182 / 0.03);
 }
 
 .game-app .day-summary.day-summary--secured {
-  border-color: rgb(5 150 105 / 45%);
+  border-color: rgb(45 139 102 / 29%);
   background:
-    radial-gradient(circle at 95% 0%, rgb(52 211 153 / 0.5), transparent 9rem),
-    radial-gradient(circle at 0% 100%, rgb(167 243 208 / 0.35), transparent 10rem),
-    linear-gradient(150deg, #d1fae5, #6ee7b7 38%, #ecfdf5);
+    radial-gradient(circle at 95% 0%, rgb(70 171 127 / 0.16), transparent 9rem),
+    radial-gradient(circle at 0% 100%, rgb(125 193 157 / 0.09), transparent 10rem),
+    linear-gradient(150deg, #f1faf4, #e7f5ec 38%, #f6fbf8);
 }
 .day-summary--secured .day-summary__ambient {
   background:
@@ -123,19 +123,19 @@
     radial-gradient(circle at 76% 66%, rgb(16 185 129 / 0.12) 0 1.1px, transparent 1.8px);
 }
 .day-summary--secured .day-summary__ambient::after {
-  border-color: rgb(5 150 105 / 0.16);
+  border-color: rgb(45 135 101 / 0.09);
   box-shadow:
-    inset 0 0 0 1.2rem rgb(52 211 153 / 0.1),
-    0 0 0 2.1rem rgb(167 243 208 / 0.06);
+    inset 0 0 0 1.2rem rgb(72 166 126 / 0.05),
+    0 0 0 2.1rem rgb(139 196 163 / 0.035);
 }
 
 .game-app .day-summary.day-summary--meta_full {
-  border-color: rgb(124 58 237 / 42%);
+  border-color: rgb(126 101 157 / 26%);
   background:
-    radial-gradient(circle at 95% 0%, rgb(167 139 250 / 0.58), transparent 10rem),
-    radial-gradient(circle at 0% 100%, rgb(244 114 182 / 0.22), transparent 11rem),
-    radial-gradient(circle at 55% 90%, rgb(45 212 191 / 0.16), transparent 8rem),
-    linear-gradient(150deg, #ede9fe 0%, #ddd6fe 38%, #fce7f3 72%, #f5f3ff 100%);
+    radial-gradient(circle at 95% 0%, rgb(145 122 177 / 0.16), transparent 10rem),
+    radial-gradient(circle at 0% 100%, rgb(191 133 164 / 0.07), transparent 11rem),
+    radial-gradient(circle at 55% 90%, rgb(89 166 145 / 0.06), transparent 8rem),
+    linear-gradient(150deg, #faf8fc 0%, #f3eff8 38%, #f8f3f6 72%, #faf9fb 100%);
 }
 .day-summary--meta_full .day-summary__ambient {
   background:
@@ -144,10 +144,10 @@
     radial-gradient(circle at 84% 34%, rgb(167 139 250 / 0.14) 0 1.2px, transparent 1.9px);
 }
 .day-summary--meta_full .day-summary__ambient::after {
-  border-color: rgb(124 58 237 / 0.18);
+  border-color: rgb(119 93 151 / 0.09);
   box-shadow:
-    inset 0 0 0 1.2rem rgb(167 139 250 / 0.1),
-    0 0 0 2.1rem rgb(244 114 182 / 0.05);
+    inset 0 0 0 1.2rem rgb(145 122 177 / 0.05),
+    0 0 0 2.1rem rgb(185 132 160 / 0.025);
 }
 
 .day-summary__kicker,
@@ -167,13 +167,13 @@
   color: #78716c;
 }
 
-.day-summary--morning .day-summary__kicker { color: #b45309; }
-.day-summary--pending .day-summary__kicker { color: #047857; }
-.day-summary--risk .day-summary__kicker { color: #c2410c; }
+.day-summary--morning .day-summary__kicker { color: #8b682b; }
+.day-summary--pending .day-summary__kicker { color: #35765f; }
+.day-summary--risk .day-summary__kicker { color: #99512e; }
 .day-summary--first_action .day-summary__kicker,
-.day-summary--progressing .day-summary__kicker { color: #0f766e; }
-.day-summary--secured .day-summary__kicker { color: #047857; }
-.day-summary--meta_full .day-summary__kicker { color: #6d28d9; }
+.day-summary--progressing .day-summary__kicker { color: #39756f; }
+.day-summary--secured .day-summary__kicker { color: #34745b; }
+.day-summary--meta_full .day-summary__kicker { color: #735a91; }
 
 .day-summary__title {
   margin: 0.35rem 0 0;
@@ -1055,8 +1055,7 @@
   padding: 0.95rem;
 }
 
-.settings-audio-block .settings-audio-toggle,
-.settings-audio-block .settings-audio-volume {
+.settings-audio-block .settings-audio-toggle {
   margin-top: 0.75rem;
 }
 

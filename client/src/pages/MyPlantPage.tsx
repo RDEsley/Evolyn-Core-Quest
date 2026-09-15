@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BellRing, ChevronRight, Info, Leaf, LoaderCircle, RefreshCw, Sprout, X } from 'lucide-react';
+import { BellRing, ChevronLeft, ChevronRight, Grid2x2, Leaf, LoaderCircle, RefreshCw, Share2, Sprout, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import {
   resolveGardenTime,
@@ -27,9 +27,15 @@ import {
 } from '@/lib/sounds/engine';
 import { useAuth } from '@/hooks/useAuth';
 import { MyPlantGarden } from '@/features/myplant/MyPlantGarden';
+import { MyPlantLoader } from '@/features/myplant/MyPlantLoader';
 import { GrowthTrack } from '@/features/myplant/GrowthTrack';
-import { useMyPlantMusic } from '@/features/myplant/useMyPlantMusic';
+import { CollectionShelves } from '@/features/myplant/CollectionShelves';
+import { MyPlantReminderPanel } from '@/features/myplant/MyPlantReminderPanel';
+import { useMyPlantMusicContext } from '@/features/myplant/MyPlantMusicContext';
 import { MYPLANT_STAGE_ASSETS } from '@/features/myplant/myplant-assets';
+import { canPlantSpeak } from '@/features/myplant/plant-speech';
+import { showGameToast } from '@/lib/game-toast';
+import { exportElementBlob, shareOrDownloadImage } from '@/lib/share-card';
 import {
   createFloatingFeedback,
   enqueueFloatingFeedback,
@@ -37,12 +43,15 @@ import {
   type FloatingFeedbackKind,
 } from '@/features/myplant/floating-feedback';
 import '@/features/myplant/myplant.css';
+import '@/features/myplant/myplant-workbench-mobile.css';
 
 function nextStage(stage: PlantHomeSnapshot['stage']): PlantHomeSnapshot['stage'] | null {
   const stages = ['d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7'] as const;
   const index = stages.indexOf(stage);
   return index >= 0 && index < stages.length - 1 ? stages[index + 1] : null;
 }
+
+type WorkbenchView = 'care' | 'collection' | 'reminders';
 
 function readCachedSnapshot(cacheKey: string): PlantHomeSnapshot | null {
   try {
@@ -82,13 +91,15 @@ export function MyPlantPage() {
   const [feedbacks, setFeedbacks] = useState<FloatingFeedbackItem[]>([]);
   const [background, setBackground] = useState(resolveGardenTime);
   const [photoMode, setPhotoMode] = useState(false);
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [sharingPhoto, setSharingPhoto] = useState(false);
+  const [workbenchView, setWorkbenchView] = useState<WorkbenchView>('care');
+  const [boostActive, setBoostActive] = useState(false);
   const [settingsSaving, setSettingsSaving] = useState(false);
+  const [speechNonce, setSpeechNonce] = useState(0);
   const requestVersion = useRef(0);
   const reactionTimer = useRef<number | undefined>(undefined);
   const globalSound = user?.preferencias?.som_habilitado ?? true;
-  const musicVolume = user?.preferencias?.music_volume ?? user?.preferencias?.sfx_volume ?? 0.7;
-  const music = useMyPlantMusic(globalSound, musicVolume);
+  const music = useMyPlantMusicContext();
 
   const commitSnapshot = useCallback(
     (next: PlantHomeSnapshot) => {
@@ -189,6 +200,9 @@ export function MyPlantPage() {
       commitSnapshot(result.snapshot);
       playPlantWaterComplete();
       void successHaptic();
+      if (canPlantSpeak(result.snapshot.stage)) {
+        setSpeechNonce((value) => value + 1);
+      }
       if (result.growth_advanced && result.snapshot.stage !== previousStage) {
         playPlantGrowthSound(playPlantHappy);
         reactFor('growth_surprise', 1_350);
@@ -293,13 +307,31 @@ export function MyPlantPage() {
     }
   };
 
+  const sharePlantPhoto = async () => {
+    const garden = document.querySelector<HTMLElement>('[data-myplant-photo-target]');
+    if (!garden || sharingPhoto || !snapshot) return;
+    const plantName = snapshot.display_name;
+    setSharingPhoto(true);
+    try {
+      const width = garden.getBoundingClientRect().width;
+      const blob = await exportElementBlob(garden, {
+        pixelRatio: Math.min(3, Math.max(2, 1_080 / Math.max(width, 1))),
+        backgroundColor: '#b9eee1',
+      });
+      await shareOrDownloadImage(
+        blob,
+        `evolyn-myplant-${plantName.toLocaleLowerCase('pt-BR').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'jardim'}.png`,
+        `Olha como está ${plantName}, minha planta no Evolyn! 🌱`,
+      );
+    } catch {
+      showGameToast('Não foi possível preparar a foto agora.', { variant: 'error' });
+    } finally {
+      setSharingPhoto(false);
+    }
+  };
+
   if (loading && !snapshot) {
-    return (
-      <div className="myplant-loading">
-        <LoaderCircle className="animate-spin" aria-hidden />
-        <span>Preparando seu jardim…</span>
-      </div>
-    );
+    return <MyPlantLoader />;
   }
 
   if (!snapshot) {
@@ -332,19 +364,16 @@ export function MyPlantPage() {
       aria-labelledby="myplant-title"
     >
       {photoMode ? (
-        <button className="myplant-photo-close" type="button" onClick={() => setPhotoMode(false)}>
-          <X aria-hidden /> Sair do modo foto
-        </button>
-      ) : null}
-      <header className="myplant-header">
-        <div>
-          <span>
-            <Sprout size={13} aria-hidden /> Jardim Evolyn
-          </span>
-          <h1 id="myplant-title">MyPlant</h1>
+        <div className="myplant-photo-actions" role="toolbar" aria-label="Ações da foto">
+          <button type="button" onClick={() => setPhotoMode(false)} aria-label="Sair do modo foto">
+            <X aria-hidden /> Voltar
+          </button>
+          <button type="button" className="myplant-photo-share" disabled={sharingPhoto} onClick={() => void sharePlantPhoto()}>
+            {sharingPhoto ? <LoaderCircle className="is-spinning" aria-hidden /> : <Share2 aria-hidden />}
+            {sharingPhoto ? 'Preparando…' : 'Compartilhar'}
+          </button>
         </div>
-        <small>Dia {snapshot.growth_day} de 30</small>
-      </header>
+      ) : null}
       {error ? (
         <button type="button" className="myplant-offline" onClick={() => void load()}>
           {error} <RefreshCw size={14} aria-hidden />
@@ -356,6 +385,7 @@ export function MyPlantPage() {
         watering={watering}
         claiming={claiming}
         waterProgress={waterProgress}
+        speechNonce={speechNonce}
         feedbacks={feedbacks}
         onFeedbackExpire={expireFeedback}
         muted={music.muted}
@@ -371,138 +401,76 @@ export function MyPlantPage() {
         onClaimPassive={(origin) => void handleClaimPassive(origin)}
         onPhoto={() => setPhotoMode(true)}
         onCustomize={() => navigate('/myplant/customize')}
-        onCollection={() => navigate('/myplant/collection')}
+        boostActive={boostActive}
+        onBeeBoost={setBoostActive}
+        onBeeMessage={(message) => showGameToast(message)}
       />
 
       <div className="myplant-workbench">
-        <GrowthTrack
-          growthDay={snapshot.growth_day}
-          rewards={snapshot.rewards}
-          claimingDay={claimingDay}
-          onClaim={(day, origin) => void handleReward(day, origin)}
+        <img
+          className="myplant-workbench__bg"
+          src="/media/myplant/environment/garden-panel-background.png"
+          alt=""
+          aria-hidden
+          draggable={false}
         />
-        <section className="myplant-panel myplant-next-card">
-          <Sprout aria-hidden />
-          <div>
-            <span>Próxima recompensa</span>
-            <strong>{nextRewardLabel}</strong>
-          </div>
-        </section>
-        <button
-          type="button"
-          className="myplant-panel myplant-link-card"
-          onClick={() => navigate('/myplant/collection')}
-        >
-          <Leaf aria-hidden />
-          <span>
-            <strong>Minha coleção</strong>
-            <small>Veja sua planta, vaso e estatísticas reais</small>
-          </span>
-          <ChevronRight aria-hidden />
-        </button>
-        <button
-          type="button"
-          className="myplant-panel myplant-link-card"
-          onClick={() => setSettingsOpen((open) => !open)}
-        >
-          <BellRing aria-hidden />
-          <span>
-            <strong>Lembretes de cuidado</strong>
-            <small>{snapshot.settings.reminders_enabled ? 'Ativos no seu horário' : 'Desativados'}</small>
-          </span>
-          <ChevronRight aria-hidden />
-        </button>
-        {settingsOpen ? (
-          <section className="myplant-panel myplant-settings" aria-label="Configurações de cuidado">
-            <label>
-              <span>Ativar lembretes</span>
-              <input
-                disabled={settingsSaving}
-                type="checkbox"
-                checked={snapshot.settings.reminders_enabled}
-                onChange={(event) => void saveSettings({ reminders_enabled: event.target.checked })}
-              />
-            </label>
-            <div>
-              <label>
-                Início
-                <input
-                  disabled={settingsSaving}
-                  type="time"
-                  value={snapshot.settings.reminder_start}
-                  onChange={(event) => void saveSettings({ reminder_start: event.target.value })}
-                />
-              </label>
-              <label>
-                Fim
-                <input
-                  disabled={settingsSaving}
-                  type="time"
-                  value={snapshot.settings.reminder_end}
-                  onChange={(event) => void saveSettings({ reminder_end: event.target.value })}
-                />
-              </label>
-            </div>
-            <label>
-              <span>Lembrar a cada</span>
-              <select
-                disabled={settingsSaving}
-                value={snapshot.settings.reminder_interval_minutes}
-                onChange={(event) =>
-                  void saveSettings({ reminder_interval_minutes: Number(event.target.value) })
-                }
-              >
-                <option value={60}>1 hora</option>
-                <option value={120}>2 horas</option>
-                <option value={180}>3 horas</option>
-                <option value={240}>4 horas</option>
-              </select>
-            </label>
-            <label>
-              <span>Meu copo</span>
-              <select
-                disabled={settingsSaving}
-                value={snapshot.settings.cup_size_ml}
-                onChange={(event) => void saveSettings({ cup_size_ml: Number(event.target.value) })}
-              >
-                {[150, 200, 250, 300, 350, 500].map((ml) => (
-                  <option key={ml} value={ml}>
-                    {ml} ml
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              <span>Meta diária</span>
-              <select
-                disabled={settingsSaving}
-                value={snapshot.settings.daily_water_goal_ml}
-                onChange={(event) =>
-                  void saveSettings({ daily_water_goal_ml: Number(event.target.value) })
-                }
-              >
-                {[1000, 1500, 2000, 2500, 3000, 3500].map((ml) => (
-                  <option key={ml} value={ml}>
-                    {ml.toLocaleString('pt-BR')} ml
-                  </option>
-                ))}
-              </select>
-            </label>
-            <output className="myplant-settings__status" aria-live="polite">
-              {settingsSaving ? 'Salvando…' : ''}
-            </output>
-          </section>
-        ) : null}
-        <section className="myplant-panel myplant-info">
-          <Info aria-hidden />
-          <div>
-            <strong>Um cuidado por dia</strong>
-            <p>
-              Ao alcançar 80% da meta, sua planta cresce no máximo uma vez naquele dia. A rega continua
-              sendo registrada pelo servidor.
-            </p>
-          </div>
-        </section>
+        <div className="myplant-workbench__content">
+        {workbenchView === 'collection' ? (
+          <CollectionShelves equippedPotName="Vaso padrão" />
+        ) : workbenchView === 'reminders' ? (
+          <MyPlantReminderPanel
+            settings={snapshot.settings}
+            saving={settingsSaving}
+            onChange={(patch) => void saveSettings(patch)}
+          />
+        ) : (
+          <>
+            <section className="myplant-panel myplant-next-card">
+              <span className="myplant-next-card__icon"><Sprout aria-hidden strokeWidth={2.6} /></span>
+              <div>
+                <span>Próximo marco</span>
+                <strong>{nextRewardLabel}</strong>
+              </div>
+            </section>
+            <GrowthTrack
+              growthDay={snapshot.growth_day}
+              rewards={snapshot.rewards}
+              claimingDay={claimingDay}
+              onClaim={(day, origin) => void handleReward(day, origin)}
+            />
+          </>
+        )}
+        <div className="myplant-secondary-actions">
+          <button
+            type="button"
+            className={['myplant-link-card', 'myplant-link-card--collection', workbenchView === 'collection' ? 'is-active' : ''].filter(Boolean).join(' ')}
+            onClick={() => setWorkbenchView((view) => view === 'collection' ? 'care' : 'collection')}
+            aria-pressed={workbenchView === 'collection'}
+            aria-label={workbenchView === 'collection' ? 'Voltar à tela de cuidado' : 'Abrir coleção'}
+          >
+            <Grid2x2 aria-hidden strokeWidth={2.6} />
+            <span>
+              <strong>{workbenchView === 'collection' ? 'Voltar' : 'Coleção'}</strong>
+              <small>{workbenchView === 'collection' ? 'Ao cuidado' : 'Prateleiras do jardim'}</small>
+            </span>
+            {workbenchView === 'collection' ? <ChevronLeft aria-hidden /> : <ChevronRight aria-hidden />}
+          </button>
+          <button
+            type="button"
+            className={['myplant-link-card', 'myplant-link-card--reminders', workbenchView === 'reminders' ? 'is-active' : ''].filter(Boolean).join(' ')}
+            onClick={() => setWorkbenchView((view) => view === 'reminders' ? 'care' : 'reminders')}
+            aria-pressed={workbenchView === 'reminders'}
+            aria-label={workbenchView === 'reminders' ? 'Voltar à tela de cuidado' : 'Abrir lembretes'}
+          >
+            <BellRing aria-hidden strokeWidth={2.6} />
+            <span>
+              <strong>{workbenchView === 'reminders' ? 'Voltar' : 'Lembretes'}</strong>
+              <small>{workbenchView === 'reminders' ? 'Ao cuidado' : snapshot.settings.reminders_enabled ? 'Ativos' : 'Desativados'}</small>
+            </span>
+            {workbenchView === 'reminders' ? <ChevronLeft aria-hidden /> : <ChevronRight aria-hidden />}
+          </button>
+        </div>
+        </div>
       </div>
     </main>
   );

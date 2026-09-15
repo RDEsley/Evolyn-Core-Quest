@@ -176,7 +176,7 @@ begin
           v_items_work := v_items_work || jsonb_build_array(jsonb_build_object(
             'type', 'cosmetic',
             'cosmeticId', v_gift_reward->>'cosmetic_id',
-            'fallbackLeaves', 0
+            'fallbackLeaves', 1000
           ));
         end if;
       end loop;

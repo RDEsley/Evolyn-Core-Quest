@@ -53,8 +53,14 @@ function cryptoInclusive(min: number, max: number): number {
   return crypto.randomInt(min, max + 1);
 }
 
-function ownedSet(user: UserRecord): Set<string> {
-  return new Set(user.cosmeticos?.desbloqueados ?? []);
+function ownedSet(
+  user: UserRecord | UserMutable,
+  excludedCosmeticIds?: ReadonlySet<string>,
+): Set<string> {
+  return new Set([
+    ...(user.cosmeticos?.desbloqueados ?? []),
+    ...(excludedCosmeticIds ?? []),
+  ]);
 }
 
 /** Molduras lendárias no catálogo — nunca inclui admin. */
@@ -93,11 +99,15 @@ export function secretCosmeticPool(owned: Set<string>): string[] {
 
 export function rollDailyGiftReward(
   user: UserRecord | UserMutable,
-  options: { allowXp?: boolean; rollBp?: number } = {},
+  options: {
+    allowXp?: boolean;
+    rollBp?: number;
+    excludedCosmeticIds?: ReadonlySet<string>;
+  } = {},
 ): DailyGiftRewardPayload {
   const rollBp = options.rollBp ?? cryptoRollBp();
   const type = dailyGiftTypeFromRoll(rollBp, { allowXp: options.allowXp !== false });
-  const owned = ownedSet(user);
+  const owned = ownedSet(user, options.excludedCosmeticIds);
 
   switch (type) {
     case 'xp': {
@@ -149,13 +159,25 @@ export function rollDailyGiftReward(
 }
 
 /** Par de candidatos para a RPC resolver pity atomicamente. */
-export function rollDailyGiftRewardPair(user: UserRecord | UserMutable): {
+export function rollDailyGiftRewardPair(
+  user: UserRecord | UserMutable,
+  options: { excludedCosmeticIds?: ReadonlySet<string> } = {},
+): {
   candidate: DailyGiftRewardPayload;
   nonXp: DailyGiftRewardPayload;
 } {
+  const reserved = new Set(options.excludedCosmeticIds ?? []);
+  const candidate = rollDailyGiftReward(user, {
+    allowXp: true,
+    excludedCosmeticIds: reserved,
+  });
+  if (candidate.cosmetic_id) reserved.add(candidate.cosmetic_id);
   return {
-    candidate: rollDailyGiftReward(user, { allowXp: true }),
-    nonXp: rollDailyGiftReward(user, { allowXp: false }),
+    candidate,
+    nonXp: rollDailyGiftReward(user, {
+      allowXp: false,
+      excludedCosmeticIds: reserved,
+    }),
   };
 }
 

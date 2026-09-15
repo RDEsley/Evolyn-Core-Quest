@@ -15,6 +15,7 @@ import { AppUpdateProvider } from '@/context/AppUpdateContext';
 import { AppUpdateBanner } from '@/components/updates/AppUpdateBanner';
 import { NotificationPermissionProvider } from '@/context/NotificationPermissionContext';
 import { lazyWithRecovery } from '@/lib/lazy-with-recovery';
+import { MyPlantMusicScope } from '@/features/myplant/MyPlantMusicScope';
 
 function recoverLazy<T extends ComponentType<unknown>>(
   moduleId: string,
@@ -160,7 +161,7 @@ export default function App() {
                           </LazyPage>
                         }
                       />
-                      <Route element={<AppLayout />}>
+                      <Route element={<MyPlantMusicScope><AppLayout /></MyPlantMusicScope>}>
                         <Route
                           index
                           element={

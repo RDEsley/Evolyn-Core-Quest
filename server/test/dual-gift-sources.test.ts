@@ -90,6 +90,18 @@ describe('dual gift sources (daily_goal vs nutrition_day)', () => {
     expect(service).toContain('rollDailyGiftRewardPair');
   });
 
+  it('level-path gift batches reserve cosmetics and keep a non-zero duplicate fallback', () => {
+    const service = readSrc('server/src/services/level-rewards.ts');
+    const migration = readSrc(
+      'supabase/migrations/20260914221000_level_path_gifts_pity.sql',
+    );
+
+    expect(service).toContain('excludedCosmeticIds: reservedCosmeticIds');
+    expect(service).toContain('DAILY_GIFT_MYTHIC_FALLBACK_LEAVES');
+    expect(migration).toMatch(/'fallbackLeaves'\s*,\s*1000/);
+    expect(migration).not.toMatch(/'fallbackLeaves'\s*,\s*0/);
+  });
+
   it('AbTraining sound select is sticky before preview (no second-click)', () => {
     const wizard = readSrc('client/src/components/training/AbTrainingProfileWizard.tsx');
     expect(wizard).toContain('soundTouchedRef.current = true');

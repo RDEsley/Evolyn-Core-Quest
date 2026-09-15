@@ -187,8 +187,17 @@ function buildEconomyItems(
           { type: 'leaves', amount: 30 + Math.floor(level / 10) * 3 },
           { type: 'golden_leaves', amount: 1 },
         ];
-      default:
+      default: {
+        // Folhas douradas “espalhadas” em níveis comuns (determinístico, ~1/7).
+        const sprinkleGolden = level > 1 && ((level * 11 + 5) % 7 === 0);
+        if (sprinkleGolden) {
+          return [
+            { type: 'leaves', amount: leavesForStandardLevel(level) },
+            { type: 'golden_leaves', amount: 1 },
+          ];
+        }
         return [{ type: 'leaves', amount: leavesForStandardLevel(level) }];
+      }
     }
   })();
 

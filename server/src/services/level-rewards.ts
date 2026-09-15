@@ -27,6 +27,7 @@ import {
   getAdminTestState,
 } from './admin-test-state.js';
 import { rollDailyGiftRewardPair } from './daily-gift.js';
+import { DAILY_GIFT_MYTHIC_FALLBACK_LEAVES } from '../../../shared/economy/daily-gift.js';
 import type { UserRecord } from '../domain/User.js';
 
 interface LevelRewardClaimRow {
@@ -95,7 +96,11 @@ export function giftRollToLevelItem(roll: LevelPathGiftRoll): LevelRewardItem | 
     };
   }
   if (roll.cosmetic_id) {
-    return { type: 'cosmetic', cosmeticId: roll.cosmetic_id, fallbackLeaves: 0 };
+    return {
+      type: 'cosmetic',
+      cosmeticId: roll.cosmetic_id,
+      fallbackLeaves: DAILY_GIFT_MYTHIC_FALLBACK_LEAVES,
+    };
   }
   return null;
 }
@@ -107,8 +112,11 @@ function attachLevelPathGiftCandidates(
   const count = levelPathNormalGiftRollCount(reward.level, reward.lane);
   if (count <= 0) return reward;
   const giftCandidates: LevelPathGiftCandidate[] = [];
+  const reservedCosmeticIds = new Set<string>();
   for (let i = 0; i < count; i += 1) {
-    const pair = rollDailyGiftRewardPair(user);
+    const pair = rollDailyGiftRewardPair(user, { excludedCosmeticIds: reservedCosmeticIds });
+    if (pair.candidate.cosmetic_id) reservedCosmeticIds.add(pair.candidate.cosmetic_id);
+    if (pair.nonXp.cosmetic_id) reservedCosmeticIds.add(pair.nonXp.cosmetic_id);
     giftCandidates.push({
       candidate: toGiftRoll(pair.candidate),
       nonXp: toGiftRoll(pair.nonXp),

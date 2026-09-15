@@ -66,9 +66,16 @@ export interface PlantHomeSnapshot {
   rewards: PlantGrowthReward[];
 }
 
+export type PlantLevelLabel =
+  | 'Estágio 1'
+  | 'Estágio 2'
+  | 'Estágio 3'
+  | 'Estágio 4'
+  | 'Fase Adulta';
+
 export interface PlantLevel {
   level: 1 | 2 | 3 | 4 | 5;
-  label: 'Semente' | 'Broto' | 'Jovem' | 'Crescida' | 'Completa';
+  label: PlantLevelLabel;
 }
 
 export interface PlantSettings {
@@ -135,11 +142,11 @@ export function resolvePlantStage(growthDay: number): PlantStage {
 
 export function resolvePlantLevel(growthDay: number): PlantLevel {
   const day = Math.max(0, Math.min(MAX_PLANT_GROWTH_DAY, Math.floor(growthDay || 0)));
-  if (day <= 3) return { level: 1, label: 'Semente' };
-  if (day <= 10) return { level: 2, label: 'Broto' };
-  if (day <= 20) return { level: 3, label: 'Jovem' };
-  if (day <= 29) return { level: 4, label: 'Crescida' };
-  return { level: 5, label: 'Completa' };
+  if (day <= 3) return { level: 1, label: 'Estágio 1' };
+  if (day <= 10) return { level: 2, label: 'Estágio 2' };
+  if (day <= 20) return { level: 3, label: 'Estágio 3' };
+  if (day <= 29) return { level: 4, label: 'Estágio 4' };
+  return { level: 5, label: 'Fase Adulta' };
 }
 
 export function resolveGardenTime(now = new Date(), timeZone = 'America/Sao_Paulo'): GardenTime {

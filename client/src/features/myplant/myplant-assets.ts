@@ -18,24 +18,25 @@ export const MYPLANT_POT_ASSETS = {
   front: `${ROOT}/pots/default/front.png`,
 } as const;
 
-export const MYPLANT_LEAF_DROP_ASSET = `${ROOT}/leaves/leaf-drop.png`;
-
-/** Common passive leaves (green). Yellow/golden variants are reserved for special rewards. */
+/** Common passive leaves (green). All plant variants participate in the random pool. */
 export const MYPLANT_LEAF_GREEN_VARIANTS = [
   `${ROOT}/leaves/leaf-plant-variant-1.png`,
   `${ROOT}/leaves/leaf-plant-variant-2.png`,
   `${ROOT}/leaves/leaf-plant-variant-3.png`,
-] as const;
-
-export const MYPLANT_LEAF_GOLDEN_VARIANTS = [
   `${ROOT}/leaves/leaf-plant-variant-4.png`,
   `${ROOT}/leaves/leaf-plant-variant-5.png`,
   `${ROOT}/leaves/leaf-plant-variant-6.png`,
 ] as const;
 
+/** Only when the plant actually drops a Folha dourada. */
+export const MYPLANT_LEAF_GOLDEN_SRC = `${ROOT}/leaves/leaf-golden.png`;
+
+export const MYPLANT_BEE_LOTTIE = `${ROOT}/environment/Flying-Bee.json`;
+
 export function resolveMyPlantLeafVariant(tone: 'green' | 'golden', variantIndex: number): string {
-  const pool = tone === 'golden' ? MYPLANT_LEAF_GOLDEN_VARIANTS : MYPLANT_LEAF_GREEN_VARIANTS;
-  return pool[Math.abs(variantIndex) % pool.length] ?? pool[0];
+  if (tone === 'golden') return MYPLANT_LEAF_GOLDEN_SRC;
+  return MYPLANT_LEAF_GREEN_VARIANTS[Math.abs(variantIndex) % MYPLANT_LEAF_GREEN_VARIANTS.length]
+    ?? MYPLANT_LEAF_GREEN_VARIANTS[0];
 }
 
 export const PLANT_STAGE_VISUALS: Record<PlantStage, PlantStageVisualConfig> = {

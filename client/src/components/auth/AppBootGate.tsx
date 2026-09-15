@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppBootScreen } from '@/components/auth/AppBootScreen';
 import { useAuth } from '@/hooks/useAuth';
 import { useBootReadiness } from '@/context/boot-readiness';
@@ -14,12 +14,24 @@ void import('@/pages/AuthScenePage');
 const EXIT_MS = 200;
 const EXIT_MS_REDUCED = 120;
 
-/** Cobre sessão + dados críticos da Home com uma única camada visual. */
+/** Cobre sessão + dados críticos da Home com uma única camada visual.
+ *  A imagem de inicialização só aparece no cold start do documento — nunca
+ *  em refetch / navegação / loading contextual depois do boot. */
 export function AppBootGate({ children }: { children: ReactNode }) {
   const { loading: authLoading, isAuthenticated } = useAuth();
   const { dataReady, resetDataReady } = useBootReadiness();
   const blocking = authLoading || (isAuthenticated && !dataReady);
-  const [phase, setPhase] = useState<BootPhase>(blocking ? 'boot' : 'done');
+  const [initiallyCompleted] = useState(() => {
+    if (typeof document === 'undefined') return false;
+    if (document.documentElement.classList.contains('evolyn-booted')) return true;
+    try {
+      return sessionStorage.getItem('evolyn:boot-completed') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const completedInDocument = useRef(initiallyCompleted);
+  const [phase, setPhase] = useState<BootPhase>(initiallyCompleted ? 'done' : 'boot');
   const theme = useMemo(() => resolveBootTheme(), []);
   const [displayPercent, setDisplayPercent] = useState(12);
 
@@ -43,6 +55,11 @@ export function AppBootGate({ children }: { children: ReactNode }) {
     document.documentElement.dataset.bootTheme = theme;
     if (phase === 'done') {
       document.documentElement.classList.add('evolyn-booted');
+      try {
+        sessionStorage.setItem('evolyn:boot-completed', '1');
+      } catch {
+        /* ignore quota / private mode */
+      }
       window.dispatchEvent(new Event('evolyn:app-ready'));
     }
     return () => {
@@ -51,17 +68,19 @@ export function AppBootGate({ children }: { children: ReactNode }) {
   }, [phase, theme]);
 
   useEffect(() => {
-    if (blocking) {
-      setPhase('boot');
-      return;
-    }
+    // Boot is a document-start concern. Once completed, auth/data refetches must
+    // stay contextual and can never remount the app splash.
+    if (completedInDocument.current || blocking) return undefined;
 
     void hideNativeSplash();
     setPhase('exit');
     const reduce =
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const timer = window.setTimeout(() => setPhase('done'), reduce ? EXIT_MS_REDUCED : EXIT_MS);
+    const timer = window.setTimeout(() => {
+      completedInDocument.current = true;
+      setPhase('done');
+    }, reduce ? EXIT_MS_REDUCED : EXIT_MS);
     return () => window.clearTimeout(timer);
   }, [blocking]);
 

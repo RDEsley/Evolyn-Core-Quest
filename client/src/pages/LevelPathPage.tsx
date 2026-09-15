@@ -41,6 +41,7 @@ import { successHaptic } from '@/lib/platform/native-runtime';
 import { playGiftOpeningSound, stopGiftOpeningSound } from '@/lib/sounds/engine';
 
 const CONFETTI_URL = '/assets/Confetti.json';
+const GIFT_LOTTIE_URL = '/assets/Gift.json';
 
 interface LocationState {
   focusLevel?: number;
@@ -48,6 +49,14 @@ interface LocationState {
 }
 
 function rewardItemLabel(item: LevelRewardItem): string {
+  if (item.type === 'xp') return `+${item.amount}`;
+  if (item.type === 'leaves') return `${item.amount}`;
+  if (item.type === 'golden_leaves') return `${item.amount}`;
+  if (item.type === 'frozen_streak') return `${item.amount}`;
+  return COSMETIC_BY_ID[item.cosmeticId]?.nome ?? 'Cosmético';
+}
+
+function rewardItemAriaLabel(item: LevelRewardItem): string {
   if (item.type === 'xp') return `+${item.amount} XP`;
   if (item.type === 'leaves') return `${item.amount} Folhas`;
   if (item.type === 'golden_leaves') {
@@ -80,11 +89,24 @@ function megaRarityLabel(rarity: 'common' | 'uncommon' | 'rare' | 'very_rare'): 
 }
 
 function RewardIcon({ item }: { item: LevelRewardItem }) {
-  if (item.type === 'xp') return <Zap size={20} aria-hidden />;
-  if (item.type === 'leaves') return <GameLeafIcon size={22} aria-hidden />;
-  if (item.type === 'golden_leaves') return <GoldenLeafIcon size={22} aria-hidden />;
-  if (item.type === 'frozen_streak') return <Snowflake size={20} aria-hidden />;
-  return <Sparkles size={20} aria-hidden />;
+  if (item.type === 'xp') return <Zap size={18} aria-hidden />;
+  if (item.type === 'leaves') return <GameLeafIcon size={20} aria-hidden />;
+  if (item.type === 'golden_leaves') return <GoldenLeafIcon size={20} aria-hidden />;
+  if (item.type === 'frozen_streak') return <Snowflake size={18} aria-hidden />;
+  return <Sparkles size={18} aria-hidden />;
+}
+
+function GiftLottieIcon({ size = 28, ready = false }: { size?: number; ready?: boolean }) {
+  const data = useLottieAsset(GIFT_LOTTIE_URL, true);
+  return (
+    <span
+      className={['level-path-gift-lottie', ready ? 'is-ready' : ''].filter(Boolean).join(' ')}
+      style={{ width: size, height: size }}
+      aria-hidden
+    >
+      {data ? <LottieView data={data} loop={ready} speed={ready ? 1 : 0.85} contain /> : <Gift size={size * 0.55} />}
+    </span>
+  );
 }
 
 function GiftCluster({
@@ -99,6 +121,7 @@ function GiftCluster({
   claimable: boolean;
 }) {
   const normalGifts = levelPathNormalGiftRollCount(level, lane);
+  const count = mega ? normalGifts : Math.max(normalGifts, 1);
   return (
     <div
       className={[
@@ -113,22 +136,23 @@ function GiftCluster({
     >
       {mega ? (
         <span className="level-path-gift level-path-gift--mega">
-          <Gift size={18} strokeWidth={2.4} />
+          <GiftLottieIcon size={32} ready={claimable} />
           <em>Mega</em>
         </span>
       ) : null}
-      {Array.from({ length: mega ? normalGifts : Math.max(normalGifts, 1) }, (_, index) => (
+      {Array.from({ length: count }, (_, index) => (
         <span
           key={index}
           className={[
             'level-path-gift',
+            'level-path-gift--lottie',
             lane === 'premium' ? 'level-path-gift--pass' : '',
             mega ? 'level-path-gift--accent' : '',
           ]
             .filter(Boolean)
             .join(' ')}
         >
-          <Gift size={mega ? 12 : 15} strokeWidth={2.5} />
+          <GiftLottieIcon size={mega ? 22 : 28} ready={claimable} />
         </span>
       ))}
     </div>
@@ -150,11 +174,17 @@ function LevelNode({
   onClaim: (level: number, origin: HTMLElement) => void;
   onPassLocked: () => void;
 }) {
-  const label = node.reward.items.map(rewardItemLabel).join(', ');
+  const label = node.reward.items.map(rewardItemAriaLabel).join(', ');
   const side = node.level % 2 === 0 ? 'right' : 'left';
   const lane = node.reward.lane;
   const fogged = inClouds && !node.claimed && node.level > 0;
   const mega = isMegaPlantLevel(node.level);
+  const economyItems = node.reward.items.filter(
+    (item) => item.type === 'leaves' || item.type === 'golden_leaves' || item.type === 'frozen_streak' || item.type === 'xp',
+  );
+  const otherItems = node.reward.items.filter(
+    (item) => item.type === 'cosmetic',
+  );
 
   return (
     <article
@@ -169,6 +199,7 @@ function LevelNode({
         node.lockedByPass ? 'level-path-node--pass-locked' : '',
         mega ? 'level-path-node--mega' : '',
         node.canClaim ? 'is-collectable' : '',
+        node.claimed ? 'is-claimed' : '',
       ]
         .filter(Boolean)
         .join(' ')}
@@ -216,6 +247,11 @@ function LevelNode({
               }`
         }
       >
+        {node.claimed ? (
+          <span className="level-path-node__collected-mark" aria-hidden>
+            COLETADA
+          </span>
+        ) : null}
         <span className="level-path-node__top">
           <span className="level-path-node__lane" data-lane={lane}>
             {lane === 'premium' ? (
@@ -234,28 +270,37 @@ function LevelNode({
           Nível {node.level}
           {node.isCurrent && <small>Você está aqui</small>}
         </span>
-        {!fogged && (
-          <GiftCluster
-            lane={lane}
-            mega={mega}
-            level={node.level}
-            claimable={node.canClaim && !node.claimed}
-          />
-        )}
-        {!fogged && mega ? (
-          <span className="level-path-node__mega-hint">Até 5 drops surpresa</span>
-        ) : !fogged && node.reward.items.length > 0 ? (
-          <span className="level-path-node__rewards">
-            {node.reward.items.map((item, index) => (
+        {!fogged ? (
+          <span className="level-path-node__loot-row">
+            <GiftCluster
+              lane={lane}
+              mega={mega}
+              level={node.level}
+              claimable={node.canClaim && !node.claimed}
+            />
+            {economyItems.map((item, index) => (
               <span
-                key={`${item.type}-${'cosmeticId' in item ? item.cosmeticId : index}`}
-                className={`level-path-node__reward level-path-node__reward--${item.type}`}
+                key={`${item.type}-${index}`}
+                className={`level-path-node__loot level-path-node__loot--${item.type}`}
+                title={rewardItemAriaLabel(item)}
               >
                 <RewardIcon item={item} />
-                <span>{rewardItemLabel(item)}</span>
+                <em>{rewardItemLabel(item)}</em>
+              </span>
+            ))}
+            {otherItems.map((item, index) => (
+              <span
+                key={`cosmetic-${'cosmeticId' in item ? item.cosmeticId : index}`}
+                className="level-path-node__loot level-path-node__loot--cosmetic"
+                title={rewardItemAriaLabel(item)}
+              >
+                <RewardIcon item={item} />
               </span>
             ))}
           </span>
+        ) : null}
+        {!fogged && mega ? (
+          <span className="level-path-node__mega-hint">Até 5 drops surpresa</span>
         ) : null}
         {fogged && (
           <span className="level-path-node__fog-hint">
@@ -359,7 +404,7 @@ function ClaimSummary({
                   {reward.megaPlant?.drops.map((drop) => (
                     <span key={`${reward.level}-${drop.slot}`} data-rarity={drop.rarity}>
                       <RewardIcon item={drop.item} />
-                      <b>{rewardItemLabel(drop.item)}</b>
+                      <b>{rewardItemAriaLabel(drop.item)}</b>
                       <small>{megaRarityLabel(drop.rarity)}</small>
                     </span>
                   ))}
@@ -378,7 +423,7 @@ function ClaimSummary({
                   return (
                     <span key={key}>
                       {item ? <RewardIcon item={item} /> : <Gift size={18} aria-hidden />}
-                      <b>{item ? rewardItemLabel(item) : 'Presente'}</b>
+                      <b>{item ? rewardItemAriaLabel(item) : 'Presente'}</b>
                     </span>
                   );
                 })}

@@ -8,15 +8,19 @@ import {
   enqueueFloatingFeedback,
 } from '../../client/src/features/myplant/floating-feedback.js';
 import {
-  MYPLANT_LEAF_GOLDEN_VARIANTS,
+  MYPLANT_LEAF_GOLDEN_SRC,
   MYPLANT_LEAF_GREEN_VARIANTS,
   resolveMyPlantLeafVariant,
 } from '../../client/src/features/myplant/myplant-assets.js';
 import {
+  EMPTY_LEAF_BUCKETS,
+  GOLDEN_LEAF_CHANCE,
   LEAVES_PER_VISUAL,
   MAX_VISUAL_LEAVES,
   spotForSlot,
+  syncLeafDropBuckets,
   visualLeafCount,
+  visualSpritePlan,
 } from '../../client/src/features/myplant/visual-leaves.js';
 
 const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
@@ -36,27 +40,53 @@ describe('MyPlant polish — visual leaves + floating feedback', () => {
     expect(visualLeafCount(100)).toBe(MAX_VISUAL_LEAVES);
   });
 
-  it('ships green + golden leaf variants without distortion helpers', () => {
+  it('ships 6 green leaf variants and leaf-golden only for golden drops', () => {
     for (let index = 1; index <= 6; index += 1) {
       expect(
         existsSync(resolve(rootDir, `client/public/media/myplant/leaves/leaf-plant-variant-${index}.png`)),
       ).toBe(true);
     }
-    expect(MYPLANT_LEAF_GREEN_VARIANTS).toHaveLength(3);
-    expect(MYPLANT_LEAF_GOLDEN_VARIANTS).toHaveLength(3);
+    expect(existsSync(resolve(rootDir, 'client/public/media/myplant/leaves/leaf-golden.png'))).toBe(true);
+    expect(MYPLANT_LEAF_GREEN_VARIANTS).toHaveLength(6);
+    expect(MYPLANT_LEAF_GOLDEN_SRC).toContain('leaf-golden.png');
     expect(resolveMyPlantLeafVariant('green', 0)).toContain('variant-1');
-    expect(resolveMyPlantLeafVariant('golden', 0)).toContain('variant-4');
+    expect(resolveMyPlantLeafVariant('green', 5)).toContain('variant-6');
+    expect(resolveMyPlantLeafVariant('golden', 0)).toContain('leaf-golden');
+  });
+
+  it('rolls 1% golden per real leaf and shows goldens 1:1 while greens group by 5', () => {
+    expect(GOLDEN_LEAF_CHANCE).toBe(0.01);
+    let rolls = 0;
+    const alwaysGreen = syncLeafDropBuckets(10, EMPTY_LEAF_BUCKETS, () => {
+      rolls += 1;
+      return 0.5;
+    });
+    expect(rolls).toBe(10);
+    expect(alwaysGreen).toEqual({ processed: 10, green: 10, golden: 0 });
+    expect(visualSpritePlan(alwaysGreen)).toEqual({ greenCount: 2, goldenCount: 0 });
+
+    const withGolden = syncLeafDropBuckets(5, EMPTY_LEAF_BUCKETS, () => 0.001);
+    expect(withGolden).toEqual({ processed: 5, green: 0, golden: 5 });
+    expect(visualSpritePlan(withGolden)).toEqual({ greenCount: 0, goldenCount: 5 });
+
+    expect(syncLeafDropBuckets(0, withGolden)).toEqual(EMPTY_LEAF_BUCKETS);
   });
 
   it('keeps resting leaf spots stable for the same slot/salt', () => {
-    const a = spotForSlot(2, 9, MYPLANT_LEAF_GREEN_VARIANTS.length);
-    const b = spotForSlot(2, 9, MYPLANT_LEAF_GREEN_VARIANTS.length);
+    const a = spotForSlot(2, 9, MYPLANT_LEAF_GREEN_VARIANTS.length, { preferPot: false });
+    const b = spotForSlot(2, 9, MYPLANT_LEAF_GREEN_VARIANTS.length, { preferPot: false });
     expect(a).toEqual(b);
-    expect(a.xPct).toBeGreaterThanOrEqual(4);
-    expect(a.xPct).toBeLessThanOrEqual(94);
-    expect(a.yPct).toBeGreaterThanOrEqual(8);
-    expect(a.yPct).toBeLessThanOrEqual(62);
-    expect(a.tone).toBe('green');
+    expect(a.xPct).toBeGreaterThanOrEqual(3);
+    expect(a.xPct).toBeLessThanOrEqual(96);
+    expect(a.fallDurationMs).toBeGreaterThanOrEqual(2_600);
+  });
+
+  it('places pot-preferred spots over the pot silhouette', () => {
+    const pot = spotForSlot(1, 3, MYPLANT_LEAF_GREEN_VARIANTS.length, { preferPot: true });
+    expect(pot.onPot).toBe(true);
+    expect(pot.xPct).toBeGreaterThanOrEqual(36);
+    expect(pot.xPct).toBeLessThanOrEqual(64);
+    expect(pot.yPct).toBeGreaterThanOrEqual(48);
   });
 
   it('auto-dismisses floating feedback within the target window', () => {
@@ -69,16 +99,29 @@ describe('MyPlant polish — visual leaves + floating feedback', () => {
     expect(queued.at(-1)?.text).toBe('+250 ml');
   });
 
-  it('garden uses floating layer and passive leaf component', () => {
+  it('garden uses floating layer, passive leaves and bee boost', () => {
     const garden = read('client/src/features/myplant/MyPlantGarden.tsx');
     expect(garden).toContain('FloatingFeedbackLayer');
     expect(garden).toContain('PassiveGroundLeaves');
+    expect(garden).toContain('myplant-garden-controls--top');
+    expect(garden).toContain('myplant-garden-controls--music');
+    expect(garden).toContain('BeeBoostButton');
+    expect(garden).not.toContain('myplant-collection-fab');
     expect(garden).not.toContain('myplant-float-message');
     expect(read('client/src/pages/MyPlantPage.tsx')).toContain('pushFeedback');
     expect(read('client/src/pages/MyPlantPage.tsx')).not.toMatch(/setMessage\(/);
     expect(read('client/src/features/myplant/PassiveGroundLeaves.tsx')).toContain(
       'resolveMyPlantLeafVariant',
     );
+    expect(read('client/src/features/myplant/PassiveGroundLeaves.tsx')).toContain(
+      'onAnimationEnd',
+    );
+  });
+
+  it('music button has no notification badge', () => {
+    const music = read('client/src/features/myplant/MyPlantMusicButton.tsx');
+    expect(music).not.toContain('myplant-music-button__note');
+    expect(music).not.toContain('♪');
   });
 
   it('internal pages use top-right close X', () => {
@@ -94,9 +137,13 @@ describe('MyPlant polish — visual leaves + floating feedback', () => {
     const css = read('client/src/features/myplant/myplant.css');
     expect(css).toContain('myplant-leaf-fall');
     expect(css).toContain('myplant-float-life');
-    expect(css).toContain('myplant-shelf');
+    expect(css).toContain('myplant-surface');
+    expect(css).toContain('myplant-workbench__bg');
     expect(css).toContain('--leaf-size-rest');
     expect(css).toContain('--leaf-size-fall');
+    expect(css).toContain('myplant-leaf-shine');
+    expect(css).toContain('-100dvh');
     expect(css).not.toContain('.myplant-table {');
+    expect(read('client/src/pages/MyPlantPage.tsx')).toContain('garden-panel-background.png');
   });
 });

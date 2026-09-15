@@ -40,6 +40,8 @@ import {
   playWorkoutComplete,
   setSoundSettings,
 } from '@/lib/sounds';
+import { useTrainingMusic } from '@/features/training-music/useTrainingMusic';
+import '@/features/training-music/training-playlist.css';
 import { getErrorMessage } from '@/lib/api-errors';
 import { queueStreakUpCelebration } from '@/lib/home-celebrations';
 import { showGameToast } from '@/lib/game-toast';
@@ -132,6 +134,12 @@ export function PlayerPage() {
   const [muted, setMuted] = useState(() => !(authUser?.preferencias?.som_habilitado ?? true));
   const [countdownEnabled, setCountdownEnabled] = useState(
     () => authUser?.preferencias?.contagem_regressiva_habilitada ?? true,
+  );
+  const trainingMusicActive =
+    Boolean(workout) && !showOverview && phase !== 'done' && !recoveringWorkout;
+  const trainingMusic = useTrainingMusic(
+    trainingMusicActive,
+    authUser?.preferencias?.music_volume ?? authUser?.preferencias?.sfx_volume ?? 0.7,
   );
   /** 3, 2, 1 antes de um exercício de tempo começar; null = sem contagem rolando. */
   const [countdownValue, setCountdownValue] = useState<number | null>(null);
@@ -823,6 +831,32 @@ export function PlayerPage() {
               onTap={() => void actionHaptic()}
             >
               <Hourglass size={18} />
+            </motion.button>
+            <motion.button
+              type="button"
+              onClick={() => {
+                trainingMusic.toggle();
+                void actionHaptic();
+              }}
+              className={`game-player-toggle game-player-toggle--music${!trainingMusic.muted ? ' game-player-toggle--on' : ''}`}
+              aria-label={
+                trainingMusic.muted
+                  ? 'Ativar música do treino'
+                  : trainingMusic.blocked
+                    ? 'Tocar música do treino'
+                    : 'Silenciar música do treino'
+              }
+              aria-pressed={!trainingMusic.muted}
+              title={
+                trainingMusic.muted
+                  ? 'Música mutada — toque para ouvir'
+                  : trainingMusic.currentLabel
+                    ? `Música: ${trainingMusic.currentLabel}`
+                    : 'Música do treino ativada'
+              }
+              whileTap={{ scale: 0.84, rotate: trainingMusic.muted ? -10 : 10 }}
+            >
+              <span aria-hidden>🎵</span>
             </motion.button>
             <motion.button
               type="button"

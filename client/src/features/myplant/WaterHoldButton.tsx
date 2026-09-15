@@ -24,80 +24,122 @@ export function WaterHoldButton({ busy, completeToday = false, onComplete, onHol
   const holding = useRef(false);
   const lastSoundStep = useRef(-1);
   const completedHold = useRef(false);
+  const onCompleteRef = useRef(onComplete);
+  const onHoldingChangeRef = useRef(onHoldingChange);
+
+  useEffect(() => {
+    onCompleteRef.current = onComplete;
+    onHoldingChangeRef.current = onHoldingChange;
+  }, [onComplete, onHoldingChange]);
+
+  const applyProgress = (value: number) => {
+    setProgress(value);
+  };
+
+  const stopFrame = () => {
+    if (frame.current !== undefined) {
+      cancelAnimationFrame(frame.current);
+      frame.current = undefined;
+    }
+  };
 
   const cancel = () => {
     const wasHolding = holding.current;
     const finished = completedHold.current;
     holding.current = false;
-    if (frame.current) cancelAnimationFrame(frame.current);
-    if (wasHolding || (!finished && progress > 0)) {
+    stopFrame();
+
+    if (wasHolding) {
       stopPlantWateringSound(finished ? 90 : 80);
     }
+
     if (!finished) {
-      setProgress(0);
+      applyProgress(0);
       lastSoundStep.current = -1;
-      onHoldingChange?.(false, 0);
+      onHoldingChangeRef.current?.(false, 0);
     }
-    completedHold.current = false;
   };
 
   useEffect(
     () => () => {
       holding.current = false;
-      if (frame.current) cancelAnimationFrame(frame.current);
+      stopFrame();
       stopPlantWateringSound(60);
     },
     [],
   );
 
   const start = () => {
-    if (busy || completeToday || holding.current) return;
+    if (busy || completeToday || holding.current || completedHold.current) return;
     void actionHaptic();
     completedHold.current = false;
     startPlantWateringSound();
     holding.current = true;
     startedAt.current = performance.now();
+    lastSoundStep.current = -1;
+    applyProgress(0);
+
     const tick = (now: number) => {
       if (!holding.current) return;
       const next = Math.min(1, (now - startedAt.current) / HOLD_MS);
-      setProgress(next);
-      onHoldingChange?.(true, next);
+      applyProgress(next);
+      onHoldingChangeRef.current?.(true, next);
+
       const soundStep = Math.floor(next * 10);
       if (soundStep !== lastSoundStep.current) {
         lastSoundStep.current = soundStep;
         playPlantWaterLoop(next);
       }
+
       if (next >= 1) {
         holding.current = false;
         completedHold.current = true;
+        stopFrame();
         stopPlantWateringSound(90);
-        onHoldingChange?.(false, 1);
-        void onComplete().finally(() => {
-          setProgress(0);
+        onHoldingChangeRef.current?.(false, 1);
+        void onCompleteRef.current().finally(() => {
+          applyProgress(0);
           lastSoundStep.current = -1;
           completedHold.current = false;
         });
         return;
       }
+
       frame.current = requestAnimationFrame(tick);
     };
+
     frame.current = requestAnimationFrame(tick);
   };
+
+  const label = busy
+    ? 'Regando…'
+    : completeToday
+      ? 'Cuidado feito'
+      : progress > 0.02
+        ? `${Math.round(progress * PLANT_WATER_DOSE_ML)} ml`
+        : 'Segure';
 
   return (
     <button
       type="button"
-      className="myplant-water-button"
+      className={['myplant-water-button', progress > 0 ? 'is-filling' : ''].filter(Boolean).join(' ')}
       disabled={busy || completeToday}
       onPointerDown={(event) => {
+        if (event.button !== 0) return;
+        event.preventDefault();
         event.currentTarget.setPointerCapture(event.pointerId);
         start();
       }}
       onPointerUp={cancel}
       onPointerCancel={cancel}
+      onLostPointerCapture={cancel}
       onBlur={cancel}
+      onContextMenu={(event) => event.preventDefault()}
       onKeyDown={(event) => {
-        if ((event.key === ' ' || event.key === 'Enter') && !event.repeat) start();
+        if ((event.key === ' ' || event.key === 'Enter') && !event.repeat) {
+          event.preventDefault();
+          start();
+        }
       }}
       onKeyUp={(event) => {
         if (event.key === ' ' || event.key === 'Enter') cancel();
@@ -105,19 +147,13 @@ export function WaterHoldButton({ busy, completeToday = false, onComplete, onHol
       style={{ '--hold-progress': progress } as React.CSSProperties}
       aria-label={`Segure para regar com ${PLANT_WATER_DOSE_ML} mililitros`}
     >
-      <span className="myplant-water-button__ring" aria-hidden />
       <span className="myplant-water-button__fill" aria-hidden />
-      <Droplets size={28} aria-hidden />
-      <span>
-        {busy
-          ? 'Regando…'
-          : completeToday
-            ? 'Cuidado concluído'
-            : progress > 0
-              ? `${Math.round(progress * PLANT_WATER_DOSE_ML)} ml`
-              : 'Segure'}
+      <span className="myplant-water-button__shine" aria-hidden />
+      <span className="myplant-water-button__content">
+        <Droplets size={30} strokeWidth={2.75} aria-hidden />
+        <strong>{label}</strong>
+        <small>{completeToday ? 'Volte amanhã' : `${PLANT_WATER_DOSE_ML} ml`}</small>
       </span>
-      <small>{completeToday ? 'Volte amanhã' : `${PLANT_WATER_DOSE_ML} ml`}</small>
     </button>
   );
 }
