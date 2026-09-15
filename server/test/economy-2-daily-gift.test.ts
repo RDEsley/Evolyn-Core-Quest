@@ -174,12 +174,12 @@ describe('Economy 2.0 — presente diário RNG', () => {
       },
     } as Partial<UserRecord>);
 
-    const secret = rollDailyGiftReward(user, 9990);
+    const secret = rollDailyGiftReward(user, { rollBp: 9990 });
     expect(secret.type).toBe('golden');
     expect(secret.golden).toBe(DAILY_GIFT_SECRET_FALLBACK_GOLDEN);
     expect(secret.fallback).toBe(true);
 
-    const mythic = rollDailyGiftReward(user, 9900);
+    const mythic = rollDailyGiftReward(user, { rollBp: 9900 });
     expect(mythic.type).toBe('leaves');
     expect(mythic.leaves).toBe(DAILY_GIFT_MYTHIC_FALLBACK_LEAVES);
     expect(mythic.fallback).toBe(true);

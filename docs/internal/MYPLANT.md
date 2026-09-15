@@ -19,7 +19,7 @@ O cenário é montado em CSS por camadas e muda com o horário `America/Sao_Paul
 
 O hold de rega exibe progresso 0–250 ml, gotas, onda, reação e feedback háptico/sonoro. Os sons de água são síntese WebAudio original e respeitam master/SFX; não há asset sonoro externo novo. D5–D7 usam o Face Rig SVG. Animações decorativas são removidas com `prefers-reduced-motion`.
 
-Folhas passivas aparecem agregadas sobre a mesa em até sete elementos. Tocar qualquer uma coleta o saldo inteiro pela RPC existente, com rollback visual em falha e voo para a carteira. O modo foto esconde HUD, controles e navegação; exportação/salvamento não é oferecido porque não há captura confiável cross-platform nesta versão.
+Folhas passivas usam sprites na mesa com a regra visual **1 folha na mesa = 5 Folhas reais** (`floor(accrued / 5)`, cap **10** sprites). Variantes verdes (`leaf-plant-variant-1..3`) para folhas comuns; amarelas/douradas (`4..6`) reservadas a recompensas especiais. Novos sprites caem só quando o contador visual sobe; posição/variant/rotação ficam estáveis até a coleta. Tocar qualquer um coleta o saldo agregado pela RPC existente, com rollback visual em falha e voo para a carteira. Feedbacks flutuantes (`+ml`, `+Folhas`, crescimento) nascem acima da planta, sobem e somem sozinhos (~1.8s). O modo foto esconde HUD, controles e navegação; exportação/salvamento não é oferecido porque não há captura confiável cross-platform nesta versão.
 
 ## Crescimento e economia
 

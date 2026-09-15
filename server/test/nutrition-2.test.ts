@@ -40,6 +40,10 @@ vi.mock('../src/domain/User.js', () => ({
 
 vi.mock('../src/services/daily-gift.js', () => ({
   rollDailyGiftReward: vi.fn(() => ({ type: 'leaves', leaves: 22 })),
+  rollDailyGiftRewardPair: vi.fn(() => ({
+    candidate: { type: 'leaves', leaves: 22 },
+    nonXp: { type: 'leaves', leaves: 18 },
+  })),
   applyDailyGiftReward: vi.fn((_user: unknown, payload: unknown) => payload),
 }));
 

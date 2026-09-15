@@ -46,10 +46,36 @@ export interface DailyGiftRewardPayload {
   fallback?: boolean;
 }
 
-export function dailyGiftTypeFromRoll(rollBp: number): DailyGiftRewardType {
+export function dailyGiftTypeFromRoll(
+  rollBp: number,
+  options: { allowXp?: boolean } = {},
+): DailyGiftRewardType {
+  const allowXp = options.allowXp !== false;
   const safe = Math.max(0, Math.min(9999, Math.floor(rollBp)));
-  for (const band of DAILY_GIFT_BANDS) {
-    if (safe < band.endBp) return band.type;
+
+  if (allowXp) {
+    for (const band of DAILY_GIFT_BANDS) {
+      if (safe < band.endBp) return band.type;
+    }
+    return 'secret';
   }
-  return 'secret';
+
+  // Renormaliza pesos relativos excluindo XP (sem while infinito).
+  const weighted: Array<{ type: DailyGiftRewardType; weight: number }> = [];
+  let prev = 0;
+  for (const band of DAILY_GIFT_BANDS) {
+    const weight = band.endBp - prev;
+    prev = band.endBp;
+    if (band.type === 'xp' || weight <= 0) continue;
+    weighted.push({ type: band.type, weight });
+  }
+  const total = weighted.reduce((sum, row) => sum + row.weight, 0);
+  if (total <= 0) return 'leaves';
+
+  let cursor = (safe / 10_000) * total;
+  for (const row of weighted) {
+    cursor -= row.weight;
+    if (cursor < 0) return row.type;
+  }
+  return weighted[weighted.length - 1]!.type;
 }
