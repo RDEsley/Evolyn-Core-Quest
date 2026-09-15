@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Dumbbell, ListChecks, Sparkles } from 'lucide-react';
-import { countDaySummaryActions, countUniqueCompletedActivities } from '@shared/home/day-summary-actions';
+import { countDaySummaryActions } from '@shared/home/day-summary-actions';
 import { getHourSaoPaulo } from '@shared/utils/timezone';
 import type { DaySnapshot } from '@/lib/api/day';
 
@@ -123,7 +122,6 @@ export function DaySummary({
   }, []);
 
   const actionsDone = useMemo(() => countDaySummaryActions(day), [day]);
-  const activityActions = useMemo(() => countUniqueCompletedActivities(day), [day]);
 
   const activityXp = day?.activity_xp_hoje ?? 0;
   const activityCap = day?.activity_xp_cap ?? 250;
@@ -152,28 +150,6 @@ export function DaySummary({
       <p className="day-summary__meta">
         Sequência {streak} · {xpHoje} XP hoje
       </p>
-      {(actionsDone > 0 || treinoHoje || activityXp > 0) && (
-        <ul className="day-summary__chips" aria-label="Resumo do dia">
-          {activityActions > 0 ? (
-            <li>
-              <ListChecks size={12} aria-hidden />
-              {activityActions} ação{activityActions === 1 ? '' : 'ões'}
-            </li>
-          ) : null}
-          {treinoHoje ? (
-            <li>
-              <Dumbbell size={12} aria-hidden />
-              Treino
-            </li>
-          ) : null}
-          {activityXp > 0 ? (
-            <li>
-              <Sparkles size={12} aria-hidden />
-              {activityXp}/{activityCap} meta
-            </li>
-          ) : null}
-        </ul>
-      )}
       <p className="day-summary__hint">{copy.hint}</p>
     </section>
   );

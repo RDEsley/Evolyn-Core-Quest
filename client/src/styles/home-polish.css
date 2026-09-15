@@ -153,7 +153,6 @@
 .day-summary__kicker,
 .day-summary__title,
 .day-summary__meta,
-.day-summary__chips,
 .day-summary__hint {
   position: relative;
   z-index: 1;
@@ -189,30 +188,6 @@
   font-size: 0.72rem;
   font-weight: 750;
   color: #57534e;
-}
-
-.day-summary__chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-  margin: 0.65rem 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.day-summary__chips li {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.28rem;
-  border-radius: 999px;
-  border: 1px solid rgb(255 255 255 / 0.55);
-  background: rgb(255 255 255 / 0.62);
-  backdrop-filter: blur(6px);
-  padding: 0.28rem 0.55rem;
-  font-size: 0.62rem;
-  font-weight: 800;
-  color: #44403c;
-  box-shadow: 0 1px 0 rgb(28 25 23 / 0.04);
 }
 
 .day-summary__hint {
