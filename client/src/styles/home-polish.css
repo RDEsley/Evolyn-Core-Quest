@@ -413,6 +413,18 @@
   box-shadow:
     0 4px 0 rgb(22 51 46 / 16%),
     0 12px 28px rgb(15 118 110 / 8%);
+  text-decoration: none;
+  color: inherit;
+  cursor: pointer;
+  outline: none;
+}
+
+.home-caminho:focus-visible {
+  box-shadow:
+    0 0 0 3px rgb(255 255 255 / 0.95),
+    0 0 0 5px rgb(16 185 129 / 0.55),
+    0 4px 0 rgb(22 51 46 / 16%),
+    0 12px 28px rgb(15 118 110 / 8%);
 }
 
 .home-caminho__ambient {
@@ -519,6 +531,25 @@
   font-weight: 900;
   white-space: nowrap;
   border: 1px solid rgb(16 185 129 / 25%);
+}
+
+.home-caminho__status {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.28rem;
+  max-width: 7.5rem;
+  text-align: right;
+  pointer-events: none;
+}
+
+.home-caminho__status-text {
+  font-size: 0.62rem;
+  font-weight: 800;
+  line-height: 1.25;
+  color: #047857;
 }
 
 .home-caminho__badge {

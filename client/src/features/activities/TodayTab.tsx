@@ -46,10 +46,14 @@ export function TodayTab({
   data,
   focusActivityId = null,
   onFocusActivityHandled,
+  focusDailyGift = false,
+  onFocusDailyGiftHandled,
 }: {
   data: ReturnType<typeof useActivitiesData>;
   focusActivityId?: string | null;
   onFocusActivityHandled?: () => void;
+  focusDailyGift?: boolean;
+  onFocusDailyGiftHandled?: () => void;
 }) {
   const { stats } = useApp();
   const today = getTodaySaoPaulo();
@@ -212,7 +216,10 @@ export function TodayTab({
 
   return (
     <div className="flex flex-col gap-4">
-      <DailyXpMetaCard />
+      <DailyXpMetaCard
+        focusGift={focusDailyGift}
+        onFocusGiftHandled={onFocusDailyGiftHandled}
+      />
       <QuickNote />
 
       {data.activities.length === 0 ? (
