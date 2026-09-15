@@ -97,10 +97,12 @@ export function resolveMegaPlantReward(
       item: entry.resolveItem(reward.level, reward.lane),
     });
   }
+  const fixedEconomy = reward.items.filter((item) => item.type !== 'cosmetic');
   const fixedCosmetics = reward.items.filter((item) => item.type === 'cosmetic');
   return Object.freeze({
     ...reward,
-    items: Object.freeze([...aggregateMegaPlantItems(drops), ...fixedCosmetics]),
+    // Presente Mega é JUNTO da recompensa fixa — não substitui economia base.
+    items: Object.freeze([...fixedEconomy, ...aggregateMegaPlantItems(drops), ...fixedCosmetics]),
     megaPlant: Object.freeze({
       maxSlots: MEGA_PLANT_MAX_SLOTS,
       resolved: true,

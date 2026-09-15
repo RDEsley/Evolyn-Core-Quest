@@ -11,15 +11,18 @@ import {
   Snowflake,
   Sparkles,
   Sprout,
+  Zap,
 } from 'lucide-react';
 import { COSMETIC_BY_ID } from '@shared/cosmetics';
 import type {
+  LevelPathGiftRoll,
   LevelRewardClaimResponse,
   LevelRewardItem,
   LevelRewardTrackNode,
   LevelRewardTrackResponse,
 } from '@shared/progression/level-reward-types';
 import { isMegaPlantLevel } from '@shared/progression/level-reward-types';
+import { levelPathNormalGiftRollCount } from '@shared/progression/level-path-gifts';
 import { MAX_ACCOUNT_LEVEL } from '@shared/types/xp-level';
 import { GameLeafIcon, GoldenLeafIcon } from '@/components/ui/CurrencyIcon';
 import { GamePageHeader } from '@/components/ui/GamePageHeader';
@@ -45,12 +48,28 @@ interface LocationState {
 }
 
 function rewardItemLabel(item: LevelRewardItem): string {
+  if (item.type === 'xp') return `+${item.amount} XP`;
   if (item.type === 'leaves') return `${item.amount} Folhas`;
   if (item.type === 'golden_leaves') {
     return `${item.amount} Folha${item.amount === 1 ? '' : 's'} dourada${item.amount === 1 ? '' : 's'}`;
   }
   if (item.type === 'frozen_streak') return `${item.amount} Frozen Streak`;
   return COSMETIC_BY_ID[item.cosmeticId]?.nome ?? 'Cosmético exclusivo';
+}
+
+function giftRollToDisplayItem(roll: LevelPathGiftRoll): LevelRewardItem | null {
+  if ((roll.xp ?? 0) > 0 || roll.type === 'xp') return { type: 'xp', amount: roll.xp ?? 0 };
+  if ((roll.leaves ?? 0) > 0 || roll.type === 'leaves') return { type: 'leaves', amount: roll.leaves ?? 0 };
+  if ((roll.golden ?? 0) > 0 || roll.type === 'golden') {
+    return { type: 'golden_leaves', amount: roll.golden ?? 0 };
+  }
+  if ((roll.frozen ?? 0) > 0 || roll.type === 'frozen') {
+    return { type: 'frozen_streak', amount: roll.frozen ?? 0, fallbackLeaves: 25 };
+  }
+  if (roll.cosmetic_id) {
+    return { type: 'cosmetic', cosmeticId: roll.cosmetic_id, fallbackLeaves: 0 };
+  }
+  return null;
 }
 
 function megaRarityLabel(rarity: 'common' | 'uncommon' | 'rare' | 'very_rare'): string {
@@ -61,6 +80,7 @@ function megaRarityLabel(rarity: 'common' | 'uncommon' | 'rare' | 'very_rare'): 
 }
 
 function RewardIcon({ item }: { item: LevelRewardItem }) {
+  if (item.type === 'xp') return <Zap size={20} aria-hidden />;
   if (item.type === 'leaves') return <GameLeafIcon size={22} aria-hidden />;
   if (item.type === 'golden_leaves') return <GoldenLeafIcon size={22} aria-hidden />;
   if (item.type === 'frozen_streak') return <Snowflake size={20} aria-hidden />;
@@ -70,13 +90,15 @@ function RewardIcon({ item }: { item: LevelRewardItem }) {
 function GiftCluster({
   lane,
   mega,
+  level,
   claimable,
 }: {
   lane: 'free' | 'premium';
   mega: boolean;
+  level: number;
   claimable: boolean;
 }) {
-  const extras = lane === 'premium' ? 2 : 0;
+  const normalGifts = levelPathNormalGiftRollCount(level, lane);
   return (
     <div
       className={[
@@ -94,17 +116,13 @@ function GiftCluster({
           <Gift size={18} strokeWidth={2.4} />
           <em>Mega</em>
         </span>
-      ) : (
-        <span className={`level-path-gift${lane === 'premium' ? ' level-path-gift--pass' : ''}`}>
-          <Gift size={15} strokeWidth={2.5} />
-        </span>
-      )}
-      {Array.from({ length: extras }, (_, index) => (
+      ) : null}
+      {Array.from({ length: mega ? normalGifts : Math.max(normalGifts, 1) }, (_, index) => (
         <span
           key={index}
           className={[
             'level-path-gift',
-            'level-path-gift--pass',
+            lane === 'premium' ? 'level-path-gift--pass' : '',
             mega ? 'level-path-gift--accent' : '',
           ]
             .filter(Boolean)
@@ -217,7 +235,12 @@ function LevelNode({
           {node.isCurrent && <small>Você está aqui</small>}
         </span>
         {!fogged && (
-          <GiftCluster lane={lane} mega={mega} claimable={node.canClaim && !node.claimed} />
+          <GiftCluster
+            lane={lane}
+            mega={mega}
+            level={node.level}
+            claimable={node.canClaim && !node.claimed}
+          />
         )}
         {!fogged && mega ? (
           <span className="level-path-node__mega-hint">Até 5 drops surpresa</span>
@@ -272,6 +295,13 @@ function ClaimSummary({
 }) {
   const { summary } = result;
   const megaRewards = result.rewards.filter((reward) => reward.megaPlant?.resolved);
+  const giftRolls = result.rewards.flatMap((reward) =>
+    (reward.giftRolls ?? []).map((roll, index) => ({
+      key: `${reward.level}-${index}`,
+      level: reward.level,
+      roll,
+    })),
+  );
   const closeRef = useRef<HTMLButtonElement>(null);
   const multi = result.claimedLevels.length > 1;
   const confettiData = useLottieAsset(CONFETTI_URL, !reduceMotion);
@@ -338,7 +368,30 @@ function ClaimSummary({
             ))}
           </div>
         ) : null}
+        {giftRolls.length > 0 ? (
+          <div className="level-claim-card__mega-packs" aria-label="Presentes aleatórios">
+            <section className="level-claim-card__mega-pack">
+              <strong>Presentes abertos</strong>
+              <div>
+                {giftRolls.map(({ key, roll }) => {
+                  const item = giftRollToDisplayItem(roll);
+                  return (
+                    <span key={key}>
+                      {item ? <RewardIcon item={item} /> : <Gift size={18} aria-hidden />}
+                      <b>{item ? rewardItemLabel(item) : 'Presente'}</b>
+                    </span>
+                  );
+                })}
+              </div>
+            </section>
+          </div>
+        ) : null}
         <div className="level-claim-card__rewards">
+                          {(summary.xp ?? 0) > 0 && (
+            <p>
+              <Zap size={23} /> +{summary.xp} XP
+            </p>
+          )}
           {summary.leaves > 0 && (
             <p>
               <GameLeafIcon size={25} /> +{summary.leaves} Folhas
@@ -658,11 +711,12 @@ export function LevelPathPage() {
           })}
         </div>
         <div className="level-path-track__base" aria-hidden>
-          <div className="level-path-track__soil" />
-          <div className="level-path-track__roots" />
-          <div className="level-path-track__stem-foot" />
-          <div className="level-path-track__leaf level-path-track__leaf--l" />
-          <div className="level-path-track__leaf level-path-track__leaf--r" />
+          <img
+            className="level-path-track__footer-art"
+            src="/media/level-path/track-footer.png"
+            alt=""
+            draggable={false}
+          />
         </div>
       </section>
 
