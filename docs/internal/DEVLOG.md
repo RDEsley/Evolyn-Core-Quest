@@ -4,7 +4,9 @@ Memória curta de desenvolvimento para continuidade entre agentes e sessões.
 
 O Git continua sendo a fonte de verdade do histórico detalhado.
 
-### Hotfix 0.8.1 — boot vs notifications
+### MyPlant polish (local, sem commit)
+
+- Feedback flutuante auto-dismiss (~1.8s); mesa/shelf reta; folhas visuais 1:5 com asset `leaf-drop.png` + queda; páginas internas com X; workbench coerente com o jardim.
 
 - Smoke 0.8.0: `getNotifications()` pendente no browser de automação bloqueava `bootstrap()` antes do `createRoot` → recovery do shell (~12s).
 - Fix: cleanup fire-and-forget após mount + soft timeout em `clearDeliveredSystemNotifications`. CI/deploy do 0.8.0 estavam verdes; o `exit_code:1` do watcher era só `vercel project ls --yes` (CLI 59).

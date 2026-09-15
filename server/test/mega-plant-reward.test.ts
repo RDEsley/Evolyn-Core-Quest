@@ -39,7 +39,20 @@ describe('Mega Plant server-authoritative packs', () => {
     expect(resolved.megaPlant?.drops).toHaveLength(4);
     expect(resolved.megaPlant?.drops.every((drop) => validDropTypes.has(drop.item.type))).toBe(true);
     expect(resolved.megaPlant?.drops.every((drop) => drop.slot >= 1 && drop.slot <= 5)).toBe(true);
-    expect(resolved.items.every((item) => item.type === 'cosmetic' || validDropTypes.has(item.type))).toBe(true);
+    expect(
+      resolved.items.every(
+        (item) => item.type === 'cosmetic' || item.type === 'xp' || validDropTypes.has(item.type),
+      ),
+    ).toBe(true);
+  });
+
+  it('preserves fixed level economy when resolving Mega Plant', () => {
+    const reward = resolveLevelReward(5)!;
+    const baseEconomy = reward.items.filter((item) => item.type !== 'cosmetic');
+    const resolved = resolveMegaPlantReward(reward, () => 0);
+    for (const item of baseEconomy) {
+      expect(resolved.items).toEqual(expect.arrayContaining([item]));
+    }
   });
 
   it('never resolves a Mega payload for a normal level', () => {
