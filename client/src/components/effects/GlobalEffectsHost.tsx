@@ -142,6 +142,9 @@ export function GlobalEffectsHost() {
         <MiniErrorBoundary>
           <CosmeticUnlockCelebration />
         </MiniErrorBoundary>
+      </Suspense>
+      {/* Gift overlay em Suspense próprio — cold chunk não atrasa outros effects. */}
+      <Suspense fallback={null}>
         <MiniErrorBoundary>
           <DailyGiftOverlay />
         </MiniErrorBoundary>

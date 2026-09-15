@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Bell } from 'lucide-react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { GamePageHeader } from '@/components/ui/GamePageHeader';
 import { PageLoader } from '@/components/ui/PageLoader';
 import { useActivitiesData } from '@/features/activities/useActivitiesData';
@@ -15,14 +15,17 @@ import { showGameToast } from '@/lib/game-toast';
 const TABS = ['hoje', 'rotinas', 'missoes'] as const;
 type Tab = (typeof TABS)[number];
 const TAB_ALIASES = { insights: 'missoes' } as const;
+const DAILY_GIFT_FOCUS = 'presente-diario';
 
 export function ActivitiesPage() {
   const data = useActivitiesData();
   const location = useLocation();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [tab, setTab] = usePageTab<Tab>(TABS, 'hoje', TAB_ALIASES);
   const claimableQuests = useClaimableQuestCount(data.logs.length);
   const [focusActivityId, setFocusActivityId] = useState<string | null>(null);
+  const [focusDailyGift, setFocusDailyGift] = useState(false);
 
   useEffect(() => {
     const state = location.state as
@@ -44,6 +47,15 @@ export function ActivitiesPage() {
       navigate(location.pathname + location.search, { replace: true, state: {} });
     }
   }, [location.state, location.pathname, location.search, setTab, data.activities, navigate]);
+
+  useEffect(() => {
+    if (searchParams.get('focus') !== DAILY_GIFT_FOCUS) return;
+    setTab('hoje');
+    setFocusDailyGift(true);
+    const next = new URLSearchParams(searchParams);
+    next.delete('focus');
+    setSearchParams(next, { replace: true });
+  }, [searchParams, setSearchParams, setTab]);
 
   return (
     <div className="activities-page flex flex-col gap-4 pb-24">
@@ -98,6 +110,8 @@ export function ActivitiesPage() {
               data={data}
               focusActivityId={focusActivityId}
               onFocusActivityHandled={() => setFocusActivityId(null)}
+              focusDailyGift={focusDailyGift}
+              onFocusDailyGiftHandled={() => setFocusDailyGift(false)}
             />
           )}
           {tab === 'rotinas' && <RoutinesTab data={data} />}

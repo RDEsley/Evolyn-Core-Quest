@@ -93,9 +93,10 @@ export function secretCosmeticPool(owned: Set<string>): string[] {
 
 export function rollDailyGiftReward(
   user: UserRecord | UserMutable,
-  rollBp: number = cryptoRollBp(),
+  options: { allowXp?: boolean; rollBp?: number } = {},
 ): DailyGiftRewardPayload {
-  const type = dailyGiftTypeFromRoll(rollBp);
+  const rollBp = options.rollBp ?? cryptoRollBp();
+  const type = dailyGiftTypeFromRoll(rollBp, { allowXp: options.allowXp !== false });
   const owned = ownedSet(user);
 
   switch (type) {
@@ -143,8 +144,19 @@ export function rollDailyGiftReward(
       return { type, cosmetic_id: pool[cryptoPickIndex(pool.length)] };
     }
     default:
-      return { type: 'xp', xp: DAILY_GIFT_XP_AMOUNTS[0] };
+      return { type: 'leaves', leaves: DAILY_GIFT_LEAVES_MIN };
   }
+}
+
+/** Par de candidatos para a RPC resolver pity atomicamente. */
+export function rollDailyGiftRewardPair(user: UserRecord | UserMutable): {
+  candidate: DailyGiftRewardPayload;
+  nonXp: DailyGiftRewardPayload;
+} {
+  return {
+    candidate: rollDailyGiftReward(user, { allowXp: true }),
+    nonXp: rollDailyGiftReward(user, { allowXp: false }),
+  };
 }
 
 function unlockCosmetic(user: UserRecord, cosmeticId: string): void {
@@ -285,11 +297,12 @@ export async function claimDailyGift(userId: string): Promise<{
     });
   }
 
-  const rewardCandidate = rollDailyGiftReward(user);
+  const rewardPair = rollDailyGiftRewardPair(user);
   const { data, error } = await getSupabase().rpc('claim_daily_gift_atomic', {
     p_user_id: userId,
     p_day_key: dayKey,
-    p_reward: rewardCandidate,
+    p_reward: rewardPair.candidate,
+    p_reward_non_xp: rewardPair.nonXp,
   });
   if (error) throw error;
   const result = data as {

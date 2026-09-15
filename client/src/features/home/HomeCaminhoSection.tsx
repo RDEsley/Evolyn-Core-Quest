@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Check, ChevronRight, Sprout } from 'lucide-react';
+import { Sprout } from 'lucide-react';
 import { useApp } from '@/hooks/useApp';
 import { xpLevelFromTotal } from '@shared/types/xp-level';
 
@@ -15,9 +15,20 @@ export function HomeCaminhoSection() {
   const level = xpLevelFromTotal(stats.nivel_xp);
   const unclaimed = stats.unclaimed_level_rewards ?? 0;
   const badge = formatUnclaimed(unclaimed);
+  const statusText =
+    unclaimed > 0
+      ? unclaimed === 1
+        ? '1 recompensa aguardando'
+        : `${unclaimed} recompensas aguardando`
+      : 'Continue evoluindo para o próximo marco';
 
   return (
-    <section className="home-caminho" aria-labelledby="home-caminho-title">
+    <Link
+      to="/progresso/niveis"
+      className="home-caminho"
+      aria-labelledby="home-caminho-title"
+      aria-describedby="home-caminho-status"
+    >
       <div className="home-caminho__ambient" aria-hidden>
         <span className="home-caminho__vine home-caminho__vine--a" />
         <span className="home-caminho__vine home-caminho__vine--b" />
@@ -40,17 +51,14 @@ export function HomeCaminhoSection() {
           )}
         </p>
       </div>
-      <Link to="/progresso/niveis" className="home-caminho__cta">
+      <div className="home-caminho__status" id="home-caminho-status" aria-hidden={false}>
         {badge ? (
-          <span className="home-caminho__badge" aria-label={`${unclaimed} recompensas para coletar`}>
+          <span className="home-caminho__badge" aria-hidden>
             {badge}
           </span>
-        ) : (
-          <Check size={14} className="home-caminho__ok" aria-hidden />
-        )}
-        Ver caminho
-        <ChevronRight size={16} aria-hidden />
-      </Link>
-    </section>
+        ) : null}
+        <span className="home-caminho__status-text">{statusText}</span>
+      </div>
+    </Link>
   );
 }

@@ -187,6 +187,14 @@
   filter: saturate(1.15) brightness(1.04);
 }
 
+.daily-xp-meta__gift-cta.is-focus-pulse {
+  animation: daily-xp-gift-focus-pulse 0.9s ease-out 2;
+  box-shadow:
+    0 0 0 3px rgb(255 255 255 / 0.95),
+    0 0 0 6px rgb(250 204 21 / 0.55),
+    0 0 18px 4px rgb(232 121 249 / 0.45);
+}
+
 .daily-xp-meta__gift-aura {
   position: absolute;
   inset: -0.28rem;
@@ -251,6 +259,12 @@
   50% { transform: scale(1.07) translateY(-1px); }
 }
 
+@keyframes daily-xp-gift-focus-pulse {
+  0% { transform: scale(1.04); }
+  40% { transform: scale(1.18); }
+  100% { transform: scale(1.04); }
+}
+
 @keyframes daily-xp-gift-aura {
   0%, 100% { opacity: 0.7; transform: scale(0.94) rotate(0deg); }
   50% { opacity: 0.95; transform: scale(1.04) rotate(14deg); }
@@ -263,6 +277,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .daily-xp-meta__gift-cta.is-ready,
+  .daily-xp-meta__gift-cta.is-focus-pulse,
   .daily-xp-meta__gift-aura,
   .daily-xp-meta__gift-aura::after {
     animation: none;

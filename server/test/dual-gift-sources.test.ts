@@ -36,7 +36,7 @@ describe('dual gift sources (daily_goal vs nutrition_day)', () => {
     expect(progress).toContain('NUTRITION_GIFT_CLAIMED_EVENT');
     expect(progress).toContain('XpBar');
     expect(progress).not.toContain('100 Folhas');
-    expect(service).toContain('rollDailyGiftReward');
+    expect(service).toContain('rollDailyGiftRewardPair');
     expect(service).toContain("rpc('claim_nutrition_meal_reward_atomic'");
     expect(service).toContain('nutrition_daily_meal_claims');
     expect(service).not.toContain('applyDailyGiftReward');
@@ -87,7 +87,7 @@ describe('dual gift sources (daily_goal vs nutrition_day)', () => {
     expect(service).toContain("rpc('claim_nutrition_meal_reward_atomic'");
     expect(service).toContain('p_reward');
     expect(service).not.toContain('applyDailyGiftReward');
-    expect(service).toContain('rollDailyGiftReward');
+    expect(service).toContain('rollDailyGiftRewardPair');
   });
 
   it('AbTraining sound select is sticky before preview (no second-click)', () => {

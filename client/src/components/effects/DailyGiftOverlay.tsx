@@ -11,6 +11,7 @@ import { claimDailyGift } from '@/lib/api/daily-gift';
 import { claimNutritionMealReward } from '@/lib/api/nutrition';
 import { getErrorMessage } from '@/lib/api-errors';
 import {
+  consumePendingGiftOpen,
   DAILY_GIFT_OPEN_EVENT,
   NUTRITION_GIFT_CLAIMED_EVENT,
   type EvolynGiftSource,
@@ -46,10 +47,21 @@ const OPENING_SAFETY_MS = 3200;
 const OPENING_ASSET_FAIL_MS = 1800;
 const XP_COUNT_MS = 700;
 
+function rewardPrimaryKind(reward: DailyGiftRewardPayload): DailyGiftRewardPayload['type'] | 'cosmetic' {
+  if ((reward.xp ?? 0) > 0 || reward.type === 'xp') return 'xp';
+  if ((reward.leaves ?? 0) > 0 || reward.type === 'leaves') return 'leaves';
+  if ((reward.golden ?? 0) > 0 || reward.type === 'golden') return 'golden';
+  if ((reward.frozen ?? 0) > 0 || reward.type === 'frozen') return 'frozen';
+  if (reward.cosmetic_id) return 'cosmetic';
+  return reward.type;
+}
+
 function rewardStaticLabel(reward: DailyGiftRewardPayload): string {
-  if (reward.type === 'leaves' && reward.leaves) return `+${reward.leaves} Folhas`;
-  if (reward.type === 'golden' && reward.golden) return `+${reward.golden} Folhas douradas`;
-  if (reward.type === 'frozen' && reward.frozen) return `+${reward.frozen} Frozen Streak`;
+  const kind = rewardPrimaryKind(reward);
+  if (kind === 'xp' && (reward.xp ?? 0) > 0) return `+${reward.xp} XP`;
+  if (kind === 'leaves' && reward.leaves) return `+${reward.leaves} Folhas`;
+  if (kind === 'golden' && reward.golden) return `+${reward.golden} Folhas douradas`;
+  if (kind === 'frozen' && reward.frozen) return `+${reward.frozen} Frozen Streak`;
   if (reward.cosmetic_id) {
     const meta = COSMETIC_BY_ID[reward.cosmetic_id];
     return meta?.nome ?? 'Item exclusivo';
@@ -88,10 +100,11 @@ function useCountUp(target: number, active: boolean, reduceMotion: boolean): num
 }
 
 function RewardIcon({ reward }: { reward: DailyGiftRewardPayload }) {
-  if (reward.type === 'xp') return <Zap size={28} aria-hidden />;
-  if (reward.type === 'leaves') return <GameLeafIcon size={30} aria-hidden />;
-  if (reward.type === 'golden') return <GoldenLeafIcon size={30} aria-hidden />;
-  if (reward.type === 'frozen') return <Snowflake size={28} aria-hidden />;
+  const kind = rewardPrimaryKind(reward);
+  if (kind === 'xp') return <Zap size={28} aria-hidden />;
+  if (kind === 'leaves') return <GameLeafIcon size={30} aria-hidden />;
+  if (kind === 'golden') return <GoldenLeafIcon size={30} aria-hidden />;
+  if (kind === 'frozen') return <Snowflake size={28} aria-hidden />;
   return <Sparkles size={28} aria-hidden />;
 }
 
@@ -102,18 +115,20 @@ function RewardAmount({
   reward: DailyGiftRewardPayload;
   reduceMotion: boolean;
 }) {
-  const xpTarget = reward.type === 'xp' ? (reward.xp ?? 0) : 0;
-  const counted = useCountUp(xpTarget, reward.type === 'xp' && xpTarget > 0, reduceMotion);
+  const kind = rewardPrimaryKind(reward);
+  const xpTarget = kind === 'xp' ? Math.max(0, reward.xp ?? 0) : 0;
+  const counted = useCountUp(xpTarget, xpTarget > 0, reduceMotion);
 
-  if (reward.type === 'xp' && xpTarget > 0) {
+  if (xpTarget > 0) {
     return (
-      <strong className="daily-gift-reveal__amount" aria-label={`+${xpTarget} XP`}>
+      <strong className="daily-gift-reveal__amount daily-gift-reveal__reward--xp" aria-label={`+${xpTarget} XP`}>
         +{counted} XP
       </strong>
     );
   }
 
-  return <strong>{rewardStaticLabel(reward)}</strong>;
+  const label = rewardStaticLabel(reward);
+  return <strong aria-label={label}>{label}</strong>;
 }
 
 /**
@@ -292,15 +307,28 @@ export function DailyGiftOverlay() {
   }, [enterReveal, reward]);
 
   useEffect(() => {
-    const onOpen = (event: Event) => {
-      const detail = (event as CustomEvent<GiftOpenDetail>).detail;
-      const source = detail?.source === 'nutrition_day' ? 'nutrition_day' : 'daily_goal';
+    const consumedIds = new Set<string>();
+    const openFromDetail = (detail: GiftOpenDetail | null | undefined) => {
+      if (!detail?.requestId || consumedIds.has(detail.requestId)) return;
+      consumedIds.add(detail.requestId);
+      const source = detail.source === 'nutrition_day' ? 'nutrition_day' : 'daily_goal';
       giftSourceRef.current = source;
       setGiftSource(source);
       void startClaim();
     };
+
+    const onOpen = (event: Event) => {
+      const detail = (event as CustomEvent<GiftOpenDetail>).detail;
+      // Event e pending compartilham o mesmo requestId — consumir evita double open.
+      consumePendingGiftOpen();
+      openFromDetail(detail);
+    };
+
     window.addEventListener(DAILY_GIFT_OPEN_EVENT, onOpen);
     preloadEventSounds(['giftOpening', 'levelUp']);
+    // Cold mount: se o clique aconteceu antes do lazy chunk, a pending ainda está viva.
+    openFromDetail(consumePendingGiftOpen());
+
     return () => {
       window.removeEventListener(DAILY_GIFT_OPEN_EVENT, onOpen);
       stopGiftOpeningSound(80);

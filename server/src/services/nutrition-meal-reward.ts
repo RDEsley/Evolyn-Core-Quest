@@ -17,7 +17,7 @@ import {
 import { getTodaySaoPaulo } from '../../../shared/utils/timezone.js';
 import { xpLevelFromTotal } from '../types/index.js';
 import {
-  rollDailyGiftReward,
+  rollDailyGiftRewardPair,
   type DailyGiftRewardPayload,
 } from './daily-gift.js';
 
@@ -110,14 +110,16 @@ export async function claimNutritionMealReward(userId: string): Promise<{
   if (!user) throw Object.assign(new Error('Usuário não encontrado.'), { status: 404 });
   const levelBefore = xpLevelFromTotal(user.gamificacao.nivel_xp);
 
-  // Candidate is only used when the atomic RPC awards; retries return the
-  // persisted reward_payload from the claim row (idempotent).
-  const rewardCandidate = rollDailyGiftReward(user);
+  // Candidates only used when the atomic RPC awards; retries return the
+  // persisted reward_payload from the claim row (idempotent). Pity is resolved
+  // inside the RPC under the profile row lock.
+  const rewardPair = rollDailyGiftRewardPair(user);
   const { data, error } = await getSupabase().rpc('claim_nutrition_meal_reward_atomic', {
     p_user_id: userId,
     p_day_key: dayKey,
-    p_reward: rewardCandidate,
+    p_reward: rewardPair.candidate,
     p_slots_snapshot: status.slots,
+    p_reward_non_xp: rewardPair.nonXp,
   });
   if (error) throw error;
 
