@@ -593,8 +593,9 @@ export function SettingsPage() {
                 <p className="mb-2 font-semibold text-stone-700">Atividades</p>
                 <ul className="mb-3 list-disc space-y-1 pl-5">
                   <li>
-                    A primeira conclusão de cada atividade no dia dá <strong>+15 XP</strong> (versão
-                    mínima +8 XP), até 4 atividades distintas. Repetições extras só registram o dia.
+                    A primeira conclusão de cada atividade no dia dá <strong>+20 XP</strong> (versão
+                    mínima +10 XP). O pool diário de atividades vai até <strong>100 XP</strong> (Presente
+                    Diário). Repetições extras só registram o dia.
                   </li>
                   <li>
                     Rotina completa: <strong>+10 XP</strong> uma vez por dia, por rotina.

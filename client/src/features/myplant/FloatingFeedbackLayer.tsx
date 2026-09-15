@@ -30,13 +30,14 @@ function FloatingToast({
   }, [item.id, onExpire]);
 
   const Icon = ICONS[item.kind] ?? Sparkles;
+  const waterOnly = item.kind === 'water';
   return (
     <div
       className={`myplant-float-toast myplant-float-toast--${item.kind}`}
       style={{ '--float-i': index } as React.CSSProperties}
       role="status"
     >
-      <Icon size={15} aria-hidden />
+      {waterOnly ? null : <Icon size={15} aria-hidden />}
       <span>{item.text}</span>
     </div>
   );

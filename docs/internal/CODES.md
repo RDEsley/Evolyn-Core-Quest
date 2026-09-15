@@ -27,7 +27,7 @@ Ferramentas internas de QA para a própria conta com `role = admin`. Não são c
 | `frozen` | admin_only | Reproduz a celebração real de Frozen | Não | Sim | Apenas fila visual local | Fecha sozinho; `reset` limpa previews QA pendentes |
 | `reset` | admin_only | Volta a própria conta ao começo do dia atual | Sim, só no dia | Sim | XP/meta, presente, Activities, Rotinas derivadas, treino, ActiveDay, missão diária e Nutrição de hoje | Não restaura registros removidos de hoje |
 | `evolucao` | admin_only | Reabre coleta individual e coletiva do Caminho | Não na economia | Sim | Preview QA separado | Execute novamente ou `reset` |
-| `meta` | admin_only | Coloca Activity XP em 250 e libera o Presente Diário | Sim no dia | Sim | Meta e claim diário não coletado | `reset` |
+| `meta` | admin_only | Coloca Activity XP em 100 e libera o Presente Diário | Sim no dia | Sim | Meta e claim diário não coletado | `reset` |
 | `missao` | admin_only | Deixa uma missão diária concluída e não coletada | Não na economia | Sim | Preview QA separado | Colete a missão ou use `reset` |
 | `folhas` | admin_only | Soma 100 Folhas e usa o feedback real | Sim | Sim | Saldo real de Folhas | Ajuste administrativo manual se necessário |
 | `dourada` | admin_only | Soma 1 Folha dourada e usa o feedback real | Sim | Sim | Saldo real premium | Ajuste administrativo manual se necessário |

@@ -1,5 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  captureGroundLeafSpawns,
+  type LeafFlightSpawn,
+} from '@/lib/leaf-flight';
+import {
   MYPLANT_LEAF_GREEN_VARIANTS,
   resolveMyPlantLeafVariant,
 } from './myplant-assets';
@@ -17,7 +21,7 @@ type RenderLeaf = GroundLeafSpot & { phase: 'falling' | 'rest' };
 interface Props {
   amount: number;
   busy: boolean;
-  onCollect: (origin: HTMLElement) => void;
+  onCollect: (origins: LeafFlightSpawn[]) => void;
 }
 
 function buildLeaf(
@@ -45,6 +49,7 @@ function buildLeaf(
 
 export function PassiveGroundLeaves({ amount, busy, onCollect }: Props) {
   const [leaves, setLeaves] = useState<RenderLeaf[]>([]);
+  const layerRef = useRef<HTMLDivElement | null>(null);
   const bucketsRef = useRef<LeafDropBuckets>({ ...EMPTY_LEAF_BUCKETS });
   const saltRef = useRef(0);
   const reduceMotion = useRef(
@@ -120,6 +125,7 @@ export function PassiveGroundLeaves({ amount, busy, onCollect }: Props) {
 
   return (
     <div
+      ref={layerRef}
       className="myplant-ground-leaves"
       aria-label={`${amount} Folhas prontas para coletar${goldenReady ? ', incluindo Folha dourada' : ''}`}
     >
@@ -144,7 +150,11 @@ export function PassiveGroundLeaves({ amount, busy, onCollect }: Props) {
             '--leaf-fall-ms': `${leaf.fallDurationMs}ms`,
           } as React.CSSProperties}
           disabled={busy}
-          onClick={(event) => onCollect(event.currentTarget)}
+          onClick={() => {
+            // Captura todas as posições na mesa antes do clear otimista remover o DOM.
+            const origins = captureGroundLeafSpawns(layerRef.current);
+            onCollect(origins);
+          }}
           onAnimationEnd={(event) => {
             if (leaf.phase !== 'falling') return;
             if (event.target !== event.currentTarget) return;

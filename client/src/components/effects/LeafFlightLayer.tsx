@@ -7,6 +7,7 @@ import {
   LEAF_FLIGHT_LANDED_EVENT,
   LEAF_TARGET_ATTR,
   type LeafFlightDetail,
+  type LeafFlightSpawn,
   type LeafFlightTone,
 } from '@/lib/leaf-flight';
 import { emitLeafPulse } from '@/lib/daily-gift-ui';
@@ -19,6 +20,8 @@ interface FlightSpec {
   originY: number;
   dx: number;
   dy: number;
+  spriteUrl?: string;
+  rotate: number;
 }
 
 let seq = 0;
@@ -36,6 +39,56 @@ function resolvePill(tone: LeafFlightTone): { x: number; y: number } {
     x: Math.max(80, window.innerWidth - (tone === 'golden' ? 56 : 110)),
     y: 44,
   };
+}
+
+function centerOf(spawn: LeafFlightSpawn): { x: number; y: number } {
+  return {
+    x: spawn.rect.left + spawn.rect.width / 2,
+    y: spawn.rect.top + spawn.rect.height / 2,
+  };
+}
+
+function buildFlights(detail: LeafFlightDetail): FlightSpec[] {
+  const spawns: LeafFlightSpawn[] =
+    detail.origins && detail.origins.length > 0
+      ? detail.origins
+      : detail.originRect
+        ? [{ rect: detail.originRect, tone: detail.tone }]
+        : [
+            {
+              rect: {
+                left: window.innerWidth / 2 - 12,
+                top: window.innerHeight * 0.45 - 12,
+                width: 24,
+                height: 24,
+              },
+              tone: detail.tone,
+            },
+          ];
+
+  const active = spawns.slice(0, Math.max(1, Math.min(spawns.length, 10)));
+  const amounts = Array.from({ length: active.length }, () => 0);
+  for (let i = 0; i < detail.amount; i += 1) {
+    amounts[i % active.length]! += 1;
+  }
+
+  return active.map((spawn, i) => {
+    const tone = spawn.tone ?? detail.tone;
+    const origin = centerOf(spawn);
+    const target = resolvePill(tone);
+    seq += 1;
+    return {
+      id: `leaf-flight-${seq}`,
+      tone,
+      amount: amounts[i] ?? 0,
+      originX: origin.x,
+      originY: origin.y,
+      dx: target.x - origin.x,
+      dy: target.y - origin.y,
+      spriteUrl: spawn.spriteUrl,
+      rotate: (Math.random() - 0.5) * 50,
+    };
+  });
 }
 
 /** Partículas de Folhas / Folhas douradas até as pills do HUD. */
@@ -56,30 +109,7 @@ export function LeafFlightLayer() {
         );
         return;
       }
-      const origin = detail.originRect
-        ? {
-            x: detail.originRect.left + detail.originRect.width / 2,
-            y: detail.originRect.top + detail.originRect.height / 2,
-          }
-        : { x: window.innerWidth / 2, y: window.innerHeight * 0.45 };
-      const target = resolvePill(detail.tone);
-      const count = Math.max(1, Math.min(6, Math.round(detail.amount / 2) || 1));
-      const base = Math.floor(detail.amount / count);
-      const remainder = detail.amount - base * count;
-      const spawned: FlightSpec[] = [];
-      for (let i = 0; i < count; i += 1) {
-        seq += 1;
-        spawned.push({
-          id: `leaf-flight-${seq}`,
-          tone: detail.tone,
-          amount: base + (i === count - 1 ? remainder : 0),
-          originX: origin.x + (Math.random() - 0.5) * 24,
-          originY: origin.y + (Math.random() - 0.5) * 18,
-          dx: target.x - origin.x,
-          dy: target.y - origin.y,
-        });
-      }
-      setFlights((prev) => [...prev, ...spawned]);
+      setFlights((prev) => [...prev, ...buildFlights(detail)]);
     };
     window.addEventListener(LEAF_FLIGHT_EVENT, onFlight);
     return () => window.removeEventListener(LEAF_FLIGHT_EVENT, onFlight);
@@ -93,26 +123,35 @@ export function LeafFlightLayer() {
         {flights.map((flight) => (
           <motion.span
             key={flight.id}
-            className={`leaf-flight-layer__orb leaf-flight-layer__orb--${flight.tone}`}
+            className={`leaf-flight-layer__orb leaf-flight-layer__orb--${flight.tone}${
+              flight.spriteUrl ? ' leaf-flight-layer__orb--sprite' : ''
+            }`}
             style={{ left: flight.originX, top: flight.originY }}
-            initial={{ x: 0, y: 0, opacity: 0, scale: 0.4 }}
+            initial={{ x: 0, y: 0, opacity: 0, scale: 0.55, rotate: flight.rotate * 0.35 }}
             animate={{
-              x: [0, flight.dx * 0.45, flight.dx],
-              y: [0, flight.dy - 48, flight.dy],
-              opacity: [0, 1, 0.85],
-              scale: [0.4, 1.05, 0.7],
+              x: [0, flight.dx * 0.42, flight.dx],
+              y: [0, Math.min(flight.dy * 0.55, flight.dy) - 36, flight.dy],
+              opacity: [0, 1, 0.92, 0],
+              scale: [0.55, 1.08, 0.82, 0.45],
+              rotate: [flight.rotate * 0.35, flight.rotate, flight.rotate * -0.2],
             }}
-            transition={{ duration: 0.85, ease: ['easeOut', 'easeIn'] }}
+            transition={{ duration: 0.92, ease: ['easeOut', 'easeIn'] }}
             onAnimationComplete={() => {
-              window.dispatchEvent(
-                new CustomEvent(LEAF_FLIGHT_LANDED_EVENT, {
-                  detail: { amount: flight.amount, tone: flight.tone },
-                }),
-              );
-              emitLeafPulse(flight.amount, flight.tone);
+              if (flight.amount > 0) {
+                window.dispatchEvent(
+                  new CustomEvent(LEAF_FLIGHT_LANDED_EVENT, {
+                    detail: { amount: flight.amount, tone: flight.tone },
+                  }),
+                );
+                emitLeafPulse(flight.amount, flight.tone);
+              }
               setFlights((prev) => prev.filter((item) => item.id !== flight.id));
             }}
-          />
+          >
+            {flight.spriteUrl ? (
+              <img src={flight.spriteUrl} alt="" draggable={false} />
+            ) : null}
+          </motion.span>
         ))}
       </AnimatePresence>
     </div>,

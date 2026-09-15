@@ -2,14 +2,14 @@
  * Economy 2.0 — pool diário de XP de Atividades / Checks (Lembretes).
  * Treino, Missões e Presente Diário ficam fora deste teto.
  */
-export const ACTIVITY_DAILY_XP_CAP = 250;
+export const ACTIVITY_DAILY_XP_CAP = 100;
 
 /** XP por conclusão completa (primeira do dia por atividade). */
-export const ACTIVITY_XP_FULL = 30;
+export const ACTIVITY_XP_FULL = 20;
 
 /**
  * XP por conclusão mínima.
- * Escolhido 10 (número redondo): 30 full / 10 min = 3×; teto 250 ≈ 8 full + residual.
+ * 20 full / 10 min = 2×; teto 100 = 5 full exatas.
  */
 export const ACTIVITY_XP_MINIMUM = 10;
 

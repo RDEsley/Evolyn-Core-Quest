@@ -44,9 +44,9 @@ const TABLE_LANES = [
 
 /** Em cima do vaso / pedrinhas / base da planta (efeito 3D). */
 const POT_LANES = [
-  { x: 44, y: 52 }, { x: 50, y: 58 }, { x: 56, y: 52 },
-  { x: 47, y: 64 }, { x: 53, y: 64 }, { x: 50, y: 48 },
-  { x: 42, y: 56 }, { x: 58, y: 56 }, { x: 48, y: 70 }, { x: 52, y: 70 },
+  { x: 39, y: 34 }, { x: 43, y: 38 }, { x: 46, y: 35 },
+  { x: 54, y: 35 }, { x: 57, y: 39 }, { x: 61, y: 34 },
+  { x: 41, y: 40 }, { x: 59, y: 40 },
 ] as const;
 
 function clamp(value: number, min: number, max: number): number {
@@ -119,9 +119,9 @@ export function spotForSlot(
   return {
     variantIndex,
     tone: options.golden ? 'golden' : 'green',
-    xPct: clamp(base.x + wobbleX, onPot ? 38 : 4, onPot ? 62 : 96),
+    xPct: clamp(base.x + wobbleX, onPot ? 36 : 4, onPot ? 64 : 96),
     // Mesa: faixa baixa. Vaso: um pouco acima, centrado.
-    yPct: clamp(base.y + wobbleY, onPot ? 46 : 6, onPot ? 74 : 36),
+    yPct: clamp(base.y + wobbleY, onPot ? 31 : 6, onPot ? 43 : 36),
     rotateDeg: rotate,
     scale: clamp(scale, 0.8, 1.18),
     originXPct: clamp(onPot ? 50 + (r2 - 0.5) * 20 : 35 + (r2 - 0.5) * 55, 8, 92),

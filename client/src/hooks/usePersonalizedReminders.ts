@@ -44,13 +44,14 @@ export function usePersonalizedReminders() {
     if (!user) return Promise.resolve();
     const epoch = ++loadEpochRef.current;
     return Promise.all([
-      listActivities(),
-      listRoutines(),
+      listActivities().catch(() => [] as ActivityRecord[]),
+      listRoutines().catch(() => [] as RoutineRecord[]),
       getNutritionProfile().catch(() => null),
       getWeightLogs(7).catch(() => null),
       getNutritionDay(getTodaySaoPaulo()).catch(() => null),
       getMyPlantHome().catch(() => null),
-    ]).then(([nextActivities, nextRoutines, profile, weights, day, plantSnapshot]) => {
+    ])
+      .then(([nextActivities, nextRoutines, profile, weights, day, plantSnapshot]) => {
         if (epoch !== loadEpochRef.current) return;
         setActivities(nextActivities);
         setRoutines(nextRoutines);

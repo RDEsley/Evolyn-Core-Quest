@@ -523,7 +523,7 @@ workoutsRouter.post('/complete', async (req: AuthRequest, res) => {
     const newAchievements = updatedUser.gamificacao.conquistas.filter(
       (a) => !prevAchievements.has(a),
     );
-    // Economy 2.0: primeiro treino do dia = XP uniforme 100–150 (fora do pool 250).
+    // Economy 2.0: primeiro treino do dia = XP uniforme 100–150 (fora do pool 100).
     // Claim atômico em daily_workout_rewards; segundo+ = 0. Missões/presente fora.
     const workoutReward = finalized.reward;
     const first_workout_today = workoutReward.first_workout_today;

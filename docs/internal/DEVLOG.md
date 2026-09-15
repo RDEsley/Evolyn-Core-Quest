@@ -4,6 +4,11 @@ Memória curta de desenvolvimento para continuidade entre agentes e sessões.
 
 O Git continua sendo a fonte de verdade do histórico detalhado.
 
+### Atividades XP 20 / meta 100 (local)
+
+- Pool `ACTIVITY_DAILY_XP_CAP = 100`; full `ACTIVITY_XP_FULL = 20` (mínimo 10). Presente Diário desbloqueia em 100.
+- Migration `20260915180000_activity_xp_20_cap_100.sql` atualiza `complete_activity_atomic`, claims do gift e código QA `meta`.
+
 ### MyPlant visual + boot one-shot (local, sem commit)
 
 - Jardim reconstruído como cena contínua, com planta/vaso maiores, superfície ilustrada responsiva, HUD compacto, rega em gota sem anéis e workbench sem vazio estrutural.

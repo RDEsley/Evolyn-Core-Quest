@@ -4,6 +4,33 @@ export const DAILY_GROWTH_THRESHOLD = 0.8;
 export const MAX_PLANT_GROWTH_DAY = 30;
 export const PLANT_PASSIVE_CAP_LEAVES = 100;
 export const PLANT_PASSIVE_RATE_PER_DAY = 100;
+export const MYPLANT_WATER_GOAL_MIN_ML = 250;
+export const MYPLANT_WATER_GOAL_MAX_ML = 10_000;
+export const MYPLANT_WATER_GOAL_FALLBACK_ML = 2_000;
+
+export type PlantWaterGoalMode = 'standard' | 'custom' | 'recommended';
+
+export function resolveRecommendedWaterGoalMl(input: {
+  idade?: number | null;
+  altura_cm?: number | null;
+  peso_kg?: number | null;
+}): { amountMl: number; personalized: boolean } {
+  const age = Number(input.idade);
+  const height = Number(input.altura_cm);
+  const weight = Number(input.peso_kg);
+  const complete =
+    Number.isFinite(age) && age >= 14 && age <= 100 &&
+    Number.isFinite(height) && height >= 120 && height <= 230 &&
+    Number.isFinite(weight) && weight >= 30 && weight <= 300;
+  if (!complete) return { amountMl: MYPLANT_WATER_GOAL_FALLBACK_ML, personalized: false };
+
+  const millilitersPerKg = age >= 66 ? 25 : age >= 56 ? 30 : 35;
+  const estimated = Math.round((weight * millilitersPerKg) / 50) * 50;
+  return {
+    amountMl: Math.min(5_000, Math.max(1_500, estimated)),
+    personalized: true,
+  };
+}
 
 export const PLANT_STAGES = ['d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7'] as const;
 export type PlantStage = (typeof PLANT_STAGES)[number];
@@ -85,6 +112,7 @@ export interface PlantSettings {
   reminder_interval_minutes: number;
   cup_size_ml: number;
   daily_water_goal_ml: number;
+  water_goal_mode: PlantWaterGoalMode;
 }
 
 export interface PlantGrowthReward {

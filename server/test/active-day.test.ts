@@ -35,13 +35,13 @@ describe('dia ativo e streak por day keys', () => {
 });
 
 describe('recompensas de atividade anti-farm', () => {
-  it('paga XP só na primeira conclusão do dia; teto diário é o pool 250 no servidor', () => {
+  it('paga XP só na primeira conclusão do dia; teto diário é o pool 100 no servidor', () => {
     expect(
       computeActivityReward({
         kind: 'full',
         alreadyCompletedToday: false,
       }).xp,
-    ).toBe(30);
+    ).toBe(20);
     expect(
       computeActivityReward({
         kind: 'minimum',
@@ -54,14 +54,14 @@ describe('recompensas de atividade anti-farm', () => {
         alreadyCompletedToday: true,
       }).xp,
     ).toBe(0);
-    // distinct cap removido — mesmo com 4+ distinct, o bruto ainda é 25 (pool no server).
+    // distinct cap removido — mesmo com 4+ distinct, o bruto ainda é 20 (pool no server).
     expect(
       computeActivityReward({
         kind: 'full',
         alreadyCompletedToday: false,
         distinctXpActivitiesToday: 99,
       }).xp,
-    ).toBe(30);
+    ).toBe(20);
   });
 });
 

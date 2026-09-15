@@ -25,7 +25,7 @@ import { getTodaySaoPaulo } from '@/lib/timezone';
 const GIFT_LOTTIE_URL = '/assets/Gift.json';
 
 /**
- * Meta diária do pool de Atividades/Checks (250 XP) — Presente Diário.
+ * Meta diária do pool de Atividades/Checks (100 XP) — Presente Diário.
  * Treinos e missões ficam fora deste teto.
  */
 export function DailyXpMetaCard({

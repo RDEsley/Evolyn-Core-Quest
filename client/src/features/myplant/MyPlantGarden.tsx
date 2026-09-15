@@ -1,5 +1,6 @@
 import { Camera, Droplets, Hexagon, Palette, Sparkles, Sprout } from 'lucide-react';
 import type { PlantExpression, PlantHomeSnapshot } from '@shared/myplant';
+import type { LeafFlightSpawn } from '@/lib/leaf-flight';
 import { BeeBoostButton } from './BeeBoostButton';
 import { FloatingFeedbackLayer } from './FloatingFeedbackLayer';
 import type { FloatingFeedbackItem } from './floating-feedback';
@@ -24,7 +25,7 @@ interface Props {
   onMusicToggle: () => void;
   onWater: () => Promise<void>;
   onHoldingChange: (holding: boolean, progress: number) => void;
-  onClaimPassive: (origin: HTMLElement) => void;
+  onClaimPassive: (origins: LeafFlightSpawn[]) => void;
   onPhoto: () => void;
   onCustomize: () => void;
   onBeeBoost: (active: boolean) => void;

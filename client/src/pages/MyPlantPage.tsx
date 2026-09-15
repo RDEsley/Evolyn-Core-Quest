@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import {
   resolveGardenTime,
   resolvePlantLevel,
+  resolveRecommendedWaterGoalMl,
   type PlantExpression,
   type PlantHomeSnapshot,
   type PlantSettings,
@@ -16,7 +17,7 @@ import {
   waterMyPlant,
 } from '@/lib/api/plant';
 import { emitWalletChanged } from '@/lib/wallet-events';
-import { emitLeafFlight } from '@/lib/leaf-flight';
+import { emitLeafFlight, type LeafFlightSpawn } from '@/lib/leaf-flight';
 import { successHaptic } from '@/lib/platform/native-runtime';
 import {
   playPlantGrowthSound,
@@ -31,6 +32,7 @@ import { MyPlantLoader } from '@/features/myplant/MyPlantLoader';
 import { GrowthTrack } from '@/features/myplant/GrowthTrack';
 import { CollectionShelves } from '@/features/myplant/CollectionShelves';
 import { MyPlantReminderPanel } from '@/features/myplant/MyPlantReminderPanel';
+import { MyPlantButterfly } from '@/features/myplant/MyPlantButterfly';
 import { useMyPlantMusicContext } from '@/features/myplant/MyPlantMusicContext';
 import { MYPLANT_STAGE_ASSETS } from '@/features/myplant/myplant-assets';
 import { canPlantSpeak } from '@/features/myplant/plant-speech';
@@ -61,13 +63,15 @@ function readCachedSnapshot(cacheKey: string): PlantHomeSnapshot | null {
       ...value,
       display_name: value.display_name || 'Broto Evolyn',
       level: value.level ?? resolvePlantLevel(value.growth_day ?? 0),
-      settings: value.settings ?? {
+      settings: {
         reminders_enabled: false,
         reminder_start: '08:00',
         reminder_end: '20:00',
         reminder_interval_minutes: 180,
         cup_size_ml: 250,
         daily_water_goal_ml: value.today.goal_ml,
+        ...value.settings,
+        water_goal_mode: value.settings?.water_goal_mode ?? 'standard',
       },
       rewards: value.rewards ?? [],
     } as PlantHomeSnapshot;
@@ -191,10 +195,22 @@ export function MyPlantPage() {
 
   const handleWater = async () => {
     if (watering || claiming) return;
+    const previous = snapshot;
     requestVersion.current += 1;
     setLoading(false);
     setWatering(true);
     const previousStage = snapshot?.stage;
+    if (snapshot) {
+      const waterMl = snapshot.today.water_ml + 250;
+      commitSnapshot({
+        ...snapshot,
+        today: {
+          ...snapshot.today,
+          water_ml: waterMl,
+          percent: Math.min(1, waterMl / snapshot.today.goal_ml),
+        },
+      });
+    }
     try {
       const result = await waterMyPlant(crypto.randomUUID());
       commitSnapshot(result.snapshot);
@@ -210,9 +226,9 @@ export function MyPlantPage() {
       } else {
         playPlantHappy();
         reactFor(result.snapshot.today.growth_awarded ? 'complete_today' : 'happy');
-        pushFeedback(`+${result.amount_ml} ml · Que refrescante!`, 'water');
       }
     } catch {
+      if (previous) commitSnapshot(previous);
       reactFor('waiting', 1_200);
       pushFeedback('A rega não foi salva. Tente novamente.', 'error');
     } finally {
@@ -221,12 +237,18 @@ export function MyPlantPage() {
     }
   };
 
-  const handleClaimPassive = async (origin: HTMLElement) => {
+  const handleClaimPassive = async (origins: LeafFlightSpawn[]) => {
     if (claiming || watering || !snapshot?.passive.claimable) return;
     requestVersion.current += 1;
     setLoading(false);
     setClaiming(true);
     const prior = snapshot;
+    // Origens já capturadas no clique — o clear otimista remove as folhas do DOM.
+    const flightOrigins = origins.map((spawn) => ({
+      ...spawn,
+      // Claim passivo credita Folhas (não douradas) na carteira.
+      tone: 'leaf' as const,
+    }));
     commitSnapshot({
       ...snapshot,
       passive: { ...snapshot.passive, accrued_leaves: 0, claimable: false },
@@ -236,7 +258,11 @@ export function MyPlantPage() {
       commitSnapshot(result.snapshot);
       applyUser(result.user);
       if (result.wallet_event) {
-        emitLeafFlight(result.leaves, 'leaf', origin);
+        emitLeafFlight(
+          result.leaves,
+          'leaf',
+          flightOrigins.length > 0 ? flightOrigins : null,
+        );
         emitWalletChanged(result.wallet_event);
       }
       reactFor('happy');
@@ -357,6 +383,11 @@ export function MyPlantPage() {
           : `${nextReward.golden_leaves} Folha${nextReward.golden_leaves === 1 ? '' : 's'} Dourada${nextReward.golden_leaves === 1 ? '' : 's'}`
       }`
     : 'Trilha completa';
+  const recommendedWaterGoal = resolveRecommendedWaterGoalMl({
+    idade: user?.idade,
+    altura_cm: user?.altura_cm,
+    peso_kg: user?.peso_kg,
+  });
 
   return (
     <main
@@ -396,9 +427,12 @@ export function MyPlantPage() {
         onHoldingChange={(holding, progress) => {
           setWaterProgress(progress);
           if (holding) setReaction('watering');
-          else if (reaction === 'watering') setReaction('idle');
+          else {
+            if (progress >= 1) pushFeedback('+250 ml', 'water');
+            if (reaction === 'watering') setReaction('idle');
+          }
         }}
-        onClaimPassive={(origin) => void handleClaimPassive(origin)}
+        onClaimPassive={(origins) => void handleClaimPassive(origins)}
         onPhoto={() => setPhotoMode(true)}
         onCustomize={() => navigate('/myplant/customize')}
         boostActive={boostActive}
@@ -406,7 +440,7 @@ export function MyPlantPage() {
         onBeeMessage={(message) => showGameToast(message)}
       />
 
-      <div className="myplant-workbench">
+      <div className={`myplant-workbench${workbenchView === 'care' ? '' : ' myplant-workbench--subview'}`}>
         <img
           className="myplant-workbench__bg"
           src="/media/myplant/environment/garden-panel-background.png"
@@ -414,6 +448,7 @@ export function MyPlantPage() {
           aria-hidden
           draggable={false}
         />
+        <MyPlantButterfly onBoost={setBoostActive} onMessage={(message) => showGameToast(message)} />
         <div className="myplant-workbench__content">
         {workbenchView === 'collection' ? (
           <CollectionShelves equippedPotName="Vaso padrão" />
@@ -421,6 +456,8 @@ export function MyPlantPage() {
           <MyPlantReminderPanel
             settings={snapshot.settings}
             saving={settingsSaving}
+            recommendedGoalMl={recommendedWaterGoal.amountMl}
+            recommendationPersonalized={recommendedWaterGoal.personalized}
             onChange={(patch) => void saveSettings(patch)}
           />
         ) : (

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { BellRing, ChevronDown, Filter, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { BellRing, ChevronDown, Filter, LoaderCircle, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useUserPreferences } from '@/hooks/useUserPreferences';
@@ -20,6 +20,7 @@ import {
   deriveActivityReminders,
   deriveNutritionReminders,
   deriveTrainingReminder,
+  deriveMyPlantReminder,
   derivedReminderSource,
   deriveWeightReminder,
   reminderDeepLinkUrl,
@@ -34,8 +35,10 @@ import {
 import { DEFAULT_REMINDER_SOUND, listUnlockedReminderPacks, type ReminderSoundId } from '@shared/reminder-sounds';
 import { listActivities, listRoutines } from '@/lib/api/activities';
 import { getNutritionDay, getNutritionProfile, getWeightLogs } from '@/lib/api/nutrition';
+import { getMyPlantHome } from '@/lib/api/plant';
 import type { ActivityRecord, RoutineRecord } from '@shared/activities';
 import type { MealType, NutritionMealReminder, NutritionWeightReminder } from '@shared/nutrition';
+import type { PlantHomeSnapshot } from '@shared/myplant';
 import { getTodaySaoPaulo } from '@shared/utils/timezone';
 import { ReminderIcon } from './reminder-icons';
 import { ReminderNotificationPreview } from './ReminderNotificationPreview';
@@ -47,20 +50,23 @@ const SOURCE_BADGE = {
   routine: { label: 'Rotina', className: 'reminder-source-badge reminder-source-badge--routine' },
   nutrition: { label: 'Alimentação', className: 'reminder-source-badge reminder-source-badge--nutrition' },
   system: { label: 'Treino', className: 'reminder-source-badge reminder-source-badge--training' },
+  myplant: { label: 'MyPlant', className: 'reminder-source-badge reminder-source-badge--myplant' },
 } as const;
 
-type DerivedFilterKind = 'all' | 'activity' | 'routine' | 'nutrition' | 'training';
+type DerivedFilterKind = 'all' | 'activity' | 'routine' | 'nutrition' | 'training' | 'myplant';
 
 const DERIVED_FILTER_LABELS: Record<Exclude<DerivedFilterKind, 'all'>, string> = {
   activity: 'Atividade',
   routine: 'Rotina',
   nutrition: 'Alimentação',
   training: 'Treino',
+  myplant: 'MyPlant',
 };
 
 function derivedFilterKind(reminderId: string): Exclude<DerivedFilterKind, 'all'> {
   if (reminderId.startsWith('nutrition:')) return 'nutrition';
-  if (reminderId.startsWith('system:')) return 'training';
+  if (reminderId.startsWith('system:myplant:')) return 'myplant';
+  if (reminderId.startsWith('system:training:') || reminderId.startsWith('system:')) return 'training';
   if (reminderId.startsWith('routine:') || reminderId.startsWith('routine-item:')) return 'routine';
   return 'activity';
 }
@@ -68,6 +74,7 @@ function derivedFilterKind(reminderId: string): Exclude<DerivedFilterKind, 'all'
 function derivedSourceBadge(reminderId: string): { label: string; className: string } | null {
   const kind = derivedFilterKind(reminderId);
   if (kind === 'training') return SOURCE_BADGE.system;
+  if (kind === 'myplant') return SOURCE_BADGE.myplant;
   if (kind === 'nutrition') return SOURCE_BADGE.nutrition;
   if (kind === 'routine') return SOURCE_BADGE.routine;
   return SOURCE_BADGE.activity;
@@ -82,6 +89,14 @@ type DerivedReminderEditTarget = {
 
 /** Navegação para o editor da origem (atividade, rotina, refeição ou plano). */
 function derivedReminderEditTarget(reminderId: string): DerivedReminderEditTarget {
+  if (reminderId.startsWith('system:myplant:')) {
+    return {
+      to: '/myplant',
+      label: 'Abrir',
+      ariaLabel: 'Abrir lembretes do MyPlant',
+    };
+  }
+
   if (reminderId.startsWith('system:training:')) {
     return {
       to: '/treino?ajustar=plano',
@@ -264,6 +279,8 @@ export function ReminderCenter() {
   const [weightReminder, setWeightReminder] = useState<NutritionWeightReminder>();
   const [latestWeightDay, setLatestWeightDay] = useState<string | null>(null);
   const [skippedMealsToday, setSkippedMealsToday] = useState<MealType[]>([]);
+  const [plant, setPlant] = useState<PlantHomeSnapshot | null>(null);
+  const [derivedHydrated, setDerivedHydrated] = useState(() => !user);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [error, setError] = useState('');
@@ -293,27 +310,61 @@ export function ReminderCenter() {
   }, [filtersOpen]);
 
   useEffect(() => {
-    if (!user) return undefined;
+    if (!user) {
+      setDerivedHydrated(true);
+      setPlant(null);
+      setActivities([]);
+      setRoutines([]);
+      setMealReminders([]);
+      setWeightReminder(undefined);
+      setLatestWeightDay(null);
+      setSkippedMealsToday([]);
+      return undefined;
+    }
     let cancelled = false;
-    Promise.all([
-      listActivities(),
-      listRoutines(),
-      getNutritionProfile().catch(() => null),
-      getWeightLogs(7).catch(() => null),
-      getNutritionDay(getTodaySaoPaulo()).catch(() => null),
-    ])
-      .then(([nextActivities, nextRoutines, profile, weights, day]) => {
-        if (cancelled) return;
-        setActivities(nextActivities);
-        setRoutines(nextRoutines);
-        setMealReminders(profile?.preferences?.meal_reminders ?? []);
-        setWeightReminder(profile?.preferences?.weight_reminder);
-        setLatestWeightDay(weights?.latest?.day_key ?? null);
-        setSkippedMealsToday(day?.skipped_meals ?? []);
-      })
-      .catch(() => undefined);
+    setDerivedHydrated(false);
+
+    const loadDerived = () => {
+      void Promise.all([
+        listActivities().catch(() => [] as ActivityRecord[]),
+        listRoutines().catch(() => [] as RoutineRecord[]),
+        getNutritionProfile().catch(() => null),
+        getWeightLogs(7).catch(() => null),
+        getNutritionDay(getTodaySaoPaulo()).catch(() => null),
+        getMyPlantHome().catch(() => null),
+      ])
+        .then(([nextActivities, nextRoutines, profile, weights, day, plantSnapshot]) => {
+          if (cancelled) return;
+          setActivities(nextActivities);
+          setRoutines(nextRoutines);
+          setMealReminders(profile?.preferences?.meal_reminders ?? []);
+          setWeightReminder(profile?.preferences?.weight_reminder);
+          setLatestWeightDay(weights?.latest?.day_key ?? null);
+          setSkippedMealsToday(day?.skipped_meals ?? []);
+          setPlant(plantSnapshot);
+        })
+        .finally(() => {
+          if (!cancelled) setDerivedHydrated(true);
+        });
+    };
+
+    loadDerived();
+    const refresh = () => loadDerived();
+    const refreshOnVisibility = () => {
+      if (document.visibilityState === 'visible') refresh();
+    };
+    window.addEventListener('evolyn:nutrition-weight-updated', refresh);
+    window.addEventListener('evolyn:nutrition-reminders-updated', refresh);
+    window.addEventListener('evolyn:nutrition-meal-states-updated', refresh);
+    window.addEventListener('evolyn:myplant-reminders-updated', refresh);
+    document.addEventListener('visibilitychange', refreshOnVisibility);
     return () => {
       cancelled = true;
+      window.removeEventListener('evolyn:nutrition-weight-updated', refresh);
+      window.removeEventListener('evolyn:nutrition-reminders-updated', refresh);
+      window.removeEventListener('evolyn:nutrition-meal-states-updated', refresh);
+      window.removeEventListener('evolyn:myplant-reminders-updated', refresh);
+      document.removeEventListener('visibilitychange', refreshOnVisibility);
     };
   }, [user]);
 
@@ -323,6 +374,7 @@ export function ReminderCenter() {
       ...deriveNutritionReminders(mealReminders, undefined, skippedMealsToday),
       ...deriveWeightReminder(weightReminder, latestWeightDay, getTodaySaoPaulo()),
       ...deriveTrainingReminder(user?.ab_training_profile_v2),
+      ...deriveMyPlantReminder(plant?.settings, plant?.today),
     ],
     [
       activities,
@@ -332,6 +384,7 @@ export function ReminderCenter() {
       latestWeightDay,
       skippedMealsToday,
       user?.ab_training_profile_v2,
+      plant,
     ],
   );
 
@@ -345,6 +398,7 @@ export function ReminderCenter() {
       'routine',
       'nutrition',
       'training',
+      'myplant',
     ];
     return order.filter((kind) => present.has(kind));
   }, [derivedReminders]);
@@ -835,69 +889,88 @@ export function ReminderCenter() {
         ))}
       </div>
 
-      {derivedReminders.length > 0 ? (
+      {!derivedHydrated || derivedReminders.length > 0 ? (
         <div className="personal-notifications__list personal-notifications__list--derived">
           <p className="personal-notifications__list-label">Lembretes derivados</p>
-          {derivedFilterOptions.length > 1 ? (
+          {!derivedHydrated ? (
             <div
-              className="derived-reminder-filters"
-              role="tablist"
-              aria-label="Filtrar lembretes derivados"
+              className="derived-reminders-loading"
+              role="status"
+              aria-live="polite"
+              aria-busy="true"
             >
-              <button
-                type="button"
-                role="tab"
-                aria-selected={derivedFilter === 'all'}
-                className={`derived-reminder-filters__chip${derivedFilter === 'all' ? ' is-on' : ''}`}
-                onClick={() => setDerivedFilter('all')}
-              >
-                Todos
-              </button>
-              {derivedFilterOptions.map((kind) => (
-                <button
-                  key={kind}
-                  type="button"
-                  role="tab"
-                  aria-selected={derivedFilter === kind}
-                  className={`derived-reminder-filters__chip${derivedFilter === kind ? ' is-on' : ''}`}
-                  onClick={() => setDerivedFilter(kind)}
-                >
-                  {DERIVED_FILTER_LABELS[kind]}
-                </button>
-              ))}
+              <p className="derived-reminders-loading__status">
+                <LoaderCircle className="is-spinning" aria-hidden size={16} strokeWidth={2.6} />
+                Carregando lembretes derivados…
+              </p>
+              <span className="derived-reminders-loading__card" aria-hidden />
+              <span className="derived-reminders-loading__card" aria-hidden />
+              <span className="derived-reminders-loading__card" aria-hidden />
             </div>
-          ) : null}
-          {filteredDerivedReminders.length === 0 ? (
-            <p className="derived-reminder-filters__empty">Nenhum lembrete neste filtro.</p>
-          ) : null}
-          {filteredDerivedReminders.map((reminder) => {
-            const badge = derivedSourceBadge(reminder.id);
-            const editTarget = derivedReminderEditTarget(reminder.id);
-            return (
-              <article
-                key={reminder.id}
-                className={`personal-notification-card personal-notification-card--derived personal-notification-card--${reminder.color}`}
-              >
-                <div className="personal-notification-card__hit personal-notification-card__hit--static">
-                  <span className="personal-notification-card__content personal-notification-card__content--derived">
-                    <span className="personal-notification-card__derived-head">
-                      <strong className="personal-notification-card__derived-title">{reminder.title}</strong>
-                      {badge ? <span className={badge.className}>{badge.label}</span> : null}
-                    </span>
-                    <small>{summarizePersonalNotificationSchedule(reminder)}</small>
-                  </span>
-                </div>
-                <Link
-                  to={editTarget.to}
-                  state={editTarget.state}
-                  className="personal-notification-card__cta"
-                  aria-label={editTarget.ariaLabel}
+          ) : (
+            <>
+              {derivedFilterOptions.length > 1 ? (
+                <div
+                  className="derived-reminder-filters"
+                  role="tablist"
+                  aria-label="Filtrar lembretes derivados"
                 >
-                  {editTarget.label}
-                </Link>
-              </article>
-            );
-          })}
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={derivedFilter === 'all'}
+                    className={`derived-reminder-filters__chip${derivedFilter === 'all' ? ' is-on' : ''}`}
+                    onClick={() => setDerivedFilter('all')}
+                  >
+                    Todos
+                  </button>
+                  {derivedFilterOptions.map((kind) => (
+                    <button
+                      key={kind}
+                      type="button"
+                      role="tab"
+                      aria-selected={derivedFilter === kind}
+                      className={`derived-reminder-filters__chip${derivedFilter === kind ? ' is-on' : ''}`}
+                      onClick={() => setDerivedFilter(kind)}
+                    >
+                      {DERIVED_FILTER_LABELS[kind]}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+              {filteredDerivedReminders.length === 0 ? (
+                <p className="derived-reminder-filters__empty">Nenhum lembrete neste filtro.</p>
+              ) : null}
+              {filteredDerivedReminders.map((reminder) => {
+                const badge = derivedSourceBadge(reminder.id);
+                const editTarget = derivedReminderEditTarget(reminder.id);
+                return (
+                  <article
+                    key={reminder.id}
+                    className={`personal-notification-card personal-notification-card--derived personal-notification-card--${reminder.color}`}
+                  >
+                    <div className="personal-notification-card__hit personal-notification-card__hit--static">
+                      <span className="personal-notification-card__content personal-notification-card__content--derived">
+                        <span className="personal-notification-card__derived-head">
+                          <strong className="personal-notification-card__derived-title">{reminder.title}</strong>
+                          {badge ? <span className={badge.className}>{badge.label}</span> : null}
+                        </span>
+                        <small>{summarizePersonalNotificationSchedule(reminder)}</small>
+                      </span>
+                    </div>
+                    <Link
+                      to={editTarget.to}
+                      state={editTarget.state}
+                      className="personal-notification-card__cta"
+                      aria-label={editTarget.ariaLabel}
+                    >
+                      {editTarget.label}
+                    </Link>
+                  </article>
+                );
+              })}
+            </>
+          )}
         </div>
       ) : null}
 

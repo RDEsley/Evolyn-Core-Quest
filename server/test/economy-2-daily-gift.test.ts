@@ -67,25 +67,26 @@ function makeUser(overrides: Partial<UserRecord> = {}): UserRecord {
 }
 
 describe('Economy 2.0 — activity pool', () => {
-  it('paga 30 XP full e 10 mínimo', () => {
+  it('paga 20 XP full e 10 mínimo', () => {
     expect(
       computeActivityReward({ kind: 'full', alreadyCompletedToday: false }).xp,
     ).toBe(ACTIVITY_XP_FULL);
     expect(
       computeActivityReward({ kind: 'minimum', alreadyCompletedToday: false }).xp,
     ).toBe(ACTIVITY_XP_MINIMUM);
-    expect(ACTIVITY_XP_FULL).toBe(30);
+    expect(ACTIVITY_XP_FULL).toBe(20);
     expect(ACTIVITY_XP_MINIMUM).toBe(10);
+    expect(ACTIVITY_DAILY_XP_CAP).toBe(100);
   });
 
   it('enche o pool de atividade até o teto; depois = 0', () => {
     const user = makeUser();
     let total = 0;
-    for (let i = 0; i < 8; i += 1) {
+    for (let i = 0; i < 5; i += 1) {
       total += awardActivityXp(user, ACTIVITY_XP_FULL);
     }
-    expect(total).toBe(240);
-    expect(awardActivityXp(user, ACTIVITY_XP_FULL)).toBe(10);
+    expect(total).toBe(ACTIVITY_DAILY_XP_CAP);
+    expect(awardActivityXp(user, ACTIVITY_XP_FULL)).toBe(0);
     expect(user.xp_diario.activity_ganho_hoje).toBe(ACTIVITY_DAILY_XP_CAP);
     expect(awardActivityXp(user, ACTIVITY_XP_FULL)).toBe(0);
     expect(user.gamificacao.nivel_xp).toBe(ACTIVITY_DAILY_XP_CAP);
@@ -201,10 +202,10 @@ describe('Economy 2.0 — presente diário RNG', () => {
 
   it('apply concede XP/folhas/gems/frozen/cosmetic sem consumir pool de atividade', () => {
     const user = makeUser();
-    user.xp_diario.activity_ganho_hoje = 250;
+    user.xp_diario.activity_ganho_hoje = ACTIVITY_DAILY_XP_CAP;
     applyDailyGiftReward(user as never, { type: 'xp', xp: 35 });
     expect(user.gamificacao.nivel_xp).toBe(35);
-    expect(user.xp_diario.activity_ganho_hoje).toBe(250);
+    expect(user.xp_diario.activity_ganho_hoje).toBe(ACTIVITY_DAILY_XP_CAP);
 
     applyDailyGiftReward(user as never, { type: 'leaves', leaves: 20 });
     expect(user.cosmeticos.moedas).toBe(20);

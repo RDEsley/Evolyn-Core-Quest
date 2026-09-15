@@ -12,7 +12,7 @@ export interface DaySnapshot {
   /** Economy 2.0 — pool de atividades/checks (Presente Diário). */
   activity_xp_hoje?: number;
   activity_xp_cap?: number;
-  /** true = meta 250 atingida e presente ainda não resgatado. */
+  /** true = meta 100 atingida e presente ainda não resgatado. */
   daily_gift_ready?: boolean;
   /** Missão em destaque (assignments reais) — evita fetch extra na Home. */
   featured_quest?: {
