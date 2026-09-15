@@ -1,21 +1,41 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ImageOff } from 'lucide-react';
 import type { PlantExpression, PlantGaze, PlantStage } from '@shared/myplant';
 import { MYPLANT_POT_ASSETS, MYPLANT_STAGE_ASSETS, PLANT_STAGE_VISUALS } from './myplant-assets';
 import { PlantFaceRig } from './PlantFaceRig';
+import { PlantSpeechBubble } from './PlantSpeechBubble';
+import { canPlantSpeak, pickPlantSpeechLine } from './plant-speech';
 
 interface Props {
   stage: PlantStage;
   reaction: PlantExpression;
   waterProgress?: number;
+  /** Incrementa após uma rega bem-sucedida para disparar fala (D3+). */
+  speechNonce?: number;
 }
 
-export function MyPlantScene({ stage, reaction, waterProgress = 0 }: Props) {
+export function MyPlantScene({ stage, reaction, waterProgress = 0, speechNonce = 0 }: Props) {
   const [blinking, setBlinking] = useState(false);
   const [gaze, setGaze] = useState<PlantGaze>('center');
   const [missing, setMissing] = useState(false);
+  const [speech, setSpeech] = useState<string | null>(null);
+  const lastSpeech = useRef<string | null>(null);
+  const lastNonce = useRef(0);
   const visual = PLANT_STAGE_VISUALS[stage];
   const timers = useRef<number[]>([]);
+
+  useEffect(() => {
+    setSpeech(null);
+  }, [stage]);
+
+  useEffect(() => {
+    if (!speechNonce || speechNonce === lastNonce.current) return;
+    lastNonce.current = speechNonce;
+    if (!canPlantSpeak(stage)) return;
+    const line = pickPlantSpeechLine(lastSpeech.current);
+    lastSpeech.current = line;
+    setSpeech(line);
+  }, [speechNonce, stage]);
 
   useEffect(() => {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -36,13 +56,15 @@ export function MyPlantScene({ stage, reaction, waterProgress = 0 }: Props) {
     };
   }, [reaction, visual.showFace]);
 
+  const clearSpeech = useCallback(() => setSpeech(null), []);
+
   return (
     <div className={`myplant-scene myplant-scene--${reaction}`} style={{ '--water-progress': waterProgress } as React.CSSProperties}>
       <div className="myplant-scene__halo" aria-hidden />
       {waterProgress > 0 ? (
         <div className="myplant-watering-fx" aria-hidden>
           <span className="myplant-water-bubble">{Math.round(waterProgress * 250)} ml</span>
-          <i /><i /><i /><i />
+          <i /><i /><i /><i /><i />
           <b />
         </div>
       ) : null}
@@ -55,11 +77,13 @@ export function MyPlantScene({ stage, reaction, waterProgress = 0 }: Props) {
           '--plant-y': `${visual.yPct}%`,
         } as React.CSSProperties}
       >
+        {speech ? <PlantSpeechBubble text={speech} onDone={clearSpeech} /> : null}
         <img
           className="myplant-character-body"
           src={MYPLANT_STAGE_ASSETS[stage]}
           alt={`Sua planta no estágio ${stage.toUpperCase()}`}
           onError={(event) => { event.currentTarget.hidden = true; setMissing(true); }}
+          draggable={false}
         />
         {visual.showFace && visual.face ? (
           <PlantFaceRig expression={reaction} gaze={gaze} blinking={blinking} layout={visual.face} />

@@ -185,6 +185,20 @@ describe('Economy 2.0 — presente diário RNG', () => {
     expect(mythic.fallback).toBe(true);
   });
 
+  it('reserva cosméticos já sorteados no mesmo lote', () => {
+    const user = makeUser();
+    const allMythicTitles = new Set(mythicTitlePool(new Set()));
+
+    const reward = rollDailyGiftReward(user, {
+      rollBp: 9900,
+      excludedCosmeticIds: allMythicTitles,
+    });
+
+    expect(reward.type).toBe('leaves');
+    expect(reward.leaves).toBe(DAILY_GIFT_MYTHIC_FALLBACK_LEAVES);
+    expect(reward.fallback).toBe(true);
+  });
+
   it('apply concede XP/folhas/gems/frozen/cosmetic sem consumir pool de atividade', () => {
     const user = makeUser();
     user.xp_diario.activity_ganho_hoje = 250;

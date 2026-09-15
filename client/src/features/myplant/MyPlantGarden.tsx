@@ -1,5 +1,6 @@
-import { Camera, Leaf, Palette } from 'lucide-react';
+import { Camera, Droplets, Hexagon, Palette, Sparkles, Sprout } from 'lucide-react';
 import type { PlantExpression, PlantHomeSnapshot } from '@shared/myplant';
+import { BeeBoostButton } from './BeeBoostButton';
 import { FloatingFeedbackLayer } from './FloatingFeedbackLayer';
 import type { FloatingFeedbackItem } from './floating-feedback';
 import { MyPlantMusicButton } from './MyPlantMusicButton';
@@ -13,64 +14,79 @@ interface Props {
   watering: boolean;
   claiming: boolean;
   waterProgress: number;
+  speechNonce?: number;
   feedbacks: FloatingFeedbackItem[];
   onFeedbackExpire: (id: string) => void;
   muted: boolean;
   globalSound: boolean;
   musicBlocked: boolean;
+  boostActive: boolean;
   onMusicToggle: () => void;
   onWater: () => Promise<void>;
   onHoldingChange: (holding: boolean, progress: number) => void;
   onClaimPassive: (origin: HTMLElement) => void;
   onPhoto: () => void;
   onCustomize: () => void;
-  onCollection: () => void;
+  onBeeBoost: (active: boolean) => void;
+  onBeeMessage: (message: string) => void;
 }
 
 export function MyPlantGarden(props: Props) {
   const percent = Math.round(props.snapshot.today.percent * 100);
   const completeToday = props.snapshot.today.growth_awarded;
   return (
-    <section className="myplant-garden" aria-label="Jardim Evolyn">
-      <div className="myplant-sky" aria-hidden>
+    <section
+      data-myplant-photo-target
+      className={['myplant-garden', props.boostActive ? 'myplant-garden--boost' : ''].filter(Boolean).join(' ')}
+      aria-label="Jardim Evolyn"
+    >
+      <div className="myplant-atmosphere" aria-hidden>
         <span className="myplant-orb" />
-        <span className="myplant-cloud myplant-cloud--one" />
-        <span className="myplant-cloud myplant-cloud--two" />
         <span className="myplant-stars" />
-        <span className="myplant-hill myplant-hill--far" />
-        <span className="myplant-hill myplant-hill--near" />
-        <span className="myplant-fence" />
+        <span className="myplant-light-beam" />
+        <span className="myplant-bokeh myplant-bokeh--one" />
+        <span className="myplant-bokeh myplant-bokeh--two" />
+        <span className="myplant-foliage myplant-foliage--left" />
+        <span className="myplant-foliage myplant-foliage--right" />
       </div>
 
       <div className="myplant-hud">
-        <div>
-          <small>{props.snapshot.species === 'sprout_01' ? 'Broto Evolyn' : props.snapshot.species}</small>
-          <strong>{props.snapshot.display_name}</strong>
-          <span>Nível {props.snapshot.level.level} · {props.snapshot.level.label}</span>
+        <span className="myplant-hud__avatar" aria-hidden><Sprout strokeWidth={2.6} /></span>
+        <div className="myplant-hud__identity">
+          <span><Sparkles size={12} aria-hidden /> MyPlant · Dia {props.snapshot.growth_day} de 30</span>
+          <div><h1 id="myplant-title">{props.snapshot.display_name}</h1><small>Nível {props.snapshot.level.level}</small></div>
+          <div className="myplant-hud__water-row">
+            <Droplets aria-hidden strokeWidth={2.75} />
+            <b>{props.snapshot.today.water_ml.toLocaleString('pt-BR')} ml</b>
+            <div
+              className="myplant-water-track"
+              role="progressbar"
+              aria-label="Água de hoje"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={percent}
+            >
+              <span style={{ width: `${percent}%` }} />
+            </div>
+            <strong>{percent}%</strong>
+          </div>
         </div>
-        <div className="myplant-hud__water">
-          <span>{props.snapshot.today.water_ml} / {props.snapshot.today.goal_ml} ml</span>
-          <b>{percent}%</b>
+        <div className="myplant-hud__day">
+          <span>Estágio</span>
+          <strong>{props.snapshot.level.label}</strong>
         </div>
-      </div>
-      <div
-        className="myplant-water-track"
-        role="progressbar"
-        aria-label="Água de hoje"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={percent}
-      >
-        <span style={{ width: `${percent}%` }} />
       </div>
 
-      <div className="myplant-shelf" aria-hidden>
-        <span className="myplant-shelf__top" />
-        <span className="myplant-shelf__face" />
-        <span className="myplant-shelf__shadow" />
+      <div className="myplant-surface" aria-hidden>
+        <img src="/media/myplant/environment/garden-table.svg" alt="" />
       </div>
 
-      <MyPlantScene stage={props.snapshot.stage} reaction={props.reaction} waterProgress={props.waterProgress} />
+      <MyPlantScene
+        stage={props.snapshot.stage}
+        reaction={props.reaction}
+        waterProgress={props.waterProgress}
+        speechNonce={props.speechNonce}
+      />
 
       <PassiveGroundLeaves
         amount={props.snapshot.passive.accrued_leaves}
@@ -80,17 +96,43 @@ export function MyPlantGarden(props: Props) {
 
       <FloatingFeedbackLayer items={props.feedbacks} onExpire={props.onFeedbackExpire} />
 
-      <div className="myplant-garden-controls">
+      <div className="myplant-photo-signature" aria-hidden>
+        <span><Sprout /></span>
+        <div>
+          <strong>{props.snapshot.display_name}</strong>
+          <small>MyPlant · Dia {props.snapshot.growth_day}</small>
+        </div>
+      </div>
+
+      <div className="myplant-garden-controls myplant-garden-controls--top">
+        <button
+          type="button"
+          className="myplant-toy-button myplant-toy-button--customize"
+          onClick={props.onCustomize}
+          aria-label="Personalizar planta"
+        >
+          <span className="myplant-toy-button__glow" aria-hidden />
+          <Palette aria-hidden strokeWidth={2.6} />
+        </button>
+        <button
+          type="button"
+          className="myplant-toy-button myplant-toy-button--camera"
+          onClick={props.onPhoto}
+          aria-label="Abrir modo foto"
+        >
+          <span className="myplant-toy-button__glow" aria-hidden />
+          <Camera aria-hidden strokeWidth={2.6} />
+        </button>
+      </div>
+      <div className="myplant-garden-controls myplant-garden-controls--music">
         <MyPlantMusicButton
           muted={props.muted}
           globalEnabled={props.globalSound}
           blocked={props.musicBlocked}
           onToggle={props.onMusicToggle}
         />
-        <button type="button" onClick={props.onPhoto} aria-label="Abrir modo foto"><Camera aria-hidden /></button>
-        <button type="button" onClick={props.onCustomize} aria-label="Personalizar planta"><Palette aria-hidden /></button>
-        <button type="button" onClick={props.onCollection} aria-label="Abrir coleção"><Leaf aria-hidden /></button>
       </div>
+      <BeeBoostButton onBoost={props.onBeeBoost} onMessage={props.onBeeMessage} />
 
       <WaterHoldButton
         busy={props.watering || props.claiming}
@@ -98,6 +140,11 @@ export function MyPlantGarden(props: Props) {
         onComplete={props.onWater}
         onHoldingChange={props.onHoldingChange}
       />
+      {props.boostActive ? (
+        <span className="myplant-boost-aura" aria-hidden>
+          <Hexagon />
+        </span>
+      ) : null}
     </section>
   );
 }

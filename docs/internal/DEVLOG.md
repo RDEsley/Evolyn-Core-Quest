@@ -4,9 +4,11 @@ Memória curta de desenvolvimento para continuidade entre agentes e sessões.
 
 O Git continua sendo a fonte de verdade do histórico detalhado.
 
-### MyPlant polish (local, sem commit)
+### MyPlant visual + boot one-shot (local, sem commit)
 
-- Feedback flutuante auto-dismiss (~1.8s); mesa/shelf reta; folhas visuais 1:5 com asset `leaf-drop.png` + queda; páginas internas com X; workbench coerente com o jardim.
+- Jardim reconstruído como cena contínua, com planta/vaso maiores, superfície ilustrada responsiva, HUD compacto, rega em gota sem anéis e workbench sem vazio estrutural.
+- Folhas passivas usam uma sprite por 5 Folhas reais e encerram a queda por `animationend`; coleção e personalização usam loader contextual.
+- O splash global é exclusivo do início do documento e não retorna em navegação/refetch; Vitest + Testing Library cobrem boot e folhas no cliente.
 
 - Smoke 0.8.0: `getNotifications()` pendente no browser de automação bloqueava `bootstrap()` antes do `createRoot` → recovery do shell (~12s).
 - Fix: cleanup fire-and-forget após mount + soft timeout em `clearDeliveredSystemNotifications`. CI/deploy do 0.8.0 estavam verdes; o `exit_code:1` do watcher era só `vercel project ls --yes` (CLI 59).

@@ -470,47 +470,56 @@ export function SettingsPage() {
 
           <div className={`settings-audio-volumes${som ? '' : ' is-disabled'}`}>
             <p className="settings-audio-volumes__title">Volumes</p>
-            {(
-              [
-                {
-                  key: 'click_volume' as const,
-                  label: 'Som de toque',
-                  hint: 'Clicks e taps da interface',
-                },
-                {
-                  key: 'sfx_volume' as const,
-                  label: 'Som geral',
-                  hint: 'Feedback, conquistas e ações',
-                },
-                {
-                  key: 'music_volume' as const,
-                  label: 'Música de fundo',
-                  hint: 'MyPlant e trilhas ambientes',
-                },
+            <div className="settings-audio-volumes__list">
+              {(
+                [
                   {
-                  key: 'notification_volume' as const,
-                  label: 'Som de notificação',
-                  hint: 'Prévia e alertas com o app aberto (foreground). Volume de notificação nativa no Android é do sistema.',
-                },
-              ] as const
-            ).map((row) => (
-              <label key={row.key} className="settings-audio-volume">
-                <span>
-                  <strong>{row.label}</strong>
-                  <output>{Math.round(volumes[row.key] * 100)}%</output>
-                </span>
-                <small className="settings-audio-volume__hint">{row.hint}</small>
-                <input
-                  type="range"
-                  min={0}
-                  max={1}
-                  step={0.05}
-                  value={volumes[row.key]}
-                  disabled={!som}
-                  onChange={(e) => onVolumeKeyChange(row.key, Number(e.target.value))}
-                />
-              </label>
-            ))}
+                    key: 'click_volume' as const,
+                    label: 'Som de toque',
+                    hint: 'Clicks e taps',
+                  },
+                  {
+                    key: 'sfx_volume' as const,
+                    label: 'Som geral',
+                    hint: 'Feedback e conquistas',
+                  },
+                  {
+                    key: 'music_volume' as const,
+                    label: 'Música de fundo',
+                    hint: 'MyPlant e ambientes',
+                  },
+                  {
+                    key: 'notification_volume' as const,
+                    label: 'Notificação',
+                    hint: 'App aberto · nativo = sistema',
+                    title:
+                      'Prévia e alertas com o app aberto. No Android, o volume de notificação nativa é do sistema.',
+                  },
+                ] as const
+              ).map((row) => (
+                <label
+                  key={row.key}
+                  className="settings-audio-volume"
+                  title={'title' in row ? row.title : row.hint}
+                >
+                  <span className="settings-audio-volume__head">
+                    <strong>{row.label}</strong>
+                    <small>{row.hint}</small>
+                    <output>{Math.round(volumes[row.key] * 100)}%</output>
+                  </span>
+                  <input
+                    type="range"
+                    min={0}
+                    max={1}
+                    step={0.05}
+                    value={volumes[row.key]}
+                    disabled={!som}
+                    onChange={(e) => onVolumeKeyChange(row.key, Number(e.target.value))}
+                    aria-label={`${row.label}: ${row.hint}`}
+                  />
+                </label>
+              ))}
+            </div>
           </div>
 
           <div className="settings-audio-pack-card">

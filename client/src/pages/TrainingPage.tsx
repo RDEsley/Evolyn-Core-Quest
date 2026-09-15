@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Bookmark, Check, Cloud, Cog, Flame, GraduationCap, Leaf, LibraryBig, Podium } from 'lucide-react';
+import { Bookmark, Check, Cloud, Cog, Flame, GraduationCap, Leaf, LibraryBig, Music2, Podium } from 'lucide-react';
 import { arrayMove } from '@dnd-kit/sortable';
 import type { DragEndEvent } from '@dnd-kit/core';
 import { CreateSchemeModal } from '@/components/builder/CreateSchemeModal';
@@ -19,6 +19,8 @@ import { WorkoutQueueList } from '@/components/builder/WorkoutQueueList';
 import { MuscleTagGroup } from '@/components/builder/MuscleTag';
 import { AbTrainingProfileWizard } from '@/components/training/AbTrainingProfileWizard';
 import { CoreJourneySection } from '@/components/training/CoreJourneySection';
+import { TrainingPlaylistSheet } from '@/features/training-music/TrainingPlaylistSheet';
+import '@/features/training-music/training-playlist.css';
 import { presetToQueue, sugeridoToQueue } from '@/components/builder/queue-utils';
 import {
   filterSimilarPresets,
@@ -157,6 +159,7 @@ export function TrainingPage() {
   const [showCreateScheme, setShowCreateScheme] = useState(false);
   const [showSaveWorkout, setShowSaveWorkout] = useState(false);
   const [showAbPlan, setShowAbPlan] = useState(false);
+  const [showTrainingPlaylist, setShowTrainingPlaylist] = useState(false);
   const [abPlanEntryScreen, setAbPlanEntryScreen] = useState<'default' | 'custom'>('default');
   const [customizedIndices, setCustomizedIndices] = useState<Set<number>>(new Set());
   const [dismissedCardKey, setDismissedCardKey] = useState<string | null>(null);
@@ -917,6 +920,15 @@ export function TrainingPage() {
           >
             <LibraryBig size={20} aria-hidden />
           </Link>
+          <button
+            type="button"
+            className="game-icon-btn game-icon-btn--header"
+            aria-label="Abrir playlist de treino"
+            title="Playlist de treino"
+            onClick={() => setShowTrainingPlaylist(true)}
+          >
+            <Music2 size={20} aria-hidden />
+          </button>
           <Link
             to="/ranking"
             className="game-icon-btn game-icon-btn--header"
@@ -1244,6 +1256,11 @@ export function TrainingPage() {
           setCustomizedIndices(new Set());
           void runRecommendLoad('background');
         }}
+      />
+
+      <TrainingPlaylistSheet
+        open={showTrainingPlaylist}
+        onClose={() => setShowTrainingPlaylist(false)}
       />
 
       <BuilderStickyBar

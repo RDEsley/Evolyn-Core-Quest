@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Check, Droplets, LoaderCircle, Sprout, X } from 'lucide-react';
+import { Check, Droplets, Sprout, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import type { PlantCollectionSnapshot } from '@shared/myplant';
 import { getMyPlantCollection } from '@/lib/api/plant';
 import { MyPlantScene } from '@/features/myplant/MyPlantScene';
+import { MyPlantLoader } from '@/features/myplant/MyPlantLoader';
 import '@/features/myplant/myplant.css';
 
 export function MyPlantCollectionPage() {
@@ -19,16 +20,11 @@ export function MyPlantCollectionPage() {
   }, []);
 
   if (!collection) {
+    if (!loadError) return <MyPlantLoader label="Organizando sua coleção…" />;
     return (
       <div className="myplant-loading">
-        {loadError ? (
-          <>
-            <p>Não foi possível abrir a coleção.</p>
-            <button type="button" onClick={() => navigate('/myplant')}>Fechar</button>
-          </>
-        ) : (
-          <><LoaderCircle className="animate-spin" aria-hidden />Carregando coleção…</>
-        )}
+        <p>Não foi possível abrir a coleção.</p>
+        <button type="button" onClick={() => navigate('/myplant')}>Fechar</button>
       </div>
     );
   }

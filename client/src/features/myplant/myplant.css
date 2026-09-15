@@ -1,305 +1,175 @@
 .myplant-page {
-  --sky-top: #bceee0; --sky-bottom: #fff1ba; --hill-far: #86c987; --hill-near: #4d9c68;
-  min-height: calc(100dvh - 7rem); margin: -.75rem -.75rem 0; padding-bottom: calc(6.8rem + env(safe-area-inset-bottom));
-  overflow: clip; color: #17382e; background: linear-gradient(#eef8e9, #d9edce 55%, #bfdfb1);
+  --garden-sky: #b9eee1;
+  --garden-haze: #ecf7c8;
+  --garden-depth: #39795a;
+  --garden-ink: #17382e;
+  /* Sem min-height/padding extras: o scroll deve parar no fim do workbench/imagem */
+  min-height: 0;
+  margin: -.75rem -.75rem calc(-7rem - env(safe-area-inset-bottom, 0px));
+  padding-bottom: 0;
+  overflow-x: clip;
+  color: var(--garden-ink);
+  background: linear-gradient(180deg, #d7f2df 0, #eef7da 42rem, #e8f3df 100%);
 }
-.myplant-page--morning { --sky-top: #c6f3e7; --sky-bottom: #ffedb8; --orb: #fff3a2; }
-.myplant-page--day { --sky-top: #9de8e6; --sky-bottom: #eaf8c5; --orb: #fff7a1; }
-.myplant-page--sunset { --sky-top: #96dcd7; --sky-bottom: #ffc29f; --orb: #ffb55e; --hill-far: #7bb278; }
-.myplant-page--night { --sky-top: #173e52; --sky-bottom: #4e766c; --orb: #fff4cc; --hill-far: #356b5c; --hill-near: #235343; color: #eefbf5; }
-.myplant-header { display:flex; align-items:center; justify-content:space-between; width:min(100%,46rem); min-height:4.4rem; margin:auto; padding:.85rem 1rem .6rem; }
-.myplant-header div { display:grid; gap:.12rem; }
-.myplant-header span { display:flex; align-items:center; gap:.3rem; color:#087a5a; font-size:.63rem; font-weight:900; letter-spacing:.12em; text-transform:uppercase; }
-.myplant-header h1 { margin:0; font-size:clamp(1.75rem,7vw,2.35rem); line-height:1; font-weight:950; }
-.myplant-header small { border:1px solid rgb(255 255 255 / 70%); border-radius:999px; padding:.45rem .7rem; color:#17654f; background:rgb(255 255 255 / 62%); font-size:.66rem; font-weight:850; }
-.myplant-page--night .myplant-header span,.myplant-page--night .myplant-header small { color:#d9fff0; }
-.myplant-offline { display:flex; align-items:center; justify-content:center; gap:.35rem; width:calc(100% - 1.5rem); margin:0 auto .5rem; border:1px solid #f0d58c; border-radius:.85rem; padding:.55rem .7rem; background:#fff9df; color:#765518; font-size:.72rem; font-weight:750; }
+@media (min-width: 768px) {
+  .myplant-page {
+    margin-bottom: -2rem; /* cancela md:pb-8 do <main> */
+  }
+}
+.myplant-page--morning { --garden-sky:#c8f2e6; --garden-haze:#fff0bd; --garden-depth:#4d8c63; --garden-orb:#fff4a9; }
+.myplant-page--day { --garden-sky:#a6e8e3; --garden-haze:#eaf5bc; --garden-depth:#347b59; --garden-orb:#fff5a3; }
+.myplant-page--sunset { --garden-sky:#91d9d4; --garden-haze:#ffc5a2; --garden-depth:#516f59; --garden-orb:#ffb460; }
+.myplant-page--night { --garden-sky:#153848; --garden-haze:#496b61; --garden-depth:#173f35; --garden-orb:#fff3cf; --garden-ink:#effdf6; }
+.myplant-offline { display:flex;align-items:center;justify-content:center;gap:.35rem;width:min(calc(100% - 1.5rem),44rem);margin:.55rem auto;border:1px solid #efd48b;border-radius:.9rem;padding:.58rem .75rem;color:#74551b;background:#fff8dc;font-size:.7rem;font-weight:780; }
 
 .myplant-garden {
-  position:relative; width:min(100%,46rem); min-height:clamp(37rem,150vw,50rem); margin:auto;
-  overflow:hidden; isolation:isolate;
-  background:
-    linear-gradient(180deg, var(--sky-top) 0%, var(--sky-bottom) 52%, #9dcb78 68%, #6fa35a 100%);
-  box-shadow:0 24px 64px rgb(24 78 58 / 20%);
+  /* Sem isolation/z-index: o botão de água precisa competir com o workbench no mesmo stacking context. */
+  position:relative;
+  width:min(100%,46rem);
+  min-height:clamp(38rem,145vw,45rem);
+  margin:0 auto;
+  overflow:visible;
   border-radius:0;
+  background:
+    radial-gradient(circle at 16% 40%, rgb(255 255 255 / 34%) 0 1px, transparent 2px) 0 0/34px 32px,
+    linear-gradient(180deg,var(--garden-sky) 0%,var(--garden-haze) 48%,#7ebb73 70%,var(--garden-depth) 100%);
+  box-shadow:0 24px 55px rgb(30 78 57 / 18%);
 }
-.myplant-sky { position:absolute; z-index:0; inset:0; overflow:hidden; pointer-events:none; }
-.myplant-orb { position:absolute; top:8%; right:10%; width:4.5rem; aspect-ratio:1; border-radius:50%; background:var(--orb); box-shadow:0 0 45px color-mix(in srgb,var(--orb) 70%,transparent); }
-.myplant-page--night .myplant-orb { width:3.7rem; box-shadow:inset -13px -7px 0 #d9d7ad,0 0 38px #fff4cc66; }
-.myplant-stars { display:none; position:absolute; inset:3% 4% 42%; opacity:.8; background-image:radial-gradient(circle,#fff 0 1px,transparent 1.7px); background-size:43px 37px; }
+.myplant-atmosphere { position:absolute;z-index:0;inset:0;overflow:hidden;pointer-events:none; }
+.myplant-orb { position:absolute;top:6%;right:7%;width:5.6rem;aspect-ratio:1;border-radius:50%;background:var(--garden-orb);box-shadow:0 0 4rem color-mix(in srgb,var(--garden-orb) 68%,transparent);opacity:.82; }
+.myplant-page--night .myplant-orb { width:4rem;box-shadow:inset -14px -7px 0 #d7d5ad,0 0 2.5rem #fff4cc5c; }
+.myplant-stars { display:none;position:absolute;inset:2% 3% 42%;opacity:.7;background-image:radial-gradient(circle,#fff 0 1px,transparent 1.6px);background-size:39px 34px; }
 .myplant-page--night .myplant-stars { display:block; }
-.myplant-cloud { position:absolute; width:7rem; height:1.6rem; border-radius:999px; background:rgb(255 255 255 / 54%); filter:blur(.4px); animation:myplant-cloud 22s linear infinite alternate; }
-.myplant-cloud::before,.myplant-cloud::after { content:""; position:absolute; bottom:0; border-radius:50%; background:inherit; }
-.myplant-cloud::before { left:18%; width:2.8rem; height:2.8rem; }.myplant-cloud::after { right:13%; width:2rem; height:2rem; }
-.myplant-cloud--one { top:22%; left:-5%; }.myplant-cloud--two { top:34%; right:-5%; transform:scale(.72); animation-delay:-9s; }
-.myplant-hill { position:absolute; left:-12%; width:124%; height:34%; border-radius:55% 55% 0 0; }
-.myplant-hill--far { bottom:27%; background:var(--hill-far); }
-.myplant-hill--near { bottom:16%; background:var(--hill-near); opacity:.96; }
-.myplant-fence { position:absolute; left:0; right:0; bottom:24%; height:4.2rem; opacity:.55; background:repeating-linear-gradient(90deg,transparent 0 22px,#e8d5ac 22px 34px,transparent 34px 45px),linear-gradient(transparent 45%,#c7a878 46% 60%,transparent 61%); }
-.myplant-shelf { position:absolute; z-index:3; left:0; right:0; bottom:0; height:27%; pointer-events:none; }
-.myplant-shelf__top { position:absolute; left:0; right:0; top:0; height:0.55rem; border-radius:0.2rem 0.2rem 0 0; background:linear-gradient(180deg,#d9a574,#b9814a); }
-.myplant-shelf__face { position:absolute; inset:0.45rem 0 0; background:
-  linear-gradient(180deg,#c48955 0 8%,#a86b3d 8% 14%,#96572f 14% 100%);
-  box-shadow:inset 0 14px 22px rgb(74 36 18 / 22%);
-}
-.myplant-shelf__face::after { content:""; position:absolute; inset:0; opacity:.18; background:repeating-linear-gradient(90deg,transparent 0 38px,rgb(78 38 18 / 55%) 38px 40px); }
-.myplant-shelf__shadow { position:absolute; left:8%; right:8%; top:-0.55rem; height:0.9rem; border-radius:50%; background:radial-gradient(ellipse,rgb(40 24 12 / 28%),transparent 70%); filter:blur(2px); }
+.myplant-light-beam { position:absolute;top:-12%;left:-12%;width:62%;height:70%;transform:rotate(-13deg);background:linear-gradient(90deg,transparent,rgb(255 255 255 / 18%),transparent);filter:blur(14px); }
+.myplant-bokeh { position:absolute;width:5.5rem;aspect-ratio:1;border-radius:50%;background:rgb(255 255 255 / 18%);filter:blur(1px);animation:myplant-drift 9s ease-in-out infinite; }
+.myplant-bokeh--one { top:25%;left:-2.5rem; }.myplant-bokeh--two { top:35%;right:-3rem;width:7rem;animation-delay:-4s; }
+.myplant-foliage { position:absolute;bottom:22%;width:11rem;height:15rem;opacity:.28;filter:blur(.2px); }
+.myplant-foliage::before,.myplant-foliage::after { content:"";position:absolute;width:6.2rem;height:3.1rem;border-radius:100% 0 100% 0;background:#1d6b48;box-shadow:1.8rem -3.1rem 0 #4a9a61,-.8rem -6rem 0 #2f8052,2.8rem -8.6rem 0 #579f65;transform:rotate(-32deg); }
+.myplant-foliage--left { left:-4.5rem; }.myplant-foliage--right { right:-5rem;transform:scaleX(-1); }
 
-.myplant-hud { position:absolute; z-index:50; top:.85rem; left:.85rem; right:.85rem; display:flex; align-items:flex-start; justify-content:space-between; gap:.65rem; border:1px solid rgb(255 255 255 / 58%); border-radius:1.1rem; padding:.7rem .8rem; color:#173e33; background:rgb(248 255 249 / 72%); box-shadow:0 10px 26px rgb(28 82 64 / 11%); backdrop-filter:blur(12px); }
-.myplant-hud>div:first-child { display:grid; gap:.05rem; min-width:0; }.myplant-hud small { color:#31806a; font-size:.57rem; font-weight:850; text-transform:uppercase; }.myplant-hud strong { overflow:hidden; font-size:1rem; text-overflow:ellipsis; white-space:nowrap; }.myplant-hud span { color:#52766b; font-size:.64rem; font-weight:720; }
-.myplant-hud__water { display:grid; gap:.08rem; text-align:right; white-space:nowrap; }.myplant-hud__water span { font-size:.62rem; }.myplant-hud__water b { color:#1685b7; font-size:1rem; }
-.myplant-water-track { position:absolute; z-index:51; top:5.05rem; left:1.2rem; right:1.2rem; height:.32rem; overflow:hidden; border-radius:999px; background:rgb(255 255 255 / 50%); }.myplant-water-track span { display:block; height:100%; border-radius:inherit; background:linear-gradient(90deg,#39bde3,#36cfad); box-shadow:0 0 10px #5bd4f5; transition:width .6s ease; }
+.myplant-hud { position:absolute;z-index:60;top:.8rem;left:50%;display:grid;grid-template-columns:3rem minmax(0,1fr) auto;align-items:center;gap:.62rem;width:min(calc(100% - 1.35rem),28rem);min-height:5.25rem;transform:translateX(-50%);border:1px solid rgb(255 255 255 / 72%);border-radius:1.65rem;padding:.58rem .7rem;color:#183d32;background:linear-gradient(135deg,rgb(255 255 255 / 90%),rgb(242 255 247 / 75%));box-shadow:0 14px 32px rgb(20 82 61 / 16%),inset 0 1px 0 #fff;backdrop-filter:blur(15px);pointer-events:none; }
+.myplant-hud__avatar { display:grid;place-items:center;width:3rem;aspect-ratio:1;border-radius:1.1rem;color:#fff;background:linear-gradient(145deg,#96e271,#29a876);box-shadow:inset 0 1px 0 #ffffffb8,0 7px 15px #24876130; }.myplant-hud__avatar svg{width:1.55rem;filter:drop-shadow(0 2px 2px #126c4655)}
+.myplant-hud__identity { display:grid;min-width:0;gap:.12rem; }.myplant-hud__identity>span{display:flex;align-items:center;gap:.23rem;color:#168064;font-size:.49rem;font-weight:900;letter-spacing:.07em;text-transform:uppercase}.myplant-hud__identity>div:not(.myplant-hud__water-row){display:flex;align-items:baseline;gap:.35rem;min-width:0}.myplant-hud h1{max-width:10.5rem;margin:0;overflow:hidden;font-size:1rem;line-height:1.05;text-overflow:ellipsis;white-space:nowrap}.myplant-hud__identity small{color:#32a36e;font-size:.61rem;font-weight:900}
+.myplant-hud__water-row{display:grid;grid-template-columns:.8rem auto minmax(3rem,1fr) auto;align-items:center;gap:.3rem;color:#238aa5}.myplant-hud__water-row>svg{width:.75rem}.myplant-hud__water-row>b,.myplant-hud__water-row>strong{font-size:.56rem;white-space:nowrap}.myplant-water-track{position:relative;height:.3rem;overflow:hidden;border-radius:999px;background:#dce2e1}.myplant-water-track span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#37c9e7,#27bfa0);box-shadow:0 0 8px #62dff0;transition:width .55s ease}
+.myplant-hud__day{display:grid;place-items:center;max-width:4.6rem;border-radius:1rem;padding:.42rem .48rem;color:#23654f;background:#e2f7e9}.myplant-hud__day span{font-size:.43rem;font-weight:850;letter-spacing:.07em;text-transform:uppercase}.myplant-hud__day strong{max-width:4rem;overflow:hidden;font-size:.59rem;text-align:center;text-overflow:ellipsis;white-space:nowrap}
 
-.myplant-scene { position:absolute; z-index:10; left:50%; bottom:14%; width:min(100%,30rem); height:clamp(18.5rem,76vw,27rem); transform:translateX(-50%); isolation:isolate; }
-.myplant-scene__halo { position:absolute; z-index:0; inset:7% 8% 18%; border-radius:50%; opacity:.75; background:radial-gradient(circle,rgb(255 249 174 / 80%),rgb(125 225 166 / 20%) 50%,transparent 72%); filter:blur(5px); transition:transform .4s,opacity .4s; }
-.myplant-character-rig { position:absolute; z-index:20; inset:2% 8% 20%; transform:translate(var(--plant-x),var(--plant-y)) scale(var(--plant-scale)); transform-origin:50% 92%; animation:myplant-breathe 5.6s ease-in-out infinite; }
-.myplant-character-body { display:block; width:100%; height:100%; object-fit:contain; object-position:center bottom; user-select:none; -webkit-user-drag:none; }.myplant-scene img[hidden]{display:none}
-.myplant-pot { position:absolute; left:50%; width:64%; height:40%; object-fit:contain; object-position:center bottom; transform:translateX(-50%); pointer-events:none; user-select:none; }.myplant-pot--back{z-index:10;bottom:2%}.myplant-pot--front{z-index:30;bottom:2%}
-.myplant-face { position:absolute; z-index:21; left:var(--face-x); top:var(--face-y); width:52%; overflow:visible; transform:translate(-50%,-50%) scale(var(--face-scale)); transform-origin:center; }.myplant-face__eyes{transform-origin:70px 43px;transition:transform 120ms ease}.myplant-face__brows path,.myplant-face__sleep path,.myplant-face__mouth{fill:none;stroke:#34351f;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}.myplant-face__mouth--happy{fill:#f25b63;stroke:#7e3334;stroke-width:2.6}.myplant-face__mouth--watering{fill:#733b31;stroke:#44251f}
+.myplant-surface { position:absolute;z-index:2;right:-5%;bottom:0;left:-5%;height:28%;pointer-events:none; }
+.myplant-surface img { display:block;width:100%;height:100%;object-fit:cover;filter:drop-shadow(0 -8px 12px rgb(27 57 37 / 16%)); }
+.myplant-scene { position:absolute;z-index:3;left:50%;bottom:15%;width:min(112%,32rem);height:clamp(22rem,98vw,29rem);transform:translateX(-50%);isolation:isolate; }
+.myplant-scene__halo { position:absolute;z-index:0;inset:9% 9% 15%;border-radius:50%;opacity:.72;background:radial-gradient(circle,rgb(255 251 191 / 74%),rgb(130 228 170 / 17%) 52%,transparent 72%);filter:blur(6px);transition:transform .4s,opacity .4s; }
+.myplant-character-rig { position:absolute;z-index:20;inset:0 5% 20%;transform:translate(var(--plant-x),var(--plant-y)) scale(var(--plant-scale));transform-origin:50% 94%;animation:myplant-breathe 5.6s ease-in-out infinite; }
+.myplant-character-body { display:block;width:100%;height:100%;object-fit:contain;object-position:center bottom;user-select:none;-webkit-user-drag:none; }.myplant-scene img[hidden]{display:none}
+.myplant-pot { position:absolute;left:50%;width:77%;height:48%;object-fit:contain;object-position:center bottom;transform:translateX(-50%);pointer-events:none;user-select:none;filter:drop-shadow(0 13px 10px rgb(45 52 31 / 22%)); }.myplant-pot--back{z-index:10;bottom:0}.myplant-pot--front{z-index:30;bottom:0}
+.myplant-face { position:absolute;z-index:21;left:var(--face-x);top:var(--face-y);width:52%;overflow:visible;transform:translate(-50%,-50%) scale(var(--face-scale));transform-origin:center; }.myplant-face__eyes{transform-origin:70px 43px;transition:transform 120ms ease}.myplant-face__brows path,.myplant-face__sleep path,.myplant-face__mouth{fill:none;stroke:#34351f;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}.myplant-face__mouth--happy{fill:#f25b63;stroke:#7e3334;stroke-width:2.6}.myplant-face__mouth--watering{fill:#733b31;stroke:#44251f}
 .myplant-scene--happy .myplant-character-rig,.myplant-scene--complete_today .myplant-character-rig{animation:myplant-happy .72s cubic-bezier(.2,.9,.25,1.15) 2}.myplant-scene--growth_surprise .myplant-character-rig{animation:myplant-grow 1.2s cubic-bezier(.2,.9,.25,1.1)}.myplant-scene--growth_surprise .myplant-scene__halo{opacity:1;transform:scale(1.14)}.myplant-scene--watering .myplant-character-rig{animation:myplant-water-reaction .9s ease-in-out infinite}
-.myplant-scene__asset-notice { position:absolute; z-index:50; left:50%; top:48%; display:flex; align-items:center; gap:.4rem; width:max-content; max-width:84%; transform:translate(-50%,-50%); border:1px dashed #9bcdb9; border-radius:1rem; padding:.7rem .85rem; color:#537267; background:rgb(247 255 251 / 92%); font-size:.7rem; font-weight:750; }
-.myplant-watering-fx { position:absolute; z-index:45; inset:0; pointer-events:none; }.myplant-water-bubble { position:absolute; top:9%; left:50%; transform:translateX(-50%); border:1px solid #b9edff; border-radius:999px; padding:.35rem .65rem; color:#167a9e; background:#effcffdd; font-size:.7rem; font-weight:900; }.myplant-watering-fx i { position:absolute; top:24%; left:calc(42% + var(--drop-x,0px)); width:.48rem; height:.7rem; border-radius:70% 45% 70% 45%; background:#5dd7ff; opacity:calc(.35 + var(--water-progress)); animation:myplant-drop .72s linear infinite; }.myplant-watering-fx i:nth-of-type(2){--drop-x:25px;animation-delay:-.18s}.myplant-watering-fx i:nth-of-type(3){--drop-x:-28px;animation-delay:-.35s}.myplant-watering-fx i:nth-of-type(4){--drop-x:10px;animation-delay:-.55s}.myplant-watering-fx b { position:absolute; left:50%; bottom:16%; width:35%; aspect-ratio:2.4; transform:translateX(-50%) scale(var(--water-progress)); border:3px solid #6bd9ff99; border-radius:50%; animation:myplant-ripple 1s ease-out infinite; }
+.myplant-scene__asset-notice { position:absolute;z-index:50;top:48%;left:50%;display:flex;align-items:center;gap:.4rem;width:max-content;max-width:84%;transform:translate(-50%,-50%);border:1px dashed #9bcdb9;border-radius:1rem;padding:.7rem .85rem;color:#537267;background:rgb(247 255 251 / 92%);font-size:.7rem;font-weight:750; }
+.myplant-watering-fx{position:absolute;z-index:45;inset:0;pointer-events:none}.myplant-water-bubble{position:absolute;top:10%;left:50%;transform:translateX(-50%);border-radius:999px;padding:.35rem .65rem;color:#167a9e;background:#effcffdf;box-shadow:0 8px 20px #18596a1f;font-size:.7rem;font-weight:900}.myplant-watering-fx i{position:absolute;top:18%;left:50%;width:.92rem;height:1.28rem;margin-left:calc(-.46rem + var(--drop-x,0px));border-radius:70% 45% 70% 45%;background:linear-gradient(180deg,#b9f6ff,#3bc8f0);box-shadow:0 0 8px rgb(90 220 255 / 55%);opacity:calc(.45 + var(--water-progress) * .55);animation:myplant-drop .78s linear infinite}.myplant-watering-fx i:nth-of-type(1){--drop-x:0px}.myplant-watering-fx i:nth-of-type(2){--drop-x:18px;animation-delay:-.16s;width:1.05rem;height:1.45rem;margin-left:calc(-.525rem + var(--drop-x))}.myplant-watering-fx i:nth-of-type(3){--drop-x:-18px;animation-delay:-.32s;width:1.05rem;height:1.45rem;margin-left:calc(-.525rem + var(--drop-x))}.myplant-watering-fx i:nth-of-type(4){--drop-x:9px;animation-delay:-.48s}.myplant-watering-fx i:nth-of-type(5){--drop-x:-9px;animation-delay:-.64s}.myplant-watering-fx b{position:absolute;bottom:13%;left:50%;width:38%;aspect-ratio:2.4;transform:translateX(-50%) scale(var(--water-progress));border:3px solid #6bd9ff99;border-radius:50%;animation:myplant-ripple 1s ease-out infinite}
 
-.myplant-ground-leaves { position:absolute; z-index:40; left:0.4rem; right:0.4rem; bottom:7.5%; height:9.2rem; pointer-events:none; }
-.myplant-ground-leaf {
-  --leaf-size-rest: 30px;
-  --leaf-size-fall: 36px;
-  position:absolute; display:grid; place-items:center;
-  width:var(--leaf-size-rest); height:var(--leaf-size-rest);
-  border:0; border-radius:0; padding:0; background:transparent; box-shadow:none;
-  transform:rotate(var(--leaf-rotate, 0deg)) scale(var(--leaf-scale, 1));
-  transform-origin:center; pointer-events:auto;
-  filter:drop-shadow(0 5px 7px rgb(28 54 32 / 32%));
-  will-change: transform, opacity;
-}
-.myplant-ground-leaf img {
-  width:100%; height:100%; object-fit:contain; object-position:center;
-  user-select:none; -webkit-user-drag:none; pointer-events:none;
-}
-.myplant-ground-leaf--rest { animation:myplant-leaf-ready 2.6s ease-in-out infinite; }
-.myplant-ground-leaf--falling {
-  width:var(--leaf-size-fall); height:var(--leaf-size-fall);
-  animation:myplant-leaf-fall var(--leaf-fall-ms, 1.1s) cubic-bezier(.22,.62,.28,1) both;
-}
-.myplant-ground-leaf:disabled { opacity:.72; }
-@media (min-width: 390px) {
-  .myplant-ground-leaf { --leaf-size-rest: 32px; --leaf-size-fall: 38px; }
-}
-@media (min-width: 430px) {
-  .myplant-ground-leaf { --leaf-size-rest: 34px; --leaf-size-fall: 40px; }
-}
-.myplant-float-layer {
-  position:absolute; z-index:62; left:50%; bottom:34%; display:grid; gap:.35rem; width:max-content; max-width:84%;
-  transform:translateX(-50%); pointer-events:none;
-}
-.myplant-float-toast {
-  display:flex; align-items:center; gap:.35rem; width:max-content; max-width:100%;
-  border:1px solid rgb(255 255 255 / 88%); border-radius:999px; padding:.5rem .78rem;
-  color:#126c50; background:#f7fff9f0; box-shadow:0 12px 28px rgb(22 75 56 / 18%);
-  font-size:.74rem; font-weight:900; animation:myplant-float-life 1.8s ease-out both;
-  translate:0 calc(var(--float-i, 0) * -0.15rem);
-}
-.myplant-float-toast--water { color:#0f6f8f; background:#f0fcffef; }
-.myplant-float-toast--leaves { color:#1d7a3f; background:#f3ffeff0; }
-.myplant-float-toast--growth { color:#0f7a58; background:#edfff6f0; }
-.myplant-float-toast--reward { color:#8a5a10; background:#fff8eaf0; }
-.myplant-float-toast--error { color:#8a3b2d; background:#fff1edf0; }
-.myplant-garden-controls { position:absolute; z-index:55; top:6rem; right:.8rem; display:grid; gap:.48rem; }
-.myplant-garden-controls button,.myplant-music-button {
-  display:grid; place-items:center; width:2.85rem; height:2.85rem;
-  border:1px solid rgb(255 255 255 / 72%); border-radius:1rem; color:#087a5a;
-  background:rgb(255 255 255 / 78%); box-shadow:0 8px 20px rgb(11 96 71 / 14%); backdrop-filter:blur(8px);
-}
-.myplant-garden-controls svg{width:1.15rem}
-.myplant-garden-controls button:active{transform:scale(.9) rotate(-5deg)}
-.myplant-water-button {
-  --ring-deg:calc(var(--hold-progress) * 360deg);
-  position:absolute; z-index:60; left:50%; bottom:1rem; display:flex; flex-direction:column;
-  align-items:center; justify-content:center; gap:.06rem; width:7.55rem; height:7.55rem;
-  transform:translateX(-50%); overflow:hidden; isolation:isolate;
-  border:.38rem solid rgb(255 255 255 / 84%); border-radius:50%; color:#fff; background:transparent;
-  box-shadow:0 16px 36px rgb(8 91 120 / 28%), 0 0 0 6px rgb(105 214 240 / 22%), inset 0 -6px 12px rgb(0 40 60 / 18%);
-  touch-action:none; user-select:none; font-size:.78rem; font-weight:900;
-}
-.myplant-water-button__ring{position:absolute;inset:-.38rem;border-radius:50%;background:conic-gradient(#b9f7ff var(--ring-deg),transparent 0);z-index:-2;filter:drop-shadow(0 0 8px #8eecff88)}
-.myplant-water-button::before{content:"";position:absolute;inset:.05rem;border-radius:50%;background:linear-gradient(155deg,#4ad5f2,#1284b5 58%,#0d6e9a);z-index:-1}
-.myplant-water-button__fill{position:absolute;left:0;right:0;bottom:0;height:calc(var(--hold-progress) * 100%);background:linear-gradient(180deg,#7cf0dccc,#2eb8c9aa);z-index:-1;transition:height 40ms linear}
-.myplant-water-button small{opacity:.84;font-size:.6rem;letter-spacing:.02em}
-.myplant-water-button:active{transform:translateX(-50%) scale(.94)}
-.myplant-water-button:disabled{filter:saturate(.65);opacity:.82}
-.myplant-water-button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 
-.myplant-workbench {
-  position:relative; width:min(calc(100% - 1.25rem),46rem); margin:-0.35rem auto 0; padding:1.15rem .15rem 1.4rem;
-  color:#17382e; border-radius:1.6rem 1.6rem 0 0;
-  background:
-    radial-gradient(circle at 12% 0, rgb(255 255 255 / 45%), transparent 32%),
-    linear-gradient(180deg, #cae8b8 0%, #e7f5dc 14%, #f4faf0 42%, #eef7ea 100%);
-  box-shadow:0 -10px 28px rgb(40 90 55 / 8%);
-}
-.myplant-panel {
-  border:1px solid rgb(190 220 190 / 80%); border-radius:1.35rem;
-  background:linear-gradient(180deg, rgb(255 255 255 / 94%), rgb(247 252 244 / 92%));
-  box-shadow:0 14px 28px rgb(49 95 59 / 10%);
-}
-.myplant-growth-panel{padding:1rem}
-.myplant-growth-panel header{display:flex;align-items:center;justify-content:space-between;margin-bottom:.85rem}
-.myplant-growth-panel header div{display:grid}
-.myplant-growth-panel header span{color:#4a8062;font-size:.6rem;font-weight:850;text-transform:uppercase}
-.myplant-growth-panel h2,.myplant-panel h2{margin:.1rem 0 0;font-size:1rem}
-.myplant-growth-panel header b{border-radius:999px;padding:.38rem .62rem;color:#087758;background:#dff7e7;font-size:.7rem}
-.myplant-growth-track{display:grid;grid-auto-columns:4.9rem;grid-auto-flow:column;gap:.55rem;overflow-x:auto;padding:.25rem .1rem .7rem;scroll-snap-type:x proximity}
-.myplant-growth-day{display:grid;place-items:center;gap:.18rem;min-height:5.6rem;border:1px solid #d5e4d7;border-radius:1.05rem;padding:.5rem;color:#3d6857;background:linear-gradient(180deg,#f8fbf6,#eef4ec);scroll-snap-align:start}
-.myplant-growth-day>span{display:grid;place-items:center;width:1.85rem;height:1.85rem;border-radius:.7rem;background:#e7eee7}
-.myplant-growth-day svg{width:.85rem}
-.myplant-growth-day strong{font-size:.65rem}
-.myplant-growth-day small{display:flex;align-items:center;justify-content:center;gap:.18rem;color:#678076;font-size:.58rem}
-.myplant-growth-day--claimable{border-color:#6bd39a;color:#087758;background:linear-gradient(145deg,#effff3,#d9fbdc);box-shadow:0 0 0 3px #6bd39a24;animation:myplant-claimable 1.8s ease-in-out infinite}
-.myplant-growth-day--claimed{opacity:.68}
-.myplant-growth-day--locked{filter:saturate(.35)}
-.myplant-growth-complete{margin:.6rem 0 0;color:#47705f;font-size:.7rem;font-weight:700}
-.myplant-next-card,.myplant-link-card,.myplant-info{display:flex;align-items:center;gap:.75rem;width:100%;margin-top:.75rem;padding:.9rem;text-align:left}
-.myplant-next-card>svg,.myplant-link-card>svg:first-child,.myplant-info>svg{flex:0 0 auto;width:1.35rem;color:#168461}
-.myplant-next-card div,.myplant-link-card span{display:grid;gap:.08rem;flex:1}
-.myplant-next-card span,.myplant-link-card small{color:#6a8178;font-size:.62rem}
-.myplant-next-card strong,.myplant-link-card strong{font-size:.78rem}
-.myplant-link-card>svg:last-child{width:1rem;color:#719185}
-.myplant-info{align-items:flex-start}
-.myplant-info strong{font-size:.76rem}
-.myplant-info p{margin:.18rem 0 0;color:#657c73;font-size:.67rem;line-height:1.45}
-.myplant-settings{display:grid;gap:.8rem;margin-top:.75rem;padding:1rem}
-.myplant-settings label{display:flex;align-items:center;justify-content:space-between;gap:.7rem;font-size:.72rem;font-weight:800}
-.myplant-settings>div{display:grid;grid-template-columns:1fr 1fr;gap:.65rem}
-.myplant-settings>div label{display:grid;gap:.3rem}
-.myplant-settings input[type=time],.myplant-settings select{min-height:2.7rem;border:1px solid #cadbd0;border-radius:.75rem;padding:.5rem;background:#fff;font-size:.72rem}
-.myplant-settings input[type=checkbox]{width:2.8rem;height:1.5rem;accent-color:#0c936d}
+.myplant-ground-leaves{--leaf-fall-from:min(22rem,58dvh);position:absolute;z-index:48;left:0;right:0;bottom:max(5.6rem,12%);height:min(46%,19.5rem);pointer-events:none;overflow:visible;}
+.myplant-ground-leaf{--leaf-size-rest:30px;--leaf-size-fall:38px;position:absolute;display:grid;place-items:center;width:var(--leaf-size-rest);height:var(--leaf-size-rest);border:0;padding:0;background:transparent;transform:translate3d(-50%,0,0) rotate(var(--leaf-rotate,0deg)) scale(var(--leaf-scale,1));transform-origin:center;pointer-events:auto;filter:drop-shadow(0 5px 6px rgb(42 37 21 / 38%));will-change:transform,opacity;}
+.myplant-ground-leaf img{width:100%;height:100%;object-fit:contain;user-select:none;-webkit-user-drag:none;pointer-events:none}.myplant-ground-leaf--rest{animation:myplant-leaf-ready 2.8s ease-in-out infinite}.myplant-ground-leaf--falling{width:var(--leaf-size-fall);height:var(--leaf-size-fall);animation:myplant-leaf-fall var(--leaf-fall-ms,2.8s) cubic-bezier(.2,.72,.18,1) forwards}.myplant-ground-leaf--on-pot{z-index:55;filter:drop-shadow(0 10px 12px rgb(30 40 20 / 48%))}.myplant-ground-leaf--golden{z-index:56;filter:drop-shadow(0 0 10px rgb(255 214 90 / 75%)) drop-shadow(0 6px 8px rgb(120 80 10 / 35%))}.myplant-ground-leaf--golden img{animation:myplant-leaf-shine 2.4s ease-in-out infinite}.myplant-ground-leaf--golden.myplant-ground-leaf--falling img{animation:none}.myplant-ground-leaf:disabled{opacity:.65}
+.myplant-float-layer { position:absolute;z-index:70;bottom:34%;left:50%;display:grid;gap:.35rem;width:max-content;max-width:84%;transform:translateX(-50%);pointer-events:none; }.myplant-float-toast { display:flex;align-items:center;gap:.35rem;width:max-content;max-width:100%;border:1px solid rgb(255 255 255 / 88%);border-radius:999px;padding:.5rem .78rem;color:#126c50;background:#f7fff9f0;box-shadow:0 12px 28px rgb(22 75 56 / 18%);font-size:.74rem;font-weight:900;animation:myplant-float-life 1.8s ease-out both;translate:0 calc(var(--float-i,0) * -.15rem); }.myplant-float-toast--water{color:#0f6f8f;background:#f0fcffef}.myplant-float-toast--leaves{color:#1d7a3f;background:#f3ffeff0}.myplant-float-toast--growth{color:#0f7a58;background:#edfff6f0}.myplant-float-toast--reward{color:#8a5a10;background:#fff8eaf0}.myplant-float-toast--error{color:#8a3b2d;background:#fff1edf0}
+.myplant-garden-controls{position:absolute;z-index:65;display:flex;gap:.42rem}.myplant-garden-controls--top{top:6.65rem;right:.7rem}.myplant-garden-controls--music{top:7.05rem;left:.7rem}.myplant-garden-controls button,.myplant-music-button{display:grid;place-items:center;width:2.85rem;height:2.85rem;border:2.5px solid #fff;border-radius:1.05rem;color:#087a5a;background:linear-gradient(160deg,#fff,#e8fbe9);box-shadow:0 8px 0 #1e8a6230,0 12px 22px rgb(11 96 71 / 18%),inset 0 1px 0 #fff}.myplant-garden-controls svg{width:1.15rem}.myplant-garden-controls button:active{transform:scale(.9) translateY(2px);box-shadow:0 4px 0 #1e8a6230,0 8px 16px rgb(11 96 71 / 16%)}
+.myplant-bee-fab{position:absolute;z-index:66;right:.7rem;bottom:8.35rem;display:flex;align-items:center;gap:.35rem;min-height:3.05rem;border:2.5px solid #fff;border-radius:1.2rem;padding:.28rem .55rem .28rem .28rem;color:#8a5a08;background:linear-gradient(160deg,#fff8df,#ffe08a);box-shadow:0 8px 0 #c98a2038,0 14px 24px #8a5a1830}.myplant-bee-fab__lottie{display:grid;place-items:center;width:2.45rem;height:2.45rem;border-radius:1rem;background:radial-gradient(circle at 40% 30%,#fff9,#ffd86a);overflow:hidden}.myplant-bee-fab__label{display:grid;gap:.02rem;text-align:left}.myplant-bee-fab__label strong{font-size:.68rem;font-weight:950;line-height:1}.myplant-bee-fab__label small{font-size:.5rem;font-weight:800;opacity:.78}.myplant-bee-fab.is-active{background:linear-gradient(160deg,#fff,#d9ffe8);color:#0d7a52;box-shadow:0 8px 0 #1e8a6235,0 0 22px #5de0a055}.myplant-bee-fab:active{transform:translateY(2px) scale(.97)}.myplant-boost-aura{position:absolute;z-index:40;left:50%;bottom:28%;width:11rem;height:11rem;transform:translateX(-50%);display:grid;place-items:center;pointer-events:none;opacity:.45;animation:myplant-boost-pulse 1.6s ease-in-out infinite}.myplant-boost-aura svg{width:70%;height:70%;color:#f5c84b}.myplant-garden--boost .myplant-scene{filter:drop-shadow(0 0 18px rgb(255 214 90 / 55%))}
+/* Acima do workbench (z-index 4) e das folhas: flutuando na junção sem ser tampado. */
+.myplant-water-button{position:absolute;z-index:72;bottom:-.35rem;left:50%;display:grid;place-items:center;width:6.55rem;height:6.55rem;transform:translateX(-50%);overflow:hidden;isolation:isolate;border:0;border-radius:50%;padding:0;color:#fff;background:linear-gradient(160deg,#7eecff 0%,#2bb8e4 42%,#0d87bc 100%);box-shadow:0 14px 28px rgb(5 73 104 / 32%),inset 0 2px 0 rgb(255 255 255 / 42%);touch-action:none;user-select:none}.myplant-water-button::after{content:"";position:absolute;inset:auto 12% 6%;height:18%;border-radius:50%;background:rgb(0 65 100 / 22%);filter:blur(6px)}.myplant-water-button__fill{position:absolute;z-index:0;inset:0;transform:scaleY(var(--hold-progress,0));transform-origin:center bottom;background:linear-gradient(180deg,rgb(160 255 240 / 65%),rgb(30 190 210 / 78%));will-change:transform;pointer-events:none}.myplant-water-button.is-filling .myplant-water-button__fill{transition:none}.myplant-water-button:not(.is-filling) .myplant-water-button__fill{transition:transform .18s ease-out}.myplant-water-button__fill::before{content:"";position:absolute;top:-.2rem;left:-12%;width:124%;height:.7rem;border-radius:50%;background:#c8fff6;opacity:calc(.15 + var(--hold-progress,0) * .6);box-shadow:0 0 10px rgb(180 255 245 / 45%)}.myplant-water-button__shine{position:absolute;z-index:1;top:14%;left:18%;width:28%;height:14%;transform:rotate(-22deg);border-radius:999px;background:rgb(255 255 255 / 55%)}.myplant-water-button__content{position:relative;z-index:2;display:grid;place-items:center;gap:.04rem;text-shadow:0 2px 5px rgb(4 68 96 / 35%)}.myplant-water-button__content strong{font-size:.78rem;font-weight:950;letter-spacing:.02em}.myplant-water-button small{opacity:.9;font-size:.58rem;font-weight:800}.myplant-water-button:active{transform:translateX(-50%) translateY(2px) scale(.97);box-shadow:0 8px 18px rgb(5 73 104 / 28%),inset 0 2px 0 rgb(255 255 255 / 35%)}.myplant-water-button:disabled{filter:saturate(.7);opacity:.85}.myplant-water-button:focus-visible{outline:3px solid #efffff;outline-offset:4px}
 
-.myplant-photo-close{position:fixed;z-index:1002;top:calc(.8rem + env(safe-area-inset-top));left:50%;display:flex;align-items:center;gap:.35rem;transform:translateX(-50%);border:1px solid #fff8;border-radius:999px;padding:.55rem .75rem;color:#17382e;background:#fffd;font-size:.7rem;font-weight:850}.myplant-page--photo{position:fixed;z-index:1000;inset:0;margin:0;padding:0;background:transparent}.myplant-page--photo .myplant-header,.myplant-page--photo .myplant-offline,.myplant-page--photo .myplant-workbench,.myplant-page--photo .myplant-hud,.myplant-page--photo .myplant-water-track,.myplant-page--photo .myplant-garden-controls,.myplant-page--photo .myplant-water-button,.myplant-page--photo .myplant-ground-leaves,.myplant-page--photo .myplant-float-layer{display:none}
-.myplant-page--photo .myplant-garden{width:100%;height:100dvh;min-height:0;max-width:none}
-.myplant-photo-active .top-navbar,.myplant-photo-active .game-bottom-nav,.myplant-photo-active .game-sidebar{visibility:hidden}
+/* Altura intrínseca da imagem de fundo — scroll para exatamente no fim dela.
+   z-index 4: painéis por cima da madeira/jardim; botão de água (72) fica acima. */
+.myplant-workbench{position:relative;z-index:4;width:min(100%,46rem);margin:0 auto;padding:0;overflow:visible;color:#17382e;border-radius:2.1rem 2.1rem 0 0;background:transparent;box-shadow:0 -14px 32px rgb(35 83 52 / 16%);overscroll-behavior-y:contain}
+.myplant-workbench__bg{display:block;width:100%;height:auto;pointer-events:none;user-select:none;vertical-align:top;border-radius:2.1rem 2.1rem 0 0}
+.myplant-workbench__content{position:absolute;inset:0;z-index:1;display:flex;flex-direction:column;padding:1.15rem .75rem calc(5.8rem + env(safe-area-inset-bottom,0px));box-sizing:border-box;overflow:hidden;pointer-events:none}
+.myplant-workbench__content>*{pointer-events:auto}
+.myplant-workbench::before{display:none}
+.myplant-panel{border:2px solid #fff;border-radius:1.25rem;background:linear-gradient(145deg,rgb(255 255 255 / 94%),rgb(246 255 249 / 88%));box-shadow:0 8px 0 rgb(48 91 62 / 10%),0 14px 26px rgb(48 91 62 / 12%)}
+.myplant-link-card.is-active{border-color:#6bd39a;background:linear-gradient(145deg,#f3fff6,#dff8e6)}
+.myplant-shelves{display:grid;gap:1rem;margin-bottom:.75rem}.myplant-shelves__head{display:grid;gap:.2rem;padding:.2rem .15rem}.myplant-shelves__head h2{margin:0;font-size:1rem}.myplant-shelves__head p{margin:0;color:#5f776c;font-size:.68rem}.myplant-shelf{position:relative;padding:0 .2rem .55rem}.myplant-shelf__board{position:absolute;left:0;right:0;bottom:.15rem;height:1.05rem;border-radius:.55rem;background:linear-gradient(180deg,#c58a4a,#8d5a2c);box-shadow:0 8px 14px rgb(70 40 12 / 28%),inset 0 1px 0 #e8b978}.myplant-shelf__slots{position:relative;z-index:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.45rem;align-items:end;min-height:7.2rem;padding-bottom:.85rem}.myplant-shelf__slot{display:grid;justify-items:center;gap:.28rem;text-align:center}.myplant-shelf__slot span{color:#5d7469;font-size:.55rem;font-weight:850}.myplant-shelf__pot{position:relative;width:4.4rem;height:4.8rem}.myplant-shelf__pot img{position:absolute;left:50%;bottom:0;width:100%;height:100%;object-fit:contain;transform:translateX(-50%);filter:drop-shadow(0 6px 6px rgb(40 30 10 / 25%))}.myplant-shelf__pot--ghost{opacity:.38;filter:grayscale(.35)}.myplant-shelf__slot.is-empty span{opacity:.7}
 
-.myplant-subpage{
-  min-height:calc(100dvh - 9rem); color:#17382e; padding-bottom:1rem;
-  background:
-    radial-gradient(circle at 80% -10%, rgb(184 236 210 / 55%), transparent 36%),
-    linear-gradient(180deg,#f3fbf5,#eef7f0 40%,#f7faf7);
-}
-.myplant-subpage__top{
-  display:flex; align-items:flex-start; justify-content:space-between; gap:.8rem;
-  margin-bottom:.85rem; padding-top:.15rem;
-}
-.myplant-subpage__top div{display:grid; gap:.1rem; min-width:0}
-.myplant-subpage__top span{color:#16805f;font-size:.6rem;font-weight:900;text-transform:uppercase;letter-spacing:.08em}
-.myplant-subpage__top h1{margin:0;font-size:1.4rem;font-weight:950}
-.myplant-subpage__close{
-  display:grid; place-items:center; flex:0 0 auto; width:2.75rem; height:2.75rem;
-  border:1px solid #d4e7dc; border-radius:999px; color:#17654f; background:#fff;
-  box-shadow:0 8px 18px rgb(28 82 64 / 10%);
-}
-.myplant-subpage__close:active{transform:scale(.94)}
-.myplant-custom-preview{
-  height:18rem; overflow:hidden; border:1px solid #cce6d5; border-radius:1.55rem;
-  background:linear-gradient(#c9f1e1,#f7edbd 64%,#80b86e 64%);
-  box-shadow:0 16px 30px rgb(40 90 60 / 10%);
-}
-.myplant-custom-preview .myplant-scene{position:relative;bottom:auto;height:20rem}
-.myplant-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:.35rem;margin:.8rem 0}
-.myplant-tabs button{
-  min-height:2.7rem; border:1px solid #d8e5dc; border-radius:.9rem; color:#577166;
-  background:#f7faf7; font-size:.66rem; font-weight:800;
-}
-.myplant-tabs button[aria-current=page]{border-color:#31b187;color:#087758;background:#e9fbf2;box-shadow:0 0 0 3px #31b18722}
-.myplant-choice-list{display:grid;gap:.65rem}
-.myplant-choice{
-  display:flex; align-items:center; gap:.7rem; border:1px solid #d5e6dc; border-radius:1.15rem;
-  padding:.85rem; background:#fff; box-shadow:0 8px 18px rgb(40 90 60 / 6%);
-}
-.myplant-choice>span:nth-child(2){display:grid;flex:1}
-.myplant-choice strong{font-size:.78rem}
-.myplant-choice small{color:#708278;font-size:.63rem}
-.myplant-choice>svg:last-child{width:1rem;color:#0a9870}
-.myplant-choice--selected{border-color:#84d6b3;background:#f1fff7}
-.myplant-choice__icon{width:2.8rem;height:2.3rem;border-radius:.8rem}
-.myplant-choice__icon--plant{background:radial-gradient(circle at 50% 70%,#7fd48a,#d8f7c8 55%,#effceb)}
-.myplant-pot-swatch,.myplant-scene-swatch{width:2.8rem;height:2.3rem;border-radius:.8rem;background:linear-gradient(#f5dcc0 0 30%,#b7774b 31% 100%)}
-.myplant-scene-swatch{background:linear-gradient(#a9e7df 0 60%,#6fac62 61%)}
-.myplant-name-form{display:grid;gap:.5rem;border:1px solid #d5e6dc;border-radius:1.25rem;padding:1rem;background:#fff;box-shadow:0 8px 18px rgb(40 90 60 / 6%)}
-.myplant-name-form label{font-size:.7rem;font-weight:850}
-.myplant-name-form input{min-height:3rem;border:1px solid #c9dbd0;border-radius:.85rem;padding:.65rem}
-.myplant-name-form small,.myplant-name-form p{margin:0;color:#718278;font-size:.62rem}
-.myplant-name-form button{min-height:2.9rem;border-radius:.85rem;color:#fff;background:#0b8d69;font-weight:850}
-.myplant-name-form button:disabled{opacity:.55}
-.myplant-collection-hero{
-  display:grid; grid-template-columns:45% 1fr; align-items:center; min-height:13rem; overflow:hidden;
-  border:1px solid #cce6d5; border-radius:1.55rem;
-  background:linear-gradient(145deg,#d8f6e8,#fff6cf); box-shadow:0 16px 30px rgb(40 90 60 / 10%);
-}
-.myplant-collection-hero .myplant-scene{position:relative;bottom:auto;width:100%;height:14rem}
-.myplant-collection-hero>div{padding:.85rem}
-.myplant-collection-hero span{display:flex;align-items:center;gap:.25rem;color:#07825f;font-size:.6rem;font-weight:850}
-.myplant-collection-hero span svg{width:.8rem}
-.myplant-collection-hero h2{margin:.3rem 0 0;font-size:1.15rem}
-.myplant-collection-hero p{margin:.15rem 0;color:#61796e;font-size:.68rem}
-.myplant-stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:.65rem;margin:.75rem 0}
-.myplant-stat-grid article{display:grid;gap:.18rem;border:1px solid #d6e7dc;border-radius:1.1rem;padding:.85rem;background:#fff;box-shadow:0 8px 18px rgb(40 90 60 / 6%)}
-.myplant-stat-grid svg{width:1.1rem;color:#1687ae}
-.myplant-stat-grid strong{font-size:.82rem}
-.myplant-stat-grid span{color:#72847b;font-size:.62rem}
-.myplant-collection-pots{padding:.9rem;display:grid;gap:.55rem}
-.myplant-collection-pots h2{margin:0 0 .15rem}
-.myplant-collection-note{color:#72847b;font-size:.66rem;text-align:center;margin:.9rem 0 0}
-.myplant-loading,.myplant-empty{display:flex;min-height:calc(100dvh - 10rem);flex-direction:column;align-items:center;justify-content:center;gap:.7rem;padding:2rem;color:#087a59;text-align:center}
-.myplant-empty{border:1px solid #d5eee3;border-radius:2rem;background:#f5fff9}
-.myplant-empty h1,.myplant-empty p{margin:0}
-.myplant-empty p{color:#6b7d76;font-size:.8rem}
-.myplant-empty button{display:flex;align-items:center;gap:.35rem;border-radius:.8rem;padding:.65rem .9rem;color:#fff;background:#087f60;font-weight:800}
+@keyframes myplant-boost-pulse{0%,100%{transform:translateX(-50%) scale(.92);opacity:.28}50%{transform:translateX(-50%) scale(1.05);opacity:.55}}
+@keyframes myplant-spin{to{transform:rotate(360deg)}}
+.myplant-next-card { display:flex;align-items:center;gap:.68rem;width:100%;margin-bottom:.65rem;padding:.72rem .8rem; }.myplant-next-card__icon{display:grid;place-items:center;width:2.35rem;height:2.35rem;border-radius:.85rem;color:#0d8a63;background:linear-gradient(145deg,#d9f8dd,#bdecc5)}.myplant-next-card__icon svg{width:1.2rem}.myplant-next-card div{display:grid;gap:.03rem}.myplant-next-card div span{color:#668076;font-size:.56rem;font-weight:820;text-transform:uppercase}.myplant-next-card strong{font-size:.75rem}
+.myplant-growth-panel{padding:.85rem}.myplant-growth-panel header{display:flex;align-items:center;justify-content:space-between;margin-bottom:.62rem}.myplant-growth-panel header div{display:grid}.myplant-growth-panel header span{color:#4a8062;font-size:.56rem;font-weight:850;text-transform:uppercase}.myplant-growth-panel h2,.myplant-panel h2{margin:.08rem 0 0;font-size:.92rem}.myplant-growth-panel header b{border-radius:999px;padding:.32rem .55rem;color:#087758;background:#dff7e7;font-size:.65rem}.myplant-growth-track{display:grid;grid-auto-columns:4.35rem;grid-auto-flow:column;gap:.45rem;overflow-x:auto;padding:.15rem .05rem .48rem;scroll-snap-type:x proximity;scrollbar-width:none}.myplant-growth-track::-webkit-scrollbar{display:none}.myplant-growth-day{display:grid;place-items:center;gap:.12rem;min-height:4.75rem;border:1px solid #d5e4d7;border-radius:.95rem;padding:.4rem;color:#3d6857;background:linear-gradient(180deg,#fbfdf9,#edf4eb);scroll-snap-align:start}.myplant-growth-day>span{display:grid;place-items:center;width:1.65rem;height:1.65rem;border-radius:.62rem;background:#e7eee7}.myplant-growth-day svg{width:.78rem}.myplant-growth-day strong{font-size:.59rem}.myplant-growth-day small{display:flex;align-items:center;justify-content:center;gap:.14rem;color:#678076;font-size:.54rem}.myplant-growth-day--claimable{border-color:#63d198;color:#087758;background:linear-gradient(145deg,#effff3,#d9fbdc);box-shadow:0 0 0 3px #6bd39a20;animation:myplant-claimable 1.8s ease-in-out infinite}.myplant-growth-day--claimed{opacity:.68}.myplant-growth-day--locked{filter:saturate(.35)}.myplant-growth-complete{margin:.55rem 0 0;color:#47705f;font-size:.66rem;font-weight:700}
+.myplant-secondary-actions{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin-top:.65rem}.myplant-link-card{display:grid;grid-template-columns:2rem minmax(0,1fr) .85rem;align-items:center;gap:.45rem;width:100%;min-height:4.25rem;padding:.65rem;text-align:left}.myplant-link-card>svg:first-child{width:1.05rem;color:#168461}.myplant-link-card>span{display:grid;gap:.03rem}.myplant-link-card strong{font-size:.7rem}.myplant-link-card small{color:#6a8178;font-size:.56rem}.myplant-link-card>svg:last-child{width:.82rem;color:#719185}.myplant-link-card:active{transform:translateY(1px) scale(.985)}
+.myplant-info{display:flex;align-items:flex-start;gap:.58rem;margin-top:.65rem;padding:.7rem .78rem}.myplant-info>svg{flex:0 0 auto;width:1.05rem;color:#168461}.myplant-info strong{font-size:.68rem}.myplant-info p{margin:.12rem 0 0;color:#657c73;font-size:.61rem;line-height:1.4}.myplant-settings{display:grid;gap:.75rem;margin-top:.65rem;padding:.85rem}.myplant-settings label{display:flex;align-items:center;justify-content:space-between;gap:.65rem;font-size:.68rem;font-weight:800}.myplant-settings>div{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}.myplant-settings>div label{display:grid;gap:.25rem}.myplant-settings input[type=time],.myplant-settings select{min-height:2.55rem;border:1px solid #cadbd0;border-radius:.72rem;padding:.45rem;background:#fff;font-size:.68rem}.myplant-settings input[type=checkbox]{width:2.7rem;height:1.45rem;accent-color:#0c936d}.myplant-settings :disabled{cursor:wait;opacity:.62}.myplant-settings__status{min-height:.8rem;color:#4d7565;font-size:.6rem;font-weight:750;text-align:right}
+
+.myplant-photo-actions{position:fixed;z-index:1002;top:calc(.8rem + env(safe-area-inset-top));left:50%;display:flex;align-items:center;gap:.45rem;width:max-content;max-width:calc(100% - 1rem);transform:translateX(-50%);border:1px solid rgb(255 255 255 / 72%);border-radius:1.1rem;padding:.3rem;color:#17382e;background:rgb(246 255 249 / 82%);box-shadow:0 10px 30px rgb(14 72 54 / 22%);backdrop-filter:blur(14px)}.myplant-photo-actions button{display:flex;align-items:center;justify-content:center;gap:.3rem;min-height:2.55rem;border:0;border-radius:.82rem;padding:.48rem .7rem;color:#315f50;background:transparent;font-size:.67rem;font-weight:900}.myplant-photo-actions svg{width:1rem}.myplant-photo-actions .myplant-photo-share{color:#fff;background:linear-gradient(145deg,#1bb988,#08775a);box-shadow:0 5px 12px rgb(8 119 90 / 28%)}.myplant-photo-actions button:disabled{opacity:.72}.myplant-photo-signature{display:none}.myplant-page--photo{position:fixed;z-index:1000;inset:0;margin:0;padding:0;background:transparent}.myplant-page--photo .myplant-offline,.myplant-page--photo .myplant-workbench,.myplant-page--photo .myplant-hud,.myplant-page--photo .myplant-garden-controls,.myplant-page--photo .myplant-bee-fab,.myplant-page--photo .myplant-water-button,.myplant-page--photo .myplant-ground-leaves,.myplant-page--photo .myplant-float-layer{display:none}.myplant-page--photo .myplant-garden{width:100%;height:100dvh;min-height:0;max-width:none;border-radius:0}.myplant-page--photo .myplant-photo-signature{position:absolute;z-index:75;right:.8rem;bottom:.8rem;display:flex;align-items:center;gap:.45rem;border:1px solid rgb(255 255 255 / 72%);border-radius:1rem;padding:.42rem .6rem;color:#164d3c;background:rgb(248 255 249 / 76%);box-shadow:0 8px 22px rgb(20 66 50 / 16%);backdrop-filter:blur(11px)}.myplant-photo-signature>span{display:grid;place-items:center;width:2rem;height:2rem;border-radius:.72rem;color:#fff;background:linear-gradient(145deg,#67d98c,#10936a)}.myplant-photo-signature svg{width:1rem}.myplant-photo-signature div{display:grid}.myplant-photo-signature strong{font-size:.68rem}.myplant-photo-signature small{font-size:.5rem;font-weight:750;opacity:.72}.myplant-photo-active .top-navbar,.myplant-photo-active .game-bottom-nav,.myplant-photo-active .game-sidebar{visibility:hidden}.myplant-photo-active .game-page-transition{transform:none!important}.is-spinning{animation:myplant-spin .8s linear infinite}
+
+/* Controles e painéis usam a mesma linguagem de brinquedo/cozy do cenário. */
+.myplant-music-button,.myplant-toy-button{position:relative;isolation:isolate;overflow:visible!important;border:0!important;border-radius:52% 48% 55% 45%!important;color:#fff!important;box-shadow:0 7px 0 rgb(0 0 0 / 18%),0 13px 24px rgb(0 0 0 / 16%),inset 0 2px 0 rgb(255 255 255 / 48%)!important}
+.myplant-music-button{background:linear-gradient(145deg,#55d9a3 0%,#15966f 58%,#087358 100%)!important;box-shadow:0 7px 0 #08705552,0 13px 24px rgb(7 85 62 / 24%),inset 0 2px 0 rgb(255 255 255 / 48%)!important}
+.myplant-toy-button--customize{background:linear-gradient(145deg,#d4a8ff 0%,#9b5de8 48%,#6c2bd9 100%)!important;box-shadow:0 7px 0 #5a22b052,0 13px 24px rgb(88 40 170 / 28%),inset 0 2px 0 rgb(255 255 255 / 48%)!important}
+.myplant-toy-button--camera{background:linear-gradient(145deg,#8de7ff 0%,#2bb7e0 48%,#0d7eab 100%)!important;box-shadow:0 7px 0 #0a5f8252,0 13px 24px rgb(10 90 130 / 28%),inset 0 2px 0 rgb(255 255 255 / 48%)!important}
+.myplant-music-button>svg,.myplant-toy-button>svg{position:relative;z-index:2;width:1.35rem!important;height:1.35rem;filter:drop-shadow(0 2px 2px rgb(4 40 51 / 35%))}
+.myplant-music-button__glow,.myplant-toy-button__glow{position:absolute;z-index:0;inset:9%;border-radius:inherit;background:radial-gradient(circle at 35% 26%,rgb(255 255 255 / 48%),transparent 42%)}
+.myplant-music-button:disabled{filter:grayscale(.6);opacity:.68}
+.myplant-toy-button:active,.myplant-music-button:active{transform:translateY(2px) scale(.96)}
+.myplant-character-hit{display:block;width:100%;height:100%;border:0;padding:0;background:transparent;cursor:pointer}
+.myplant-character-hit .myplant-character-body{width:100%;height:100%}
+.myplant-speech{position:absolute;z-index:40;left:50%;bottom:78%;display:grid;justify-items:center;width:max-content;max-width:min(11rem,70%);transform:translateX(-50%);pointer-events:none;animation:myplant-speech-pop .28s cubic-bezier(.2,.9,.25,1.2) both}
+.myplant-speech__bubble{position:relative;margin:0;border:2.5px solid #16332e;border-radius:1.05rem 1.05rem 1.05rem .55rem;padding:.42rem .58rem .48rem;color:#16332e;background:linear-gradient(180deg,#fffef8,#fff4c8);box-shadow:0 5px 0 #16332e33,0 10px 18px rgb(40 50 20 / 18%);font-size:.72rem;font-weight:900;line-height:1.15;letter-spacing:.01em;text-align:center;min-width:3.2rem}
+.myplant-speech__caret{display:inline-block;width:.08rem;height:.85em;margin-left:.08rem;vertical-align:-.05em;background:#16332e;animation:myplant-speech-caret .7s steps(1) infinite}
+.myplant-speech__tail{width:.72rem;height:.72rem;margin-top:-.28rem;border-right:2.5px solid #16332e;border-bottom:2.5px solid #16332e;background:#fff4c8;transform:rotate(45deg);box-shadow:2px 2px 0 #16332e22}
+.myplant-speech-panel{display:grid;gap:.55rem;border:1px solid #d5e6dc;border-radius:1.2rem;padding:.9rem;background:#fff;box-shadow:0 8px 18px rgb(40 90 60 / 6%)}
+.myplant-speech-panel__head{display:grid;grid-template-columns:1.6rem minmax(0,1fr);gap:.55rem;align-items:center}
+.myplant-speech-panel__head>svg{width:1.15rem;color:#0c8a66}
+.myplant-speech-panel__head div{display:grid;gap:.08rem}
+.myplant-speech-panel__head strong{font-size:.78rem}
+.myplant-speech-panel__head small{color:#6d8178;font-size:.58rem;line-height:1.3}
+.myplant-speech-panel__head>span{border-radius:999px;padding:.28rem .5rem;color:#8a6a12;background:#fff3c4;font-size:.55rem;font-weight:900}
+.myplant-speech-panel__head>span.is-on{color:#0a7a58;background:#d9f8e6}
+.myplant-speech-panel__hint{margin:0;color:#718278;font-size:.58rem}
+.myplant-speech-panel__list{display:grid;gap:.35rem;margin:0;padding:0;list-style:none}
+.myplant-speech-panel__list li{display:flex;align-items:center;justify-content:space-between;gap:.5rem;border:1px solid #e3eee6;border-radius:.8rem;padding:.48rem .62rem;background:linear-gradient(180deg,#fbfef9,#f3faf4)}
+.myplant-speech-panel__list span{color:#1f4638;font-size:.72rem;font-weight:850}
+.myplant-speech-panel__list small{color:#7a8b83;font-size:.52rem;font-weight:800}
+@keyframes myplant-speech-pop{0%{opacity:0;transform:translateX(-50%) translateY(.45rem) scale(.86)}100%{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}}
+@keyframes myplant-speech-caret{50%{opacity:0}}
+
+
+.myplant-workbench__content::before{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(180deg,rgb(255 247 220 / 7%),transparent 42%,rgb(62 30 8 / 8%));pointer-events:none}.myplant-panel{border:1px solid rgb(255 255 255 / 78%);background:linear-gradient(145deg,rgb(255 253 242 / 84%),rgb(242 255 239 / 73%));box-shadow:0 7px 0 rgb(80 48 20 / 12%),0 15px 28px rgb(57 37 17 / 15%),inset 0 1px 0 rgb(255 255 255 / 86%);backdrop-filter:blur(12px) saturate(1.12)}.myplant-next-card{position:relative;overflow:hidden;border-radius:1.4rem}.myplant-next-card::after{content:"";position:absolute;right:-1.1rem;width:5rem;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#d9f5c5aa,transparent 68%)}.myplant-next-card__icon{position:relative;z-index:1;border:1px solid rgb(255 255 255 / 76%);background:linear-gradient(145deg,#dff9c9,#8bdd9e);box-shadow:0 5px 11px rgb(27 117 72 / 18%),inset 0 1px 0 #fff}.myplant-growth-panel{border-radius:1.45rem}.myplant-growth-day{border-color:rgb(255 255 255 / 68%);background:linear-gradient(180deg,rgb(255 255 255 / 72%),rgb(234 244 224 / 72%));box-shadow:0 5px 0 rgb(83 61 31 / 10%);backdrop-filter:blur(6px)}.myplant-growth-day>span{border:1px solid rgb(255 255 255 / 72%);background:linear-gradient(145deg,#eef8e8,#d7e9d5)}.myplant-link-card{position:relative;overflow:hidden}.myplant-link-card>svg:first-child{box-sizing:content-box;width:1.08rem;height:1.08rem;border:1px solid rgb(255 255 255 / 70%);border-radius:.72rem;padding:.42rem;color:#08785a;background:linear-gradient(145deg,#dff8df,#aee5bd);box-shadow:0 4px 9px rgb(21 100 65 / 15%)}.myplant-link-card:nth-child(2)>svg:first-child{color:#8a6a12;background:linear-gradient(145deg,#fff5bf,#f2d879)}.myplant-link-card::after{content:"";position:absolute;right:-1.2rem;bottom:-1.4rem;width:4rem;aspect-ratio:1;border-radius:50%;background:rgb(255 255 255 / 17%)}
+
+.myplant-route-active .game-bottom-nav{background:transparent!important;border-top:none!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}.myplant-route-active .game-bottom-nav__shell{background:rgb(255 255 255 / 72%)!important;border-color:rgb(22 51 46 / 55%)!important;box-shadow:0 4px 0 rgb(22 51 46 / 35%),0 10px 24px rgb(20 40 30 / 12%)!important;backdrop-filter:blur(10px) saturate(1.05)}
+
+.myplant-subpage{min-height:calc(100dvh - 7rem);padding:.15rem 0 1rem;color:#17382e;background:radial-gradient(circle at 82% -8%,rgb(184 236 210 / 55%),transparent 35%),linear-gradient(180deg,#f3fbf5,#eef7f0 45%,#f8fbf7)}.myplant-subpage__top{display:flex;align-items:flex-start;justify-content:space-between;gap:.8rem;margin-bottom:.8rem}.myplant-subpage__top div{display:grid;gap:.08rem}.myplant-subpage__top span{color:#16805f;font-size:.58rem;font-weight:900;text-transform:uppercase;letter-spacing:.08em}.myplant-subpage__top h1{margin:0;font-size:1.35rem;font-weight:950}.myplant-subpage__close{display:grid;place-items:center;width:2.7rem;height:2.7rem;border:1px solid #d4e7dc;border-radius:999px;color:#17654f;background:#fff;box-shadow:0 8px 18px rgb(28 82 64 / 10%)}.myplant-subpage__close:active{transform:scale(.94)}
+.myplant-custom-preview{height:18rem;overflow:hidden;border:1px solid #cce6d5;border-radius:1.55rem;background:radial-gradient(circle at 75% 15%,#fff6b6 0 8%,transparent 22%),linear-gradient(#bfeee0,#f5edbd 64%,#78ad6b 64%);box-shadow:0 16px 30px rgb(40 90 60 / 10%)}.myplant-custom-preview .myplant-scene{position:relative;bottom:auto;height:20rem}.myplant-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:.32rem;margin:.75rem 0}.myplant-tabs button{min-height:2.65rem;border:1px solid #d8e5dc;border-radius:.85rem;color:#577166;background:#f7faf7;font-size:.63rem;font-weight:800}.myplant-tabs button[aria-current=page]{border-color:#31b187;color:#087758;background:#e9fbf2;box-shadow:0 0 0 3px #31b18722}.myplant-choice-list{display:grid;gap:.62rem}.myplant-choice{display:flex;align-items:center;gap:.68rem;border:1px solid #d5e6dc;border-radius:1.1rem;padding:.8rem;background:#fff;box-shadow:0 8px 18px rgb(40 90 60 / 6%)}.myplant-choice>span:nth-child(2){display:grid;flex:1}.myplant-choice strong{font-size:.76rem}.myplant-choice small{color:#708278;font-size:.61rem}.myplant-choice>svg:last-child{width:1rem;color:#0a9870}.myplant-choice--selected{border-color:#84d6b3;background:#f1fff7}.myplant-choice__icon,.myplant-pot-swatch,.myplant-scene-swatch{width:2.8rem;height:2.3rem;border-radius:.8rem}.myplant-choice__icon--plant{background:radial-gradient(circle at 50% 70%,#7fd48a,#d8f7c8 55%,#effceb)}.myplant-pot-swatch{background:linear-gradient(#f5dcc0 0 30%,#b7774b 31% 100%)}.myplant-scene-swatch{background:linear-gradient(#a9e7df 0 60%,#6fac62 61%)}.myplant-name-form{display:grid;gap:.5rem;border:1px solid #d5e6dc;border-radius:1.2rem;padding:.95rem;background:#fff;box-shadow:0 8px 18px rgb(40 90 60 / 6%)}.myplant-name-form label{font-size:.68rem;font-weight:850}.myplant-name-form input{min-height:3rem;border:1px solid #c9dbd0;border-radius:.82rem;padding:.65rem}.myplant-name-form small,.myplant-name-form p{margin:0;color:#718278;font-size:.61rem}.myplant-name-form button{min-height:2.85rem;border-radius:.82rem;color:#fff;background:#0b8d69;font-weight:850}.myplant-name-form button:disabled{opacity:.55}
+.myplant-collection-hero{display:grid;grid-template-columns:45% 1fr;align-items:center;min-height:13rem;overflow:hidden;border:1px solid #cce6d5;border-radius:1.5rem;background:linear-gradient(145deg,#d8f6e8,#fff6cf);box-shadow:0 16px 30px rgb(40 90 60 / 10%)}.myplant-collection-hero .myplant-scene{position:relative;bottom:auto;width:100%;height:14rem}.myplant-collection-hero>div{padding:.82rem}.myplant-collection-hero span{display:flex;align-items:center;gap:.25rem;color:#07825f;font-size:.59rem;font-weight:850}.myplant-collection-hero span svg{width:.8rem}.myplant-collection-hero h2{margin:.3rem 0 0;font-size:1.1rem}.myplant-collection-hero p{margin:.15rem 0;color:#61796e;font-size:.66rem}.myplant-stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:.62rem;margin:.7rem 0}.myplant-stat-grid article{display:grid;gap:.16rem;border:1px solid #d6e7dc;border-radius:1.05rem;padding:.8rem;background:#fff;box-shadow:0 8px 18px rgb(40 90 60 / 6%)}.myplant-stat-grid svg{width:1.1rem;color:#1687ae}.myplant-stat-grid strong{font-size:.8rem}.myplant-stat-grid span{color:#72847b;font-size:.6rem}.myplant-collection-pots{display:grid;gap:.52rem;padding:.85rem}.myplant-collection-pots h2{margin:0 0 .15rem}.myplant-collection-note{margin:.85rem 0 0;color:#72847b;font-size:.64rem;text-align:center}
+.myplant-loading,.myplant-empty{display:flex;min-height:calc(100dvh - 8rem);flex-direction:column;align-items:center;justify-content:center;gap:.7rem;padding:2rem;color:#087a59;text-align:center;background:radial-gradient(circle at 50% 35%,#e8f8cf,transparent 32%),linear-gradient(#f2fbf5,#e8f5e5)}.myplant-loading__scene{position:relative;display:grid;place-items:center;width:5rem;height:5rem;border-radius:1.7rem;background:linear-gradient(145deg,#fff,#dff4df);box-shadow:0 16px 30px #2c72531c}.myplant-loading__scene span{display:grid;place-items:center;width:3rem;height:3rem;border-radius:50%;color:#188461;background:#d8f6df;animation:myplant-loader-grow 1.3s ease-in-out infinite}.myplant-loading__scene i{position:absolute;top:.35rem;right:.35rem;display:grid;place-items:center;width:1.6rem;height:1.6rem;border-radius:50%;color:#128bb3;background:#e4faff;animation:myplant-loader-drop 1.3s ease-in-out infinite}.myplant-loading__scene svg{width:1.2rem}.myplant-loading>strong{font-size:.75rem}.myplant-loading__track{width:7rem;height:.24rem;overflow:hidden;border-radius:999px;background:#cfe4d5}.myplant-loading__track span{display:block;width:42%;height:100%;border-radius:inherit;background:#1aa778;animation:myplant-loader-track 1.25s ease-in-out infinite}.myplant-empty{border:1px solid #d5eee3;border-radius:2rem}.myplant-empty h1,.myplant-empty p{margin:0}.myplant-empty p{color:#6b7d76;font-size:.78rem}.myplant-empty button,.myplant-loading button{display:flex;align-items:center;gap:.35rem;min-height:2.7rem;border-radius:.8rem;padding:.6rem .85rem;color:#fff;background:#087f60;font-weight:800}
+
 @keyframes myplant-breathe{0%,100%{transform:translate(var(--plant-x),var(--plant-y)) scale(var(--plant-scale))}50%{transform:translate(var(--plant-x),calc(var(--plant-y) - .7%)) scale(calc(var(--plant-scale) * 1.006))}}
 @keyframes myplant-happy{0%,100%{transform:translate(var(--plant-x),var(--plant-y)) scale(var(--plant-scale))}42%{transform:translate(var(--plant-x),calc(var(--plant-y) - 3%)) scale(calc(var(--plant-scale) * 1.025),calc(var(--plant-scale) * .975))}}
 @keyframes myplant-grow{0%{opacity:.4;filter:brightness(1.7);transform:translate(var(--plant-x),var(--plant-y)) scale(calc(var(--plant-scale) * .86))}60%{transform:translate(var(--plant-x),calc(var(--plant-y) - 3%)) scale(calc(var(--plant-scale) * 1.04))}100%{opacity:1;filter:none;transform:translate(var(--plant-x),var(--plant-y)) scale(var(--plant-scale))}}
 @keyframes myplant-water-reaction{50%{transform:translate(var(--plant-x),calc(var(--plant-y) + 1%)) scale(calc(var(--plant-scale) * .99),calc(var(--plant-scale) * 1.01))}}
-@keyframes myplant-cloud{to{translate:3rem 0}}
-@keyframes myplant-drop{from{transform:translateY(0) scale(.7);opacity:0}30%{opacity:1}to{transform:translateY(10rem) scale(1);opacity:0}}
+@keyframes myplant-drift{50%{translate:1.2rem -.5rem;opacity:.55}}
+@keyframes myplant-drop{from{transform:translateY(0) scale(.85);opacity:0}22%{opacity:1}to{transform:translateY(11.5rem) scale(1.15);opacity:0}}
 @keyframes myplant-ripple{to{transform:translateX(-50%) scale(calc(var(--water-progress) + .8));opacity:0}}
-@keyframes myplant-leaf-ready{50%{translate:0 -.14rem;filter:brightness(1.05) drop-shadow(0 7px 9px rgb(28 54 32 / 28%))}}
-@keyframes myplant-leaf-fall{
-  0%{
-    opacity:0;
-    transform: translate3d(calc((var(--leaf-origin-x) - 50%) * 0.35), -10.5rem, 0)
-      rotate(calc(var(--leaf-rotate) - 34deg))
-      scale(calc(var(--leaf-scale, 1) * 0.78));
-  }
-  28%{
-    opacity:1;
-    transform: translate3d(calc((var(--leaf-origin-x) - 50%) * 0.18), -6.4rem, 0)
-      rotate(calc(var(--leaf-rotate) + 16deg))
-      scale(calc(var(--leaf-scale, 1) * 1.02));
-  }
-  62%{
-    transform: translate3d(calc((50% - var(--leaf-origin-x)) * 0.08), -2.1rem, 0)
-      rotate(calc(var(--leaf-rotate) - 10deg))
-      scale(var(--leaf-scale, 1));
-  }
-  100%{
-    opacity:1;
-    transform: translate3d(0, 0, 0) rotate(var(--leaf-rotate)) scale(var(--leaf-scale, 1));
-  }
-}
-@keyframes myplant-float-life{
-  0%{ opacity:0; transform:translateY(0.85rem) scale(.92); }
-  12%{ opacity:1; transform:translateY(0) scale(1); }
-  70%{ opacity:1; transform:translateY(-0.55rem) scale(1); }
-  100%{ opacity:0; transform:translateY(-1.35rem) scale(.96); }
-}
+@keyframes myplant-leaf-ready{0%,100%{transform:translate3d(-50%,0,0) rotate(var(--leaf-rotate,0deg)) scale(var(--leaf-scale,1))}50%{transform:translate3d(-50%,-.12rem,0) rotate(var(--leaf-rotate,0deg)) scale(var(--leaf-scale,1));filter:brightness(1.05) drop-shadow(0 7px 8px rgb(28 54 32 / 28%))}}
+@keyframes myplant-leaf-fall{0%{opacity:0;transform:translate3d(calc(-50% + (var(--leaf-origin-x) - 50%) * .5),calc(-1 * var(--leaf-fall-from,18rem)),0) rotate(calc(var(--leaf-rotate) - 52deg)) scale(calc(var(--leaf-scale) * .7))}14%{opacity:1}60%{transform:translate3d(calc(-50% + (var(--leaf-origin-x) - 50%) * .14),calc(-1 * var(--leaf-fall-from,18rem) * .26),0) rotate(calc(var(--leaf-rotate) + 14deg)) scale(calc(var(--leaf-scale) * .96))}100%{opacity:1;transform:translate3d(-50%,0,0) rotate(var(--leaf-rotate)) scale(var(--leaf-scale))}}@keyframes myplant-leaf-shine{0%,100%{filter:brightness(1) saturate(1)}50%{filter:brightness(1.28) saturate(1.2)}}
+@keyframes myplant-float-life{0%{opacity:0;transform:translateY(.85rem) scale(.92)}12%{opacity:1;transform:translateY(0) scale(1)}70%{opacity:1;transform:translateY(-.55rem) scale(1)}100%{opacity:0;transform:translateY(-1.35rem) scale(.96)}}
 @keyframes myplant-claimable{50%{box-shadow:0 0 0 5px #6bd39a13}}
-.myplant-loading button { min-height:2.75rem; border-radius:.8rem; padding:.55rem .8rem; color:#fff; background:#087f60; font-weight:800; }
-.myplant-settings :disabled { cursor: wait; opacity: .62; }
-.myplant-settings__status { min-height: .9rem; color: #4d7565; font-size: .62rem; font-weight: 750; text-align: right; }
-.myplant-photo-active .game-page-transition { transform: none !important; }
-@media(min-width:700px){.myplant-page{margin:-1rem}.myplant-garden{border-radius:2rem}.myplant-workbench{padding-bottom:1.5rem}.myplant-subpage{max-width:46rem;margin:auto;border-radius:1.5rem;padding:1rem}}
-@media(max-width:370px){.myplant-page{margin-inline:-.45rem}.myplant-header{padding-inline:.7rem}.myplant-garden{min-height:36rem}.myplant-scene{height:18rem;bottom:16%}.myplant-water-button{width:6.9rem;height:6.9rem}.myplant-hud{left:.55rem;right:.55rem}.myplant-garden-controls{right:.5rem}.myplant-workbench{width:calc(100% - .85rem)}.myplant-tabs{gap:.18rem}.myplant-tabs button{font-size:.58rem}.myplant-ground-leaf{--leaf-size-rest:24px;--leaf-size-fall:30px}}
-@media(prefers-reduced-motion:reduce){
-  .myplant-character-rig,.myplant-scene--happy .myplant-character-rig,.myplant-scene--growth_surprise .myplant-character-rig,
-  .myplant-cloud,.myplant-ground-leaf,.myplant-growth-day--claimable,.myplant-float-toast,.myplant-watering-fx i,.myplant-watering-fx b{animation:none}
-  .myplant-water-track span,.myplant-face__eyes{transition:none}
-  .myplant-float-toast{opacity:1}
-}
+@keyframes myplant-loader-grow{50%{transform:translateY(-.18rem) scale(1.05)}}@keyframes myplant-loader-drop{50%{transform:translateY(.35rem) rotate(8deg)}}@keyframes myplant-loader-track{0%{transform:translateX(-105%)}100%{transform:translateX(245%)}}
+
+@media(min-width:390px){.myplant-ground-leaf{--leaf-size-rest:32px;--leaf-size-fall:39px}.myplant-workbench__content{padding-inline:.9rem}}
+@media(min-width:430px){.myplant-ground-leaf{--leaf-size-rest:34px;--leaf-size-fall:41px}.myplant-garden{border-radius:0}.myplant-workbench__content{padding-inline:1rem}}
+@media(min-width:700px){.myplant-page{margin:-1rem -1rem -2rem}.myplant-garden{border-radius:0}.myplant-workbench{margin-top:0;border-radius:2rem}.myplant-subpage{max-width:46rem;margin:auto;border-radius:1.5rem;padding:1rem}}
+@media(max-width:370px){.myplant-page{margin-inline:-.45rem;margin-bottom:calc(-7rem - env(safe-area-inset-bottom,0px))}.myplant-garden{min-height:37rem}.myplant-hud{grid-template-columns:2.75rem minmax(0,1fr) auto;width:calc(100% - 1rem);padding-inline:.55rem}.myplant-hud__avatar{width:2.75rem}.myplant-hud__day{max-width:3.9rem}.myplant-garden-controls--top{right:.45rem}.myplant-garden-controls--music{left:.45rem}.myplant-bee-fab{right:.5rem}.myplant-scene{height:20.5rem;bottom:18%}.myplant-water-button{width:6rem;height:6rem}.myplant-workbench__content{padding-inline:.55rem}.myplant-tabs{gap:.16rem}.myplant-tabs button{font-size:.57rem}.myplant-ground-leaf{--leaf-size-rest:25px;--leaf-size-fall:31px}.myplant-secondary-actions{gap:.42rem}.myplant-link-card{grid-template-columns:1.6rem minmax(0,1fr) .75rem;padding:.55rem}}
+@media(prefers-reduced-motion:reduce){.myplant-character-rig,.myplant-scene--happy .myplant-character-rig,.myplant-scene--growth_surprise .myplant-character-rig,.myplant-bokeh,.myplant-ground-leaf,.myplant-growth-day--claimable,.myplant-float-toast,.myplant-watering-fx i,.myplant-watering-fx b,.myplant-loading__scene span,.myplant-loading__scene i,.myplant-loading__track span{animation:none}.myplant-water-track span,.myplant-face__eyes{transition:none}.myplant-float-toast{opacity:1}.myplant-loading__track span{width:100%}}
+
+/* Workbench de jogo: recompensas apoiadas no cenário, sem pilha de cartões brancos. */
+.myplant-next-card{border:1px solid rgb(222 255 214 / 45%);color:#fffdf0;background:linear-gradient(135deg,rgb(22 93 61 / 78%),rgb(37 116 68 / 58%));box-shadow:0 7px 0 rgb(50 28 10 / 24%),0 13px 24px rgb(43 24 8 / 21%),inset 0 1px 0 rgb(255 255 255 / 28%);text-shadow:0 2px 4px rgb(31 23 8 / 32%);backdrop-filter:blur(8px) saturate(1.12)}
+.myplant-next-card div span{color:#d9f7d4;font-weight:950;letter-spacing:.04em}.myplant-next-card strong{font-size:.8rem;font-weight:950}.myplant-next-card__icon{color:#087353;background:linear-gradient(145deg,#f1ffd8,#87dc92);box-shadow:0 5px 0 rgb(20 76 45 / 25%),inset 0 1px 0 #fff}.myplant-next-card::after{opacity:.38}
+.myplant-growth-panel{border:0;padding:.6rem .35rem .3rem;color:#fff9e4;background:linear-gradient(180deg,rgb(58 32 12 / 25%),rgb(58 32 12 / 8%));box-shadow:none;text-shadow:0 2px 4px rgb(48 27 9 / 48%);backdrop-filter:blur(2px)}
+.myplant-growth-panel header{padding:0 .35rem}.myplant-growth-panel header span{color:#d7f6d6;font-weight:950}.myplant-growth-panel h2{font-size:1rem;font-weight:950}.myplant-growth-panel header b{color:#075d42;background:#dff8c9;box-shadow:0 3px 0 rgb(45 31 11 / 18%);text-shadow:none}
+.myplant-growth-track{grid-auto-columns:4.55rem;gap:.28rem;padding:.18rem .12rem .42rem}.myplant-growth-day{min-height:5rem;border:0;padding:.28rem;color:#fff9e7;background:transparent;box-shadow:none;text-shadow:0 2px 4px rgb(45 25 8 / 62%);backdrop-filter:none}.myplant-growth-day>span{width:2.25rem;height:2.25rem;border:2px solid rgb(255 255 255 / 68%);border-radius:50%;color:#2e6f51;background:linear-gradient(145deg,#fffbe9,#cce7c7);box-shadow:0 6px 0 rgb(52 31 12 / 24%),0 9px 15px rgb(43 24 8 / 20%);text-shadow:none}.myplant-growth-day svg{width:.92rem}.myplant-growth-day strong{font-size:.63rem;font-weight:950}.myplant-growth-day small{color:#f0ffe7;font-size:.59rem;font-weight:900}.myplant-growth-day--claimable{color:#fff;background:transparent;box-shadow:none}.myplant-growth-day--claimable>span{border-color:#edffd6;color:#fff;background:linear-gradient(145deg,#59d98c,#07956b);box-shadow:0 6px 0 #087350,0 0 18px rgb(126 255 168 / 62%)}.myplant-growth-day--claimed{opacity:.84}.myplant-growth-day--claimed>span{color:#117b58;background:linear-gradient(145deg,#e8ffd9,#a9e7ac)}.myplant-growth-day--locked{filter:none;opacity:.76}.myplant-growth-day--locked>span{color:#665e4d;background:linear-gradient(145deg,#fff8e2,#b9b6a7)}.myplant-growth-complete{color:#fff7d7;font-weight:900;text-shadow:0 2px 4px rgb(45 25 8 / 55%)}
+.myplant-secondary-actions{margin-top:auto;padding-top:.65rem}.myplant-link-card{position:relative;isolation:isolate;overflow:hidden;border:1px solid rgb(255 252 218 / 58%);border-radius:1.18rem;color:#fff9e8;background:linear-gradient(145deg,rgb(57 39 19 / 68%),rgb(92 65 29 / 54%));box-shadow:0 6px 0 rgb(47 27 10 / 36%),0 12px 20px rgb(38 22 8 / 22%),inset 0 1px 0 rgb(255 255 255 / 23%);text-shadow:0 2px 3px rgb(39 22 7 / 54%);backdrop-filter:blur(8px) saturate(1.15)}.myplant-link-card strong{font-size:.75rem;font-weight:950}.myplant-link-card small{color:#e7efda;font-size:.59rem;font-weight:820}.myplant-link-card>svg:last-child{color:#fff7d8;filter:drop-shadow(0 2px 2px rgb(45 25 8 / 50%))}.myplant-link-card>svg:first-child{border-color:rgb(255 255 255 / 74%);color:#087457;background:linear-gradient(145deg,#e8ffd5,#87dfa1)}.myplant-link-card--reminders>svg:first-child{color:#70500a;background:linear-gradient(145deg,#fff6b8,#e8bd44)}.myplant-link-card.is-active{border-color:#eaffd8;color:#fff;background:linear-gradient(145deg,rgb(5 137 93 / 94%),rgb(13 91 66 / 92%));box-shadow:0 6px 0 #07553e,0 0 22px rgb(99 235 156 / 35%),inset 0 1px 0 rgb(255 255 255 / 30%)}.myplant-link-card--reminders.is-active{border-color:#fff2a8;background:linear-gradient(145deg,rgb(172 121 12 / 94%),rgb(112 73 5 / 92%));box-shadow:0 6px 0 #674205,0 0 22px rgb(255 218 84 / 30%),inset 0 1px 0 rgb(255 255 255 / 30%)}.myplant-link-card.is-active small{color:#f6ffe9}.myplant-link-card--reminders.is-active small{color:#fff5c2}
+.myplant-shelves{gap:.68rem;margin-bottom:0;color:#fff8df;text-shadow:0 2px 5px rgb(51 27 7 / 72%)}.myplant-shelves__head{padding:.05rem .3rem .15rem}.myplant-shelves__head h2{font-size:1.08rem;font-weight:950}.myplant-shelves__head p{max-width:22rem;color:#f5e8c6;font-size:.67rem;font-weight:820;line-height:1.35}.myplant-shelf{padding-bottom:.42rem}.myplant-shelf__slots{min-height:6.55rem;padding-bottom:.72rem}.myplant-shelf__slot{gap:.12rem}.myplant-shelf__slot span{max-width:6rem;color:#fff2cd;font-size:.6rem;font-weight:950;text-shadow:0 2px 4px rgb(49 25 6 / 82%)}.myplant-shelf__pot{width:4.15rem;height:4.4rem;transition:transform .2s ease}.myplant-shelf__slot.is-filled .myplant-shelf__pot{transform:translateY(-.15rem) scale(1.06)}.myplant-shelf__slot.is-filled span{color:#caffc8}.myplant-shelf__pot--ghost{opacity:.48;filter:sepia(.25) saturate(.72)}.myplant-shelf__slot.is-empty span{opacity:.92}.myplant-shelf__board{height:.86rem;border:1px solid rgb(255 221 143 / 48%);background:linear-gradient(180deg,#d89a4e,#8c5425);box-shadow:0 6px 0 #683a17,0 11px 15px rgb(52 27 8 / 32%),inset 0 2px 0 rgb(255 232 170 / 42%)}
+.myplant-reminders-view{display:grid;gap:.65rem;color:#fff8df;text-shadow:0 2px 5px rgb(51 27 7 / 68%)}.myplant-reminders-view__head{display:grid;grid-template-columns:2.7rem minmax(0,1fr) auto;align-items:center;gap:.55rem;padding:.05rem .2rem}.myplant-reminders-view__head>span{display:grid;place-items:center;width:2.7rem;height:2.7rem;border:2px solid rgb(255 255 255 / 72%);border-radius:50%;color:#6b4c08;background:linear-gradient(145deg,#fff6b3,#e8bd45);box-shadow:0 6px 0 rgb(94 57 6 / 45%),0 9px 15px rgb(48 26 7 / 25%);text-shadow:none}.myplant-reminders-view__head svg{width:1.2rem}.myplant-reminders-view__head div{display:grid;gap:.08rem}.myplant-reminders-view__head h2{margin:0;font-size:1rem;font-weight:950}.myplant-reminders-view__head p{margin:0;color:#f2e5c8;font-size:.59rem;font-weight:820;line-height:1.3}.myplant-reminders-view__head>b{border-radius:999px;padding:.3rem .48rem;color:#fff2bd;background:rgb(83 51 8 / 72%);font-size:.55rem;font-weight:950}.myplant-reminders-view__head>b.is-on{color:#e7ffda;background:rgb(7 105 73 / 82%)}
+.myplant-reminders-view .myplant-settings{display:grid;gap:.5rem;margin:0;padding:0;background:transparent;border:0;box-shadow:none;text-shadow:none}.myplant-reminders-view .myplant-settings label{color:#fff9e5;font-size:.65rem;font-weight:900}.myplant-settings__toggle,.myplant-settings__pair>label,.myplant-settings__goal{border:1px solid rgb(255 246 207 / 45%);border-radius:1rem;padding:.58rem .65rem;background:linear-gradient(145deg,rgb(68 43 18 / 70%),rgb(104 72 31 / 58%));box-shadow:0 5px 0 rgb(46 25 8 / 34%),inset 0 1px 0 rgb(255 255 255 / 18%);backdrop-filter:blur(7px)}.myplant-settings__toggle>span{display:flex;align-items:center;gap:.5rem}.myplant-settings__toggle>span>svg{width:1.15rem;color:#9cecc0}.myplant-settings__toggle>span>span{display:grid;gap:.04rem}.myplant-settings__toggle strong{font-size:.68rem;font-weight:950}.myplant-settings__toggle small{color:#eadfc4;font-size:.53rem;font-weight:750}.myplant-settings__pair{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}.myplant-reminders-view .myplant-settings__pair label,.myplant-reminders-view .myplant-settings__goal{display:grid;align-content:start;gap:.28rem}.myplant-reminders-view .myplant-settings__pair label>span,.myplant-reminders-view .myplant-settings__goal>span{display:flex;align-items:center;gap:.28rem}.myplant-settings__pair label svg,.myplant-settings__goal svg{width:.88rem;color:#b3f3cf}.myplant-reminders-view .myplant-settings input[type=time],.myplant-reminders-view .myplant-settings select{width:100%;min-height:2.3rem;border:1px solid rgb(255 255 255 / 52%);border-radius:.72rem;padding:.4rem .45rem;color:#24483b;background:rgb(255 253 235 / 92%);box-shadow:inset 0 1px 2px rgb(51 31 10 / 16%);font-size:.62rem;font-weight:850}.myplant-reminders-view .myplant-settings input[type=checkbox]{width:2.75rem;height:1.5rem;filter:drop-shadow(0 3px 3px rgb(42 25 8 / 28%))}.myplant-reminders-view .myplant-settings__status{min-height:.65rem;padding-right:.2rem;color:#f4e8cb;font-size:.54rem;font-weight:850;text-align:right;text-shadow:0 2px 4px rgb(49 25 6 / 72%)}
+
+.myplant-speech-panel__row{display:flex;align-items:center;justify-content:space-between;gap:.5rem;width:100%;border:0;padding:0;background:transparent;text-align:left;cursor:pointer}
+.myplant-speech-panel__row small{color:#0c8a66;font-size:.55rem;font-weight:900}
+.myplant-speech-panel__edit{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.35rem .45rem;width:100%;align-items:center}
+.myplant-speech-panel__edit input{grid-column:1/-1;min-height:2.35rem;border:1px solid #b7d8c6;border-radius:.7rem;padding:.4rem .55rem;font-size:.72rem;font-weight:800}
+.myplant-speech-panel__edit small{color:#7a8b83;font-size:.52rem;font-weight:800}
+.myplant-speech-panel__edit button{min-height:2rem;border:0;border-radius:.65rem;padding:.35rem .55rem;color:#fff;background:linear-gradient(145deg,#1bb988,#08775a);font-size:.58rem;font-weight:900}
+.myplant-speech-panel__edit button.is-ghost{color:#3d6857;background:#e8f3ec}

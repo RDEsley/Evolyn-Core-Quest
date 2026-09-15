@@ -15,18 +15,40 @@ async function waitForShareImages(node: HTMLElement): Promise<void> {
   );
 }
 
-/** Espera fontes e avatar/cosméticos antes de capturar o nó. */
-export async function exportShareCardBlob(node: HTMLElement): Promise<Blob> {
+interface ExportElementOptions {
+  pixelRatio?: number;
+  width?: number;
+  height?: number;
+  backgroundColor?: string;
+}
+
+/** Captura qualquer composição visual depois que fontes e imagens terminam de carregar. */
+export async function exportElementBlob(
+  node: HTMLElement,
+  options: ExportElementOptions = {},
+): Promise<Blob> {
   await document.fonts.ready;
   await waitForShareImages(node);
+  const bounds = node.getBoundingClientRect();
   const blob = await toBlob(node, {
+    pixelRatio: options.pixelRatio ?? 2,
+    width: options.width ?? Math.round(bounds.width),
+    height: options.height ?? Math.round(bounds.height),
+    backgroundColor: options.backgroundColor,
+    cacheBust: true,
+  });
+  if (!blob) throw new Error('Não foi possível gerar a imagem.');
+  return blob;
+}
+
+/** Espera fontes e avatar/cosméticos antes de capturar o nó. */
+export async function exportShareCardBlob(node: HTMLElement): Promise<Blob> {
+  return exportElementBlob(node, {
     pixelRatio: 4,
     width: 270,
     height: 480,
     backgroundColor: '#f8fffc',
   });
-  if (!blob) throw new Error('Não foi possível gerar a imagem.');
-  return blob;
 }
 
 /**

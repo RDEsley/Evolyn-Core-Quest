@@ -1,4 +1,4 @@
-import { Music2, VolumeX } from 'lucide-react';
+import { Music, VolumeX } from 'lucide-react';
 
 interface Props {
   muted: boolean;
@@ -14,10 +14,11 @@ export function MyPlantMusicButton({ muted, globalEnabled, blocked, onToggle }: 
       className="myplant-music-button"
       onClick={onToggle}
       disabled={!globalEnabled}
-      aria-label={muted ? 'Ativar música do MyPlant' : 'Silenciar música do MyPlant'}
+      aria-label={blocked ? 'Iniciar música do MyPlant' : muted ? 'Ativar música do MyPlant' : 'Silenciar música do MyPlant'}
       title={!globalEnabled ? 'O áudio geral está desativado nas Configurações' : blocked ? 'Toque para iniciar a música' : undefined}
     >
-      {muted ? <VolumeX size={19} aria-hidden /> : <Music2 size={19} aria-hidden />}
+      <span className="myplant-music-button__glow" aria-hidden />
+      {muted ? <VolumeX aria-hidden /> : <Music aria-hidden />}
     </button>
   );
 }
