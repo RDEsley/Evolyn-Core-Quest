@@ -6,6 +6,7 @@ import type {
   PlantRewardClaimResult,
   PlantSettings,
   PlantWaterResult,
+  PlantBoostState,
 } from '@shared/myplant';
 import { PLANT_WATER_DOSE_ML } from '@shared/myplant';
 import { fetchJson } from './client';
@@ -57,15 +58,25 @@ export function waterMyPlant(idempotencyKey: string): Promise<PlantWaterResult> 
 export function claimMyPlantPassive(idempotencyKey: string): Promise<
   PlantPassiveClaimResult & {
     user: IUserDocument;
-    wallet_event: {
-      currency: 'leaves';
+    golden_leaves: number;
+    wallet_event: Array<{
+      currency: 'leaves' | 'golden_leaves';
       delta: number;
       balanceAfter: number;
       source: 'myplant_passive';
-    } | null;
+    }>;
   }
 > {
   return fetchJson('/plant/passive/claim', {
+    method: 'POST',
+    body: JSON.stringify({ idempotency_key: idempotencyKey }),
+  });
+}
+
+export function activateMyPlantBoost(action: 'free' | 'butterfly', idempotencyKey: string): Promise<Pick<PlantBoostState, 'active' | 'boost_until' | 'multiplier' | 'free_used_today' | 'rewarded_ads_used' | 'rewarded_ads_remaining' | 'butterfly_available' | 'butterfly_next_check_at'> & {
+  status: 'activated' | 'already_active' | 'free_already_used' | 'butterfly_unavailable' | 'already_applied';
+}> {
+  return fetchJson(`/plant/boost/${action}`, {
     method: 'POST',
     body: JSON.stringify({ idempotency_key: idempotencyKey }),
   });

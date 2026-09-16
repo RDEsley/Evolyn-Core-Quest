@@ -299,15 +299,12 @@ function LevelNode({
             ))}
           </span>
         ) : null}
-        {!fogged && mega ? (
-          <span className="level-path-node__mega-hint">Até 5 drops surpresa</span>
-        ) : null}
         {fogged && (
           <span className="level-path-node__fog-hint">
             <LockKeyhole size={12} aria-hidden /> Nas nuvens
           </span>
         )}
-        <span className="level-path-node__status">
+        {!node.claimed && <span className="level-path-node__status">
           {busy ? (
             'Coletando…'
           ) : node.canClaim ? (
@@ -323,7 +320,7 @@ function LevelNode({
               <LockKeyhole size={12} aria-hidden /> Bloqueado
             </span>
           )}
-        </span>
+        </span>}
       </button>
     </article>
   );

@@ -2,8 +2,6 @@
 export const LEAVES_PER_VISUAL = 5;
 /** Cap so the shelf stays readable. */
 export const MAX_VISUAL_LEAVES = 10;
-/** Each real Folha drop has this chance to become a Folha dourada (shown 1:1). */
-export const GOLDEN_LEAF_CHANCE = 0.01;
 
 export type LeafTone = 'green' | 'golden';
 
@@ -44,9 +42,9 @@ const TABLE_LANES = [
 
 /** Em cima do vaso / pedrinhas / base da planta (efeito 3D). */
 const POT_LANES = [
-  { x: 39, y: 34 }, { x: 43, y: 38 }, { x: 46, y: 35 },
-  { x: 54, y: 35 }, { x: 57, y: 39 }, { x: 61, y: 34 },
-  { x: 41, y: 40 }, { x: 59, y: 40 },
+  { x: 39, y: 22 }, { x: 43, y: 25 }, { x: 46, y: 23 },
+  { x: 54, y: 23 }, { x: 57, y: 26 }, { x: 61, y: 22 },
+  { x: 41, y: 27 }, { x: 59, y: 27 },
 ] as const;
 
 function clamp(value: number, min: number, max: number): number {
@@ -68,19 +66,15 @@ function hashSlot(slot: number, salt: number): number {
 export function syncLeafDropBuckets(
   realLeaves: number,
   previous: LeafDropBuckets,
-  roll: () => number = Math.random,
+  _legacyRoll?: () => number,
+  serverGoldenLeaves = 0,
 ): LeafDropBuckets {
   const target = Math.max(0, Math.floor(Number.isFinite(realLeaves) ? realLeaves : 0));
   if (target <= 0) return { ...EMPTY_LEAF_BUCKETS };
   if (target < previous.processed) return { ...EMPTY_LEAF_BUCKETS };
 
-  let { processed, green, golden } = previous;
-  while (processed < target) {
-    processed += 1;
-    if (roll() < GOLDEN_LEAF_CHANCE) golden += 1;
-    else green += 1;
-  }
-  return { processed, green, golden };
+  const golden = Math.min(target, Math.max(0, Math.floor(serverGoldenLeaves)));
+  return { processed: target, green: target - golden, golden };
 }
 
 export function visualSpritePlan(buckets: LeafDropBuckets): { greenCount: number; goldenCount: number } {
@@ -121,7 +115,7 @@ export function spotForSlot(
     tone: options.golden ? 'golden' : 'green',
     xPct: clamp(base.x + wobbleX, onPot ? 36 : 4, onPot ? 64 : 96),
     // Mesa: faixa baixa. Vaso: um pouco acima, centrado.
-    yPct: clamp(base.y + wobbleY, onPot ? 31 : 6, onPot ? 43 : 36),
+    yPct: clamp(base.y + wobbleY, onPot ? 18 : 6, onPot ? 30 : 36),
     rotateDeg: rotate,
     scale: clamp(scale, 0.8, 1.18),
     originXPct: clamp(onPot ? 50 + (r2 - 0.5) * 20 : 35 + (r2 - 0.5) * 55, 8, 92),

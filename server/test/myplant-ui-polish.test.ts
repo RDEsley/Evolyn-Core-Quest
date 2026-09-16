@@ -14,7 +14,6 @@ import {
 } from '../../client/src/features/myplant/myplant-assets.js';
 import {
   EMPTY_LEAF_BUCKETS,
-  GOLDEN_LEAF_CHANCE,
   LEAVES_PER_VISUAL,
   MAX_VISUAL_LEAVES,
   spotForSlot,
@@ -54,18 +53,12 @@ describe('MyPlant polish — visual leaves + floating feedback', () => {
     expect(resolveMyPlantLeafVariant('golden', 0)).toContain('leaf-golden');
   });
 
-  it('rolls 1% golden per real leaf and shows goldens 1:1 while greens group by 5', () => {
-    expect(GOLDEN_LEAF_CHANCE).toBe(0.01);
-    let rolls = 0;
-    const alwaysGreen = syncLeafDropBuckets(10, EMPTY_LEAF_BUCKETS, () => {
-      rolls += 1;
-      return 0.5;
-    });
-    expect(rolls).toBe(10);
+  it('renders server-provided golden drops while greens group by 5', () => {
+    const alwaysGreen = syncLeafDropBuckets(10, EMPTY_LEAF_BUCKETS, undefined, 0);
     expect(alwaysGreen).toEqual({ processed: 10, green: 10, golden: 0 });
     expect(visualSpritePlan(alwaysGreen)).toEqual({ greenCount: 2, goldenCount: 0 });
 
-    const withGolden = syncLeafDropBuckets(5, EMPTY_LEAF_BUCKETS, () => 0.001);
+    const withGolden = syncLeafDropBuckets(5, EMPTY_LEAF_BUCKETS, undefined, 5);
     expect(withGolden).toEqual({ processed: 5, green: 0, golden: 5 });
     expect(visualSpritePlan(withGolden)).toEqual({ greenCount: 0, goldenCount: 5 });
 
@@ -86,8 +79,8 @@ describe('MyPlant polish — visual leaves + floating feedback', () => {
     expect(pot.onPot).toBe(true);
     expect(pot.xPct).toBeGreaterThanOrEqual(36);
     expect(pot.xPct).toBeLessThanOrEqual(64);
-    expect(pot.yPct).toBeGreaterThanOrEqual(31);
-    expect(pot.yPct).toBeLessThanOrEqual(43);
+    expect(pot.yPct).toBeGreaterThanOrEqual(18);
+    expect(pot.yPct).toBeLessThanOrEqual(30);
   });
 
   it('auto-dismisses floating feedback within the target window', () => {

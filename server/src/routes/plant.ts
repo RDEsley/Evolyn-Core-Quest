@@ -3,6 +3,7 @@ import { requireAuth, type AuthRequest } from '../middleware/auth.js';
 import {
   claimMyPlantGrowthReward,
   claimMyPlantPassive,
+  activateMyPlantBoost,
   getMyPlantCollection,
   getMyPlantHome,
   getMyPlantSettings,
@@ -95,5 +96,24 @@ plantRouter.post('/passive/claim', async (req: AuthRequest, res) => {
   } catch (error) {
     console.error('POST /api/plant/passive/claim error:', error);
     sendError(res, error, 'Erro ao coletar as Folhas.');
+  }
+});
+
+plantRouter.post('/boost/rewarded', async (_req: AuthRequest, res) => {
+  res.status(503).json({ error: 'Anúncios recompensados estarão disponíveis em breve.', code: 'rewarded_ads_unavailable' });
+});
+
+plantRouter.post('/boost/:action', async (req: AuthRequest, res) => {
+  const idempotencyKey = readIdempotencyKey(req);
+  const action = req.params.action;
+  if (!idempotencyKey || (action !== 'free' && action !== 'butterfly')) {
+    res.status(400).json({ error: 'Boost ou chave de idempotencia invalida.' });
+    return;
+  }
+  try {
+    res.json(await activateMyPlantBoost(req.userId!, action, idempotencyKey));
+  } catch (error) {
+    console.error('POST /api/plant/boost error:', error);
+    sendError(res, error, 'Nao foi possivel ativar o boost.');
   }
 });

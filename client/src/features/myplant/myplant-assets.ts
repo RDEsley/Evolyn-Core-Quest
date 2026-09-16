@@ -31,8 +31,6 @@ export const MYPLANT_LEAF_GREEN_VARIANTS = [
 /** Only when the plant actually drops a Folha dourada. */
 export const MYPLANT_LEAF_GOLDEN_SRC = `${ROOT}/leaves/leaf-golden.png`;
 
-export const MYPLANT_BEE_LOTTIE = `${ROOT}/environment/Flying-Bee.json`;
-export const MYPLANT_BUTTERFLY_LOTTIE = `${ROOT}/environment/Butterfly.json`;
 
 export function resolveMyPlantLeafVariant(tone: 'green' | 'golden', variantIndex: number): string {
   if (tone === 'golden') return MYPLANT_LEAF_GOLDEN_SRC;
@@ -44,8 +42,8 @@ export const PLANT_STAGE_VISUALS: Record<PlantStage, PlantStageVisualConfig> = {
   d0: { scale: 0.78, xPct: 0, yPct: 4, showFace: false },
   d1: { scale: 0.74, xPct: 0, yPct: 2, showFace: false },
   d2: { scale: 0.78, xPct: 0, yPct: 0, showFace: false },
-  d3: { scale: 0.82, xPct: 0, yPct: -2, showFace: false },
-  d4: { scale: 0.86, xPct: 0, yPct: -4, showFace: false },
+  d3: { scale: 0.74, xPct: 0, yPct: 3, showFace: true, face: { xPct: 50, yPct: 61, scale: 0.62, eyeGap: 18 } },
+  d4: { scale: 0.82, xPct: 0, yPct: 0, showFace: true, face: { xPct: 50, yPct: 63, scale: 0.7, eyeGap: 20 } },
   d5: { scale: 0.9, xPct: 0, yPct: -5, showFace: true, face: { xPct: 50, yPct: 64, scale: 0.78, eyeGap: 22 } },
   d6: { scale: 0.96, xPct: 0, yPct: -7, showFace: true, face: { xPct: 50, yPct: 66, scale: 0.88, eyeGap: 23 } },
   d7: { scale: 1, xPct: 0, yPct: -8, showFace: true, face: { xPct: 51, yPct: 68, scale: 0.96, eyeGap: 24 } },
