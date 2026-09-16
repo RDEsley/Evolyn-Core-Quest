@@ -97,4 +97,4 @@ Todos os WAVs abaixo são gerados deterministicamente pelo script versionado `sc
 
 ## Lottie e mídia não sonora
 
-`Flying-Bee.json` e `Butterfly.json` foram fornecidos pelo mantenedor, mas ainda não possuem URL/licença externa documentada. Permanecem registrados em `docs/internal/ASSET_PROVENANCE.md` para revisão humana; esta auditoria de áudio não declara autoria adicional.
+Os Lotties `Flying-Bee.json` e `Butterfly.json` não fazem parte do runtime. As criaturas usadas no MyPlant agora são SVGs originais do Evolyn em `client/src/features/myplant/MyPlantCritter.tsx`, sem dependência externa.

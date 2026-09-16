@@ -1,6 +1,9 @@
 /* Top Navbar — fixa, sem skin cosmética (Rodada 4, Grupo 3) */
 .top-navbar {
-  position: relative;
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: 0;
   isolation: isolate;
   padding-top: env(safe-area-inset-top, 0px);
   background: #f4faf7;

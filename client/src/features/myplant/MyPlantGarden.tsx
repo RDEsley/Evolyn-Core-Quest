@@ -31,6 +31,7 @@ interface Props {
   onCustomize: () => void;
   onBeeBoost: (active: boolean) => void;
   onBeeMessage: (message: string) => void;
+  onBoostRefresh: () => Promise<void>;
 }
 
 export function MyPlantGarden(props: Props) {
@@ -91,7 +92,8 @@ export function MyPlantGarden(props: Props) {
       />
 
       <PassiveGroundLeaves
-        amount={props.snapshot.passive.accrued_leaves}
+        amount={props.snapshot.passive.accrued_total}
+        goldenAmount={props.snapshot.passive.accrued_golden_leaves}
         busy={props.claiming || props.watering}
         onCollect={props.onClaimPassive}
       />
@@ -135,7 +137,7 @@ export function MyPlantGarden(props: Props) {
           onToggle={props.onMusicToggle}
         />
       </div>
-      <BeeBoostButton onBoost={props.onBeeBoost} onMessage={props.onBeeMessage} />
+      <BeeBoostButton boost={props.snapshot.boost} onBoost={props.onBeeBoost} onMessage={props.onBeeMessage} onRefresh={props.onBoostRefresh} />
 
       <WaterHoldButton
         busy={props.watering || props.claiming}

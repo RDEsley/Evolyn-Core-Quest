@@ -156,7 +156,7 @@
 @media(prefers-reduced-motion:reduce){.myplant-character-rig,.myplant-scene--happy .myplant-character-rig,.myplant-scene--growth_surprise .myplant-character-rig,.myplant-bokeh,.myplant-ground-leaf,.myplant-growth-day--claimable,.myplant-float-toast,.myplant-watering-fx i,.myplant-watering-fx b,.myplant-loading__scene span,.myplant-loading__scene i,.myplant-loading__track span{animation:none}.myplant-water-track span,.myplant-face__eyes{transition:none}.myplant-float-toast{opacity:1}.myplant-loading__track span{width:100%}}
 
 /* Camadas e transições do jardim: a HUD global permanece sempre acima do jogo. */
-.myplant-page{position:relative;z-index:0;isolation:isolate;background:#734228}
+.myplant-page{position:relative;z-index:0;isolation:isolate;background:#734228;margin-inline:calc(-1 * var(--app-page-gutter, 1rem));padding-inline:var(--app-page-gutter, 1rem)}
 .myplant-route-active .top-navbar{z-index:90}
 
 /* A abelha deixa o nicho vazio enquanto patrulha a planta e retorna ao encerrar. */
@@ -190,6 +190,10 @@
 
 @media(min-width:768px){.myplant-workbench--subview .myplant-secondary-actions{position:static;width:auto;margin-top:auto;padding-top:.65rem}}
 @media(prefers-reduced-motion:reduce){.myplant-bee-flight,.myplant-butterfly,.myplant-float-toast--water{animation:none}.myplant-bee-flight{transform:translate3d(-6rem,-4rem,0)}.myplant-float-toast--water{opacity:1}.myplant-butterfly{transform:none}}
+
+/* Keep the boost control above the leaf landing zone without covering the HUD. */
+.myplant-bee-fab{bottom:11.25rem}
+.myplant-bee-fab__lottie svg,.myplant-butterfly svg{width:100%;height:100%}
 
 /* Zona de pouso do orbe e subviews roláveis: em telas baixas nenhum controle
    fica preso atrás da BottomNav instalada. */

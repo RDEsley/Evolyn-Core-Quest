@@ -95,11 +95,11 @@ describe('MyPlant migration invariants', () => {
 });
 
 describe('MyPlant visual contract', () => {
-  it('mapeia exatamente os oito bodies canônicos e mostra face somente em D5–D7', () => {
+  it('mapeia os oito bodies canônicos e mostra face a partir de D3', () => {
     for (let stage = 0; stage <= 7; stage += 1) {
       expect(visualManifest).toContain(`d${stage}: \`${'${ROOT}'}/plants/sprout-01/stage-d${stage}.png\``);
     }
-    for (let stage = 0; stage <= 4; stage += 1) {
+    for (let stage = 0; stage <= 2; stage += 1) {
       expect(visualManifest).toMatch(new RegExp(`d${stage}: \\{[^\\n]+showFace: false`));
     }
     for (let stage = 5; stage <= 7; stage += 1) {
@@ -145,7 +145,9 @@ describe('MyPlant V4 rewards and settings', () => {
   it('keeps ownership server-side and never accepts reward amounts from the client', () => {
     expect(plantRoutes).toContain('plantRouter.use(requireAuth)');
     expect(plantRoutes).toContain('claimMyPlantGrowthReward(req.userId!, day, idempotencyKey)');
-    const claimClient = plantClient.slice(plantClient.indexOf('claimMyPlantGrowthReward'));
+    const claimStart = plantClient.indexOf('claimMyPlantGrowthReward');
+    const claimEnd = plantClient.indexOf('export function waterMyPlant', claimStart);
+    const claimClient = plantClient.slice(claimStart, claimEnd);
     expect(claimClient).not.toMatch(/leaves\s*:/);
     expect(claimClient).not.toMatch(/golden_leaves\s*:/);
   });

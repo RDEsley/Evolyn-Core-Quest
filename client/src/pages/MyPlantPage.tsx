@@ -74,6 +74,23 @@ function readCachedSnapshot(cacheKey: string): PlantHomeSnapshot | null {
         water_goal_mode: value.settings?.water_goal_mode ?? 'standard',
       },
       rewards: value.rewards ?? [],
+      boost: value.boost ?? {
+        active: false,
+        boost_until: null,
+        multiplier: 1,
+        free_used_today: false,
+        rewarded_ads_used: 0,
+        rewarded_ads_remaining: 3,
+        rewarded_ads_available: false,
+        butterfly_available: false,
+        butterfly_next_check_at: null,
+        golden_bonus_pp: 0,
+      },
+      passive: {
+        ...value.passive,
+        accrued_golden_leaves: Number(value.passive?.accrued_golden_leaves) || 0,
+        accrued_total: Number(value.passive?.accrued_total) || Number(value.passive?.accrued_leaves) || 0,
+      },
     } as PlantHomeSnapshot;
   } catch {
     return null;
@@ -97,7 +114,7 @@ export function MyPlantPage() {
   const [photoMode, setPhotoMode] = useState(false);
   const [sharingPhoto, setSharingPhoto] = useState(false);
   const [workbenchView, setWorkbenchView] = useState<WorkbenchView>('care');
-  const [boostActive, setBoostActive] = useState(false);
+  const [boostActive, setBoostActive] = useState(() => Boolean(snapshot?.boost?.active));
   const [settingsSaving, setSettingsSaving] = useState(false);
   const [speechNonce, setSpeechNonce] = useState(0);
   const requestVersion = useRef(0);
@@ -108,6 +125,7 @@ export function MyPlantPage() {
   const commitSnapshot = useCallback(
     (next: PlantHomeSnapshot) => {
       setSnapshot(next);
+      setBoostActive(next.boost?.active === true);
       localStorage.setItem(cacheKey, JSON.stringify(next));
     },
     [cacheKey],
@@ -128,6 +146,7 @@ export function MyPlantPage() {
     try {
       const next = await getMyPlantHome();
       if (version === requestVersion.current) commitSnapshot(next);
+      if (version === requestVersion.current) setBoostActive(next.boost.active);
     } catch {
       if (version === requestVersion.current) {
         setError('Sem conexão. Você ainda pode ver o último estado salvo.');
@@ -251,19 +270,20 @@ export function MyPlantPage() {
     }));
     commitSnapshot({
       ...snapshot,
-      passive: { ...snapshot.passive, accrued_leaves: 0, claimable: false },
+      passive: { ...snapshot.passive, accrued_leaves: 0, accrued_golden_leaves: 0, accrued_total: 0, claimable: false },
     });
     try {
       const result = await claimMyPlantPassive(crypto.randomUUID());
       commitSnapshot(result.snapshot);
       applyUser(result.user);
-      if (result.wallet_event) {
+      if (result.wallet_event.length > 0) {
         emitLeafFlight(
           result.leaves,
           'leaf',
           flightOrigins.length > 0 ? flightOrigins : null,
         );
-        emitWalletChanged(result.wallet_event);
+        for (const event of result.wallet_event) emitWalletChanged(event);
+        if (result.golden_leaves > 0) emitLeafFlight(result.golden_leaves, 'golden', flightOrigins.length > 0 ? flightOrigins : null);
       }
       reactFor('happy');
       pushFeedback(
@@ -438,6 +458,7 @@ export function MyPlantPage() {
         onCustomize={() => navigate('/myplant/customize')}
         boostActive={boostActive}
         onBeeBoost={setBoostActive}
+        onBoostRefresh={load}
         onBeeMessage={(message) => showGameToast(message)}
       />
 
@@ -451,7 +472,7 @@ export function MyPlantPage() {
           aria-hidden
           draggable={false}
         />
-        <MyPlantButterfly onBoost={setBoostActive} onMessage={(message) => showGameToast(message)} />
+        <MyPlantButterfly boost={snapshot.boost} onBoost={setBoostActive} onMessage={(message) => showGameToast(message)} onRefresh={load} />
         <div className="myplant-workbench__content">
         {workbenchView === 'collection' ? (
           <CollectionShelves equippedPotName="Vaso padrão" />

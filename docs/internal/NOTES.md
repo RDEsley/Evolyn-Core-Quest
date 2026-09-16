@@ -277,6 +277,14 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
 - Retry de conclusão de Activity usa o `completed_at` e o `day_key` do log persistido para reconciliar Dia Ativo, bônus de rotina e Presente Diário. Um retorno `duplicate` significa retomar efeitos derivados idempotentes, não encerrar o fluxo.
 # MyPlant V4
 
+## MyPlant V6 — economia de boosts
+
+- A geração passiva, o boost da Abelha e a oportunidade/claim da Borboleta são resolvidos pelo servidor em `plant_boost_state` e RPCs atômicas. O cliente só deriva o contador a partir de `boost_until`.
+- A primeira ativação diária da Abelha concede 15 minutos; rewarded ads ficam feature-gated até existir um provider/verificador real. Nenhum booleano do cliente concede recompensa.
+- Durante o boost, a produção é 3× e a chance de Folha Dourada é 3% (base 1% fora do boost). Folhas Douradas pendentes ficam no `plant_passive_wallet` e são creditadas pela mesma RPC econômica do restante da carteira.
+- A Borboleta mantém janela de aproximadamente 15 horas e chance de 10% por oportunidade, sem limite diário artificial; o claim server-side adiciona 5 minutos e é idempotente entre abas.
+- Saldo passivo existente antes da migration V6 permanece comum; não há reroll retroativo. Claims preservam as chaves de idempotência.
+
 - Jardim Evolyn imersivo com quatro períodos do dia, rega em gota por hold, efeitos leves e renda passiva coletável diretamente no cenário.
 - A cena visual usa uma superfície vetorial local e preserva a composição modular `pot-back → planta/Face Rig → pot-front`; nenhum asset da planta é deformado para preencher o viewport.
 - Uma folha visual representa 5 Folhas reais. A queda termina pelo `animationend` da própria sprite, sem timers concorrentes; variantes douradas permanecem reservadas para eventos especiais.

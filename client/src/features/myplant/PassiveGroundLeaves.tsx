@@ -20,6 +20,7 @@ type RenderLeaf = GroundLeafSpot & { phase: 'falling' | 'rest' };
 
 interface Props {
   amount: number;
+  goldenAmount?: number;
   busy: boolean;
   onCollect: (origins: LeafFlightSpawn[]) => void;
 }
@@ -47,7 +48,7 @@ function buildLeaf(
   };
 }
 
-export function PassiveGroundLeaves({ amount, busy, onCollect }: Props) {
+export function PassiveGroundLeaves({ amount, goldenAmount = 0, busy, onCollect }: Props) {
   const [leaves, setLeaves] = useState<RenderLeaf[]>([]);
   const layerRef = useRef<HTMLDivElement | null>(null);
   const bucketsRef = useRef<LeafDropBuckets>({ ...EMPTY_LEAF_BUCKETS });
@@ -63,7 +64,7 @@ export function PassiveGroundLeaves({ amount, busy, onCollect }: Props) {
   }, []);
 
   useEffect(() => {
-    bucketsRef.current = syncLeafDropBuckets(amount, bucketsRef.current);
+    bucketsRef.current = syncLeafDropBuckets(amount, bucketsRef.current, undefined, goldenAmount);
     const plan = visualSpritePlan(bucketsRef.current);
 
     setLeaves((current) => {
@@ -97,7 +98,7 @@ export function PassiveGroundLeaves({ amount, busy, onCollect }: Props) {
       reuseOrCreate('golden', plan.goldenCount);
       return next;
     });
-  }, [amount]);
+  }, [amount, goldenAmount]);
 
   // Failsafe: se animationend falhar, força pouso após a duração.
   const fallingKey = leaves

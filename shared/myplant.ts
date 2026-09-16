@@ -72,9 +72,24 @@ export interface PlantTodayProgress {
 
 export interface PlantPassiveState {
   accrued_leaves: number;
+  accrued_golden_leaves: number;
+  accrued_total: number;
   cap: number;
   claimable: boolean;
   last_generation_at: string;
+}
+
+export interface PlantBoostState {
+  active: boolean;
+  boost_until: string | null;
+  multiplier: number;
+  free_used_today: boolean;
+  rewarded_ads_used: number;
+  rewarded_ads_remaining: number;
+  rewarded_ads_available: boolean;
+  butterfly_available: boolean;
+  butterfly_next_check_at: string | null;
+  golden_bonus_pp: number;
 }
 
 export interface PlantHomeSnapshot {
@@ -87,6 +102,7 @@ export interface PlantHomeSnapshot {
   planted_at: string;
   today: PlantTodayProgress;
   passive: PlantPassiveState;
+  boost: PlantBoostState;
   display_name: string;
   level: PlantLevel;
   settings: PlantSettings;
@@ -153,6 +169,7 @@ export interface PlantWaterResult {
 export interface PlantPassiveClaimResult {
   status: 'claimed' | 'already_claimed';
   leaves: number;
+  golden_leaves: number;
   snapshot: PlantHomeSnapshot;
 }
 

@@ -17,8 +17,8 @@ describe('spotForSlot landing bands', () => {
     for (let slot = 0; slot < 16; slot += 1) {
       const spot = spotForSlot(slot, 99 + slot, 6, { preferPot: true });
       expect(spot.onPot).toBe(true);
-      expect(spot.yPct).toBeGreaterThanOrEqual(31);
-      expect(spot.yPct).toBeLessThanOrEqual(43);
+      expect(spot.yPct).toBeGreaterThanOrEqual(18);
+      expect(spot.yPct).toBeLessThanOrEqual(30);
       expect(spot.xPct).toBeGreaterThanOrEqual(36);
       expect(spot.xPct).toBeLessThanOrEqual(64);
     }

@@ -61,7 +61,21 @@ function normalizeSnapshot(
     passive: {
       ...raw.passive,
       accrued_leaves: Math.max(0, Math.floor(Number(raw.passive.accrued_leaves) || 0)),
+      accrued_golden_leaves: Math.max(0, Math.floor(Number(raw.passive.accrued_golden_leaves) || 0)),
+      accrued_total: Math.max(0, Math.floor(Number(raw.passive.accrued_total) || Number(raw.passive.accrued_leaves) || 0)),
       cap: Math.max(1, Number(raw.passive.cap) || 100),
+    },
+    boost: {
+      active: raw.boost?.active === true,
+      boost_until: typeof raw.boost?.boost_until === 'string' ? raw.boost.boost_until : null,
+      multiplier: raw.boost?.active === true ? 3 : 1,
+      free_used_today: raw.boost?.free_used_today === true,
+      rewarded_ads_used: Math.max(0, Math.min(3, Number(raw.boost?.rewarded_ads_used) || 0)),
+      rewarded_ads_remaining: Math.max(0, Math.min(3, Number(raw.boost?.rewarded_ads_remaining) || 0)),
+      rewarded_ads_available: raw.boost?.rewarded_ads_available === true,
+      butterfly_available: raw.boost?.butterfly_available === true,
+      butterfly_next_check_at: typeof raw.boost?.butterfly_next_check_at === 'string' ? raw.boost.butterfly_next_check_at : null,
+      golden_bonus_pp: raw.boost?.active === true ? 2 : 0,
     },
     display_name: extras.displayName?.trim() || 'Broto Evolyn',
     level: resolvePlantLevel(growthDay),
@@ -276,7 +290,7 @@ export async function claimMyPlantPassive(
   idempotencyKey: string,
 ): Promise<PlantPassiveClaimResult & {
   user: ReturnType<typeof sanitizeUser>;
-  wallet_event: { currency: 'leaves'; delta: number; balanceAfter: number; source: 'myplant_passive' } | null;
+  wallet_event: { currency: 'leaves' | 'golden_leaves'; delta: number; balanceAfter: number; source: 'myplant_passive' }[];
 }> {
   const { data, error } = await getSupabase().rpc('claim_myplant_passive_atomic', {
     p_user_id: userId,
@@ -284,25 +298,47 @@ export async function claimMyPlantPassive(
     p_idempotency_key: idempotencyKey,
   });
   if (error) throw error;
-  const result = data as { status: 'claimed' | 'already_claimed'; leaves: number };
+  const result = data as { status: 'claimed' | 'already_claimed'; leaves: number; golden_leaves?: number };
   const account = await User.findById(userId);
   if (!account) throw Object.assign(new Error('Usuário não encontrado.'), { status: 404 });
   const balanceAfter = Number((account.cosmeticos as { moedas?: number } | undefined)?.moedas ?? 0);
   const user = sanitizeUser(account);
   const leaves = Math.max(0, Number(result.leaves) || 0);
+  const goldenLeaves = Math.max(0, Number(result.golden_leaves) || 0);
+  const goldenBalance = Number(account.gems ?? 0);
   return {
     status: result.status,
     leaves,
     snapshot: await getMyPlantHome(userId),
     user,
-    wallet_event:
-      result.status === 'claimed' && leaves > 0
-        ? {
-            currency: 'leaves',
-            delta: leaves,
-            balanceAfter,
-            source: 'myplant_passive',
-          }
-        : null,
+    golden_leaves: goldenLeaves,
+    wallet_event: result.status === 'claimed'
+      ? [
+        ...(leaves > 0 ? [{ currency: 'leaves' as const, delta: leaves, balanceAfter, source: 'myplant_passive' as const }] : []),
+        ...(goldenLeaves > 0 ? [{ currency: 'golden_leaves' as const, delta: goldenLeaves, balanceAfter: goldenBalance, source: 'myplant_passive' as const }] : []),
+      ]
+      : [],
+  };
+}
+
+export type MyPlantBoostAction = 'free' | 'butterfly';
+
+export async function activateMyPlantBoost(userId: string, action: MyPlantBoostAction, idempotencyKey: string) {
+  const { data, error } = await getSupabase().rpc('activate_myplant_boost_atomic', {
+    p_user_id: userId,
+    p_action: action,
+    p_idempotency_key: idempotencyKey,
+  });
+  if (error) throw error;
+  return data as {
+    status: 'activated' | 'already_active' | 'free_already_used' | 'butterfly_unavailable' | 'already_applied';
+    active: boolean;
+    boost_until: string | null;
+    multiplier: number;
+    free_used_today: boolean;
+    rewarded_ads_used: number;
+    rewarded_ads_remaining: number;
+    butterfly_available: boolean;
+    butterfly_next_check_at: string | null;
   };
 }
