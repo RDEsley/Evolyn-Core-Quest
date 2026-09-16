@@ -420,6 +420,7 @@ export function MyPlantPage() {
         feedbacks={feedbacks}
         onFeedbackExpire={expireFeedback}
         muted={music.muted}
+        musicAvailable={music.available}
         globalSound={globalSound}
         musicBlocked={music.blocked}
         onMusicToggle={music.toggle}
@@ -439,6 +440,8 @@ export function MyPlantPage() {
         onBeeBoost={setBoostActive}
         onBeeMessage={(message) => showGameToast(message)}
       />
+
+      <div className="myplant-water-landing-zone" aria-hidden="true" />
 
       <div className={`myplant-workbench${workbenchView === 'care' ? '' : ' myplant-workbench--subview'}`}>
         <img

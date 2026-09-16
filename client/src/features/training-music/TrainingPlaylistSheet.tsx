@@ -27,7 +27,11 @@ export function TrainingPlaylistSheet({ open, onClose }: Props) {
           </button>
         </header>
 
-        <ol className="training-playlist-sheet__list">
+        {TRAINING_MUSIC_TRACKS.length === 0 ? (
+          <p className="training-playlist-sheet__empty">
+            A playlist está temporariamente indisponível durante a revisão de licenças.
+          </p>
+        ) : <ol className="training-playlist-sheet__list">
           {TRAINING_MUSIC_TRACKS.map((track) => (
             <li key={track.id}>
               <span className="training-playlist-sheet__num" aria-hidden>
@@ -42,7 +46,7 @@ export function TrainingPlaylistSheet({ open, onClose }: Props) {
               </span>
             </li>
           ))}
-        </ol>
+        </ol>}
       </div>
     </div>
   );

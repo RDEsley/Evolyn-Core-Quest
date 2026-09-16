@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { GameButton } from '@/components/ui/GameButton';
 import { Modal } from '@/components/ui/Modal';
 import { clearWorkoutDurationSession } from '@/lib/workout-duration';
+import { useAuth } from '@/hooks/useAuth';
 import {
   webWorkoutSessionStorage,
   type ActiveWorkoutSnapshot,
@@ -13,11 +14,16 @@ import {
 /** Recuperação global para treino interrompido por navegação, reload ou suspensão do celular. */
 export function ResumeWorkoutPrompt() {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const userId = user?.id;
   const [snapshot, setSnapshot] = useState<ActiveWorkoutSnapshot | null>(() =>
-    webWorkoutSessionStorage.read(),
+    userId ? webWorkoutSessionStorage.read(userId) : null,
   );
 
-  const refresh = useCallback(() => setSnapshot(webWorkoutSessionStorage.read()), []);
+  const refresh = useCallback(
+    () => setSnapshot(userId ? webWorkoutSessionStorage.read(userId) : null),
+    [userId],
+  );
 
   useEffect(() => {
     window.addEventListener('focus', refresh);

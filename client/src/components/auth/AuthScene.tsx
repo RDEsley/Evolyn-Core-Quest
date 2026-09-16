@@ -6,6 +6,7 @@ import { BrandMark } from '@/components/brand/BrandMark';
 import { LoginSheet } from '@/components/auth/LoginSheet';
 import { RegisterSheet } from '@/components/auth/RegisterSheet';
 import { TermsModal } from '@/components/legal/TermsModal';
+import { PrivacyModal } from '@/components/legal/PrivacyModal';
 import { hasSeenWelcomeAnimation, markWelcomeAnimationSeen } from '@/lib/welcome-storage';
 import { selectionHaptic } from '@/lib/platform/native-runtime';
 import { WelcomeInstallPrompt } from '@/components/auth/WelcomeInstallPrompt';
@@ -23,7 +24,7 @@ export function AuthScene() {
   const navigate = useNavigate();
   const reduceMotion = useReducedMotion();
   const mode = modeFromPath(location.pathname);
-  const [legalOpen, setLegalOpen] = useState(false);
+  const [legalOpen, setLegalOpen] = useState<'terms' | 'privacy' | null>(null);
   const playFull = !reduceMotion && !hasSeenWelcomeAnimation();
   const [ctaReady, setCtaReady] = useState(() => !playFull);
 
@@ -106,11 +107,11 @@ export function AuthScene() {
             Já tenho uma conta
           </button>
           <nav className="auth-welcome__legal" aria-label="Informações legais">
-            <button type="button" onClick={() => setLegalOpen(true)}>
+            <button type="button" onClick={() => setLegalOpen('terms')}>
               Termos
             </button>
             <span aria-hidden>·</span>
-            <button type="button" onClick={() => setLegalOpen(true)}>
+            <button type="button" onClick={() => setLegalOpen('privacy')}>
               Privacidade
             </button>
           </nav>
@@ -128,7 +129,8 @@ export function AuthScene() {
           <LoginSheet onGoRegister={() => go('/register')} />
         )}
       </AuthSheet>
-      <TermsModal open={legalOpen} onClose={() => setLegalOpen(false)} />
+      <TermsModal open={legalOpen === 'terms'} onClose={() => setLegalOpen(null)} />
+      <PrivacyModal open={legalOpen === 'privacy'} onClose={() => setLegalOpen(null)} />
     </main>
   );
 }

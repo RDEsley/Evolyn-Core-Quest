@@ -57,10 +57,10 @@ describe('activity xp 20 / cap 100', () => {
     expect(read('supabase/migrations/20260911163250_activity_xp_full_30_recorded.sql')).toMatch(
       /else 30 end/,
     );
-    expect(read('supabase/migrations/20260915180000_activity_xp_20_cap_100.sql')).toMatch(
+    expect(read('supabase/migrations/20260915171654_activity_xp_20_cap_100.sql')).toMatch(
       /else 20 end/,
     );
-    expect(read('supabase/migrations/20260915180000_activity_xp_20_cap_100.sql')).toContain(
+    expect(read('supabase/migrations/20260915171654_activity_xp_20_cap_100.sql')).toContain(
       '100 - v_used',
     );
   });

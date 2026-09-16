@@ -77,10 +77,12 @@ describe('boot tips', () => {
 
 describe('boot theme / Halloween', () => {
   it('stores both provided backgrounds under public/media/boot', () => {
-    expect(existsSync(resolve(rootDir, 'client/public/media/boot/evolyn-initialization.jpg'))).toBe(true);
-    expect(existsSync(resolve(rootDir, 'client/public/media/boot/evolyn-initialization-halloween.jpg'))).toBe(true);
-    expect(BOOT_BACKGROUND_SRC.default).toBe('/media/boot/evolyn-initialization.jpg');
-    expect(BOOT_BACKGROUND_SRC.halloween).toBe('/media/boot/evolyn-initialization-halloween.jpg');
+    for (const path of Object.values(BOOT_BACKGROUND_SRC)) {
+      expect(existsSync(resolve(rootDir, 'client/public', path.replace(/^\//, '')))).toBe(true);
+    }
+    expect(BOOT_BACKGROUND_SRC.default).toBe('/media/boot/evolyn-initialization.png');
+    expect(BOOT_BACKGROUND_SRC.halloween).toBe('/media/boot/evolyn-initialization-halloween.png');
+    expect(read('client/index.html')).not.toContain('evolyn-initialization.jpg');
   });
 
   it('resolves Halloween in America/Sao_Paulo window Oct 24–Nov 1', () => {

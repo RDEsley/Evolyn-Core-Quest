@@ -39,6 +39,10 @@ docs/internal/
 
 `EXERCISE_MEDIA.md` registra o inventário visual, as especificações originais Evolyn, a licença e o pipeline de validação das demonstrações.
 
+`ASSET_PROVENANCE.md` registra o gate de origem/licença dos assets distribuídos na beta.
+
+`../media-licensing.md` contém a auditoria individual dos áudios e as faixas bloqueadas no runtime público.
+
 ## NOTES.md
 
 Registra somente informações que continuam úteis para manutenção, como:

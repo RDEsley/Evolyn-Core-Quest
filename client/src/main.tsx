@@ -20,21 +20,21 @@ function BootApp() {
   );
 }
 
-async function bootstrap() {
-  try {
-    // Crítico para nativo; SW é best-effort mas rápido e não depende de Notification API.
-    await initializeNativeRuntime();
-    await registerServiceWorker();
-  } catch (error) {
-    console.error('Falha ao inicializar integrações nativas:', error);
-  }
+function bootstrap() {
   const root = document.getElementById('root');
   if (!root) throw new Error('root element missing');
   createRoot(root).render(<BootApp />);
   document.documentElement.dataset.evolynReactMounted = '1';
   window.dispatchEvent(new Event('evolyn:react-mounted'));
-  // Auxiliar: nunca bloquear o mount se getNotifications() travar.
+
+  // Integrações recuperáveis nunca atrasam o primeiro mount/paint do React.
+  void initializeNativeRuntime().catch((error) => {
+    console.error('Falha ao inicializar integrações nativas:', error);
+  });
+  void registerServiceWorker().catch((error) => {
+    console.error('Falha ao registrar o service worker:', error);
+  });
   void clearDeliveredSystemNotifications();
 }
 
-void bootstrap();
+bootstrap();

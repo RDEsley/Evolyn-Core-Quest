@@ -1,27 +1,8 @@
-/** Músicas de fundo do treino — `client/public/media/exercises_musics/`. */
-const TRAINING_MUSIC_FILES = [
-  'background-music-training (1).mp3',
-  'background-music-training (2).mp3',
-  'background-music-training (3).mp3',
-  'background-music-training (4).mp3',
-  'background-music-training (5).mp3',
-  'background-music-training (6).mp3',
-  'background-music-training (7).mp3',
-  'background-music-training (8).mp3',
-  'background-music-training (9).mp3',
-  'background-music-training (10).mp3',
-  'background-music-training (11).mp3',
-  'background-music-training (12).mp3',
-  'background-music-training (13).mp3',
-  'background-music-training (14).mp3',
-  'background-music-training (15).mp3',
-  'background-music-training (16).mp3',
-  'background-music-training (17).mp3',
-  'background-music-training (18).mp3',
-  'background-music-training (19).mp3',
-  'background-music-training (20).mp3',
-  'background-music-training (21).mp3',
-] as const;
+/**
+ * A playlist pública fica vazia enquanto não houver prova por faixa de origem e
+ * licença redistribuível. O player trata a ausência como áudio indisponível.
+ */
+const TRAINING_MUSIC_FILES = [] as const;
 
 export type TrainingMusicTrack = {
   id: string;

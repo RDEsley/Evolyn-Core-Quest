@@ -23,6 +23,7 @@ type VolumeTarget = { audio: HTMLAudioElement; from: number; to: number };
  * Independente dos SFX (`som_habilitado`).
  */
 export function useTrainingMusic(active: boolean, musicVolume: number) {
+  const available = TRAINING_MUSIC_SRCS.length > 0;
   const [locallyMuted, setLocallyMuted] = useState(readMutedDefault);
   const [blocked, setBlocked] = useState(false);
   const [currentLabel, setCurrentLabel] = useState<string | null>(null);
@@ -35,7 +36,7 @@ export function useTrainingMusic(active: boolean, musicVolume: number) {
   const animationGeneration = useRef(0);
 
   const targetVolume = Math.min(0.55, Math.max(0, musicVolume * 0.72));
-  const effectiveEnabled = active && !locallyMuted;
+  const effectiveEnabled = available && active && !locallyMuted;
   const targetVolumeRef = useRef(targetVolume);
   const effectiveEnabledRef = useRef(effectiveEnabled);
 
@@ -45,15 +46,17 @@ export function useTrainingMusic(active: boolean, musicVolume: number) {
   }, [effectiveEnabled, targetVolume]);
 
   const nextTrack = useCallback(() => {
+    if (!available) return undefined;
     if (queue.current.length === 0) {
       queue.current = shuffleTrainingTracks(TRAINING_MUSIC_SRCS, currentTrack.current);
     }
-    const next = queue.current.shift() ?? TRAINING_MUSIC_SRCS[0]!;
+    const next = queue.current.shift() ?? TRAINING_MUSIC_SRCS[0];
+    if (!next) return undefined;
     currentTrack.current = next;
     const match = TRAINING_MUSIC_SRCS.indexOf(next);
     setCurrentLabel(match >= 0 ? `Faixa ${match + 1}` : 'Playlist');
     return next;
-  }, []);
+  }, [available]);
 
   const animateVolumes = useCallback((targets: VolumeTarget[], duration: number, complete?: () => void) => {
     const generation = ++animationGeneration.current;
@@ -79,7 +82,11 @@ export function useTrainingMusic(active: boolean, musicVolume: number) {
     const current = players.current[activeIndex.current];
     if (!current || !effectiveEnabledRef.current || document.hidden) return;
     try {
-      if (!current.src) current.src = nextTrack();
+      if (!current.src) {
+        const next = nextTrack();
+        if (!next) return;
+        current.src = next;
+      }
       if (fadeIn) current.volume = 0;
       await current.play();
       setBlocked(false);
@@ -99,7 +106,12 @@ export function useTrainingMusic(active: boolean, musicVolume: number) {
     const from = players.current[fromIndex]!;
     const toIndex = fromIndex === 0 ? 1 : 0;
     const to = players.current[toIndex]!;
-    to.src = nextTrack();
+    const next = nextTrack();
+    if (!next) {
+      transitionRunning.current = false;
+      return;
+    }
+    to.src = next;
     to.currentTime = 0;
     to.volume = 0;
     try {
@@ -126,6 +138,7 @@ export function useTrainingMusic(active: boolean, musicVolume: number) {
   }, [animateVolumes, nextTrack]);
 
   useEffect(() => {
+    if (!available) return undefined;
     const first = new Audio();
     const second = new Audio();
     first.preload = 'auto';
@@ -159,7 +172,7 @@ export function useTrainingMusic(active: boolean, musicVolume: number) {
       });
       players.current = [];
     };
-  }, [advance]);
+  }, [advance, available]);
 
   useEffect(() => {
     const current = players.current[activeIndex.current];
@@ -205,6 +218,7 @@ export function useTrainingMusic(active: boolean, musicVolume: number) {
   }, [effectiveEnabled, playActive]);
 
   const toggle = useCallback(() => {
+    if (!available) return;
     if (blocked && !locallyMuted) {
       void playActive(true);
       return;
@@ -218,10 +232,11 @@ export function useTrainingMusic(active: boolean, musicVolume: number) {
       }
       return next;
     });
-  }, [blocked, locallyMuted, playActive]);
+  }, [available, blocked, locallyMuted, playActive]);
 
   return {
-    muted: locallyMuted,
+    available,
+    muted: locallyMuted || !available,
     blocked,
     currentLabel,
     toggle,

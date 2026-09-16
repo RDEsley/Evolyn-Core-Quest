@@ -19,6 +19,7 @@ interface Props {
   feedbacks: FloatingFeedbackItem[];
   onFeedbackExpire: (id: string) => void;
   muted: boolean;
+  musicAvailable: boolean;
   globalSound: boolean;
   musicBlocked: boolean;
   boostActive: boolean;
@@ -127,6 +128,7 @@ export function MyPlantGarden(props: Props) {
       </div>
       <div className="myplant-garden-controls myplant-garden-controls--music">
         <MyPlantMusicButton
+          available={props.musicAvailable}
           muted={props.muted}
           globalEnabled={props.globalSound}
           blocked={props.musicBlocked}

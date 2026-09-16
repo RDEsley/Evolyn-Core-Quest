@@ -38,9 +38,9 @@
     <link
       id="evolyn-boot-preload"
       rel="preload"
-      href="/media/boot/evolyn-initialization.jpg"
+      href="/media/boot/evolyn-initialization.png"
       as="image"
-      type="image/jpeg"
+      type="image/png"
     />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="pt_BR" />
@@ -93,7 +93,7 @@
         color: rgba(255, 255, 255, 0.94);
         font: 700 0.92rem/1.35 system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
         background-color: #0d3b2e;
-        background-image: url('/media/boot/evolyn-initialization.jpg');
+        background-image: url('/media/boot/evolyn-initialization.png');
         background-size: cover;
         background-position: center;
         text-align: center;
@@ -186,8 +186,8 @@
           var year = dayKey.slice(0, 4);
           var halloween = dayKey && dayKey >= year + '-10-24' && dayKey <= year + '-11-01';
           var src = halloween
-            ? '/media/boot/evolyn-initialization-halloween.jpg'
-            : '/media/boot/evolyn-initialization.jpg';
+            ? '/media/boot/evolyn-initialization-halloween.png'
+            : '/media/boot/evolyn-initialization.png';
           document.documentElement.dataset.bootTheme = halloween ? 'halloween' : 'default';
           document.documentElement.style.backgroundColor = halloween ? '#1a1630' : '#0d3b2e';
           shell.style.backgroundImage = "url('" + src + "')";

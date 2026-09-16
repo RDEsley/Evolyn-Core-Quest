@@ -85,7 +85,7 @@ export function PlayerPage() {
   const location = useLocation();
   const { saveWorkout, exercises, ensureExercises } = useApp();
   const { user: authUser } = useAuth();
-  const [initialSnapshot] = useState(readWorkoutOrLegacy);
+  const [initialSnapshot] = useState(() => readWorkoutOrLegacy(authUser?.id));
   const resumeRequested = Boolean(
     (location.state as { resumingWorkout?: boolean } | null)?.resumingWorkout,
   );
@@ -214,9 +214,10 @@ export function PlayerPage() {
   }, [workout, initialSnapshot]);
 
   useEffect(() => {
-    if (!workout || phase === 'done') return;
+    if (!workout || !authUser?.id || phase === 'done') return;
     webWorkoutSessionStorage.write({
-      version: 2,
+      version: 3,
+      ownerUserId: authUser.id,
       sessionId: sessionIdRef.current,
       workout,
       exerciseIndex,
@@ -230,7 +231,7 @@ export function PlayerPage() {
       pausedMs: pausedMsRef.current,
       updatedAt: Date.now(),
     });
-  }, [workout, exerciseIndex, setIndex, sideIndex, phase, secondsLeft, restTotalSec, paused]);
+  }, [authUser?.id, workout, exerciseIndex, setIndex, sideIndex, phase, secondsLeft, restTotalSec, paused]);
 
   useEffect(() => {
     if (!workout) {
@@ -834,13 +835,16 @@ export function PlayerPage() {
             </motion.button>
             <motion.button
               type="button"
+              disabled={!trainingMusic.available}
               onClick={() => {
                 trainingMusic.toggle();
                 void actionHaptic();
               }}
               className={`game-player-toggle game-player-toggle--music${!trainingMusic.muted ? ' game-player-toggle--on' : ''}`}
               aria-label={
-                trainingMusic.muted
+                !trainingMusic.available
+                  ? 'Música do treino temporariamente indisponível'
+                  : trainingMusic.muted
                   ? 'Ativar música do treino'
                   : trainingMusic.blocked
                     ? 'Tocar música do treino'
@@ -848,7 +852,9 @@ export function PlayerPage() {
               }
               aria-pressed={!trainingMusic.muted}
               title={
-                trainingMusic.muted
+                !trainingMusic.available
+                  ? 'Playlist em revisão de licenças'
+                  : trainingMusic.muted
                   ? 'Música mutada — toque para ouvir'
                   : trainingMusic.currentLabel
                     ? `Música: ${trainingMusic.currentLabel}`

@@ -17,7 +17,7 @@ describe('admin-only QA test codes', () => {
     expect(read('server/src/services/shop.ts')).not.toContain('redeemGiftCode');
     expect(read('client/src/pages/SettingsPage.tsx')).not.toContain('GiftCodeSection');
     expect(read('client/src/pages/SettingsPage.tsx')).toContain('RedeemCodeSection');
-    expect(read('server/src/routes/codes.ts')).toContain("codesRouter.post('/redeem'");
+    expect(read('server/src/routes/admin.ts')).toContain("adminRouter.post('/test-code'");
   });
 
   it('enforces admin ownership, idempotency, throttling and private RPCs', () => {

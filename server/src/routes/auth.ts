@@ -161,10 +161,6 @@ authRouter.post('/logout', (_req, res) => {
   res.json({ ok: true });
 });
 
-const FORGOT_PASSWORD_RESPONSE = {
-  message: 'Se a conta existir, você receberá as instruções de recuperação por email.',
-};
-
 authRouter.post('/forgot-password', async (req, res) => {
   try {
     const { email } = req.body as { email?: string };
@@ -176,7 +172,9 @@ authRouter.post('/forgot-password', async (req, res) => {
       return;
     }
 
-    res.json(FORGOT_PASSWORD_RESPONSE);
+    res.status(503).json({
+      error: 'A recuperação automática ainda não está disponível na beta. Fale com o suporte.',
+    });
   } catch (error) {
     console.error('POST /auth/forgot-password error:', error);
     res.status(500).json({ error: 'Erro ao processar solicitação.' });

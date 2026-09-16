@@ -20,10 +20,10 @@ describe('AppBootGate', () => {
     authState.isAuthenticated = false;
     readinessState.dataReady = false;
     readinessState.resetDataReady.mockClear();
+    sessionStorage.clear();
   });
 
   it('shows once at document start and never returns after a later blocking state', () => {
-    sessionStorage.clear();
     const view = render(<AppBootGate><main>Aplicativo</main></AppBootGate>);
     expect(screen.getByTestId('boot-screen')).toBeInTheDocument();
 
@@ -33,11 +33,26 @@ describe('AppBootGate', () => {
     act(() => vi.advanceTimersByTime(250));
     expect(screen.queryByTestId('boot-screen')).not.toBeInTheDocument();
     expect(document.documentElement).toHaveClass('evolyn-booted');
-    expect(sessionStorage.getItem('evolyn:boot-completed')).toBe('1');
 
     authState.loading = true;
     readinessState.dataReady = false;
     view.rerender(<AppBootGate><main>Aplicativo</main></AppBootGate>);
     expect(screen.queryByTestId('boot-screen')).not.toBeInTheDocument();
+  });
+
+  it('does not replay after a remount in the same document', () => {
+    document.documentElement.classList.add('evolyn-booted');
+    render(<AppBootGate><main>Aplicativo</main></AppBootGate>);
+    expect(screen.queryByTestId('boot-screen')).not.toBeInTheDocument();
+    expect(sessionStorage.getItem('evolyn:boot-completed')).toBeNull();
+  });
+
+  it('releases the document boot even when a dependency stays pending', () => {
+    render(<AppBootGate><main>Aplicativo</main></AppBootGate>);
+    expect(screen.getByTestId('boot-screen')).toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(8_000));
+    act(() => vi.advanceTimersByTime(250));
+    expect(screen.queryByTestId('boot-screen')).not.toBeInTheDocument();
+    expect(document.documentElement).toHaveClass('evolyn-booted');
   });
 });

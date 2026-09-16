@@ -107,10 +107,10 @@ describe('MyPlant visual contract', () => {
     }
   });
 
-  it('lista as 13 músicas fornecidas em paths estáticos do MyPlant', () => {
+  it('não publica músicas sem licença comprovada no runtime do MyPlant', () => {
     const matches = visualManifest.match(/\.mp3'/g) ?? [];
-    expect(matches).toHaveLength(13);
-    expect(visualManifest).toContain("`${ROOT}/music/${name}`");
+    expect(matches).toHaveLength(0);
+    expect(visualManifest).toContain('MYPLANT_MUSIC_TRACKS: string[] = []');
   });
 });
 

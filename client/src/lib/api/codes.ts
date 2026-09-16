@@ -4,7 +4,7 @@ import type { AdminTestCodeResponse } from './admin';
 export type RedeemCodeResponse = AdminTestCodeResponse;
 
 export function redeemCode(code: string, executionId?: string): Promise<RedeemCodeResponse> {
-  return fetchJson('/codes/redeem', {
+  return fetchJson('/admin/test-code', {
     method: 'POST',
     body: JSON.stringify({
       code,
