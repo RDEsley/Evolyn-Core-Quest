@@ -1,13 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import {
-  findPublicCodeDefinition,
-  isPublicCodeActive,
-  normalizeRedeemCode,
-  resolveCodeAccess,
-} from '../data/code-registry.js';
+import { normalizeRedeemCode } from '../data/code-registry.js';
 import { User } from '../domain/User.js';
-import { executeAdminTestCode } from './admin-test-codes.js';
-import { getTodaySaoPaulo } from '../utils/timezone.js';
+import { ADMIN_TEST_CODES, executeAdminTestCode } from './admin-test-codes.js';
 
 export const REDEEM_INVALID_FOR_ACCOUNT =
   'Código inválido ou indisponível para esta conta.';
@@ -27,17 +21,6 @@ function parseExecutionId(raw: unknown): string {
   return value;
 }
 
-async function redeemPublicCode(_userId: string, code: string) {
-  const definition = findPublicCodeDefinition(code);
-  if (!definition || !isPublicCodeActive(definition, getTodaySaoPaulo())) {
-    throw invalidForAccount();
-  }
-  // Future: atomic redemption via service_role RPC using definition.rewards.
-  throw Object.assign(new Error('Resgate público ainda não disponível para este código.'), {
-    status: 501,
-  });
-}
-
 export async function redeemCode(
   userId: string,
   rawCode: string,
@@ -48,17 +31,11 @@ export async function redeemCode(
     throw Object.assign(new Error('Informe um código válido.'), { status: 400 });
   }
 
-  const access = resolveCodeAccess(code);
-  if (!access) throw invalidForAccount();
-
-  if (access === 'admin_only') {
-    const actor = await User.findById(userId, { lean: true });
-    if (!actor || (actor.role ?? 'user') !== 'admin') {
-      throw invalidForAccount();
-    }
-    const executionId = parseExecutionId(rawExecutionId);
-    return executeAdminTestCode(userId, code, executionId);
+  if (!(ADMIN_TEST_CODES as readonly string[]).includes(code)) throw invalidForAccount();
+  const actor = await User.findById(userId, { lean: true });
+  if (!actor || (actor.role ?? 'user') !== 'admin') {
+    throw invalidForAccount();
   }
-
-  return redeemPublicCode(userId, code);
+  const executionId = parseExecutionId(rawExecutionId);
+  return executeAdminTestCode(userId, code, executionId);
 }

@@ -7,7 +7,7 @@ O Git continua sendo a fonte de verdade do histórico detalhado.
 ### Atividades XP 20 / meta 100 (local)
 
 - Pool `ACTIVITY_DAILY_XP_CAP = 100`; full `ACTIVITY_XP_FULL = 20` (mínimo 10). Presente Diário desbloqueia em 100.
-- Migration `20260915180000_activity_xp_20_cap_100.sql` atualiza `complete_activity_atomic`, claims do gift e código QA `meta`.
+- Migration `20260915171654_activity_xp_20_cap_100.sql` atualiza `complete_activity_atomic`, claims do gift e código QA `meta`.
 
 ### MyPlant visual + boot one-shot (local, sem commit)
 

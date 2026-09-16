@@ -6,14 +6,9 @@ import {
 } from './training-music-tracks';
 
 describe('training music tracks', () => {
-  it('lists 21 public exercise music files with encoded srcs', () => {
-    expect(TRAINING_MUSIC_TRACKS).toHaveLength(21);
-    expect(TRAINING_MUSIC_SRCS).toHaveLength(21);
-    for (const track of TRAINING_MUSIC_TRACKS) {
-      expect(track.src).toContain('/media/exercises_musics/');
-      expect(track.src).toContain('background-music-training');
-      expect(track.label).toMatch(/^Faixa \d+$/);
-    }
+  it('keeps unlicensed tracks out of the public runtime playlist', () => {
+    expect(TRAINING_MUSIC_TRACKS).toEqual([]);
+    expect(TRAINING_MUSIC_SRCS).toEqual([]);
   });
 
   it('shuffles without sticking to the previous first track when possible', () => {

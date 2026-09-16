@@ -20,11 +20,12 @@ function fileHash(absolutePath: string): string {
 }
 
 describe('Evolyn event sound assets', () => {
-  it('stores all eight MP3s under public/media/sounds/events', () => {
-    const expected = Object.values(EVOLYN_EVENT_SOUNDS).map((item) =>
-      item.path.replace('/media/sounds/events/', ''),
-    );
-    expect(expected).toHaveLength(8);
+  it('publishes only event MP3s with documented provenance', () => {
+    const expected = Object.values(EVOLYN_EVENT_SOUNDS)
+      .map((item) => item.path)
+      .filter((path): path is string => Boolean(path))
+      .map((path) => path.replace('/media/sounds/events/', ''));
+    expect(expected).toEqual(['frozen-streak-sound.mp3']);
     for (const name of expected) {
       const absolute = resolve(eventsDir, name);
       expect(existsSync(absolute), name).toBe(true);
@@ -66,12 +67,11 @@ describe('Evolyn event sound wiring', () => {
     expect(engine).toContain("document.visibilityState !== 'hidden'");
   });
 
-  it('Level Up ceremony uses the new MP3 with synthetic fallback', () => {
+  it('Level Up ceremony uses the synthetic fallback while its MP3 is unlicensed', () => {
     const engine = readSrc('client/src/lib/sounds/engine.ts');
-    const assets = readSrc('client/src/lib/sounds/event-assets.ts');
     const overlay = readSrc('client/src/components/effects/LevelUpOverlay.tsx');
     expect(engine).toContain('playLevelUpCeremonySound(synth)');
-    expect(assets).toContain(EVOLYN_EVENT_SOUNDS.levelUp.path);
+    expect(EVOLYN_EVENT_SOUNDS.levelUp.path).toBeNull();
     expect(overlay).toContain('playLevelUp');
     expect(overlay).toContain('stopLevelUpCeremonySound');
   });
@@ -114,8 +114,8 @@ describe('Evolyn event sound wiring', () => {
     expect(assets).toContain(EVOLYN_EVENT_SOUNDS.plantWatering.path);
   });
 
-  it('keeps opening.mp3 and animated-music.mp3 staged without product hooks', () => {
-    expect(EVOLYN_EVENT_SOUNDS_STAGED).toEqual(['appOpening', 'animatedMusic']);
+  it('does not stage unlicensed opening or animated music', () => {
+    expect(EVOLYN_EVENT_SOUNDS_STAGED).toEqual([]);
     expect([...EVOLYN_EVENT_SOUNDS_WIRED]).not.toContain('appOpening');
     expect([...EVOLYN_EVENT_SOUNDS_WIRED]).not.toContain('animatedMusic');
 

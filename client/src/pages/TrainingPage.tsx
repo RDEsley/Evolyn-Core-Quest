@@ -765,7 +765,8 @@ export function TrainingPage() {
       plano_dia_indice: selectedPlanWorkout?.plano_dia_indice,
     };
     void actionHaptic();
-    webWorkoutSessionStorage.write(createWorkoutSnapshot(payload));
+    if (!authUser?.id) return;
+    webWorkoutSessionStorage.write(createWorkoutSnapshot(payload, authUser.id));
     if (selectedPresetId === 'custom') setCustomWorkout(activeQueue);
     navigate('/player');
   };

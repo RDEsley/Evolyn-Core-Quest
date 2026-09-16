@@ -26,6 +26,7 @@ export function shuffleMyPlantTracks(
 type VolumeTarget = { audio: HTMLAudioElement; from: number; to: number };
 
 export function useMyPlantMusic(globalEnabled: boolean, globalVolume: number) {
+  const available = MYPLANT_MUSIC_TRACKS.length > 0;
   const [locallyMuted, setLocallyMuted] = useState(() => localStorage.getItem(MUTE_KEY) === '1');
   const [blocked, setBlocked] = useState(false);
   const players = useRef<HTMLAudioElement[]>([]);
@@ -36,7 +37,7 @@ export function useMyPlantMusic(globalEnabled: boolean, globalVolume: number) {
   const animationFrame = useRef<number | undefined>(undefined);
   const animationGeneration = useRef(0);
   const targetVolume = Math.min(0.2, Math.max(0, globalVolume * 0.24));
-  const effectiveEnabled = globalEnabled && !locallyMuted;
+  const effectiveEnabled = available && globalEnabled && !locallyMuted;
   const targetVolumeRef = useRef(targetVolume);
   const effectiveEnabledRef = useRef(effectiveEnabled);
 
@@ -46,13 +47,14 @@ export function useMyPlantMusic(globalEnabled: boolean, globalVolume: number) {
   }, [effectiveEnabled, targetVolume]);
 
   const nextTrack = useCallback(() => {
+    if (!available) return undefined;
     if (queue.current.length === 0) {
       queue.current = shuffleMyPlantTracks(MYPLANT_MUSIC_TRACKS, currentTrack.current);
     }
     const next = queue.current.shift() ?? MYPLANT_MUSIC_TRACKS[0];
     currentTrack.current = next;
     return next;
-  }, []);
+  }, [available]);
 
   const animateVolumes = useCallback((targets: VolumeTarget[], duration: number, complete?: () => void) => {
     const generation = ++animationGeneration.current;
@@ -78,7 +80,11 @@ export function useMyPlantMusic(globalEnabled: boolean, globalVolume: number) {
     const current = players.current[activeIndex.current];
     if (!current || !effectiveEnabledRef.current || document.hidden) return;
     try {
-      if (!current.src) current.src = nextTrack();
+      if (!current.src) {
+        const next = nextTrack();
+        if (!next) return;
+        current.src = next;
+      }
       if (fadeIn) current.volume = 0;
       await current.play();
       setBlocked(false);
@@ -98,7 +104,12 @@ export function useMyPlantMusic(globalEnabled: boolean, globalVolume: number) {
     const from = players.current[fromIndex];
     const toIndex = fromIndex === 0 ? 1 : 0;
     const to = players.current[toIndex];
-    to.src = nextTrack();
+    const next = nextTrack();
+    if (!next) {
+      transitionRunning.current = false;
+      return;
+    }
+    to.src = next;
     to.currentTime = 0;
     to.volume = 0;
     try {
@@ -125,6 +136,7 @@ export function useMyPlantMusic(globalEnabled: boolean, globalVolume: number) {
   }, [animateVolumes, nextTrack]);
 
   useEffect(() => {
+    if (!available) return undefined;
     const first = new Audio();
     const second = new Audio();
     first.preload = 'auto';
@@ -158,7 +170,7 @@ export function useMyPlantMusic(globalEnabled: boolean, globalVolume: number) {
       });
       players.current = [];
     };
-  }, [advance, nextTrack]);
+  }, [advance, available, nextTrack]);
 
   useEffect(() => {
     const current = players.current[activeIndex.current];
@@ -204,7 +216,7 @@ export function useMyPlantMusic(globalEnabled: boolean, globalVolume: number) {
   }, [effectiveEnabled, playActive]);
 
   const toggle = useCallback(() => {
-    if (!globalEnabled) return;
+    if (!available || !globalEnabled) return;
     if (blocked && !locallyMuted) {
       void playActive(true);
       return;
@@ -214,7 +226,7 @@ export function useMyPlantMusic(globalEnabled: boolean, globalVolume: number) {
       localStorage.setItem(MUTE_KEY, next ? '1' : '0');
       return next;
     });
-  }, [blocked, globalEnabled, locallyMuted, playActive]);
+  }, [available, blocked, globalEnabled, locallyMuted, playActive]);
 
-  return { muted: !effectiveEnabled, locallyMuted, blocked, toggle };
+  return { available, muted: !effectiveEnabled, locallyMuted, blocked, toggle };
 }

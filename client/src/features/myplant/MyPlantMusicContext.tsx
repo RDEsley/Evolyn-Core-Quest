@@ -1,6 +1,7 @@
 import { createContext, useContext } from 'react';
 
 export type MyPlantMusicApi = {
+  available: boolean;
   muted: boolean;
   locallyMuted: boolean;
   blocked: boolean;
@@ -13,6 +14,7 @@ export function useMyPlantMusicContext(): MyPlantMusicApi {
   const value = useContext(MyPlantMusicContext);
   if (!value) {
     return {
+      available: false,
       muted: true,
       locallyMuted: true,
       blocked: false,

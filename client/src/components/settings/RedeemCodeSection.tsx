@@ -22,7 +22,7 @@ export function RedeemCodeSection() {
   const busyRef = useRef(false);
   const actionRef = useRef<HTMLDivElement>(null);
 
-  if (!user) return null;
+  if (!user || user.role !== 'admin') return null;
 
   const execute = async () => {
     if (busyRef.current) return;
@@ -85,13 +85,13 @@ export function RedeemCodeSection() {
 
   return (
     <div className="settings-gift" ref={actionRef}>
-      <label className="sr-only" htmlFor="settings-redeem-code">Resgatar código</label>
+      <label className="sr-only" htmlFor="settings-redeem-code">Executar código de teste</label>
       <input
         id="settings-redeem-code"
         className="settings-gift__input"
         value={code}
         onChange={(event) => setCode(event.target.value)}
-        placeholder="Digite o código"
+        placeholder="Código de teste"
         autoComplete="off"
         autoCapitalize="off"
         spellCheck={false}
@@ -106,7 +106,7 @@ export function RedeemCodeSection() {
         disabled={!code.trim() || busy}
         onClick={() => void execute()}
       >
-        {busy ? 'Resgatando…' : 'Resgatar'}
+        {busy ? 'Executando…' : 'Executar'}
       </GameButton>
     </div>
   );

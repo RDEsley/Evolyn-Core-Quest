@@ -13,6 +13,7 @@ void import('@/pages/AuthScenePage');
 
 const EXIT_MS = 200;
 const EXIT_MS_REDUCED = 120;
+const MAX_BOOT_BLOCK_MS = 8_000;
 
 /** Cobre sessão + dados críticos da Home com uma única camada visual.
  *  A imagem de inicialização só aparece no cold start do documento — nunca
@@ -20,15 +21,11 @@ const EXIT_MS_REDUCED = 120;
 export function AppBootGate({ children }: { children: ReactNode }) {
   const { loading: authLoading, isAuthenticated } = useAuth();
   const { dataReady, resetDataReady } = useBootReadiness();
-  const blocking = authLoading || (isAuthenticated && !dataReady);
+  const [deadlineReached, setDeadlineReached] = useState(false);
+  const blocking = !deadlineReached && (authLoading || (isAuthenticated && !dataReady));
   const [initiallyCompleted] = useState(() => {
     if (typeof document === 'undefined') return false;
-    if (document.documentElement.classList.contains('evolyn-booted')) return true;
-    try {
-      return sessionStorage.getItem('evolyn:boot-completed') === '1';
-    } catch {
-      return false;
-    }
+    return document.documentElement.classList.contains('evolyn-booted');
   });
   const completedInDocument = useRef(initiallyCompleted);
   const [phase, setPhase] = useState<BootPhase>(initiallyCompleted ? 'done' : 'boot');
@@ -51,15 +48,16 @@ export function AppBootGate({ children }: { children: ReactNode }) {
   }, [isAuthenticated, resetDataReady]);
 
   useEffect(() => {
+    if (phase === 'done') return undefined;
+    const timer = window.setTimeout(() => setDeadlineReached(true), MAX_BOOT_BLOCK_MS);
+    return () => window.clearTimeout(timer);
+  }, [phase]);
+
+  useEffect(() => {
     document.documentElement.classList.toggle('evolyn-boot-active', phase !== 'done');
     document.documentElement.dataset.bootTheme = theme;
     if (phase === 'done') {
       document.documentElement.classList.add('evolyn-booted');
-      try {
-        sessionStorage.setItem('evolyn:boot-completed', '1');
-      } catch {
-        /* ignore quota / private mode */
-      }
       window.dispatchEvent(new Event('evolyn:app-ready'));
     }
     return () => {

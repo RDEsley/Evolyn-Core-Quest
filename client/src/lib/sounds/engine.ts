@@ -201,7 +201,7 @@ export function stopEventSound(slot: EventSoundSlot, fadeMs = 120) {
 
 function playEventSound(
   slot: EventSoundSlot,
-  url: string,
+  url: string | null,
   options?: {
     channel?: VolumeChannel;
     gain?: number;
@@ -209,6 +209,10 @@ function playEventSound(
     fadeOutMs?: number;
   },
 ) {
+  if (!url) {
+    options?.fallback?.();
+    return;
+  }
   if (!enabled) {
     options?.fallback?.();
     return;
@@ -258,6 +262,7 @@ export function preloadEventSounds(keys: readonly EvolynEventSoundKey[]) {
   if (typeof Audio === 'undefined') return;
   for (const key of keys) {
     const { path } = EVOLYN_EVENT_SOUNDS[key];
+    if (!path) continue;
     if (preloadCache.has(path)) continue;
     const audio = new Audio();
     audio.preload = 'auto';

@@ -16,7 +16,8 @@ const VALID_PHASES = new Set<WorkoutPlayerPhase>([
 const nativeSnapshotQueue = new SerializedOperationQueue();
 
 export interface ActiveWorkoutSnapshot {
-  version: 2;
+  version: 3;
+  ownerUserId: string;
   sessionId: string;
   workout: ActiveWorkout;
   exerciseIndex: number;
@@ -33,7 +34,7 @@ export interface ActiveWorkoutSnapshot {
 }
 
 export interface WorkoutSessionStorageAdapter {
-  read(): ActiveWorkoutSnapshot | null;
+  read(ownerUserId: string): ActiveWorkoutSnapshot | null;
   write(snapshot: ActiveWorkoutSnapshot): void;
   clear(): void;
 }
@@ -44,7 +45,9 @@ function parseSnapshot(raw: string | null): ActiveWorkoutSnapshot | null {
     const value = JSON.parse(raw) as ActiveWorkoutSnapshot;
     const current = value.workout?.queue?.[value.exerciseIndex];
     const valid =
-      value.version === 2 &&
+      value.version === 3 &&
+      typeof value.ownerUserId === 'string' &&
+      value.ownerUserId.length > 0 &&
       Boolean(current) &&
       Number.isInteger(value.exerciseIndex) &&
       value.exerciseIndex >= 0 &&
@@ -61,10 +64,11 @@ function parseSnapshot(raw: string | null): ActiveWorkoutSnapshot | null {
 }
 
 export const webWorkoutSessionStorage: WorkoutSessionStorageAdapter = {
-  read() {
+  read(ownerUserId) {
     const raw = localStorage.getItem(SNAPSHOT_KEY);
     const snapshot = parseSnapshot(raw);
     if (raw && !snapshot) localStorage.removeItem(SNAPSHOT_KEY);
+    if (snapshot && snapshot.ownerUserId !== ownerUserId) return null;
     return snapshot;
   },
   write(snapshot) {
@@ -102,9 +106,13 @@ export async function hydrateNativeWorkoutSnapshot(): Promise<void> {
   }
 }
 
-export function createWorkoutSnapshot(workout: ActiveWorkout): ActiveWorkoutSnapshot {
+export function createWorkoutSnapshot(
+  workout: ActiveWorkout,
+  ownerUserId: string,
+): ActiveWorkoutSnapshot {
   return {
-    version: 2,
+    version: 3,
+    ownerUserId,
     sessionId: crypto.randomUUID(),
     workout,
     exerciseIndex: 0,
@@ -120,17 +128,12 @@ export function createWorkoutSnapshot(workout: ActiveWorkout): ActiveWorkoutSnap
   };
 }
 
-export function readWorkoutOrLegacy(): ActiveWorkoutSnapshot | null {
-  const current = webWorkoutSessionStorage.read();
+export function readWorkoutOrLegacy(ownerUserId?: string): ActiveWorkoutSnapshot | null {
+  if (!ownerUserId) return null;
+  const current = webWorkoutSessionStorage.read(ownerUserId);
   if (current) return current;
-  const legacy = sessionStorage.getItem(LEGACY_KEY);
-  if (!legacy) return null;
-  try {
-    const snapshot = createWorkoutSnapshot(JSON.parse(legacy) as ActiveWorkout);
-    webWorkoutSessionStorage.write(snapshot);
-    sessionStorage.removeItem(LEGACY_KEY);
-    return snapshot;
-  } catch {
-    return null;
-  }
+  // Snapshots antigos não possuem ownership verificável. Descartá-los evita
+  // expor o treino de uma conta anterior quando o dispositivo troca de usuário.
+  sessionStorage.removeItem(LEGACY_KEY);
+  return null;
 }

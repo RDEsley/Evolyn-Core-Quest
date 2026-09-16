@@ -124,7 +124,7 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
 
 ## Economy 2.0 / Presente Diário
 
-- **SFX de eventos Evolyn** (`client/public/media/sounds/events/` + `event-assets.ts` / slots em `engine.ts`): levelup, streakup, frozen, opening-gift, plant-grown-up, water hold. Respeitam `som_habilitado` + `sfx_volume` (ganho local). Packs de click/rest/timer intactos. `opening.mp3` e `animated-music.mp3` estão versionados mas **sem hook** (boot é gate curto; sem sequência “animated” inequívoca). `frozen-streak-sound.mp3` é áudio **original Evolyn** (substituiu o SampleFocus).
+- **SFX de eventos Evolyn** (`client/public/media/sounds/events/` + `event-assets.ts` / slots em `engine.ts`): somente `frozen-streak-sound.mp3` permanece como áudio original documentado. Level Up, streak, presente, crescimento e rega usam os fallbacks sintetizados do `engine.ts` enquanto os MP3s sem proveniência ficam fora do runtime público. Packs de click/rest/timer e WAVs de notificação são gerados pelo próprio projeto.
 - **Pool de Atividades/Checks**: `ACTIVITY_DAILY_XP_CAP = 100` (`shared/economy/activity-xp.ts`). XP full = 20, mínimo = 10. `ACTIVITY_XP_DISTINCT_CAP` está deprecado (não limita mais).
 - Releases grandes lançadas aos usuários devem bumpa a `version` em `package.json` (ex.: `0.3.0`). Commits internos não precisam de bump; clientes usam a version para detectar atualização.
 - Persistência no JSON `xp_diario` (sem migration de coluna): `activity_ganho_hoje`, `workout_awarded_today`, `workout_reward_xp`, `note_rewarded_ids`. `ganho_hoje` continua como total de display do dia.

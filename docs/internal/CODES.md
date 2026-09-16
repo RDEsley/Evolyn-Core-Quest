@@ -1,20 +1,6 @@
-# Códigos (resgate e QA)
+# Códigos internos de QA
 
-## Resgate nas Configurações
-
-Qualquer usuário autenticado vê **Resgatar código** (campo + botão). A política de cada código (`public` ou `admin_only`) existe somente no servidor (`server/src/data/code-registry.ts` e `server/src/services/code-redeem.ts`). Tentativa de código `admin_only` por usuário ou moderador recebe a mensagem genérica *Código inválido ou indisponível para esta conta.* — sem revelar que o código é de administrador.
-
-Endpoint: `POST /api/codes/redeem` com corpo `{ code, execution_id? }`.
-
-## Códigos públicos (promo)
-
-Registro em `PUBLIC_CODE_REGISTRY` (modo, datas, recompensas). Nenhum promo ativo no momento.
-
-| Código | Acesso | Ativo | Recompensa (quando ativo) | Observação |
-| --- | --- | --- | --- | --- |
-| `abdoria` | public | Não | 999 Folhas | Legado — desativado |
-| `discord` | public | Não | 1000 Folhas | Legado — desativado |
-| `hexa2026` | public | Não | 1 Folha dourada | Legado — desativado |
+Não existe resgate público de códigos. A seção **Códigos de teste** aparece somente para `role = admin`, e o servidor revalida a função no endpoint `POST /api/admin/test-code`.
 
 ## Códigos de teste (QA)
 
@@ -34,7 +20,7 @@ Ferramentas internas de QA para a própria conta com `role = admin`. Não são c
 
 ## Segurança e idempotência
 
-- `POST /api/codes/redeem` exige JWT; códigos QA revalidam `role = admin` no servidor e na RPC.
+- `POST /api/admin/test-code` exige JWT e revalida `role = admin` no servidor e na RPC.
 - Cada resgate de QA pode enviar `execution_id` UUID. Retry do mesmo UUID devolve o recibo anterior sem reaplicar; novo clique cria nova execução.
 - RPCs e tabelas QA são exclusivas de `service_role`; `public`, `anon` e `authenticated` estão revogados.
 - Ações diárias usam `America/Sao_Paulo`.

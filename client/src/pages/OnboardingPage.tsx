@@ -4,6 +4,7 @@ import { Award, Bell, Flame, ListChecks, Sparkles, Sprout, Target } from 'lucide
 import { AuthLogo } from '@/components/auth/AuthLogo';
 import { RegisterCelebration } from '@/components/auth/RegisterCelebration';
 import { TermsModal } from '@/components/legal/TermsModal';
+import { PrivacyModal } from '@/components/legal/PrivacyModal';
 import { GameButton } from '@/components/ui/GameButton';
 import { showGameToast } from '@/lib/game-toast';
 import { useAuth } from '@/hooks/useAuth';
@@ -36,6 +37,7 @@ export function OnboardingPage() {
   const notif = useNotificationPermissionOptional();
   const [termsAccepted, setTermsAccepted] = useState(Boolean(user?.terms_accepted_at));
   const [showTerms, setShowTerms] = useState(!user?.terms_accepted_at);
+  const [showPrivacy, setShowPrivacy] = useState(false);
   const [step, setStep] = useState<Step>('welcome');
   const [saving, setSaving] = useState(false);
   const [celebrate, setCelebrate] = useState(() => hasJustRegistered());
@@ -155,9 +157,8 @@ export function OnboardingPage() {
         >
           Continuar
         </GameButton>
-        <button type="button" className="onb-v2-terms" onClick={() => setShowTerms(true)}>
-          Ler termos e privacidade
-        </button>
+        <button type="button" className="onb-v2-terms" onClick={() => setShowTerms(true)}>Ler termos</button>
+        <button type="button" className="onb-v2-terms" onClick={() => setShowPrivacy(true)}>Política de Privacidade</button>
       </section>
       <TermsModal
         open={showTerms}
@@ -168,6 +169,7 @@ export function OnboardingPage() {
           setShowTerms(false);
         }}
       />
+      <PrivacyModal open={showPrivacy} onClose={() => setShowPrivacy(false)} />
     </main>
   );
 }

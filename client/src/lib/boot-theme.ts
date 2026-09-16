@@ -2,10 +2,10 @@ import { getTodaySaoPaulo } from '../../../shared/utils/timezone.js';
 
 export type BootThemeId = 'default' | 'halloween';
 
-/** Assets fornecidos pelo mantenedor — JPEG (não regenerar / não editar). */
+/** Assets PNG fornecidos pelo mantenedor (não regenerar / não editar). */
 export const BOOT_BACKGROUND_SRC: Record<BootThemeId, string> = {
-  default: '/media/boot/evolyn-initialization.jpg',
-  halloween: '/media/boot/evolyn-initialization-halloween.jpg',
+  default: '/media/boot/evolyn-initialization.png',
+  halloween: '/media/boot/evolyn-initialization-halloween.png',
 };
 
 /**

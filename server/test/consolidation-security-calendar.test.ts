@@ -56,7 +56,7 @@ describe('gift-code and auth hardening', () => {
   it('uses distributed throttling and a non-enumerating recovery response', () => {
     const auth = readSrc('server/src/routes/auth.ts');
     expect(auth).toContain('consumeAuthRateLimit');
-    expect(auth).toContain('Se a conta existir');
+    expect(auth).toContain('recuperação automática ainda não está disponível');
     expect(auth).not.toMatch(/forgot-password[\s\S]*Usuário não encontrado/);
     expect(auth).toContain('password.length < 8');
   });

@@ -4,13 +4,13 @@
  */
 export const EVOLYN_EVENT_SOUNDS = {
   levelUp: {
-    path: '/media/sounds/events/levelup.mp3',
+    path: null,
     channel: 'sfx' as const,
     /** Ganho local moderado sobre sfx_volume. */
     gain: 0.92,
   },
   streakUp: {
-    path: '/media/sounds/events/streakup.mp3',
+    path: null,
     channel: 'sfx' as const,
     gain: 0.82,
   },
@@ -20,30 +20,30 @@ export const EVOLYN_EVENT_SOUNDS = {
     gain: 0.8,
   },
   giftOpening: {
-    path: '/media/sounds/events/opening-gift.mp3',
+    path: null,
     channel: 'sfx' as const,
     gain: 0.78,
   },
   plantGrownUp: {
-    path: '/media/sounds/events/plant-grown-up.mp3',
+    path: null,
     channel: 'sfx' as const,
     gain: 0.88,
   },
   plantWatering: {
-    path: '/media/sounds/events/water-sound-regar-planta.mp3',
+    path: null,
     channel: 'sfx' as const,
     /** Mais baixo para conviver com música ambiente do MyPlant. */
     gain: 0.52,
   },
   /** Staged — sem hook (boot é gate curto; autoplay bloqueado). */
   appOpening: {
-    path: '/media/sounds/events/opening.mp3',
+    path: null,
     channel: 'music' as const,
     gain: 0.65,
   },
   /** Staged — sem correspondência inequívoca de sequência animada. */
   animatedMusic: {
-    path: '/media/sounds/events/animated-music.mp3',
+    path: null,
     channel: 'music' as const,
     gain: 0.65,
   },
@@ -62,7 +62,7 @@ export const EVOLYN_EVENT_SOUNDS_WIRED = [
 ] as const satisfies readonly EvolynEventSoundKey[];
 
 /** Assets versionados mas ainda sem fluxo de produto. */
-export const EVOLYN_EVENT_SOUNDS_STAGED = ['appOpening', 'animatedMusic'] as const satisfies readonly EvolynEventSoundKey[];
+export const EVOLYN_EVENT_SOUNDS_STAGED = [] as const satisfies readonly EvolynEventSoundKey[];
 
 export type EventSoundSlot =
   | 'levelUp'

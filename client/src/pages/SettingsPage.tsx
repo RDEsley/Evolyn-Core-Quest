@@ -18,6 +18,7 @@ import {
 import { showGameToast } from '@/lib/game-toast';
 import { Modal } from '@/components/ui/Modal';
 import { TermsModal } from '@/components/legal/TermsModal';
+import { PrivacyModal } from '@/components/legal/PrivacyModal';
 import { AbTrainingProfileWizard } from '@/components/training/AbTrainingProfileWizard';
 import { AboutSection } from '@/components/settings/AboutSection';
 import { RedeemCodeSection } from '@/components/settings/RedeemCodeSection';
@@ -70,6 +71,7 @@ export function SettingsPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const [showTerms, setShowTerms] = useState(false);
+  const [showPrivacy, setShowPrivacy] = useState(false);
   const [showTutorial, setShowTutorial] = useState(false);
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [deleteStep, setDeleteStep] = useState<'closed' | 'confirm-phrase' | 'final'>('closed');
@@ -528,8 +530,8 @@ export function SettingsPage() {
         </div>
       </SettingsSection>
 
-      {user && (
-        <SettingsSection label="Resgatar código">
+      {user?.role === 'admin' && (
+        <SettingsSection label="Códigos de teste · Somente ADM">
           <RedeemCodeSection />
         </SettingsSection>
       )}
@@ -628,8 +630,14 @@ export function SettingsPage() {
         />
         <SettingsRow
           icon={<ScrollText size={16} />}
-          title="Termos e privacidade"
+          title="Termos de uso"
           onClick={() => setShowTerms(true)}
+          chevron
+        />
+        <SettingsRow
+          icon={<ScrollText size={16} />}
+          title="Política de Privacidade"
+          onClick={() => setShowPrivacy(true)}
           chevron
         />
       </SettingsSection>
@@ -753,6 +761,7 @@ export function SettingsPage() {
       </Modal>
 
       <TermsModal open={showTerms} onClose={() => setShowTerms(false)} />
+      <PrivacyModal open={showPrivacy} onClose={() => setShowPrivacy(false)} />
       <TutorialOverlay
         open={showTutorial}
         onClose={handleTutorialClose}

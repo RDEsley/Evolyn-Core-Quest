@@ -13,6 +13,13 @@ import {
 import { removeWebPushSubscription } from '@/lib/platform/web-push';
 import type { IUserDocument } from '@/types';
 import { AuthContext } from '@/context/auth-context';
+import { webWorkoutSessionStorage } from '@/lib/workout-session-storage';
+import { clearWorkoutDurationSession } from '@/lib/workout-duration';
+
+function clearAccountScopedClientState() {
+  webWorkoutSessionStorage.clear();
+  clearWorkoutDurationSession();
+}
 
 function applyPreferences(next: IUserDocument) {
   const volumes = resolveAudioVolumes(next.preferencias);
@@ -47,6 +54,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       applyPreferences(me);
     } catch {
       clearToken();
+      clearAccountScopedClientState();
       setUser(null);
     }
   }, []);
@@ -87,6 +95,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(async (email: string, password: string) => {
     const res = await apiLogin(email, password);
+    clearAccountScopedClientState();
     setToken(res.token);
     setSavedEmail(email);
     setUser(res.user);
@@ -95,6 +104,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const register = useCallback(async (email: string, password: string, nome: string) => {
     const res = await apiRegister(email, password, nome);
+    clearAccountScopedClientState();
     flagJustRegistered();
     setToken(res.token);
     setSavedEmail(email);
@@ -115,6 +125,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await logoutApi();
     } finally {
       if (userId) clearLegacyLocalData(userId);
+      clearAccountScopedClientState();
       clearToken();
       setUser(null);
     }
