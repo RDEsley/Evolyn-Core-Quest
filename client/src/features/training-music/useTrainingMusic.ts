@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { TRAINING_MUSIC_SRCS, shuffleTrainingTracks } from './training-music-tracks';
+import { TRAINING_MUSIC_SRCS, TRAINING_MUSIC_TRACKS, shuffleTrainingTracks } from './training-music-tracks';
 
 /** Ausente ou `1` = mutado (padrão). Só toca quando o user desmuta no player. */
 const MUTE_KEY = 'evolyn:training-music-muted';
@@ -54,7 +54,7 @@ export function useTrainingMusic(active: boolean, musicVolume: number) {
     if (!next) return undefined;
     currentTrack.current = next;
     const match = TRAINING_MUSIC_SRCS.indexOf(next);
-    setCurrentLabel(match >= 0 ? `Faixa ${match + 1}` : 'Playlist');
+    setCurrentLabel(match >= 0 ? (TRAINING_MUSIC_TRACKS[match]?.label ?? 'Playlist') : 'Playlist');
     return next;
   }, [available]);
 

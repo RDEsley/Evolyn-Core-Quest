@@ -135,7 +135,7 @@ export function AppLayout() {
 
           <main
             ref={setSwipeNode}
-            className="mx-auto w-full max-w-lg flex-1 px-4 pt-[calc(var(--top-navbar-height)+0.75rem)] pb-[calc(7rem+env(safe-area-inset-bottom,0px))] md:max-w-3xl md:pb-8 md:pt-[calc(var(--top-navbar-height)+1rem)]"
+            className={`mx-auto w-full max-w-lg flex-1 px-4 pt-[calc(var(--top-navbar-height)+0.75rem)] pb-[calc(7rem+env(safe-area-inset-bottom,0px))] md:max-w-3xl md:pb-8 md:pt-[calc(var(--top-navbar-height)+1rem)]${location.pathname.startsWith('/myplant') ? ' app-main--myplant' : ''}`}
           >
             <motion.div
               key={location.pathname}

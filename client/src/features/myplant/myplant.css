@@ -195,6 +195,26 @@
 .myplant-bee-fab{bottom:11.25rem}
 .myplant-bee-fab__lottie svg,.myplant-butterfly svg{width:100%;height:100%}
 
+/* The garden owns the full mobile canvas; the global HUD remains the only layer above it. */
+.app-main--myplant{max-width:none!important;padding-inline:0!important}
+.app-main--myplant .game-page-transition{width:100%}
+
+/* Keep the compact boost card in the open corner, outside the plant silhouette. */
+.myplant-bee-fab{top:6.45rem;right:.7rem;bottom:auto;transform-origin:top right}
+.myplant-bee-fab:active{transform:scale(.97) translateY(2px)}
+
+/* Original SVG critters get a small, game-like idle motion without Lottie fallback assets. */
+.myplant-critter{overflow:visible}
+.myplant-critter--bee{animation:myplant-critter-hover 1.9s ease-in-out infinite}
+.myplant-critter--bee .myplant-critter__wing{transform-box:fill-box;transform-origin:center;animation:myplant-critter-wing .16s ease-in-out infinite alternate}
+.myplant-critter--butterfly{animation:myplant-critter-hover 2.7s ease-in-out infinite}
+.myplant-critter--butterfly .myplant-critter__wing{transform-box:fill-box;transform-origin:center;animation:myplant-critter-wing .24s ease-in-out infinite alternate}
+@keyframes myplant-critter-hover{50%{transform:translateY(-.18rem) rotate(2deg)}}
+@keyframes myplant-critter-wing{to{transform:scaleY(.82) rotate(3deg)}}
+
+@media(max-width:370px){.myplant-bee-fab{top:6.15rem;right:.45rem;transform:scale(.9);transform-origin:top right}}
+@media(prefers-reduced-motion:reduce){.myplant-critter--bee,.myplant-critter--butterfly,.myplant-critter__wing{animation:none!important}}
+
 /* Zona de pouso do orbe e subviews roláveis: em telas baixas nenhum controle
    fica preso atrás da BottomNav instalada. */
 .myplant-water-landing-zone{position:relative;z-index:3;height:2.75rem;background:linear-gradient(180deg,#9b5b32 0%,#734228 62%,#734228 100%);box-shadow:inset 0 1px rgb(255 226 171 / 30%)}

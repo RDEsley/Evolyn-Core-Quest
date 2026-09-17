@@ -26,9 +26,7 @@ export function shuffleMyPlantTracks(
 type VolumeTarget = { audio: HTMLAudioElement; from: number; to: number };
 
 export function useMyPlantMusic(globalEnabled: boolean, globalVolume: number) {
-  // A lightweight Evolyn-generated ambient fallback keeps the control useful
-  // while external music remains excluded until its licence is documented.
-  const available = true;
+  const available = MYPLANT_MUSIC_TRACKS.length > 0;
   const [locallyMuted, setLocallyMuted] = useState(() => localStorage.getItem(MUTE_KEY) === '1');
   const [blocked, setBlocked] = useState(false);
   const players = useRef<HTMLAudioElement[]>([]);
@@ -42,42 +40,11 @@ export function useMyPlantMusic(globalEnabled: boolean, globalVolume: number) {
   const effectiveEnabled = available && globalEnabled && !locallyMuted;
   const targetVolumeRef = useRef(targetVolume);
   const effectiveEnabledRef = useRef(effectiveEnabled);
-  const procedural = useRef<{ context: AudioContext; gain: GainNode; nodes: OscillatorNode[] } | null>(null);
 
   useEffect(() => {
     targetVolumeRef.current = targetVolume;
     effectiveEnabledRef.current = effectiveEnabled;
   }, [effectiveEnabled, targetVolume]);
-
-  const stopProcedural = useCallback(() => {
-    const active = procedural.current;
-    if (!active) return;
-    active.nodes.forEach((node) => { try { node.stop(); } catch { /* already stopped */ } });
-    void active.context.close();
-    procedural.current = null;
-  }, []);
-
-  const startProcedural = useCallback(async () => {
-    if (procedural.current || !effectiveEnabledRef.current || document.hidden) return;
-    const AudioContextCtor = window.AudioContext ?? (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!AudioContextCtor) return;
-    const context = new AudioContextCtor();
-    const gain = context.createGain();
-    gain.gain.value = 0.0001;
-    gain.connect(context.destination);
-    const nodes = [196, 246.94, 293.66].map((frequency, index) => {
-      const oscillator = context.createOscillator();
-      oscillator.type = index === 1 ? 'sine' : 'triangle';
-      oscillator.frequency.value = frequency;
-      oscillator.detune.value = index * 4;
-      oscillator.connect(gain);
-      oscillator.start();
-      return oscillator;
-    });
-    procedural.current = { context, gain, nodes };
-    await context.resume();
-    gain.gain.linearRampToValueAtTime(targetVolumeRef.current * 0.22, context.currentTime + 1.4);
-  }, []);
 
   const nextTrack = useCallback(() => {
     if (!available) return undefined;
@@ -247,12 +214,6 @@ export function useMyPlantMusic(globalEnabled: boolean, globalVolume: number) {
     document.addEventListener('visibilitychange', onVisibility);
     return () => document.removeEventListener('visibilitychange', onVisibility);
   }, [effectiveEnabled, playActive]);
-
-  useEffect(() => {
-    if (effectiveEnabled) void startProcedural();
-    else stopProcedural();
-    return () => stopProcedural();
-  }, [effectiveEnabled, startProcedural, stopProcedural]);
 
   const toggle = useCallback(() => {
     if (!available || !globalEnabled) return;

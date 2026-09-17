@@ -28,8 +28,8 @@ export function PlantFaceRig({ expression, gaze, blinking, layout }: Props) {
           <stop offset="0.56" stopColor="#193b20" />
           <stop offset="1" stopColor="#8de52e" />
         </linearGradient>
-        <clipPath id="myplant-eye-left"><ellipse cx={eyeCenters[0]} cy="43" rx="19" ry="24" /></clipPath>
-        <clipPath id="myplant-eye-right"><ellipse cx={eyeCenters[1]} cy="43" rx="19" ry="24" /></clipPath>
+        <clipPath id="myplant-eye-left"><ellipse cx={eyeCenters[0]} cy="43" rx="15" ry="19" /></clipPath>
+        <clipPath id="myplant-eye-right"><ellipse cx={eyeCenters[1]} cy="43" rx="15" ry="19" /></clipPath>
       </defs>
       {asleep ? (
         <g className="myplant-face__sleep">
@@ -40,11 +40,11 @@ export function PlantFaceRig({ expression, gaze, blinking, layout }: Props) {
         <g className="myplant-face__eyes" style={{ transform: `scaleY(${eyeScaleY})` }}>
           {eyeCenters.map((cx, index) => (
             <g key={cx}>
-              <ellipse cx={cx} cy="43" rx="19" ry="24" fill="#fffdf8" stroke="#253321" strokeWidth="2.3" />
+              <ellipse cx={cx} cy="43" rx="15" ry="19" fill="#fffdf8" stroke="#253321" strokeWidth="2.1" />
               <g clipPath={`url(#myplant-eye-${index === 0 ? 'left' : 'right'})`} transform={`translate(${gazeX} 0)`}>
-                <ellipse cx={cx} cy="45" rx="16.2" ry="21.5" fill="url(#myplant-eye)" />
-                <ellipse cx={cx - 5.5} cy="34.5" rx="5.7" ry="7.2" fill="white" />
-                <circle cx={cx + 5} cy="46" r="2.7" fill="#d8ff66" />
+                <ellipse cx={cx} cy="45" rx="12.7" ry="17" fill="url(#myplant-eye)" />
+                <ellipse cx={cx - 4.2} cy="35.5" rx="4.4" ry="5.6" fill="white" />
+                <circle cx={cx + 4} cy="46" r="2.2" fill="#d8ff66" />
               </g>
             </g>
           ))}

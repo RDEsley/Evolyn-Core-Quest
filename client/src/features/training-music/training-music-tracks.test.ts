@@ -6,9 +6,10 @@ import {
 } from './training-music-tracks';
 
 describe('training music tracks', () => {
-  it('keeps unlicensed tracks out of the public runtime playlist', () => {
-    expect(TRAINING_MUSIC_TRACKS).toEqual([]);
-    expect(TRAINING_MUSIC_SRCS).toEqual([]);
+  it('exposes the restored playlist with stable abstract labels', () => {
+    expect(TRAINING_MUSIC_TRACKS).toHaveLength(21);
+    expect(TRAINING_MUSIC_TRACKS.every((track) => track.label && !track.label.startsWith('Faixa'))).toBe(true);
+    expect(TRAINING_MUSIC_SRCS).toHaveLength(21);
   });
 
   it('shuffles without sticking to the previous first track when possible', () => {

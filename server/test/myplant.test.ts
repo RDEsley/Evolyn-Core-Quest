@@ -107,10 +107,11 @@ describe('MyPlant visual contract', () => {
     }
   });
 
-  it('não publica músicas sem licença comprovada no runtime do MyPlant', () => {
+  it('mantém a playlist histórica do MyPlant íntegra e explícita', () => {
     const matches = visualManifest.match(/\.mp3'/g) ?? [];
-    expect(matches).toHaveLength(0);
-    expect(visualManifest).toContain('MYPLANT_MUSIC_TRACKS: string[] = []');
+    expect(matches).toHaveLength(13);
+    expect(visualManifest).toContain('MYPLANT_MUSIC_FILENAMES');
+    expect(visualManifest).toContain('the-mountain-love.mp3');
   });
 });
 
