@@ -219,6 +219,46 @@
 .myplant-workbench--subview .myplant-secondary-actions{position:static;z-index:auto;right:auto;bottom:auto;left:auto;width:100%;margin-top:auto;padding-top:1rem}
 .myplant-workbench--subview input,.myplant-workbench--subview select,.myplant-workbench--subview button{scroll-margin-bottom:calc(var(--bottom-nav-height,4.75rem) + 2rem)}
 
+/* Final full-bleed pass: these overrides intentionally come after the legacy
+   workbench sizing rules so both scene layers always share the same width. */
+.myplant-garden,
+.myplant-water-landing-zone,
+.myplant-workbench{
+  width:calc(100% + (2 * var(--app-page-gutter, 1rem)));
+  max-width:none;
+  margin-inline:calc(-1 * var(--app-page-gutter, 1rem));
+}
+.myplant-garden{background-size:100% 100%;background-position:center top}
+.myplant-water-landing-zone{margin-top:-1px;background:linear-gradient(180deg,#9b5b32 0%,#7d492b 48%,#734228 100%)}
+.myplant-workbench{margin-top:-1px;border-radius:0}
+.myplant-workbench__bg{border-radius:0}
+
+/* Loading stays intentionally neutral for now: no illustrated splash screen
+   while MyPlant data is being fetched. */
+.myplant-loading{
+  min-height:calc(100dvh - 8rem);
+  border:0;
+  border-radius:0;
+  gap:.55rem;
+  padding:1.5rem;
+  color:#38705b;
+  background:transparent;
+}
+.myplant-loading__scene,.myplant-loading__track{display:none}
+.myplant-loading__spinner{width:1.35rem;height:1.35rem;color:#15966f}
+@media (min-width:700px){
+  .myplant-garden,
+  .myplant-water-landing-zone,
+  .myplant-workbench{
+    width:min(100%,46rem);
+    max-width:46rem;
+    margin-inline:auto;
+  }
+  .myplant-water-landing-zone{margin-top:0}
+  .myplant-workbench{margin-top:0;border-radius:2.1rem 2.1rem 0 0}
+  .myplant-workbench__bg{border-radius:2.1rem 2.1rem 0 0}
+}
+
 /* Workbench de jogo: recompensas apoiadas no cenário, sem pilha de cartões brancos. */
 .myplant-next-card{border:1px solid rgb(222 255 214 / 45%);color:#fffdf0;background:linear-gradient(135deg,rgb(22 93 61 / 78%),rgb(37 116 68 / 58%));box-shadow:0 7px 0 rgb(50 28 10 / 24%),0 13px 24px rgb(43 24 8 / 21%),inset 0 1px 0 rgb(255 255 255 / 28%);text-shadow:0 2px 4px rgb(31 23 8 / 32%);backdrop-filter:blur(8px) saturate(1.12)}
 .myplant-next-card div span{color:#d9f7d4;font-weight:950;letter-spacing:.04em}.myplant-next-card strong{font-size:.8rem;font-weight:950}.myplant-next-card__icon{color:#087353;background:linear-gradient(145deg,#f1ffd8,#87dc92);box-shadow:0 5px 0 rgb(20 76 45 / 25%),inset 0 1px 0 #fff}.myplant-next-card::after{opacity:.38}
