@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import type { PlantBoostState } from '@shared/myplant';
+import { LottieView } from '@/components/ui/LottieView';
+import { useLottieAsset } from '@/hooks/useLottieAsset';
 import { activateMyPlantBoost } from '@/lib/api/plant';
-import { MyPlantCritter } from './MyPlantCritter';
+import { MYPLANT_BEE_LOTTIE } from './myplant-assets';
 import { clearLegacyLocalBoostState, getBeeBoostRemainingMs } from './bee-boost';
 
 interface Props {
@@ -17,6 +19,7 @@ function formatRemaining(ms: number): string {
 }
 
 export function BeeBoostButton({ boost, onBoost, onMessage, onRefresh }: Props) {
+  const data = useLottieAsset(MYPLANT_BEE_LOTTIE, true);
   const [remainingMs, setRemainingMs] = useState(() => getBeeBoostRemainingMs(boost.boost_until));
   const [busy, setBusy] = useState(false);
   const [returning, setReturning] = useState(false);
@@ -71,9 +74,9 @@ export function BeeBoostButton({ boost, onBoost, onMessage, onRefresh }: Props) 
 
   return (
     <>
-      {(active || returning) ? <span className={`myplant-bee-flight${returning ? ' myplant-bee-flight--returning' : ''}`} aria-hidden><MyPlantCritter kind="bee" /></span> : null}
+      {data && (active || returning) ? <span className={`myplant-bee-flight${returning ? ' myplant-bee-flight--returning' : ''}`} aria-hidden><LottieView data={data} loop={!returning} speed={1.08} contain /></span> : null}
       <button type="button" className={['myplant-bee-fab', active ? 'is-active' : ''].filter(Boolean).join(' ')} onClick={() => void activate()} disabled={busy} aria-label={active ? `Boost ativo, ${formatRemaining(remainingMs)} restantes` : 'Ativar boost da abelhinha'}>
-        <span className={`myplant-bee-fab__lottie${active || returning ? ' is-vacant' : ''}`} aria-hidden>{!active && !returning ? <MyPlantCritter kind="bee" /> : null}</span>
+        <span className={`myplant-bee-fab__lottie${active || returning ? ' is-vacant' : ''}`} aria-hidden>{data && !active && !returning ? <LottieView data={data} loop speed={1} contain /> : null}</span>
       <span className="myplant-bee-fab__label"><strong>{active ? formatRemaining(remainingMs) : 'Boost'}</strong><small>{active ? '3× folhas' : boost.free_used_today ? 'Ads em breve' : '15 min grátis'}</small></span>
       </button>
     </>

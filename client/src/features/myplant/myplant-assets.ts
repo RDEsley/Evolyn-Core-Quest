@@ -18,6 +18,9 @@ export const MYPLANT_POT_ASSETS = {
   front: `${ROOT}/pots/default/front.png`,
 } as const;
 
+export const MYPLANT_BEE_LOTTIE = `${ROOT}/environment/Flying-Bee.json`;
+export const MYPLANT_BUTTERFLY_LOTTIE = `${ROOT}/environment/Butterfly.json`;
+
 /** Common passive leaves (green). All plant variants participate in the random pool. */
 export const MYPLANT_LEAF_GREEN_VARIANTS = [
   `${ROOT}/leaves/leaf-plant-variant-1.png`,

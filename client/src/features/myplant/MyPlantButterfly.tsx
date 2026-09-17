@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import type { PlantBoostState } from '@shared/myplant';
+import { LottieView } from '@/components/ui/LottieView';
+import { useLottieAsset } from '@/hooks/useLottieAsset';
 import { activateMyPlantBoost } from '@/lib/api/plant';
-import { MyPlantCritter } from './MyPlantCritter';
+import { MYPLANT_BUTTERFLY_LOTTIE } from './myplant-assets';
 
 interface Props {
   boost: PlantBoostState;
@@ -11,8 +13,9 @@ interface Props {
 }
 
 export function MyPlantButterfly({ boost, onBoost, onMessage, onRefresh }: Props) {
+  const data = useLottieAsset(MYPLANT_BUTTERFLY_LOTTIE, true);
   const [busy, setBusy] = useState(false);
-  if (!boost.butterfly_available) return null;
+  if (!boost.butterfly_available || !data) return null;
   const claim = async () => {
     if (busy) return;
     setBusy(true);
@@ -31,5 +34,5 @@ export function MyPlantButterfly({ boost, onBoost, onMessage, onRefresh }: Props
       setBusy(false);
     }
   };
-  return <button type="button" className="myplant-butterfly" onClick={() => void claim()} disabled={busy} aria-label="Encontrar a borboleta e ganhar cinco minutos de boost"><MyPlantCritter kind="butterfly" /><span>Boost surpresa</span></button>;
+  return <button type="button" className="myplant-butterfly" onClick={() => void claim()} disabled={busy} aria-label="Encontrar a borboleta e ganhar cinco minutos de boost"><LottieView data={data} loop speed={0.9} contain /><span>Boost surpresa</span></button>;
 }
