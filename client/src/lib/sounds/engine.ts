@@ -228,7 +228,9 @@ function playEventSound(
   const state = eventSlots[slot];
   const generation = state.generation;
   const audio = ensureSlotAudio(slot, url);
-  audio.loop = false;
+  // Watering is a hold interaction; loop the original cue only for the
+  // duration of the press so it never falls back to a second synthetic layer.
+  audio.loop = slot === 'plantWater';
   audio.volume = targetVol;
 
   try {
@@ -330,6 +332,9 @@ export function stopPlantGrowthSound(fadeMs = 140) {
 
 export function startPlantWateringSound() {
   const def = EVOLYN_EVENT_SOUNDS.plantWatering;
+  // Reserve the real cue before play() resolves so hold ticks never layer a
+  // synthetic tone while the MP3 is still starting.
+  wateringUsesEventMp3 = Boolean(def.path && enabled);
   playEventSound('plantWater', def.path, {
     channel: def.channel,
     gain: def.gain,
@@ -422,6 +427,16 @@ function playSequence(
 
 export function playClick() {
   playStep(getPack().click, 'triangle', 'click');
+}
+
+/** Short harvest cue; intentionally local and much lighter than a reward fanfare. */
+export function playLeafCollect(tone: 'leaf' | 'golden' = 'leaf') {
+  if (tone === 'golden') {
+    playTone(760, 0.08, 'sine', 0.045);
+    setTimeout(() => playTone(1_020, 0.1, 'sine', 0.035), 55);
+    return;
+  }
+  playTone(540, 0.065, 'sine', 0.026);
 }
 
 export function playSuccess() {

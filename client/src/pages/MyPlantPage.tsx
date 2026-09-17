@@ -263,11 +263,9 @@ export function MyPlantPage() {
     setClaiming(true);
     const prior = snapshot;
     // Origens já capturadas no clique — o clear otimista remove as folhas do DOM.
-    const flightOrigins = origins.map((spawn) => ({
-      ...spawn,
-      // Claim passivo credita Folhas (não douradas) na carteira.
-      tone: 'leaf' as const,
-    }));
+    const flightOrigins = origins;
+    const greenFlightOrigins = flightOrigins.filter((spawn) => spawn.tone !== 'golden');
+    const goldenFlightOrigins = flightOrigins.filter((spawn) => spawn.tone === 'golden');
     commitSnapshot({
       ...snapshot,
       passive: { ...snapshot.passive, accrued_leaves: 0, accrued_golden_leaves: 0, accrued_total: 0, claimable: false },
@@ -280,15 +278,25 @@ export function MyPlantPage() {
         emitLeafFlight(
           result.leaves,
           'leaf',
-          flightOrigins.length > 0 ? flightOrigins : null,
+          greenFlightOrigins.length > 0 ? greenFlightOrigins : (flightOrigins.length > 0 ? flightOrigins : null),
         );
         for (const event of result.wallet_event) emitWalletChanged(event);
-        if (result.golden_leaves > 0) emitLeafFlight(result.golden_leaves, 'golden', flightOrigins.length > 0 ? flightOrigins : null);
+        if (result.golden_leaves > 0) {
+          emitLeafFlight(
+            result.golden_leaves,
+            'golden',
+            goldenFlightOrigins.length > 0 ? goldenFlightOrigins : (flightOrigins.length > 0 ? flightOrigins : null),
+          );
+        }
       }
       reactFor('happy');
+      const rewards = [
+        ...(result.leaves > 0 ? [`+${result.leaves} Folhas`] : []),
+        ...(result.golden_leaves > 0 ? [`+${result.golden_leaves} Folha${result.golden_leaves === 1 ? '' : 's'} Dourada${result.golden_leaves === 1 ? '' : 's'}`] : []),
+      ];
       pushFeedback(
-        result.leaves > 0 ? `+${result.leaves} Folhas` : 'As próximas Folhas ainda estão crescendo.',
-        'leaves',
+        rewards.length > 0 ? rewards.join(' · ') : 'As próximas Folhas ainda estão crescendo.',
+        result.golden_leaves > 0 ? 'reward' : 'leaves',
       );
     } catch {
       commitSnapshot(prior);

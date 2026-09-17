@@ -35,6 +35,7 @@ export function AppLayout() {
   const location = useLocation();
   const navigate = useNavigate();
   const reduceMotion = useReducedMotion();
+  const isMyPlantRoute = location.pathname.startsWith('/myplant');
   const { setSwipeNode, enterFrom } = usePrimaryNavSwipe();
   const [pageEntrance, setPageEntrance] = useState({ pathname: '', ready: false });
   const [showTutorial, setShowTutorial] = useState(() => shouldShowFirstTimeTutorial(user));
@@ -135,7 +136,9 @@ export function AppLayout() {
 
           <main
             ref={setSwipeNode}
-            className={`mx-auto w-full max-w-lg flex-1 px-4 pt-[calc(var(--top-navbar-height)+0.75rem)] pb-[calc(7rem+env(safe-area-inset-bottom,0px))] md:max-w-3xl md:pb-8 md:pt-[calc(var(--top-navbar-height)+1rem)]${location.pathname.startsWith('/myplant') ? ' app-main--myplant' : ''}`}
+            className={isMyPlantRoute
+              ? 'w-full max-w-none flex-1 px-0 pb-0 pt-[calc(var(--top-navbar-height)+0.75rem)] md:max-w-none md:px-0 md:pb-0 md:pt-[calc(var(--top-navbar-height)+1rem)] app-main--myplant'
+              : 'mx-auto w-full max-w-lg flex-1 px-4 pt-[calc(var(--top-navbar-height)+0.75rem)] pb-[calc(7rem+env(safe-area-inset-bottom,0px))] md:max-w-3xl md:pb-8 md:pt-[calc(var(--top-navbar-height)+1rem)]'}
           >
             <motion.div
               key={location.pathname}
