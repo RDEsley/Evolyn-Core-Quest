@@ -200,14 +200,14 @@
 .app-main--myplant .game-page-transition{width:100%}
 
 /* Keep the compact boost card in the open corner, outside the plant silhouette. */
-.myplant-bee-fab{top:6.45rem;right:.7rem;bottom:auto;transform-origin:top right}
+.myplant-bee-fab{top:10.15rem;right:.7rem;bottom:auto;transform-origin:top right}
 .myplant-bee-fab:active{transform:scale(.97) translateY(2px)}
 
 .myplant-bee-fab__lottie>div,.myplant-bee-flight>div,.myplant-butterfly>div{width:100%;height:100%}
 .myplant-butterfly>div{animation:myplant-critter-hover 2.7s ease-in-out infinite}
 @keyframes myplant-critter-hover{50%{transform:translateY(-.18rem) rotate(2deg)}}
 
-@media(max-width:370px){.myplant-bee-fab{top:6.15rem;right:.45rem;transform:scale(.9);transform-origin:top right}}
+@media(max-width:370px){.myplant-bee-fab{top:9.8rem;right:.45rem;transform:scale(.9);transform-origin:top right}}
 @media(prefers-reduced-motion:reduce){.myplant-butterfly>div{animation:none!important}}
 
 /* Zona de pouso do orbe e subviews roláveis: em telas baixas nenhum controle
