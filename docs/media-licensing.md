@@ -1,5 +1,12 @@
 # Licenciamento de áudio da beta
 
+## Animações MyPlant
+
+`Flying-Bee.json` e `Butterfly.json` foram restaurados do commit histórico
+`c660e4d` conforme autorização explícita do mantenedor para uso no runtime do
+Evolyn. Os arquivos são carregados pelo `useLottieAsset` e renderizados pelo
+`LottieView`; não são substituídos por placeholders SVG.
+
 > Atualização do hotfix de áudio: as 34 faixas originais foram restauradas
 > byte a byte do commit histórico `d865d076c9e30ee994438534cb45a88404ea63a1`
 > para manter a experiência existente. A presença do arquivo comprova
@@ -106,4 +113,4 @@ Todos os WAVs abaixo são gerados deterministicamente pelo script versionado `sc
 
 ## Lottie e mídia não sonora
 
-Os Lotties `Flying-Bee.json` e `Butterfly.json` não fazem parte do runtime. As criaturas usadas no MyPlant agora são SVGs originais do Evolyn em `client/src/features/myplant/MyPlantCritter.tsx`, sem dependência externa.
+Os Lotties `Flying-Bee.json` e `Butterfly.json` fazem parte do runtime autorizado do MyPlant e são carregados sob demanda pelo `useLottieAsset`.
