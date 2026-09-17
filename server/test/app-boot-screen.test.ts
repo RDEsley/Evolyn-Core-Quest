@@ -142,8 +142,8 @@ describe('boot progress', () => {
   });
 });
 
-describe('AppBootScreen UI wiring', () => {
-  it('uses provided backgrounds, progress semantics, and no second logo', () => {
+describe('AppBootScreen legacy assets', () => {
+  it('keeps the legacy component accessible while the gate renders no splash', () => {
     const screen = read('client/src/components/auth/AppBootScreen.tsx');
     const css = read('client/src/styles/app-boot.css');
     const gate = read('client/src/components/auth/AppBootGate.tsx');
@@ -155,8 +155,9 @@ describe('AppBootScreen UI wiring', () => {
     expect(css).toContain('background-size: cover');
     expect(css).toContain('env(safe-area-inset-bottom');
     expect(css).toContain('prefers-reduced-motion');
-    expect(gate).toContain('resolveBootProgress');
-    expect(gate).toContain('resolveBootTheme');
+    expect(gate).not.toContain('AppBootScreen');
+    expect(gate).not.toContain('resolveBootProgress');
+    expect(gate).not.toContain('resolveBootTheme');
   });
 
   it('does not connect opening.mp3 on boot', () => {
