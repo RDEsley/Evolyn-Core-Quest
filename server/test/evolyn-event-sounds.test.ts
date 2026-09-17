@@ -25,7 +25,7 @@ describe('Evolyn event sound assets', () => {
       .map((item) => item.path)
       .filter((path): path is string => Boolean(path))
       .map((path) => path.replace('/media/sounds/events/', ''));
-    expect(expected).toEqual(['frozen-streak-sound.mp3']);
+    expect(expected).toEqual(['frozen-streak-sound.mp3', 'water-sound-regar-planta.mp3']);
     for (const name of expected) {
       const absolute = resolve(eventsDir, name);
       expect(existsSync(absolute), name).toBe(true);
@@ -111,6 +111,7 @@ describe('Evolyn event sound wiring', () => {
     expect(button).toContain('onPointerCancel={cancel}');
     expect(button).toContain('onBlur={cancel}');
     expect(engine).toContain('wateringUsesEventMp3');
+    expect(engine).toContain("audio.loop = slot === 'plantWater'");
     expect(assets).toContain(EVOLYN_EVENT_SOUNDS.plantWatering.path);
   });
 

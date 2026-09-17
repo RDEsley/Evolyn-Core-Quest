@@ -136,7 +136,8 @@ describe('MyPlant polish — visual leaves + floating feedback', () => {
     expect(css).toContain('--leaf-size-rest');
     expect(css).toContain('--leaf-size-fall');
     expect(css).toContain('myplant-leaf-shine');
-    expect(css).toContain('-100dvh');
+    expect(css).toContain('--leaf-fall-from');
+    expect(css).not.toContain('-100dvh');
     expect(css).not.toContain('.myplant-table {');
     expect(read('client/src/pages/MyPlantPage.tsx')).toContain('garden-panel-background.png');
   });
