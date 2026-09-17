@@ -1,6 +1,5 @@
 /* Ponto de entrada do tema — a ordem dos imports é a cascata (não reordenar). */
 @import './styles/base.css';
-@import './styles/app-boot.css';
 @import './styles/auth.css';
 @import './styles/auth-welcome.css';
 @import './styles/theme.css';

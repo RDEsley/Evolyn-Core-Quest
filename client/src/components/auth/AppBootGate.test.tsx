@@ -7,9 +7,6 @@ const readinessState = { dataReady: false, resetDataReady: vi.fn() };
 
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => authState }));
 vi.mock('@/context/boot-readiness', () => ({ useBootReadiness: () => readinessState }));
-vi.mock('@/components/auth/AppBootScreen', () => ({
-  AppBootScreen: () => <div data-testid="boot-screen">Inicializando</div>,
-}));
 vi.mock('@/lib/platform/native-runtime', () => ({ hideNativeSplash: vi.fn() }));
 
 describe('AppBootGate', () => {
@@ -23,15 +20,14 @@ describe('AppBootGate', () => {
     sessionStorage.clear();
   });
 
-  it('shows once at document start and never returns after a later blocking state', () => {
+  it('keeps the app visible while boot dependencies settle', () => {
     const view = render(<AppBootGate><main>Aplicativo</main></AppBootGate>);
-    expect(screen.getByTestId('boot-screen')).toBeInTheDocument();
+    expect(screen.getByText('Aplicativo')).toBeInTheDocument();
+    expect(screen.queryByTestId('boot-screen')).not.toBeInTheDocument();
 
     authState.loading = false;
     readinessState.dataReady = true;
     view.rerender(<AppBootGate><main>Aplicativo</main></AppBootGate>);
-    act(() => vi.advanceTimersByTime(250));
-    expect(screen.queryByTestId('boot-screen')).not.toBeInTheDocument();
     expect(document.documentElement).toHaveClass('evolyn-booted');
 
     authState.loading = true;
@@ -49,9 +45,8 @@ describe('AppBootGate', () => {
 
   it('releases the document boot even when a dependency stays pending', () => {
     render(<AppBootGate><main>Aplicativo</main></AppBootGate>);
-    expect(screen.getByTestId('boot-screen')).toBeInTheDocument();
+    expect(screen.getByText('Aplicativo')).toBeInTheDocument();
     act(() => vi.advanceTimersByTime(8_000));
-    act(() => vi.advanceTimersByTime(250));
     expect(screen.queryByTestId('boot-screen')).not.toBeInTheDocument();
     expect(document.documentElement).toHaveClass('evolyn-booted');
   });

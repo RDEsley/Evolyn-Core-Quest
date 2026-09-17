@@ -35,13 +35,6 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Evolyn" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <link
-      id="evolyn-boot-preload"
-      rel="preload"
-      href="/media/boot/evolyn-initialization.png"
-      as="image"
-      type="image/png"
-    />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="pt_BR" />
     <meta property="og:site_name" content="Evolyn" />
@@ -68,14 +61,7 @@
     <title>Evolyn — Plantando a sua evolução.</title>
   </head>
   <body>
-    <div id="root">
-      <div id="evolyn-shell-boot" class="evolyn-shell-boot" aria-hidden="true">
-        <div class="evolyn-shell-boot__panel">
-          <p class="evolyn-shell-boot__status">Preparando seu Evolyn…</p>
-          <div class="evolyn-shell-boot__track" aria-hidden="true"><span></span></div>
-        </div>
-      </div>
-    </div>
+    <div id="root"></div>
     <style>
       .evolyn-shell-boot {
         position: fixed;
