@@ -1,5 +1,14 @@
 # Licenciamento de áudio da beta
 
+> Atualização do hotfix de áudio: as 34 faixas originais foram restauradas
+> byte a byte do commit histórico `d865d076c9e30ee994438534cb45a88404ea63a1`
+> para manter a experiência existente. A presença do arquivo comprova
+> integridade/proveniência no histórico do repositório, mas não substitui a
+> confirmação jurídica da licença de redistribuição. O script
+> `npm run audio:integrity` valida existência, cabeçalho MP3 e hash de origem.
+> Até que o mantenedor registre a licença, trate as faixas como beta interna,
+> não como material com autorização comercial comprovada.
+
 Auditoria realizada em 15 de setembro de 2026. Este documento registra somente evidências presentes no repositório; nomes de arquivo não são considerados prova de licença.
 
 Status:
@@ -9,7 +18,7 @@ Status:
 
 ## Músicas de treino
 
-Origem, autor/site, licença e autorização de redistribuição não estão documentados. Todas foram removidas de `client/public` e da playlist pública. O player permanece funcional, com música desabilitada e sem requests quebrados.
+Origem, autor/site, licença e autorização de redistribuição não estão documentados no snapshot atual. As faixas históricas foram restauradas no runtime interno para preservar a experiência; a playlist usa nomes abstratos e o controle permanece opt-in/mutado por padrão.
 
 | Path anterior | Nome | Origem | Autor/site | Licença/autorização | Evidência | Status |
 |---|---|---|---|---|---|---|
@@ -37,7 +46,7 @@ Origem, autor/site, licença e autorização de redistribuição não estão doc
 
 ## Músicas do MyPlant
 
-Os nomes sugerem possíveis autores, mas isso não comprova origem nem licença. As 13 faixas foram removidas do runtime e o controle de música informa indisponibilidade sem iniciar downloads.
+Os nomes sugerem possíveis autores, mas isso não comprova origem nem licença. As 13 faixas foram restauradas no runtime interno e são tocadas apenas quando o usuário habilita a música do MyPlant.
 
 | Path anterior | Nome | Origem | Autor/site | Licença/autorização | Evidência | Status |
 |---|---|---|---|---|---|---|

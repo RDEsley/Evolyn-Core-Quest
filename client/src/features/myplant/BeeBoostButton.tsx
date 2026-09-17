@@ -74,7 +74,7 @@ export function BeeBoostButton({ boost, onBoost, onMessage, onRefresh }: Props) 
       {(active || returning) ? <span className={`myplant-bee-flight${returning ? ' myplant-bee-flight--returning' : ''}`} aria-hidden><MyPlantCritter kind="bee" /></span> : null}
       <button type="button" className={['myplant-bee-fab', active ? 'is-active' : ''].filter(Boolean).join(' ')} onClick={() => void activate()} disabled={busy} aria-label={active ? `Boost ativo, ${formatRemaining(remainingMs)} restantes` : 'Ativar boost da abelhinha'}>
         <span className={`myplant-bee-fab__lottie${active || returning ? ' is-vacant' : ''}`} aria-hidden>{!active && !returning ? <MyPlantCritter kind="bee" /> : null}</span>
-        <span className="myplant-bee-fab__label"><strong>{active ? formatRemaining(remainingMs) : 'Boost'}</strong><small>{active ? '3× folhas · +2 p.p.' : boost.free_used_today ? 'Ads em breve' : '15 min grátis'}</small></span>
+      <span className="myplant-bee-fab__label"><strong>{active ? formatRemaining(remainingMs) : 'Boost'}</strong><small>{active ? '3× folhas' : boost.free_used_today ? 'Ads em breve' : '15 min grátis'}</small></span>
       </button>
     </>
   );
