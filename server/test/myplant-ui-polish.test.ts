@@ -140,5 +140,9 @@ describe('MyPlant polish — visual leaves + floating feedback', () => {
     expect(css).not.toContain('-100dvh');
     expect(css).not.toContain('.myplant-table {');
     expect(read('client/src/pages/MyPlantPage.tsx')).toContain('garden-panel-background.png');
+    expect(css).toMatch(/\.myplant-page\{[^}]*garden-panel-background\.png/);
+    expect(css).toMatch(/\.myplant-workbench\{[^}]*overflow:visible/);
+    expect(css).toMatch(/\.myplant-workbench\{[^}]*border-radius:1\.8rem 1\.8rem 0 0/);
+    expect(css).toContain('background-color:#6b3d22');
   });
 });
