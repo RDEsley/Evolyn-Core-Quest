@@ -107,9 +107,9 @@ describe('training loading + core plan polish', () => {
     expect(css).toContain('@media (hover: hover) and (pointer: fine)');
   });
 
-  it('wizard: monte-sua-semana, entry custom, 5 cards sem Modalidade', () => {
+  it('wizard: entry custom, 5 cards sem Modalidade', () => {
     const wizard = readSrc('client/src/components/training/AbTrainingProfileWizard.tsx');
-    expect(wizard).toContain('monte-sua-semana.json');
+    expect(wizard).not.toContain('monte-sua-semana.json');
     expect(wizard).toContain("entryScreen?: 'default' | 'custom'");
     expect(wizard).toContain('ab-plan-summary__grid--five');
     expect(wizard).not.toContain('Modalidade');

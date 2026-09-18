@@ -276,7 +276,6 @@ export function AbTrainingProfileWizard({
   const showIntro = open && phase === 'intro';
   const confetti = useLottieAsset('/assets/Confetti.json', open && finalStep);
   const lesgo = useLottieAsset('/assets/lesgo.json', open && (finalStep || step === 3));
-  const weekPlan = useLottieAsset('/assets/monte-sua-semana.json', open && step === 1);
   const ritmoIntro = useLottieAsset('/assets/monte-seu-ritmo.json', showIntro);
   const customScreen = draft.mode === 'custom' && step === 0;
   const evolynMaxAll =
@@ -725,11 +724,6 @@ export function AbTrainingProfileWizard({
 
               {step === 1 && (
                 <div className="ab-plan-days-step">
-                  {weekPlan ? (
-                    <div className="ab-plan-days-step__lottie" aria-hidden>
-                      <LottieView data={weekPlan} loop={!reduceMotion} contain />
-                    </div>
-                  ) : null}
                   <p className="ab-plan-helper">
                     Escolha pelo menos dois dias na semana para treinar.
                   </p>
@@ -811,39 +805,6 @@ export function AbTrainingProfileWizard({
                   <p className="ab-plan-helper">
                     Um toque seleciona e toca a prévia. O pacote fica ativo em todo o app.
                   </p>
-                  {soundOptions === null ? (
-                    <div className="ab-plan-sound-loading" role="status">
-                      <LoaderCircle className="animate-spin" size={20} aria-hidden /> Carregando sons…
-                    </div>
-                  ) : (
-                    <div className="ab-plan-sound-options">
-                      {sortedSounds.map((item) => {
-                        const selected = selectedSoundId === item.id;
-                        return (
-                          <button
-                            type="button"
-                            role="radio"
-                            aria-checked={selected}
-                            aria-disabled={!item.desbloqueada}
-                            key={item.id}
-                            className={`${selected ? 'is-selected' : ''}${!item.desbloqueada ? ' is-locked' : ''}`}
-                            onClick={() => selectSoundPack(item)}
-                          >
-                            <span className="ab-plan-sound-option__icon">
-                              {item.desbloqueada ? <Music2 size={16} aria-hidden /> : <Lock size={14} aria-hidden />}
-                            </span>
-                            <span className="ab-plan-sound-option__copy">
-                              <strong>{item.nome}</strong>
-                              <small>{item.desbloqueada ? item.descricao : item.unlock_label}</small>
-                            </span>
-                            <span className="ab-plan-sound-option__status">
-                              {selected ? <Check size={14} aria-hidden /> : <Volume2 size={14} aria-hidden />}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
 
                   <div className="ab-plan-sound-volumes" aria-label="Volumes">
                     <p className="ab-plan-sound-volumes__title">
@@ -881,6 +842,40 @@ export function AbTrainingProfileWizard({
                       </label>
                     ))}
                   </div>
+
+                  {soundOptions === null ? (
+                    <div className="ab-plan-sound-loading" role="status">
+                      <LoaderCircle className="animate-spin" size={20} aria-hidden /> Carregando sons…
+                    </div>
+                  ) : (
+                    <div className="ab-plan-sound-options">
+                      {sortedSounds.map((item) => {
+                        const selected = selectedSoundId === item.id;
+                        return (
+                          <button
+                            type="button"
+                            role="radio"
+                            aria-checked={selected}
+                            aria-disabled={!item.desbloqueada}
+                            key={item.id}
+                            className={`${selected ? 'is-selected' : ''}${!item.desbloqueada ? ' is-locked' : ''}`}
+                            onClick={() => selectSoundPack(item)}
+                          >
+                            <span className="ab-plan-sound-option__icon">
+                              {item.desbloqueada ? <Music2 size={16} aria-hidden /> : <Lock size={14} aria-hidden />}
+                            </span>
+                            <span className="ab-plan-sound-option__copy">
+                              <strong>{item.nome}</strong>
+                              <small>{item.desbloqueada ? item.descricao : item.unlock_label}</small>
+                            </span>
+                            <span className="ab-plan-sound-option__status">
+                              {selected ? <Check size={14} aria-hidden /> : <Volume2 size={14} aria-hidden />}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               )}
 
