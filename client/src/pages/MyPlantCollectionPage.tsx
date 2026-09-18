@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import type { PlantCollectionSnapshot } from '@shared/myplant';
 import { getMyPlantCollection } from '@/lib/api/plant';
 import { MyPlantScene } from '@/features/myplant/MyPlantScene';
-import { MyPlantLoader } from '@/features/myplant/MyPlantLoader';
+import { PageLoader } from '@/components/ui/PageLoader';
 import '@/features/myplant/myplant.css';
 
 export function MyPlantCollectionPage() {
@@ -20,7 +20,7 @@ export function MyPlantCollectionPage() {
   }, []);
 
   if (!collection) {
-    if (!loadError) return <MyPlantLoader label="Organizando sua coleção…" />;
+    if (!loadError) return <PageLoader />;
     return (
       <div className="myplant-loading">
         <p>Não foi possível abrir a coleção.</p>

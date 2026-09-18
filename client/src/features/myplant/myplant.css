@@ -409,6 +409,9 @@
   overflow:visible;
   touch-action:pan-y;
   overscroll-behavior-y:auto;
+  /* Fundo madeira só com o jardim montado — evita flash antes do PageLoader/dados. */
+}
+.app-main--myplant:has(.myplant-page){
   background-color:#6b3d22;
   background-image:url('/media/myplant/environment/garden-panel-background.png');
   background-repeat:no-repeat;
