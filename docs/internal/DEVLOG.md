@@ -4,6 +4,11 @@ Memória curta de desenvolvimento para continuidade entre agentes e sessões.
 
 O Git continua sendo a fonte de verdade do histórico detalhado.
 
+### MyPlant workbench scroll + madeira nos cantos (local)
+
+- O painel abaixo da planta prendia o gesto (`overflow: hidden` + `overscroll-behavior: contain`) e os cantos arredondados recortavam a madeira, deixando um vão.
+- Scroll volta para a página. A madeira (`garden-panel-background.png`) é o fundo principal da rota; o workbench mantém os cantos arredondados e o vão mostra a madeira de trás.
+
 ### Atividades XP 20 / meta 100 (local)
 
 - Pool `ACTIVITY_DAILY_XP_CAP = 100`; full `ACTIVITY_XP_FULL = 20` (mínimo 10). Presente Diário desbloqueia em 100.
