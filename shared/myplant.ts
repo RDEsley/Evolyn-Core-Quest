@@ -215,3 +215,23 @@ export function calculatePassiveLeaves(
   const rate = Math.max(0, Number.isFinite(ratePerDay) ? ratePerDay : 0);
   return Math.min(cap, accrued + (elapsed / 86_400) * rate);
 }
+
+/** Meta diária de hidratação completa (100%). Independente de growth_awarded (~80%). */
+export function isPlantDailyWaterComplete(
+  today: Pick<PlantTodayProgress, 'water_ml' | 'goal_ml' | 'percent'>,
+): boolean {
+  const goal = Math.max(0, Number(today.goal_ml) || 0);
+  const water = Math.max(0, Number(today.water_ml) || 0);
+  if (goal > 0 && water >= goal) return true;
+  return Number(today.percent) >= 1;
+}
+
+/** Percentual visual da meta — nunca passa de 100. */
+export function plantWaterDisplayPercent(
+  today: Pick<PlantTodayProgress, 'water_ml' | 'goal_ml' | 'percent'>,
+): number {
+  const goal = Math.max(0, Number(today.goal_ml) || 0);
+  const water = Math.max(0, Number(today.water_ml) || 0);
+  if (goal > 0) return Math.min(100, Math.round((water / goal) * 100));
+  return Math.min(100, Math.round(Math.max(0, Number(today.percent) || 0) * 100));
+}

@@ -9,7 +9,7 @@ import type { AbTrainingProfileV2 } from './types/index.js';
 import { normalizeWeightReminder, type NutritionWeightReminder } from './nutrition/index.js';
 import { normalizeTrainingReminder } from './ab-training-profile.js';
 import { normalizeActivitySchedule } from './activities/schedule.js';
-import type { PlantSettings, PlantTodayProgress } from './myplant.js';
+import { isPlantDailyWaterComplete, type PlantSettings, type PlantTodayProgress } from './myplant.js';
 import { isRoutineFullyRunnable, resolveRoutineHealth } from './activities/routine-health.js';
 import {
   DEFAULT_REMINDER_SOUND,
@@ -634,7 +634,8 @@ export function deriveMyPlantReminder(
   today: PlantTodayProgress | null | undefined,
   nowIso = new Date().toISOString(),
 ): PersonalizedReminder[] {
-  if (!settings?.reminders_enabled || !today || today.growth_awarded || today.percent >= 0.8) return [];
+  // Lembretes seguem a meta de hidratação (100%), não o limiar de crescimento (~80%).
+  if (!settings?.reminders_enabled || !today || isPlantDailyWaterComplete(today)) return [];
   const toMinutes = (clock: string) => {
     const [hour, minute] = clock.split(':').map(Number);
     return hour * 60 + minute;

@@ -529,12 +529,12 @@ export function MyPlantPage() {
             className={['myplant-link-card', 'myplant-link-card--reminders', workbenchView === 'reminders' ? 'is-active' : ''].filter(Boolean).join(' ')}
             onClick={() => setWorkbenchView((view) => view === 'reminders' ? 'care' : 'reminders')}
             aria-pressed={workbenchView === 'reminders'}
-            aria-label={workbenchView === 'reminders' ? 'Voltar à tela de cuidado' : 'Abrir lembretes'}
+            aria-label={workbenchView === 'reminders' ? 'Voltar à tela de cuidado' : 'Abrir hidratação'}
           >
             <BellRing aria-hidden strokeWidth={2.6} />
             <span>
-              <strong>{workbenchView === 'reminders' ? 'Voltar' : 'Lembretes'}</strong>
-              <small>{workbenchView === 'reminders' ? 'Ao cuidado' : snapshot.settings.reminders_enabled ? 'Ativos' : 'Desativados'}</small>
+              <strong>{workbenchView === 'reminders' ? 'Voltar' : 'Hidratação'}</strong>
+              <small>{workbenchView === 'reminders' ? 'Ao cuidado' : 'Meta, copo e lembretes'}</small>
             </span>
             {workbenchView === 'reminders' ? <ChevronLeft aria-hidden /> : <ChevronRight aria-hidden />}
           </button>

@@ -18,6 +18,9 @@
      em vez de uma faixa própria embaixo — a altura da navbar é só a linha
      do perfil/pills, sem linha extra. */
   --top-navbar-height: calc(4.4rem + env(safe-area-inset-top, 0px));
+  /* Shell da BottomNav (ícone + label + padding interno), sem safe-area —
+     o inset inferior entra separado via env(safe-area-inset-bottom). */
+  --bottom-nav-height: 5.25rem;
 
   /* Fase 8 — tokens de design system, em :root (não .game-app) pra resolver
      também fora do app logado (Login/Registro não têm a classe .game-app). */

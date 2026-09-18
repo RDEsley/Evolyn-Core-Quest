@@ -56,15 +56,15 @@ export function MyPlantReminderPanel({
       <header className="myplant-reminders-view__head">
         <span aria-hidden><BellRing strokeWidth={2.7} /></span>
         <div>
-          <h2 id="myplant-reminders-title">Lembretes de cuidado</h2>
-          <p>Organize as pausas para beber água sem sair do jardim.</p>
+          <h2 id="myplant-reminders-title">Hidratação e lembretes</h2>
+          <p>Meta diária, tamanho do copo e avisos para beber água.</p>
         </div>
         <b className={settings.reminders_enabled ? 'is-on' : ''}>
           {settings.reminders_enabled ? 'Ativos' : 'Pausados'}
         </b>
       </header>
 
-      <div className="myplant-settings" aria-label="Configurações de cuidado">
+      <div className="myplant-settings" aria-label="Configurações de hidratação">
         <label className="myplant-settings__toggle">
           <span>
             <Droplets aria-hidden />

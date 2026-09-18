@@ -145,4 +145,22 @@ describe('MyPlant polish — visual leaves + floating feedback', () => {
     expect(css).toMatch(/\.myplant-workbench\{[^}]*border-radius:1\.8rem 1\.8rem 0 0/);
     expect(css).toContain('background-color:#6b3d22');
   });
+
+  it('MyPlant layout clears TopNavbar gap and BottomNav content padding', () => {
+    const layout = read('client/src/components/layout/AppLayout.tsx');
+    const css = read('client/src/features/myplant/myplant.css');
+    const garden = read('client/src/features/myplant/MyPlantGarden.tsx');
+    const page = read('client/src/pages/MyPlantPage.tsx');
+    const panel = read('client/src/features/myplant/MyPlantReminderPanel.tsx');
+    expect(layout).toContain('pt-[var(--top-navbar-height)]');
+    expect(layout).not.toContain('pt-[calc(var(--top-navbar-height)+0.75rem)] md:max-w-none md:px-0 md:pb-0 md:pt-[calc(var(--top-navbar-height)+1rem)] app-main--myplant');
+    expect(css).toContain('--bottom-nav-height,5.25rem');
+    expect(css).toContain('.myplant-route-active .game-bottom-nav');
+    expect(garden).toContain('isPlantDailyWaterComplete');
+    expect(garden).toContain('plantWaterDisplayPercent');
+    expect(garden).not.toContain('growth_awarded');
+    expect(page).toContain('Hidratação');
+    expect(page).toContain('Meta, copo e lembretes');
+    expect(panel).toContain('Hidratação e lembretes');
+  });
 });

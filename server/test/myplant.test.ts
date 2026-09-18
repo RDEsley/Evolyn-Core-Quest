@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
   calculatePassiveLeaves,
+  isPlantDailyWaterComplete,
+  plantWaterDisplayPercent,
   PLANT_WATER_DOSE_ML,
   resolveGardenTime,
   resolvePlantLevel,
@@ -182,9 +184,34 @@ describe('MyPlant reminders', () => {
     expect(reminderDeepLinkUrl(reminder!.id)).toBe('/myplant');
   });
 
-  it('suppresses reminders after the daily growth threshold or opt-out', () => {
+  it('suppresses reminders only after the daily water goal is complete or opt-out', () => {
     expect(deriveMyPlantReminder({ ...settings, reminders_enabled: false }, today)).toEqual([]);
-    expect(deriveMyPlantReminder(settings, { ...today, percent: 0.8 })).toEqual([]);
-    expect(deriveMyPlantReminder(settings, { ...today, growth_awarded: true })).toEqual([]);
+    expect(deriveMyPlantReminder(settings, { ...today, percent: 0.86, growth_awarded: true })).toHaveLength(1);
+    expect(deriveMyPlantReminder(settings, { ...today, percent: 0.8, growth_awarded: true })).toHaveLength(1);
+    expect(deriveMyPlantReminder(settings, { ...today, percent: 1, water_ml: 2_000 })).toEqual([]);
+    expect(deriveMyPlantReminder(settings, { ...today, water_ml: 2_000, goal_ml: 2_000, percent: 0.99 })).toEqual([]);
+  });
+});
+
+describe('MyPlant daily water completion UX', () => {
+  it('keeps watering available after growth_awarded until the real goal hits 100%', () => {
+    const mid = { day_key: '2026-09-14', water_ml: 3_000, goal_ml: 3_500, percent: 0.86, growth_awarded: true };
+    expect(isPlantDailyWaterComplete(mid)).toBe(false);
+    expect(plantWaterDisplayPercent(mid)).toBe(86);
+
+    const doneByPercent = { ...mid, water_ml: 3_500, percent: 1 };
+    expect(isPlantDailyWaterComplete(doneByPercent)).toBe(true);
+    expect(plantWaterDisplayPercent(doneByPercent)).toBe(100);
+
+    const overshoot = { ...mid, water_ml: 3_750, percent: 1.07 };
+    expect(isPlantDailyWaterComplete(overshoot)).toBe(true);
+    expect(plantWaterDisplayPercent(overshoot)).toBe(100);
+  });
+
+  it('recalculates display percent when the daily goal changes', () => {
+    const base = { day_key: '2026-09-14', water_ml: 2_750, goal_ml: 3_500, percent: 0.79, growth_awarded: false };
+    expect(plantWaterDisplayPercent(base)).toBe(79);
+    expect(plantWaterDisplayPercent({ ...base, goal_ml: 2_500 })).toBe(100);
+    expect(plantWaterDisplayPercent({ ...base, goal_ml: 4_000 })).toBe(69);
   });
 });

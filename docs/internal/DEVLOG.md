@@ -4,6 +4,13 @@ Memória curta de desenvolvimento para continuidade entre agentes e sessões.
 
 O Git continua sendo a fonte de verdade do histórico detalhado.
 
+### MyPlant hidratação UX + layout (local)
+
+- Gap TopNavbar: AppLayout MyPlant usa só `pt-[var(--top-navbar-height)]` (sem +0.75/+1rem).
+- BottomNav: `--bottom-nav-height: 5.25rem`; padding do workbench e regras `.myplant-route-active` evitam clipping/conteúdo atrás.
+- Rega: `isPlantDailyWaterComplete` / `plantWaterDisplayPercent` — `growth_awarded` não bloqueia; HUD max 100%.
+- Lembretes MyPlant param só na meta 100%; card renomeado para Hidratação.
+
 ### MyPlant workbench scroll + madeira nos cantos (local)
 
 - O painel abaixo da planta prendia o gesto (`overflow: hidden` + `overscroll-behavior: contain`) e os cantos arredondados recortavam a madeira, deixando um vão.
