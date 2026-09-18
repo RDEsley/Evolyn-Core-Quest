@@ -235,3 +235,35 @@ export function plantWaterDisplayPercent(
   if (goal > 0) return Math.min(100, Math.round((water / goal) * 100));
   return Math.min(100, Math.round(Math.max(0, Number(today.percent) || 0) * 100));
 }
+
+/**
+ * Idade cronológica da planta em dias civis America/Sao_Paulo.
+ * Dia do plantio = 1 (não confundir com growth_day).
+ */
+export function resolvePlantAgeDays(plantedAt: string, now = new Date()): number {
+  const plantedMs = Date.parse(plantedAt);
+  if (!Number.isFinite(plantedMs)) return 1;
+  const plantedKey = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Sao_Paulo',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date(plantedMs));
+  const todayKey = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Sao_Paulo',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(now);
+  const [py, pm, pd] = plantedKey.split('-').map(Number);
+  const [ty, tm, td] = todayKey.split('-').map(Number);
+  const plantedUtc = Date.UTC(py, pm - 1, pd);
+  const todayUtc = Date.UTC(ty, tm - 1, td);
+  const diffDays = Math.floor((todayUtc - plantedUtc) / 86_400_000);
+  return Math.max(1, diffDays + 1);
+}
+
+export function formatPlantAgeLabel(ageDays: number): string {
+  const days = Math.max(1, Math.floor(ageDays || 1));
+  return days === 1 ? '1 dia de vida' : `${days} dias de vida`;
+}

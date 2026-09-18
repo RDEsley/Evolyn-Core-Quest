@@ -18,7 +18,11 @@ describe('dual gift sources (daily_goal vs nutrition_day)', () => {
     expect(overlay).toContain("claimNutritionMealReward");
     expect(overlay).toContain("claimDailyGift");
     expect(overlay).toContain("nutrition_day");
-    expect(overlay).toMatch(/count-up|useCountUp|XP_COUNT/);
+    expect(overlay).toContain('FloatingRewardAmount');
+    expect(overlay).toContain('rewardNumericAmount');
+    const floating = readSrc('client/src/components/effects/FloatingRewardAmount.tsx');
+    expect(floating).toMatch(/useCountUp|COUNT_MS/);
+    expect(floating).toContain('reduceMotion');
   });
 
   it('DailyXpMetaCard claimed gift is non-interactive / desaturated', () => {

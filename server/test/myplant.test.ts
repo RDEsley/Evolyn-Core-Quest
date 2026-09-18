@@ -3,10 +3,12 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
   calculatePassiveLeaves,
+  formatPlantAgeLabel,
   isPlantDailyWaterComplete,
   plantWaterDisplayPercent,
   PLANT_WATER_DOSE_ML,
   resolveGardenTime,
+  resolvePlantAgeDays,
   resolvePlantLevel,
   resolvePlantStage,
 } from '../../shared/myplant.js';
@@ -43,10 +45,40 @@ describe('MyPlant stage resolver', () => {
 });
 
 describe('MyPlant conceptual levels', () => {
-  it.each([[0, 1], [3, 1], [4, 2], [10, 2], [11, 3], [20, 3], [21, 4], [29, 4], [30, 5]] as const)(
-    'maps growth day %s to level %s',
-    (day, level) => expect(resolvePlantLevel(day).level).toBe(level),
+  it.each([
+    [0, 1, 'Estágio 1'],
+    [3, 1, 'Estágio 1'],
+    [4, 2, 'Estágio 2'],
+    [10, 2, 'Estágio 2'],
+    [11, 3, 'Estágio 3'],
+    [20, 3, 'Estágio 3'],
+    [21, 4, 'Estágio 4'],
+    [29, 4, 'Estágio 4'],
+    [30, 5, 'Fase Adulta'],
+  ] as const)(
+    'maps growth day %s to level %s (%s)',
+    (day, level, label) => {
+      const resolved = resolvePlantLevel(day);
+      expect(resolved.level).toBe(level);
+      expect(resolved.label).toBe(label);
+    },
   );
+});
+
+describe('MyPlant chronological age', () => {
+  it('conta o dia do plantio como 1 dia de vida (calendário SP)', () => {
+    const planted = '2026-09-18T15:00:00.000Z';
+    const sameCivilDay = new Date('2026-09-18T20:00:00.000Z');
+    expect(resolvePlantAgeDays(planted, sameCivilDay)).toBe(1);
+    expect(formatPlantAgeLabel(1)).toBe('1 dia de vida');
+  });
+
+  it('avança para 2 no dia civil seguinte em America/Sao_Paulo', () => {
+    const planted = '2026-09-18T15:00:00.000Z'; // 18/09 12:00 SP
+    const nextSpDay = new Date('2026-09-19T15:00:00.000Z'); // 19/09 12:00 SP
+    expect(resolvePlantAgeDays(planted, nextSpDay)).toBe(2);
+    expect(formatPlantAgeLabel(2)).toBe('2 dias de vida');
+  });
 });
 
 describe('MyPlant garden clock', () => {

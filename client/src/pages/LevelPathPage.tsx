@@ -24,6 +24,7 @@ import type {
 import { isMegaPlantLevel } from '@shared/progression/level-reward-types';
 import { levelPathNormalGiftRollCount } from '@shared/progression/level-path-gifts';
 import { MAX_ACCOUNT_LEVEL } from '@shared/types/xp-level';
+import { FloatingRewardBurst, type FloatingRewardBurstItem, type FloatingRewardType } from '@/components/effects/FloatingRewardAmount';
 import { GameLeafIcon, GoldenLeafIcon } from '@/components/ui/CurrencyIcon';
 import { GamePageHeader } from '@/components/ui/GamePageHeader';
 import { LottieView } from '@/components/ui/LottieView';
@@ -326,6 +327,75 @@ function LevelNode({
   );
 }
 
+function rewardItemToFloating(
+  item: LevelRewardItem,
+): { amount: number; rewardType: FloatingRewardType } | null {
+  if (item.type === 'xp' && item.amount > 0) return { amount: item.amount, rewardType: 'xp' };
+  if (item.type === 'leaves' && item.amount > 0) return { amount: item.amount, rewardType: 'leaves' };
+  if (item.type === 'golden_leaves' && item.amount > 0) {
+    return { amount: item.amount, rewardType: 'golden' };
+  }
+  return null;
+}
+
+function giftRollToFloating(
+  roll: LevelPathGiftRoll,
+): { amount: number; rewardType: FloatingRewardType } | null {
+  if ((roll.xp ?? 0) > 0 || roll.type === 'xp') {
+    const amount = roll.xp ?? 0;
+    return amount > 0 ? { amount, rewardType: 'xp' } : null;
+  }
+  if ((roll.leaves ?? 0) > 0 || roll.type === 'leaves') {
+    const amount = roll.leaves ?? 0;
+    return amount > 0 ? { amount, rewardType: 'leaves' } : null;
+  }
+  if ((roll.golden ?? 0) > 0 || roll.type === 'golden') {
+    const amount = roll.golden ?? 0;
+    return amount > 0 ? { amount, rewardType: 'golden' } : null;
+  }
+  return null;
+}
+
+function buildClaimFloatingItems(result: LevelRewardClaimResponse): FloatingRewardBurstItem[] {
+  const dropItems: FloatingRewardBurstItem[] = [];
+
+  for (const reward of result.rewards) {
+    for (const drop of reward.megaPlant?.drops ?? []) {
+      const numeric = rewardItemToFloating(drop.item);
+      if (!numeric) continue;
+      dropItems.push({
+        key: `mega-${reward.level}-${drop.slot}`,
+        amount: numeric.amount,
+        rewardType: numeric.rewardType,
+      });
+    }
+    (reward.giftRolls ?? []).forEach((roll, index) => {
+      const numeric = giftRollToFloating(roll);
+      if (!numeric) return;
+      dropItems.push({
+        key: `gift-${reward.level}-${index}`,
+        amount: numeric.amount,
+        rewardType: numeric.rewardType,
+      });
+    });
+  }
+
+  if (dropItems.length > 0) return dropItems;
+
+  const { summary } = result;
+  const items: FloatingRewardBurstItem[] = [];
+  if ((summary.xp ?? 0) > 0) {
+    items.push({ key: 'summary-xp', amount: summary.xp ?? 0, rewardType: 'xp' });
+  }
+  if (summary.leaves > 0) {
+    items.push({ key: 'summary-leaves', amount: summary.leaves, rewardType: 'leaves' });
+  }
+  if (summary.goldenLeaves > 0) {
+    items.push({ key: 'summary-golden', amount: summary.goldenLeaves, rewardType: 'golden' });
+  }
+  return items;
+}
+
 function ClaimSummary({
   result,
   reduceMotion,
@@ -344,6 +414,7 @@ function ClaimSummary({
       roll,
     })),
   );
+  const floatingItems = useMemo(() => buildClaimFloatingItems(result), [result]);
   const closeRef = useRef<HTMLButtonElement>(null);
   const multi = result.claimedLevels.length > 1;
   const confettiData = useLottieAsset(CONFETTI_URL, !reduceMotion);
@@ -381,6 +452,7 @@ function ClaimSummary({
         animate={{ y: 0, scale: 1 }}
         transition={{ type: 'spring', stiffness: 320, damping: 24 }}
       >
+        <FloatingRewardBurst items={floatingItems} reduceMotion={reduceMotion} />
         <span className="level-claim-card__burst" aria-hidden>
           {megaRewards.length > 0 ? <Gift /> : <Sparkles />}
         </span>

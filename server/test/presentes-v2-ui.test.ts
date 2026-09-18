@@ -35,10 +35,11 @@ describe('Home gift navigation', () => {
 });
 
 describe('Daily gift XP reveal', () => {
-  it('prioritizes xp amount over type and keeps aria-label with number', () => {
+  it('prioritizes xp amount over type and shows floating +N from server amount', () => {
     expect(overlay).toContain('(reward.xp ?? 0) > 0');
-    expect(overlay).toContain('aria-label={`+${xpTarget} XP`}');
-    expect(overlay).toContain('+{counted} XP');
+    expect(overlay).toContain('rewardNumericAmount');
+    expect(overlay).toContain('FloatingRewardAmount');
+    expect(overlay).toContain('rewardStaticLabel');
   });
 });
 

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import { Snowflake, Sparkles, Zap } from 'lucide-react';
+import { FloatingRewardAmount } from '@/components/effects/FloatingRewardAmount';
 import { GameButton } from '@/components/ui/GameButton';
 import { GameLeafIcon, GoldenLeafIcon } from '@/components/ui/CurrencyIcon';
 import { LottieView } from '@/components/ui/LottieView';
@@ -45,7 +46,6 @@ const REDUCED_OPEN_MS = 450;
 /** Safety if OpeningGift never fires onComplete / fails to load. */
 const OPENING_SAFETY_MS = 3200;
 const OPENING_ASSET_FAIL_MS = 1800;
-const XP_COUNT_MS = 700;
 
 function rewardPrimaryKind(reward: DailyGiftRewardPayload): DailyGiftRewardPayload['type'] | 'cosmetic' {
   if ((reward.xp ?? 0) > 0 || reward.type === 'xp') return 'xp';
@@ -71,32 +71,19 @@ function rewardStaticLabel(reward: DailyGiftRewardPayload): string {
   return 'Recompensa do dia';
 }
 
-function useCountUp(target: number, active: boolean, reduceMotion: boolean): number {
-  const [value, setValue] = useState(reduceMotion || !active ? target : 0);
-
-  useEffect(() => {
-    if (!active) {
-      setValue(0);
-      return;
-    }
-    if (reduceMotion || target <= 0) {
-      setValue(target);
-      return;
-    }
-    setValue(0);
-    let frame = 0;
-    const started = performance.now();
-    const tick = (now: number) => {
-      const progress = Math.min(1, (now - started) / XP_COUNT_MS);
-      const eased = 1 - (1 - progress) ** 3;
-      setValue(Math.round(target * eased));
-      if (progress < 1) frame = window.requestAnimationFrame(tick);
-    };
-    frame = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(frame);
-  }, [active, reduceMotion, target]);
-
-  return value;
+function rewardNumericAmount(reward: DailyGiftRewardPayload): {
+  amount: number;
+  rewardType: 'xp' | 'leaves' | 'golden';
+} | null {
+  const kind = rewardPrimaryKind(reward);
+  if (kind === 'xp' && (reward.xp ?? 0) > 0) return { amount: reward.xp ?? 0, rewardType: 'xp' };
+  if (kind === 'leaves' && (reward.leaves ?? 0) > 0) {
+    return { amount: reward.leaves ?? 0, rewardType: 'leaves' };
+  }
+  if (kind === 'golden' && (reward.golden ?? 0) > 0) {
+    return { amount: reward.golden ?? 0, rewardType: 'golden' };
+  }
+  return null;
 }
 
 function RewardIcon({ reward }: { reward: DailyGiftRewardPayload }) {
@@ -110,25 +97,23 @@ function RewardIcon({ reward }: { reward: DailyGiftRewardPayload }) {
 
 function RewardAmount({
   reward,
-  reduceMotion,
 }: {
   reward: DailyGiftRewardPayload;
-  reduceMotion: boolean;
 }) {
-  const kind = rewardPrimaryKind(reward);
-  const xpTarget = kind === 'xp' ? Math.max(0, reward.xp ?? 0) : 0;
-  const counted = useCountUp(xpTarget, xpTarget > 0, reduceMotion);
-
-  if (xpTarget > 0) {
-    return (
-      <strong className="daily-gift-reveal__amount daily-gift-reveal__reward--xp" aria-label={`+${xpTarget} XP`}>
-        +{counted} XP
-      </strong>
-    );
-  }
-
   const label = rewardStaticLabel(reward);
-  return <strong aria-label={label}>{label}</strong>;
+  const kind = rewardPrimaryKind(reward);
+  return (
+    <strong
+      className={
+        kind === 'xp'
+          ? 'daily-gift-reveal__amount daily-gift-reveal__reward--xp'
+          : undefined
+      }
+      aria-label={label}
+    >
+      {label}
+    </strong>
+  );
 }
 
 /**
@@ -415,7 +400,18 @@ export function DailyGiftOverlay() {
                 <span className="daily-gift-reveal__icon">
                   <RewardIcon reward={reward} />
                 </span>
-                <RewardAmount reward={reward} reduceMotion={reduceMotion} />
+                <RewardAmount reward={reward} />
+                {(() => {
+                  const numeric = rewardNumericAmount(reward);
+                  if (!numeric) return null;
+                  return (
+                    <FloatingRewardAmount
+                      amount={numeric.amount}
+                      rewardType={numeric.rewardType}
+                      reduceMotion={reduceMotion}
+                    />
+                  );
+                })()}
               </div>
               <GameButton className="mt-4 w-full" onClick={close}>
                 Continuar
