@@ -2,9 +2,13 @@
 
 @media (max-width: 768px) {
   .game-bottom-nav {
+    /* Só performance visual — nunca soltar position:fixed do layout canônico. */
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
-    background: #fffdf7;
+  }
+
+  .game-app .game-bottom-nav {
+    background: transparent;
   }
 
   .game-cloud,

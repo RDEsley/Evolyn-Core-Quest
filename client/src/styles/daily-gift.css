@@ -436,6 +436,7 @@
 }
 
 .daily-gift-reveal__reward {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -445,6 +446,7 @@
   background: rgb(255 251 235);
   border: 1px solid rgb(253 230 138);
   animation: daily-gift-reward-pop 0.55s cubic-bezier(0.22, 1.2, 0.36, 1);
+  overflow: visible;
 }
 
 .daily-gift-reveal__reward strong {

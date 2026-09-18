@@ -1,7 +1,9 @@
 import { Camera, Droplets, Hexagon, Palette, Sparkles, Sprout } from 'lucide-react';
 import {
+  formatPlantAgeLabel,
   isPlantDailyWaterComplete,
   plantWaterDisplayPercent,
+  resolvePlantAgeDays,
   type PlantExpression,
   type PlantHomeSnapshot,
 } from '@shared/myplant';
@@ -43,6 +45,8 @@ export function MyPlantGarden(props: Props) {
   const { today } = props.snapshot;
   const percent = plantWaterDisplayPercent(today);
   const completeToday = isPlantDailyWaterComplete(today);
+  const ageDays = resolvePlantAgeDays(props.snapshot.planted_at);
+  const ageLabel = formatPlantAgeLabel(ageDays);
   return (
     <section
       data-myplant-photo-target
@@ -87,6 +91,7 @@ export function MyPlantGarden(props: Props) {
         <div className="myplant-hud__day">
           <span>Estágio</span>
           <strong>{props.snapshot.level.label}</strong>
+          <small className="myplant-hud__age">{ageLabel}</small>
         </div>
       </div>
 

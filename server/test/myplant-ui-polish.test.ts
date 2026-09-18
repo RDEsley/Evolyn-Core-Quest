@@ -158,9 +158,49 @@ describe('MyPlant polish — visual leaves + floating feedback', () => {
     expect(css).toContain('.myplant-route-active .game-bottom-nav');
     expect(garden).toContain('isPlantDailyWaterComplete');
     expect(garden).toContain('plantWaterDisplayPercent');
+    expect(garden).toContain('resolvePlantAgeDays');
+    expect(garden).toContain('myplant-hud__age');
     expect(garden).not.toContain('growth_awarded');
     expect(page).toContain('Hidratação');
     expect(page).toContain('Meta, copo e lembretes');
     expect(panel).toContain('Hidratação e lembretes');
+  });
+
+  it('MyPlant surface does not use horizontal bleed that expands scrollWidth', () => {
+    const css = read('client/src/features/myplant/myplant.css');
+    expect(css).toMatch(/\.myplant-surface\s*\{[^}]*inset-inline:\s*0/);
+    expect(css).not.toMatch(/\.myplant-surface\s*\{[^}]*right:\s*-5%/);
+    expect(css).not.toMatch(/\.myplant-surface\s*\{[^}]*left:\s*-5%/);
+    expect(css).toMatch(/\.myplant-page\s*\{[^}]*overflow-x:\s*clip/);
+    expect(css).toMatch(/\.myplant-garden\s*\{[^}]*overflow-x:\s*clip/);
+  });
+
+  it('TopNavbar and BottomNav stay position fixed in canonical CSS', () => {
+    const navbar = read('client/src/styles/navbar.css');
+    const hud = read('client/src/styles/hud.css');
+    const surfaces = read('client/src/styles/surfaces.css');
+    const polish = read('client/src/styles/product-polish.css');
+    const perf = read('client/src/perf-mobile.css');
+    expect(navbar).toMatch(/\.top-navbar\s*\{[^}]*position:\s*fixed\s*!important/);
+    expect(navbar).toMatch(/\.top-navbar\s*\{[^}]*top:\s*0\s*!important/);
+    expect(hud).toMatch(/\.game-bottom-nav\s*\{[^}]*position:\s*fixed\s*!important/);
+    expect(hud).toMatch(/\.game-bottom-nav\s*\{[^}]*bottom:\s*0\s*!important/);
+    expect(surfaces).toMatch(/\.game-app\s+\.game-bottom-nav\s*\{[^}]*position:\s*fixed\s*!important/);
+    expect(polish).not.toMatch(/\.game-bottom-nav\s*\{[^}]*position:\s*(absolute|relative|sticky)/);
+    expect(perf).not.toMatch(/\.game-bottom-nav\s*\{[^}]*position:\s*(absolute|relative|sticky)/);
+  });
+
+  it('gift overlays use FloatingRewardAmount with server amount', () => {
+    const floating = read('client/src/components/effects/FloatingRewardAmount.tsx');
+    const daily = read('client/src/components/effects/DailyGiftOverlay.tsx');
+    const level = read('client/src/pages/LevelPathPage.tsx');
+    expect(floating).toContain('FloatingRewardAmount');
+    expect(floating).toContain('FloatingRewardBurst');
+    expect(floating).toContain('+{started ? counted : 0}');
+    expect(floating).toContain('reduceMotion');
+    expect(daily).toContain('FloatingRewardAmount');
+    expect(daily).toContain('rewardNumericAmount');
+    expect(level).toContain('FloatingRewardBurst');
+    expect(level).toContain('buildClaimFloatingItems');
   });
 });

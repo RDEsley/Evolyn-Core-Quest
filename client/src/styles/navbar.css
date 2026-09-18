@@ -1,9 +1,10 @@
-/* Top Navbar — fixa, sem skin cosmética (Rodada 4, Grupo 3) */
+/* Top Navbar — fixa em todas as páginas; nenhum CSS posterior deve soltar isso. */
 .top-navbar {
-  position: fixed;
-  top: 0;
+  position: fixed !important;
+  top: 0 !important;
   right: 0;
   left: 0;
+  z-index: 80 !important;
   isolation: isolate;
   padding-top: env(safe-area-inset-top, 0px);
   background: #f4faf7;
@@ -11,6 +12,12 @@
   -webkit-backdrop-filter: blur(14px);
   border-bottom: 1px solid rgba(16, 104, 76, 0.12);
   box-shadow: 0 3px 14px rgba(22, 78, 61, 0.09);
+}
+
+@media (min-width: 768px) {
+  .top-navbar {
+    left: 16rem; /* sidebar w-64 */
+  }
 }
 
 /* A faixa opaca cobre também a safe-area. Antes, a transparência revelava

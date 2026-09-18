@@ -7,7 +7,8 @@
   min-height: 0;
   margin: 0;
   padding-bottom: 0;
-  overflow: visible;
+  overflow-x: clip;
+  overflow-y: visible;
   color: var(--garden-ink);
   background-color: #6b3d22;
   background-image: url('/media/myplant/environment/garden-panel-background.png');
@@ -30,9 +31,11 @@
   /* Sem isolation/z-index: o botão de água precisa competir com o workbench no mesmo stacking context. */
   position:relative;
   width:min(100%,46rem);
+  max-width:100%;
   min-height:clamp(38rem,145vw,45rem);
   margin:0 auto;
-  overflow:visible;
+  overflow-x:clip;
+  overflow-y:visible;
   border-radius:0;
   background:
     radial-gradient(circle at 16% 40%, rgb(255 255 255 / 34%) 0 1px, transparent 2px) 0 0/34px 32px,
@@ -55,10 +58,10 @@
 .myplant-hud__avatar { display:grid;place-items:center;width:3rem;aspect-ratio:1;border-radius:1.1rem;color:#fff;background:linear-gradient(145deg,#96e271,#29a876);box-shadow:inset 0 1px 0 #ffffffb8,0 7px 15px #24876130; }.myplant-hud__avatar svg{width:1.55rem;filter:drop-shadow(0 2px 2px #126c4655)}
 .myplant-hud__identity { display:grid;min-width:0;gap:.12rem; }.myplant-hud__identity>span{display:flex;align-items:center;gap:.23rem;color:#168064;font-size:.49rem;font-weight:900;letter-spacing:.07em;text-transform:uppercase}.myplant-hud__identity>div:not(.myplant-hud__water-row){display:flex;align-items:baseline;gap:.35rem;min-width:0}.myplant-hud h1{max-width:10.5rem;margin:0;overflow:hidden;font-size:1rem;line-height:1.05;text-overflow:ellipsis;white-space:nowrap}.myplant-hud__identity small{color:#32a36e;font-size:.61rem;font-weight:900}
 .myplant-hud__water-row{display:grid;grid-template-columns:.8rem minmax(0,auto) minmax(2.4rem,1fr) auto;align-items:center;gap:.3rem;color:#238aa5}.myplant-hud__water-row>svg{width:.75rem}.myplant-hud__water-row>b,.myplant-hud__water-row>strong{font-size:.56rem;white-space:nowrap}.myplant-water-track{position:relative;height:.3rem;overflow:hidden;border-radius:999px;background:#dce2e1}.myplant-water-track span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#37c9e7,#27bfa0);box-shadow:0 0 8px #62dff0;transition:width .55s ease}
-.myplant-hud__day{display:grid;place-items:center;max-width:4.6rem;border-radius:1rem;padding:.42rem .48rem;color:#23654f;background:#e2f7e9}.myplant-hud__day span{font-size:.43rem;font-weight:850;letter-spacing:.07em;text-transform:uppercase}.myplant-hud__day strong{max-width:4rem;overflow:hidden;font-size:.59rem;text-align:center;text-overflow:ellipsis;white-space:nowrap}
+.myplant-hud__day{display:grid;place-items:center;gap:.08rem;max-width:4.6rem;border-radius:1rem;padding:.38rem .42rem;color:#23654f;background:#e2f7e9}.myplant-hud__day span{font-size:.43rem;font-weight:850;letter-spacing:.07em;text-transform:uppercase}.myplant-hud__day strong{max-width:4rem;overflow:hidden;font-size:.59rem;text-align:center;text-overflow:ellipsis;white-space:nowrap}.myplant-hud__age{max-width:4rem;color:#3d8a6a;font-size:.42rem;font-weight:850;line-height:1.15;text-align:center}
 
-.myplant-surface { position:absolute;z-index:2;right:-5%;bottom:0;left:-5%;height:28%;pointer-events:none; }
-.myplant-surface img { display:block;width:100%;height:100%;object-fit:cover;filter:drop-shadow(0 -8px 12px rgb(27 57 37 / 16%)); }
+.myplant-surface { position:absolute;z-index:2;inset-inline:0;bottom:0;height:28%;overflow:hidden;pointer-events:none; }
+.myplant-surface img { display:block;width:100%;height:100%;max-width:none;object-fit:cover;object-position:center bottom;filter:drop-shadow(0 -8px 12px rgb(27 57 37 / 16%)); }
 .myplant-scene { position:absolute;z-index:3;left:50%;bottom:15%;width:min(112%,32rem);height:clamp(22rem,98vw,29rem);transform:translateX(-50%);isolation:isolate; }
 .myplant-scene__halo { position:absolute;z-index:0;inset:9% 9% 15%;border-radius:50%;opacity:.72;background:radial-gradient(circle,rgb(255 251 191 / 74%),rgb(130 228 170 / 17%) 52%,transparent 72%);filter:blur(6px);transition:transform .4s,opacity .4s; }
 .myplant-character-rig { position:absolute;z-index:20;inset:0 5% 20%;transform:translate(var(--plant-x),var(--plant-y)) scale(var(--plant-scale));transform-origin:50% 94%;animation:myplant-breathe 5.6s ease-in-out infinite; }
@@ -134,7 +137,16 @@
 .myplant-workbench__content::before{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(180deg,rgb(255 247 220 / 7%),transparent 42%,rgb(62 30 8 / 8%));pointer-events:none}.myplant-panel{border:1px solid rgb(255 255 255 / 78%);background:linear-gradient(145deg,rgb(255 253 242 / 84%),rgb(242 255 239 / 73%));box-shadow:0 7px 0 rgb(80 48 20 / 12%),0 15px 28px rgb(57 37 17 / 15%),inset 0 1px 0 rgb(255 255 255 / 86%);backdrop-filter:blur(12px) saturate(1.12)}.myplant-next-card{position:relative;overflow:hidden;border-radius:1.4rem}.myplant-next-card::after{content:"";position:absolute;right:-1.1rem;width:5rem;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#d9f5c5aa,transparent 68%)}.myplant-next-card__icon{position:relative;z-index:1;border:1px solid rgb(255 255 255 / 76%);background:linear-gradient(145deg,#dff9c9,#8bdd9e);box-shadow:0 5px 11px rgb(27 117 72 / 18%),inset 0 1px 0 #fff}.myplant-growth-panel{border-radius:1.45rem}.myplant-growth-day{border-color:rgb(255 255 255 / 68%);background:linear-gradient(180deg,rgb(255 255 255 / 72%),rgb(234 244 224 / 72%));box-shadow:0 5px 0 rgb(83 61 31 / 10%);backdrop-filter:blur(6px)}.myplant-growth-day>span{border:1px solid rgb(255 255 255 / 72%);background:linear-gradient(145deg,#eef8e8,#d7e9d5)}.myplant-link-card{position:relative;overflow:hidden}.myplant-link-card>svg:first-child{box-sizing:content-box;width:1.08rem;height:1.08rem;border:1px solid rgb(255 255 255 / 70%);border-radius:.72rem;padding:.42rem;color:#08785a;background:linear-gradient(145deg,#dff8df,#aee5bd);box-shadow:0 4px 9px rgb(21 100 65 / 15%)}.myplant-link-card:nth-child(2)>svg:first-child{color:#8a6a12;background:linear-gradient(145deg,#fff5bf,#f2d879)}.myplant-link-card::after{content:"";position:absolute;right:-1.2rem;bottom:-1.4rem;width:4rem;aspect-ratio:1;border-radius:50%;background:rgb(255 255 255 / 17%)}
 
 .myplant-route-active .game-bottom-nav{
+  position:fixed!important;
+  inset-inline:0!important;
+  bottom:0!important;
+  left:0!important;
+  right:0!important;
+  width:100%!important;
+  max-width:100%;
+  z-index:50;
   overflow:visible!important;
+  transform:none!important;
   background:transparent!important;
   border-top:none!important;
   box-shadow:none!important;
