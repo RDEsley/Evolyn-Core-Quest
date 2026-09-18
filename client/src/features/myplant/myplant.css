@@ -325,3 +325,31 @@
 @keyframes myplant-leaf-spark{0%{opacity:0;transform:scale(.3)}45%{opacity:1;transform:scale(1.25)}100%{opacity:0;transform:scale(1.8)}}
 @keyframes myplant-harvest-hint-in{from{opacity:0;transform:translate(-50%,.3rem) scale(.92)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
 @media(prefers-reduced-motion:reduce){.myplant-ground-leaves.is-harvesting .myplant-ground-leaf--rest,.myplant-garden:has(.myplant-ground-leaf--falling) .myplant-character-rig{animation:none!important}.myplant-ground-leaf--collecting{animation:none!important;opacity:0}.myplant-ground-leaf--collecting::after{animation:none;opacity:0}.myplant-harvest-hint{animation:none}}
+
+/* O boost fica no extremo direito do dock, sem disputar o centro da rega. */
+@media (max-width:699px){
+  .myplant-bee-fab{left:auto;right:.45rem;bottom:.7rem;width:min(6.4rem,31vw);max-width:6.4rem;transform:none;transform-origin:right center}
+  .myplant-bee-fab__lottie{width:2.15rem;height:2.15rem}
+}
+@media (max-width:380px){
+  .myplant-bee-fab{right:.35rem;bottom:.58rem;width:min(5.9rem,31vw);transform:scale(.94)}
+  .myplant-bee-fab__lottie{width:1.95rem;height:1.95rem}
+}
+
+/* Faixa de transição: une a cena superior ao painel inferior sem deixar um vão. */
+.myplant-water-landing-zone{
+  height:3.35rem;
+  margin-top:-1px;
+  border-radius:0;
+  background-color:#7a4529;
+  background-image:linear-gradient(180deg,rgb(122 69 41 / 18%),rgb(93 49 29 / 38%)),url('/media/myplant/environment/garden-table-transition.png');
+  background-size:cover;
+  background-position:center;
+  box-shadow:inset 0 1px rgb(255 226 171 / 32%), inset 0 -12px 22px rgb(66 34 21 / 20%);
+}
+.myplant-workbench{border-radius:1.8rem 1.8rem 0 0;overflow:hidden}
+.myplant-workbench__bg{border-radius:1.8rem 1.8rem 0 0}
+@media (max-width:699px){
+  .myplant-workbench{border-radius:1.55rem 1.55rem 0 0}
+  .myplant-workbench__bg{border-radius:1.55rem 1.55rem 0 0}
+}
