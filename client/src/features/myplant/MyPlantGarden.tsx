@@ -1,5 +1,10 @@
 import { Camera, Droplets, Hexagon, Palette, Sparkles, Sprout } from 'lucide-react';
-import type { PlantExpression, PlantHomeSnapshot } from '@shared/myplant';
+import {
+  isPlantDailyWaterComplete,
+  plantWaterDisplayPercent,
+  type PlantExpression,
+  type PlantHomeSnapshot,
+} from '@shared/myplant';
 import type { LeafFlightSpawn } from '@/lib/leaf-flight';
 import { BeeBoostButton } from './BeeBoostButton';
 import { FloatingFeedbackLayer } from './FloatingFeedbackLayer';
@@ -35,8 +40,9 @@ interface Props {
 }
 
 export function MyPlantGarden(props: Props) {
-  const percent = Math.round(props.snapshot.today.percent * 100);
-  const completeToday = props.snapshot.today.growth_awarded;
+  const { today } = props.snapshot;
+  const percent = plantWaterDisplayPercent(today);
+  const completeToday = isPlantDailyWaterComplete(today);
   return (
     <section
       data-myplant-photo-target
@@ -60,11 +66,15 @@ export function MyPlantGarden(props: Props) {
           <div><h1 id="myplant-title">{props.snapshot.display_name}</h1><small>Nível {props.snapshot.level.level}</small></div>
           <div className="myplant-hud__water-row">
             <Droplets aria-hidden strokeWidth={2.75} />
-            <b>{props.snapshot.today.water_ml.toLocaleString('pt-BR')} ml</b>
+            <b>
+              {today.water_ml.toLocaleString('pt-BR')}
+              {' / '}
+              {today.goal_ml.toLocaleString('pt-BR')} ml
+            </b>
             <div
               className="myplant-water-track"
               role="progressbar"
-              aria-label="Água de hoje"
+              aria-label="Meta de água de hoje"
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={percent}
