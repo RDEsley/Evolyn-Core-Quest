@@ -349,6 +349,9 @@
 }
 .myplant-workbench{border-radius:1.8rem 1.8rem 0 0;overflow:hidden}
 .myplant-workbench__bg{border-radius:1.8rem 1.8rem 0 0}
+.myplant-page,.myplant-workbench--subview{touch-action:pan-y}
+.myplant-workbench--subview{background-color:#734228;background-image:url('/media/myplant/environment/garden-table-transition.png');background-size:cover;background-position:center top}
+.myplant-workbench--subview .myplant-workbench__content{pointer-events:auto;touch-action:pan-y}
 @media (max-width:699px){
   .myplant-workbench{border-radius:1.55rem 1.55rem 0 0}
   .myplant-workbench__bg{border-radius:1.55rem 1.55rem 0 0}
