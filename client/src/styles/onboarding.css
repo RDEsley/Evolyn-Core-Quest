@@ -1581,13 +1581,6 @@
   padding-block: 0.75rem;
 }
 
-.ab-plan-days-step__lottie {
-  width: min(100%, 16.5rem);
-  max-height: 10.5rem;
-  margin: 0 auto 0.85rem;
-  aspect-ratio: 1;
-}
-
 .ab-plan-days {
   gap: 0.35rem;
 }

@@ -419,7 +419,7 @@ export function MyPlantPage() {
 
   return (
     <main
-      className={`myplant-page myplant-page--${background}${photoMode ? ' myplant-page--photo' : ''}`}
+      className={`myplant-page myplant-page--${background}${workbenchView !== 'care' ? ' myplant-page--subview' : ''}${photoMode ? ' myplant-page--photo' : ''}`}
       aria-labelledby="myplant-title"
     >
       {photoMode ? (

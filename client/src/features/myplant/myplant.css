@@ -352,7 +352,16 @@
 .myplant-page,.myplant-workbench--subview{touch-action:pan-y}
 .myplant-workbench--subview{background-color:#734228;background-image:url('/media/myplant/environment/garden-table-transition.png');background-size:cover;background-position:center top}
 .myplant-workbench--subview .myplant-workbench__content{pointer-events:auto;touch-action:pan-y}
+.myplant-page--subview{background-color:#734228;background-image:linear-gradient(180deg,rgb(115 66 40 / 18%),rgb(115 66 40 / 12%)),url('/media/myplant/environment/garden-table-transition.png');background-repeat:no-repeat;background-position:center top;background-size:100% 100%,100% 100%}
+.app-main--myplant{touch-action:pan-y;overscroll-behavior-y:auto}
+.myplant-workbench--subview{height:calc(100dvh - var(--top-navbar-height,4.4rem));min-height:0;max-height:none;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:auto;touch-action:pan-y}
+.myplant-workbench--subview .myplant-workbench__content{min-height:100%;padding-bottom:calc(var(--bottom-nav-height,4.75rem) + env(safe-area-inset-bottom,0px) + 2.75rem)}
+.myplant-workbench--subview .myplant-secondary-actions{position:sticky;bottom:calc(var(--bottom-nav-height,4.75rem) + env(safe-area-inset-bottom,0px) + .65rem);z-index:45;margin-top:auto;padding-top:.7rem}
 @media (max-width:699px){
   .myplant-workbench{border-radius:1.55rem 1.55rem 0 0}
   .myplant-workbench__bg{border-radius:1.55rem 1.55rem 0 0}
+}
+@media (min-width:700px){
+  .myplant-workbench--subview{height:auto;min-height:calc(100dvh - var(--top-navbar-height,4.4rem));overflow:visible}
+  .myplant-workbench--subview .myplant-secondary-actions{position:static;bottom:auto;margin-top:auto;padding-top:.7rem}
 }
