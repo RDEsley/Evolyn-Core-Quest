@@ -144,6 +144,7 @@ describe('MyPlant polish — visual leaves + floating feedback', () => {
     expect(css).toMatch(/\.myplant-workbench\{[^}]*overflow:visible/);
     expect(css).toMatch(/\.myplant-workbench\{[^}]*border-radius:1\.8rem 1\.8rem 0 0/);
     expect(css).toContain('background-color:#6b3d22');
+    expect(css).toMatch(/\.app-main--myplant:has\(\.myplant-page\)/);
   });
 
   it('MyPlant layout clears TopNavbar gap and BottomNav content padding', () => {
@@ -161,6 +162,8 @@ describe('MyPlant polish — visual leaves + floating feedback', () => {
     expect(garden).toContain('resolvePlantAgeDays');
     expect(garden).toContain('myplant-hud__age');
     expect(garden).not.toContain('growth_awarded');
+    expect(page).toContain('PageLoader');
+    expect(page).toContain('booting');
     expect(page).toContain('Hidratação');
     expect(page).toContain('Meta, copo e lembretes');
     expect(panel).toContain('Hidratação e lembretes');

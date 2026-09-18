@@ -28,7 +28,6 @@ import {
 } from '@/lib/sounds/engine';
 import { useAuth } from '@/hooks/useAuth';
 import { MyPlantGarden } from '@/features/myplant/MyPlantGarden';
-import { MyPlantLoader } from '@/features/myplant/MyPlantLoader';
 import { GrowthTrack } from '@/features/myplant/GrowthTrack';
 import { CollectionShelves } from '@/features/myplant/CollectionShelves';
 import { MyPlantReminderPanel } from '@/features/myplant/MyPlantReminderPanel';
@@ -38,6 +37,7 @@ import { MYPLANT_STAGE_ASSETS } from '@/features/myplant/myplant-assets';
 import { canPlantSpeak } from '@/features/myplant/plant-speech';
 import { showGameToast } from '@/lib/game-toast';
 import { exportElementBlob, shareOrDownloadImage } from '@/lib/share-card';
+import { PageLoader } from '@/components/ui/PageLoader';
 import {
   createFloatingFeedback,
   enqueueFloatingFeedback,
@@ -101,8 +101,9 @@ export function MyPlantPage() {
   const navigate = useNavigate();
   const { user, applyUser } = useAuth();
   const cacheKey = `evolyn:myplant:snapshot:${user?.id ?? 'anonymous'}`;
-  const [snapshot, setSnapshot] = useState<PlantHomeSnapshot | null>(() => readCachedSnapshot(cacheKey));
-  const [loading, setLoading] = useState(!snapshot);
+  const cachedSnapshotRef = useRef<PlantHomeSnapshot | null>(readCachedSnapshot(cacheKey));
+  const [snapshot, setSnapshot] = useState<PlantHomeSnapshot | null>(null);
+  const [booting, setBooting] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [watering, setWatering] = useState(false);
   const [claiming, setClaiming] = useState(false);
@@ -114,7 +115,7 @@ export function MyPlantPage() {
   const [photoMode, setPhotoMode] = useState(false);
   const [sharingPhoto, setSharingPhoto] = useState(false);
   const [workbenchView, setWorkbenchView] = useState<WorkbenchView>('care');
-  const [boostActive, setBoostActive] = useState(() => Boolean(snapshot?.boost?.active));
+  const [boostActive, setBoostActive] = useState(false);
   const [settingsSaving, setSettingsSaving] = useState(false);
   const [speechNonce, setSpeechNonce] = useState(0);
   const requestVersion = useRef(0);
@@ -126,6 +127,7 @@ export function MyPlantPage() {
     (next: PlantHomeSnapshot) => {
       setSnapshot(next);
       setBoostActive(next.boost?.active === true);
+      cachedSnapshotRef.current = next;
       localStorage.setItem(cacheKey, JSON.stringify(next));
     },
     [cacheKey],
@@ -141,18 +143,19 @@ export function MyPlantPage() {
 
   const load = useCallback(async () => {
     const version = ++requestVersion.current;
-    setLoading(true);
     setError(null);
+    if (!cachedSnapshotRef.current) setBooting(true);
     try {
       const next = await getMyPlantHome();
-      if (version === requestVersion.current) commitSnapshot(next);
-      if (version === requestVersion.current) setBoostActive(next.boost.active);
+      if (version !== requestVersion.current) return;
+      commitSnapshot(next);
     } catch {
-      if (version === requestVersion.current) {
-        setError('Sem conexão. Você ainda pode ver o último estado salvo.');
-      }
+      if (version !== requestVersion.current) return;
+      const cached = cachedSnapshotRef.current;
+      if (cached) commitSnapshot(cached);
+      setError('Sem conexão. Você ainda pode ver o último estado salvo.');
     } finally {
-      if (version === requestVersion.current) setLoading(false);
+      if (version === requestVersion.current) setBooting(false);
     }
   }, [commitSnapshot]);
 
@@ -384,8 +387,8 @@ export function MyPlantPage() {
     }
   };
 
-  if (loading && !snapshot) {
-    return <MyPlantLoader />;
+  if (booting) {
+    return <PageLoader />;
   }
 
   if (!snapshot) {

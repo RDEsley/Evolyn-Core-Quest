@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import type { PlantHomeSnapshot } from '@shared/myplant';
 import { getMyPlantHome, renameMyPlant } from '@/lib/api/plant';
 import { MyPlantScene } from '@/features/myplant/MyPlantScene';
-import { MyPlantLoader } from '@/features/myplant/MyPlantLoader';
+import { PageLoader } from '@/components/ui/PageLoader';
 import {
   PLANT_SPEECH_MAX_CHARS,
   PLANT_SPEECH_MAX_LINES,
@@ -74,7 +74,7 @@ export function MyPlantCustomizePage() {
   };
 
   if (!snapshot) {
-    if (!loadError) return <MyPlantLoader label="Abrindo a personalização…" />;
+    if (!loadError) return <PageLoader />;
     return (
       <div className="myplant-loading">
         <p>Não foi possível abrir a personalização.</p>
