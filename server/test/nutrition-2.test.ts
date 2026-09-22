@@ -10,6 +10,7 @@ import {
   isDailyMealProgressComplete,
   resolvePlannedMealSlots,
   parseNutritionPlanText,
+  estimateNutritionTargets,
 } from '../../shared/nutrition/index.js';
 
 const rpcMock = vi.fn();
@@ -335,5 +336,42 @@ arroz
     expect(parsed.scanned).toBe(false);
     expect(parsed.meals.map((m) => m.meal_type)).toEqual(['breakfast', 'lunch']);
     expect(parsed.meals[0]!.items[0]!.food_query.toLowerCase()).toContain('banana');
+  });
+
+  it('preserva quantidades, frações e unidades sem confundir marcador de lista', () => {
+    const parsed = parseNutritionPlanText(`
+Almoço 12:00
+1. 150 g arroz
+• 2 ovos
+0,5 kg batata
+1/2 xícara feijão
+`);
+    const items = parsed.meals[0]!.items;
+    expect(items.map((item) => item.food_query)).toEqual(['arroz', 'ovos', 'batata', 'feijão']);
+    expect(items.map((item) => [item.quantity, item.unit])).toEqual([
+      [150, 'g'],
+      [2, null],
+      [500, 'g'],
+      [0.5, 'xícara'],
+    ]);
+  });
+});
+
+describe('nutrition target estimator safety', () => {
+  const base = {
+    goal: 'maintain' as const,
+    sexo: 'masculino' as const,
+    idade: 21,
+    peso_kg: 50,
+    altura_cm: 176,
+    activity_factor: 1.375,
+  };
+
+  it('não estima para menores de idade', () => {
+    expect(estimateNutritionTargets({ ...base, idade: 17 })).toBeNull();
+  });
+
+  it('não mascara um alvo fora do envelope calórico', () => {
+    expect(estimateNutritionTargets(base)).toBeNull();
   });
 });

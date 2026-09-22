@@ -32,7 +32,9 @@ export function estimateNutritionTargets(input: EstimateTargetsInput): Estimated
   if (input.altura_cm == null || !Number.isFinite(input.altura_cm) || input.altura_cm < 120) {
     missing.push('altura');
   }
-  if (input.idade == null || !Number.isFinite(input.idade) || input.idade < 14) {
+  // The estimator is intentionally adult-only. Younger users must choose a
+  // manual target with guidance appropriate to their context.
+  if (input.idade == null || !Number.isFinite(input.idade) || input.idade < 18) {
     missing.push('idade');
   }
   if (!input.sexo) missing.push('sexo');
@@ -59,7 +61,11 @@ export function estimateNutritionTargets(input: EstimateTargetsInput): Estimated
   // Conservador: não abaixo de ~22 kcal/kg nem acima de ~40 kcal/kg.
   const minCal = Math.max(1400, Math.round(peso * 22));
   const maxCal = Math.round(peso * 40);
-  calories = Math.min(maxCal, Math.max(minCal, Math.round(calories / 10) * 10));
+  const desiredCalories = Math.round(calories / 10) * 10;
+  // A conflicting envelope is unavailable, not a reason to silently clamp a
+  // maintain/gain/lose target to an unrelated value.
+  if (maxCal < minCal || desiredCalories < minCal || desiredCalories > maxCal) return null;
+  calories = desiredCalories;
 
   const protein = Math.round(peso * (input.goal === 'gain' ? 1.8 : 1.6));
   const fat = Math.round((calories * 0.28) / 9);

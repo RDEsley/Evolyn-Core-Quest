@@ -63,7 +63,9 @@ export async function parseNutritionImport(input: {
   const parsed = parseNutritionPlanText(raw, source);
   if (parsed.scanned || parsed.meals.length === 0) return parsed;
 
-  const catalog = await Foods.search(input.userId, '', 200);
+  // Importação precisa enxergar o catálogo inteiro para não transformar um
+  // alimento válido em "não mapeado" só porque ficou fora de uma página curta.
+  const catalog = await Foods.search(input.userId, '', 2000);
   return matchImportedItemsToFoods(
     parsed,
     catalog.map((food) => ({ name: food.name, name_fold: food.name_fold })),

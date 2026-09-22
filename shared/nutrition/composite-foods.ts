@@ -92,6 +92,7 @@ export function sumComposerMacros(lines: MealComposerLine[]): {
   protein_g: number;
   carbs_g: number;
   fat_g: number;
+  known: boolean;
 } {
   return lines.reduce(
     (acc, line) => {
@@ -100,8 +101,9 @@ export function sumComposerMacros(lines: MealComposerLine[]): {
       acc.protein_g += (line.protein_g ?? 0) * qty;
       acc.carbs_g += (line.carbs_g ?? 0) * qty;
       acc.fat_g += (line.fat_g ?? 0) * qty;
+      acc.known = acc.known && line.calories != null && line.protein_g != null && line.carbs_g != null && line.fat_g != null;
       return acc;
     },
-    { calories: 0, protein_g: 0, carbs_g: 0, fat_g: 0 },
+    { calories: 0, protein_g: 0, carbs_g: 0, fat_g: 0, known: true as boolean },
   );
 }

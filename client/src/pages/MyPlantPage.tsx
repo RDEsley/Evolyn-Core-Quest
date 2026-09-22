@@ -219,7 +219,6 @@ export function MyPlantPage() {
     if (watering || claiming) return;
     const previous = snapshot;
     requestVersion.current += 1;
-    setLoading(false);
     setWatering(true);
     const previousStage = snapshot?.stage;
     if (snapshot) {
@@ -262,7 +261,6 @@ export function MyPlantPage() {
   const handleClaimPassive = async (origins: LeafFlightSpawn[]) => {
     if (claiming || watering || !snapshot?.passive.claimable) return;
     requestVersion.current += 1;
-    setLoading(false);
     setClaiming(true);
     const prior = snapshot;
     // Origens já capturadas no clique — o clear otimista remove as folhas do DOM.

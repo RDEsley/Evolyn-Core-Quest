@@ -28,6 +28,10 @@ import { NutritionMealComposer } from './NutritionMealComposer';
 const FOOD_PREVIEW_LIMIT = 4;
 const CORE_MEAL_TYPES = MEAL_TYPE_ORDER.filter((type) => type !== 'other');
 
+function mealKey(meal: MealPlanSuggestion): string {
+  return meal.slot_id ?? meal.meal_type;
+}
+
 function mealTime(profile: NutritionProfile, mealType: MealType): string | null {
   return (
     profile.preferences.meal_reminders?.find((row) => row.meal_type === mealType && row.enabled)
@@ -40,9 +44,25 @@ async function resolvePlanLines(meal: MealPlanSuggestion): Promise<MealComposerL
   for (const food of meal.foods) {
     const results = await searchFoods(food.name);
     const match =
-      results.find((item) => item.name.toLowerCase() === food.name.toLowerCase()) ?? results[0];
+      results.find((item) => item.name.toLowerCase() === food.name.toLowerCase()) ??
+      (results.length === 1 ? results[0] : undefined);
     if (match) {
-      lines.push(mealComposerLineFromFood(match, 1));
+      const quantity = food.quantity != null && food.quantity > 0 ? food.quantity : 1;
+      const unit = food.unit?.toLowerCase() ?? null;
+      if (unit === 'g' || unit === 'ml') {
+        if (unit === 'g' && match.serving_grams && match.serving_grams > 0) {
+          lines.push(mealComposerLineFromFood(match, quantity / match.serving_grams));
+        } else {
+          lines.push({
+            key: `pending:${food.name}`,
+            food_id: null,
+            name: food.name,
+            quantity: 1,
+          });
+        }
+      } else {
+        lines.push(mealComposerLineFromFood(match, quantity));
+      }
     } else {
       lines.push({
         key: `missing:${food.name}`,
@@ -85,12 +105,12 @@ export function NutritionRecommendedPlan({
   onOpenMeal?: (meal: MealType) => void;
 }) {
   const [busyKey, setBusyKey] = useState<string | null>(null);
-  const [flashMeal, setFlashMeal] = useState<MealType | null>(null);
-  const [registeredFlash, setRegisteredFlash] = useState<MealType | null>(null);
-  const [drafts, setDrafts] = useState<Partial<Record<MealType, MealComposerLine[]>>>({});
-  const [editingMeal, setEditingMeal] = useState<MealType | null>(null);
+  const [flashMeal, setFlashMeal] = useState<string | null>(null);
+  const [registeredFlash, setRegisteredFlash] = useState<string | null>(null);
+  const [drafts, setDrafts] = useState<Partial<Record<string, MealComposerLine[]>>>({});
+  const [editingMeal, setEditingMeal] = useState<string | null>(null);
   const [editLines, setEditLines] = useState<MealComposerLine[]>([]);
-  const [expandedRegistered, setExpandedRegistered] = useState<Partial<Record<MealType, boolean>>>({});
+  const [expandedRegistered, setExpandedRegistered] = useState<Partial<Record<string, boolean>>>({});
   const today = getTodaySaoPaulo();
   const skippedSet = useMemo(() => new Set(skippedMeals ?? []), [skippedMeals]);
 
@@ -116,22 +136,24 @@ export function NutritionRecommendedPlan({
   };
 
   const linesForMeal = (meal: MealPlanSuggestion): MealComposerLine[] => {
-    const draft = drafts[meal.meal_type];
+    const key = mealKey(meal);
+    const draft = drafts[key];
     if (draft) return draft;
     return meal.foods.map((food, index) => ({
-      key: `plan:${meal.meal_type}:${index}:${food.name}`,
+      key: `plan:${key}:${index}:${food.name}`,
       food_id: null,
       name: food.name,
-      quantity: 1,
+      quantity: food.quantity != null && food.quantity > 0 ? food.quantity : 1,
     }));
   };
 
   const openEditor = async (meal: MealPlanSuggestion) => {
     try {
-      const existing = drafts[meal.meal_type];
+      const key = mealKey(meal);
+      const existing = drafts[key];
       const lines = existing?.length ? existing : await resolvePlanLines(meal);
       setEditLines(lines);
-      setEditingMeal(meal.meal_type);
+      setEditingMeal(key);
     } catch (error) {
       showGameToast(getErrorMessage(error, 'Não foi possível abrir a edição.'), {
         variant: 'error',
@@ -140,11 +162,18 @@ export function NutritionRecommendedPlan({
   };
 
   const registerMeal = async (meal: MealPlanSuggestion) => {
-    let resolved = drafts[meal.meal_type];
+    const key = mealKey(meal);
+    let resolved = drafts[key];
     if (!resolved || resolved.length === 0) {
       resolved = await resolvePlanLines(meal);
     }
     const items = resolved.filter((line) => line.food_id);
+    if (items.length !== resolved.length) {
+      showGameToast('Resolva todos os alimentos antes de registrar a refeição.', {
+        variant: 'info',
+      });
+      return;
+    }
     if (items.length === 0) {
       showGameToast('Nenhum alimento encontrado no catálogo.', { variant: 'info' });
       return;
@@ -159,13 +188,13 @@ export function NutritionRecommendedPlan({
     });
     setDrafts((current) => {
       const next = { ...current };
-      delete next[meal.meal_type];
+      delete next[key];
       return next;
     });
-    setExpandedRegistered((current) => ({ ...current, [meal.meal_type]: false }));
-    setRegisteredFlash(meal.meal_type);
+    setExpandedRegistered((current) => ({ ...current, [key]: false }));
+    setRegisteredFlash(key);
     window.setTimeout(
-      () => setRegisteredFlash((current) => (current === meal.meal_type ? null : current)),
+      () => setRegisteredFlash((current) => (current === key ? null : current)),
       900,
     );
     showGameToast(
@@ -193,7 +222,7 @@ export function NutritionRecommendedPlan({
 
   const totals = summary.totals;
   const pct = summary.plan_vs_target_pct;
-  const editingPlan = editingMeal ? plan.find((meal) => meal.meal_type === editingMeal) : null;
+  const editingPlan = editingMeal ? plan.find((meal) => mealKey(meal) === editingMeal) : null;
   const missingTypes = CORE_MEAL_TYPES.filter(
     (type) => !plan.some((meal) => meal.meal_type === type),
   );
@@ -214,12 +243,18 @@ export function NutritionRecommendedPlan({
         </header>
 
         <div className="nutrition-plan__totals">
-          <strong className="nutrition-plan__kcal">≈ {Math.round(totals.calories)} kcal</strong>
-          <p className="nutrition-plan__macros">
-            {Math.round(totals.protein_g)}g proteína · {Math.round(totals.carbs_g)}g carbo ·{' '}
-            {Math.round(totals.fat_g)}g gordura
-          </p>
-          {summary.calorie_target != null ? (
+            {totals.known === false ? (
+              <p className="nutrition-plan__macros">Macros indisponíveis para um ou mais alimentos.</p>
+            ) : (
+              <>
+                <strong className="nutrition-plan__kcal">≈ {Math.round(totals.calories)} kcal</strong>
+                <p className="nutrition-plan__macros">
+                  {Math.round(totals.protein_g)}g proteína · {Math.round(totals.carbs_g)}g carbo ·{' '}
+                  {Math.round(totals.fat_g)}g gordura
+                </p>
+              </>
+            )}
+            {summary.calorie_target != null && totals.known !== false ? (
             <div className="nutrition-bar nutrition-plan__bar" aria-hidden>
               <i style={{ width: `${Math.min(100, Math.max(0, pct ?? 0))}%` }} />
             </div>
@@ -229,33 +264,34 @@ export function NutritionRecommendedPlan({
 
         <div className="nutrition-plan__list">
           {plan.map((meal) => {
+            const key = mealKey(meal);
             const registered = mealRegistered(meal.meal_type);
             const skipped = skippedSet.has(meal.meal_type);
             const time = mealTime(profile, meal.meal_type);
             const lines = linesForMeal(meal);
             const preview = lines.slice(0, FOOD_PREVIEW_LIMIT);
             const hidden = Math.max(0, lines.length - preview.length);
-            const draftMacros = drafts[meal.meal_type]
-              ? sumComposerMacros(drafts[meal.meal_type]!)
+            const draftMacros = drafts[key]
+              ? sumComposerMacros(drafts[key]!)
               : meal.macros;
             const statusLabel = registered ? 'Registrada' : skipped ? 'Pulada' : 'Pendente';
-            const collapsed = registered && !expandedRegistered[meal.meal_type];
-            const registering = busyKey === `log-meal:${meal.meal_type}`;
-            const cancelling = busyKey === `cancel:${meal.meal_type}`;
+            const collapsed = registered && !expandedRegistered[key];
+            const registering = busyKey === `log-meal:${key}`;
+            const cancelling = busyKey === `cancel:${key}`;
             const mealBusy = Boolean(
-              busyKey?.includes(`:${meal.meal_type}`) || busyKey?.endsWith(`:${meal.meal_type}`),
+              busyKey?.includes(`:${key}`) || busyKey?.endsWith(`:${key}`),
             );
 
             return (
               <article
-                key={meal.meal_type}
+                key={key}
                 className={[
                   'nutrition-plan-meal',
                   `is-${meal.meal_type}`,
-                  busyKey === `swap:${meal.meal_type}` || flashMeal === meal.meal_type
+                  busyKey === `swap:${key}` || flashMeal === key
                     ? 'is-swapping'
                     : '',
-                  registeredFlash === meal.meal_type || registered ? 'is-registered' : '',
+                  registeredFlash === key || registered ? 'is-registered' : '',
                   collapsed ? 'is-collapsed' : '',
                   skipped ? 'is-skipped' : '',
                   mealBusy ? 'is-busy' : '',
@@ -274,7 +310,7 @@ export function NutritionRecommendedPlan({
                         if (!registered) return;
                         setExpandedRegistered((current) => ({
                           ...current,
-                          [meal.meal_type]: !current[meal.meal_type],
+                          [key]: !current[key],
                         }));
                       }}
                     >
@@ -289,7 +325,7 @@ export function NutritionRecommendedPlan({
                         <small>
                           {time ? `${time} · ` : ''}
                           {statusLabel}
-                          {drafts[meal.meal_type] && !registered ? ' · editada' : ''}
+                          {drafts[key] && !registered ? ' · editada' : ''}
                         </small>
                       </div>
                       {registered ? (
@@ -302,24 +338,33 @@ export function NutritionRecommendedPlan({
                     </button>
                     {!collapsed ? (
                       <p className="nutrition-plan-meal__macroline">
-                        <em>{Math.round(draftMacros.calories)} kcal</em>
-                        <span>
-                          P {Math.round(draftMacros.protein_g)}g · C{' '}
-                          {Math.round(draftMacros.carbs_g)}g · G {Math.round(draftMacros.fat_g)}g
-                        </span>
+                        {draftMacros.known === false ? (
+                          <span>Macros indisponíveis</span>
+                        ) : (
+                          <>
+                            <em>{Math.round(draftMacros.calories)} kcal</em>
+                            <span>
+                              P {Math.round(draftMacros.protein_g)}g · C{' '}
+                              {Math.round(draftMacros.carbs_g)}g · G {Math.round(draftMacros.fat_g)}g
+                            </span>
+                          </>
+                        )}
                       </p>
                     ) : null}
                   </header>
 
                   {!collapsed ? (
                     <>
-                      {meal.reason && !drafts[meal.meal_type] ? (
+                      {meal.reason && !drafts[key] ? (
                         <p className="nutrition-plan-meal__reason">{meal.reason}</p>
                       ) : null}
 
                       <ul className="nutrition-plan-meal__foods">
                         {preview.map((line) => {
-                          const pinned = meal.foods.find((food) => food.name === line.name)?.pinned;
+                          const planFood = meal.foods.find((food) => food.name === line.name);
+                          const pinned = planFood?.pinned;
+                          const importedQuantity = planFood?.quantity;
+                          const importedUnit = planFood?.unit;
                           return (
                             <li key={line.key}>
                               <span
@@ -333,7 +378,11 @@ export function NutritionRecommendedPlan({
                                 />
                                 <span>
                                   {line.name}
-                                  {line.quantity !== 1 ? ` · ${line.quantity}×` : ''}
+                                  {importedQuantity != null
+                                    ? ` · ${importedQuantity}${importedUnit ? ` ${importedUnit}` : '×'}`
+                                    : line.quantity !== 1
+                                      ? ` · ${line.quantity}×`
+                                      : ''}
                                 </span>
                                 {pinned ? (
                                   <span className="nutrition-plan-meal__pin">
@@ -392,19 +441,19 @@ export function NutritionRecommendedPlan({
                       <div className="nutrition-plan-meal__actions">
                         {!registered ? (
                           <button
-                            type="button"
-                            className="nutrition-plan-meal__swap"
-                            disabled={busyKey === `swap:${meal.meal_type}`}
-                            aria-busy={busyKey === `swap:${meal.meal_type}`}
+                          type="button"
+                          className="nutrition-plan-meal__swap"
+                          disabled={busyKey === `swap:${key}`}
+                          aria-busy={busyKey === `swap:${key}`}
                             onClick={() =>
-                              void run(`swap:${meal.meal_type}`, async () => {
-                                setFlashMeal(meal.meal_type);
+                              void run(`swap:${key}`, async () => {
+                                setFlashMeal(key);
                                 const next = await swapRecommendedMeal({
                                   meal_type: meal.meal_type,
                                 });
                                 setDrafts((current) => {
                                   const copy = { ...current };
-                                  delete copy[meal.meal_type];
+                                  delete copy[key];
                                   return copy;
                                 });
                                 onProfileChange(next);
@@ -412,7 +461,7 @@ export function NutritionRecommendedPlan({
                                 window.setTimeout(
                                   () =>
                                     setFlashMeal((current) =>
-                                      current === meal.meal_type ? null : current,
+                                      current === key ? null : current,
                                     ),
                                   420,
                                 );
@@ -423,7 +472,7 @@ export function NutritionRecommendedPlan({
                               size={13}
                               aria-hidden
                               className={
-                                busyKey === `swap:${meal.meal_type}` ? 'is-spinning' : undefined
+                                busyKey === `swap:${key}` ? 'is-spinning' : undefined
                               }
                             />
                             Trocar
@@ -435,7 +484,7 @@ export function NutritionRecommendedPlan({
                             disabled={cancelling || Boolean(busyKey)}
                             aria-busy={cancelling}
                             onClick={() =>
-                              void run(`cancel:${meal.meal_type}`, () =>
+                              void run(`cancel:${key}`, () =>
                                 cancelRegistration(meal.meal_type),
                               )
                             }
@@ -458,7 +507,7 @@ export function NutritionRecommendedPlan({
                             disabled={registering || Boolean(busyKey)}
                             aria-busy={registering}
                             onClick={() =>
-                              void run(`log-meal:${meal.meal_type}`, () => registerMeal(meal))
+                              void run(`log-meal:${key}`, () => registerMeal(meal))
                             }
                           >
                             {registering ? (
@@ -466,7 +515,7 @@ export function NutritionRecommendedPlan({
                                 <LoaderCircle size={13} className="is-spinning" aria-hidden />{' '}
                                 Registrando…
                               </>
-                            ) : registeredFlash === meal.meal_type ? (
+                            ) : registeredFlash === key ? (
                               <>
                                 <Check size={13} aria-hidden /> Registrado
                               </>

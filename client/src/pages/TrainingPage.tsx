@@ -349,12 +349,9 @@ export function TrainingPage() {
     })();
     // Em recomendações/presets, a configuração do usuário é a fonte de verdade.
     // Treinos personalizados/salvos preservam ajustes explícitos por exercício.
-    const preservesPerExerciseRest = selectedPresetId === 'custom' || Boolean(selectedSavedWorkout);
     return raw.map((item) => ({
       ...item,
-      descanso_seg: preservesPerExerciseRest
-        ? (item.descanso_seg ?? globalDescanso)
-        : globalDescanso,
+      descanso_seg: item.descanso_seg ?? globalDescanso,
     }));
   }, [
     selectedPresetId,

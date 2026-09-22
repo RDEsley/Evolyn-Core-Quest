@@ -77,7 +77,7 @@ export function PersonalRecordsPanel() {
             const MedalIcon = medal?.icon ?? Medal;
             return (
               <li
-                key={r.slug}
+                key={`${r.slug}:${r.modo}`}
                 className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 ${
                   quente
                     ? 'personal-record-row--hot border-orange-200 bg-orange-50'

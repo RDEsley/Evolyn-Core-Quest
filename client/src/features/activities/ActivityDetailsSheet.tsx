@@ -40,7 +40,7 @@ export function ActivityDetailsSheet({
   occurrence: ActivityOccurrence | null;
   activity: ActivityRecord | null;
   onClose: () => void;
-  onConfirm: (payload: { kind: 'full' | 'minimum'; note?: string; value?: number }) => void;
+  onConfirm: (payload: { kind: 'full' | 'minimum'; note?: string; value?: number; unit?: string | null }) => void;
   onSave: (id: string, body: Record<string, unknown>) => Promise<unknown>;
   onArchive: (id: string) => void;
 }) {
@@ -53,6 +53,7 @@ export function ActivityDetailsSheet({
   const [days, setDays] = useState<number[]>([]);
   const [flexible, setFlexible] = useState(true);
   const [time, setTime] = useState('');
+  const [scheduleChanged, setScheduleChanged] = useState(false);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -68,6 +69,7 @@ export function ActivityDetailsSheet({
     setFlexible(isFlex);
     setDays(schedule?.weekdays?.length ? [...schedule.weekdays] : schedule?.kind === 'daily' ? [0, 1, 2, 3, 4, 5, 6] : []);
     setTime(schedule?.times?.[0] ?? '');
+    setScheduleChanged(false);
   }, [open, activity]);
 
   const categoryLabel = useMemo(
@@ -81,19 +83,27 @@ export function ActivityDetailsSheet({
     setSaving(true);
     try {
       const scheduled = !flexible && days.length > 0;
-      const kind: ActivitySchedule['kind'] = !scheduled
-        ? 'unscheduled'
-        : days.length === 7
+      const kind: ActivitySchedule['kind'] = scheduled
+        ? days.length === 7
           ? 'daily'
-          : 'weekdays';
+          : 'weekdays'
+        : activity.schedule?.kind === 'once' && !flexible
+          ? 'once'
+          : 'unscheduled';
+      const nextSchedule = scheduleChanged
+        ? {
+            ...activity.schedule,
+            kind,
+            times: time ? [time] : [],
+            weekdays: kind === 'weekdays' ? days : [],
+            period: activity.schedule?.period ?? null,
+            once_at: kind === 'once' ? activity.schedule?.once_at ?? null : null,
+          }
+        : activity.schedule;
       await onSave(activity.id, {
         name: name.trim().slice(0, ACTIVITY_NAME_MAX) || activity.name,
         category,
-        schedule: {
-          kind,
-          times: time ? [time] : [],
-          weekdays: kind === 'weekdays' ? days : [],
-        },
+        schedule: nextSchedule,
       });
       setMode('view');
       onClose();
@@ -200,7 +210,8 @@ export function ActivityDetailsSheet({
                     onConfirm({
                       kind: minimum ? 'minimum' : 'full',
                       note: note.trim() || undefined,
-                      value: value ? Number(value) : undefined,
+                      value: value ? Number(value.replace(',', '.')) : undefined,
+                      unit: activity.metric_unit,
                     })
                   }
                 >
@@ -239,6 +250,7 @@ export function ActivityDetailsSheet({
                   aria-pressed={days.includes(day.value) && !flexible}
                   onClick={() => {
                     setFlexible(false);
+                    setScheduleChanged(true);
                     setDays((current) =>
                       current.includes(day.value)
                         ? current.filter((item) => item !== day.value)
@@ -256,6 +268,7 @@ export function ActivityDetailsSheet({
               onClick={() => {
                 setFlexible(true);
                 setDays([]);
+                setScheduleChanged(true);
               }}
             >
               Quando eu quiser
@@ -265,7 +278,10 @@ export function ActivityDetailsSheet({
               label="Horário opcional"
               emptyLabel="Selecionar horário"
               value={time}
-              onChange={(event) => setTime(event.target.value)}
+              onChange={(event) => {
+                setTime(event.target.value);
+                setScheduleChanged(true);
+              }}
             />
             <div className="flex gap-2">
               <GameButton variant="secondary" onClick={() => setMode('view')}>

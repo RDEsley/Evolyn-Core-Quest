@@ -35,7 +35,27 @@ type FoodLogCreateInput = {
   note?: string | null;
 };
 
+export type NutritionBatchIdempotencyRecord = {
+  user_id: string;
+  idempotency_key: string;
+  request_hash: string;
+  status: 'pending' | 'completed' | 'failed';
+  response: unknown;
+};
+
+function validateFoodLogMeasures(input: Pick<FoodLogCreateInput, 'quantity' | 'grams'>): void {
+  for (const [label, value] of [
+    ['Quantidade', input.quantity],
+    ['Gramas', input.grams],
+  ] as const) {
+    if (value != null && (!Number.isFinite(value) || value <= 0)) {
+      throw Object.assign(new Error(`${label} deve ser maior que zero.`), { status: 400 });
+    }
+  }
+}
+
 function buildFoodLogInsertRow(userId: string, food: FoodRecord, input: Omit<FoodLogCreateInput, 'food'>) {
+  validateFoodLogMeasures(input);
   const multiplier = resolveServingMultiplier({
     quantity: input.quantity,
     grams: input.grams,
@@ -544,6 +564,84 @@ export const Foods = {
   },
 };
 
+export const NutritionBatchIdempotency = {
+  async reserve(userId: string, key: string, requestHash: string): Promise<{ owner: boolean; record: NutritionBatchIdempotencyRecord }> {
+    const sb = getSupabase();
+    const { data: existing, error: readError } = await sb
+      .from('nutrition_log_batch_idempotency')
+      .select('*')
+      .eq('user_id', userId)
+      .eq('idempotency_key', key)
+      .maybeSingle();
+    if (readError) throw readError;
+    if (existing) {
+      const record = existing as NutritionBatchIdempotencyRecord;
+      if (record.request_hash !== requestHash) {
+        throw Object.assign(new Error('A chave de idempotência já foi usada com outro lote.'), { status: 409 });
+      }
+      if (record.status === 'failed') {
+        const { data, error } = await sb
+          .from('nutrition_log_batch_idempotency')
+          .update({ status: 'pending', response: null, updated_at: new Date().toISOString() })
+          .eq('user_id', userId)
+          .eq('idempotency_key', key)
+          .eq('request_hash', requestHash)
+          .eq('status', 'failed')
+          .select('*')
+          .maybeSingle();
+        if (error) throw error;
+        if (data) return { owner: true, record: data as NutritionBatchIdempotencyRecord };
+        const { data: pending, error: pendingError } = await sb
+          .from('nutrition_log_batch_idempotency')
+          .select('*')
+          .eq('user_id', userId)
+          .eq('idempotency_key', key)
+          .single();
+        if (pendingError) throw pendingError;
+        return { owner: false, record: pending as NutritionBatchIdempotencyRecord };
+      }
+      return { owner: false, record };
+    }
+
+    const { data, error } = await sb
+      .from('nutrition_log_batch_idempotency')
+      .insert({ user_id: userId, idempotency_key: key, request_hash: requestHash, status: 'pending' })
+      .select('*')
+      .maybeSingle();
+    if (!error && data) return { owner: true, record: data as NutritionBatchIdempotencyRecord };
+    if (error && error.code !== '23505') throw error;
+    const { data: raced, error: raceError } = await sb
+      .from('nutrition_log_batch_idempotency')
+      .select('*')
+      .eq('user_id', userId)
+      .eq('idempotency_key', key)
+      .single();
+    if (raceError) throw raceError;
+    const record = raced as NutritionBatchIdempotencyRecord;
+    if (record.request_hash !== requestHash) {
+      throw Object.assign(new Error('A chave de idempotência já foi usada com outro lote.'), { status: 409 });
+    }
+    return { owner: false, record };
+  },
+
+  async complete(userId: string, key: string, response: unknown): Promise<void> {
+    const { error } = await getSupabase()
+      .from('nutrition_log_batch_idempotency')
+      .update({ status: 'completed', response, updated_at: new Date().toISOString() })
+      .eq('user_id', userId)
+      .eq('idempotency_key', key);
+    if (error) throw error;
+  },
+
+  async fail(userId: string, key: string): Promise<void> {
+    await getSupabase()
+      .from('nutrition_log_batch_idempotency')
+      .update({ status: 'failed', updated_at: new Date().toISOString() })
+      .eq('user_id', userId)
+      .eq('idempotency_key', key);
+  },
+};
+
 export const FoodLogs = {
   async listDay(userId: string, dayKey: string): Promise<FoodLogRecord[]> {
     const sb = getSupabase();
@@ -638,7 +736,8 @@ export const FoodLogs = {
 
   /**
    * Insert atômico multi-row. Limpa skip uma vez por (day_key, meal_type) distinto após sucesso.
-   * Idempotência de cliente (se houver) fica na rota — a garantia principal é o insert único.
+   * A rota reserva uma chave durável antes deste insert; este método mantém o lote
+   * como uma única operação multi-row para evitar estados parcialmente gravados.
    */
   async createBatch(userId: string, items: FoodLogCreateInput[]): Promise<FoodLogRecord[]> {
     if (items.length === 0) return [];
@@ -689,6 +788,10 @@ export const FoodLogs = {
       .single();
     if (existing.error) throw existing.error;
     const current = rowToLog(existing.data as Record<string, unknown>);
+    validateFoodLogMeasures({
+      quantity: patch.quantity,
+      grams: patch.grams === undefined ? current.grams ?? undefined : patch.grams ?? undefined,
+    });
     const food =
       requestedFood ??
       (current.food_id ? await Foods.getVisibleToUser(userId, current.food_id) : null);
@@ -713,14 +816,20 @@ export const FoodLogs = {
             fat_g: current.fat_g / Math.max(current.quantity, 0.001),
             fiber_g: (current.fiber_g ?? 0) / Math.max(current.quantity, 0.001),
           };
+      const quantityChanged = patch.quantity != null;
       const multiplier = resolveServingMultiplier({
         quantity: patch.quantity ?? current.quantity,
-        grams: patch.grams !== undefined ? patch.grams : current.grams,
+        grams: quantityChanged
+          ? undefined
+          : patch.grams !== undefined
+            ? patch.grams
+            : current.grams,
         serving_grams: food?.serving_grams ?? current.serving_grams_snapshot,
       });
       const scaled = scaleMacros(base, multiplier);
       payload.quantity = patch.quantity ?? current.quantity;
-      if (patch.grams !== undefined) payload.grams = patch.grams;
+      if (quantityChanged) payload.grams = null;
+      else if (patch.grams !== undefined) payload.grams = patch.grams;
       payload.calories = scaled.calories;
       payload.protein_g = scaled.protein_g;
       payload.carbs_g = scaled.carbs_g;

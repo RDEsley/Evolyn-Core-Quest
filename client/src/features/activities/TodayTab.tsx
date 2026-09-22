@@ -349,7 +349,10 @@ export function TodayTab({
           void data.complete(activity, {
             kind: payload.kind,
             note: payload.note,
-            metrics: payload.value != null ? { valor: payload.value } : undefined,
+            metrics:
+              payload.value != null
+                ? { valor: payload.value, unit: payload.unit ?? undefined }
+                : undefined,
             optimisticUi: true,
             suppressHaptic: true,
           });

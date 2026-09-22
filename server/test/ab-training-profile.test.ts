@@ -107,6 +107,26 @@ describe('perfil abdominal V2', () => {
     expect(exerciseCountForProfile(profile!)).toBe(5);
   });
 
+  it('rejeita dias fracionados ou descanso nÃ£o finito', () => {
+    expect(
+      sanitizeAbTrainingProfileV2({
+        version: 2,
+        intensity: 'moderado',
+        volume: 'equilibrado',
+        training_days: [1.5, 3],
+      }),
+    ).toBeNull();
+    expect(
+      sanitizeAbTrainingProfileV2({
+        version: 2,
+        intensity: 'moderado',
+        volume: 'equilibrado',
+        training_days: [1, 3],
+        rest_seconds: 'invalid',
+      }),
+    ).toBeNull();
+  });
+
   it('resolveCustomControlIntensity usa sentido (descanso invertido) e MAX no pico', () => {
     expect(resolveCustomControlIntensity('exercises', AB_CUSTOM_EXERCISE_MIN)).toBe('light');
     expect(resolveCustomControlIntensity('exercises', AB_CUSTOM_EXERCISE_MAX)).toBe('max');

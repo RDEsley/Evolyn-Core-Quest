@@ -81,10 +81,10 @@ export function MissionsTab({ data }: { data: ReturnType<typeof useActivitiesDat
       </section>
 
       <section className="glass-card p-4">
-        <h3 className="game-section-title">Consistência (30 dias)</h3>
+        <h3 className="game-section-title">Consistência (até 30 dias)</h3>
         <ul className="mt-2 flex flex-col gap-2">
           {data.activities.slice(0, 8).map((activity) => {
-            const consistency = consistencyLast30Days(activity.id, data.logs, today);
+            const consistency = consistencyLast30Days(activity.id, data.logs, today, 30, activity.created_at);
             return (
               <li
                 key={activity.id}

@@ -22,6 +22,37 @@ function readErrorStatus(error: unknown): number {
   return 500;
 }
 
+const LOG_METRIC_KEYS = new Set(['valor', 'unit', 'unidade', 'distance', 'duration', 'count', 'observacao']);
+const PROTECTED_LOG_KEYS = new Set(['routine_bonus_xp', 'xp_awarded', 'leaves_awarded', 'reward', 'source']);
+
+function sanitizeLogMetrics(raw: unknown): Record<string, unknown> | undefined {
+  if (raw == null) return undefined;
+  if (typeof raw !== 'object' || Array.isArray(raw)) {
+    throw Object.assign(new Error('metrics deve ser um objeto.'), { status: 400 });
+  }
+  const metrics: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
+    if (PROTECTED_LOG_KEYS.has(key)) {
+      throw Object.assign(new Error('Métrica protegida.'), { status: 400 });
+    }
+    if (!LOG_METRIC_KEYS.has(key)) continue;
+    if (typeof value === 'number' && !Number.isFinite(value)) {
+      throw Object.assign(new Error('Métrica inválida.'), { status: 400 });
+    }
+    metrics[key] = typeof value === 'string' ? value.slice(0, 80) : value;
+  }
+  return metrics;
+}
+
+function finiteOptionalNumber(value: unknown, label: string): number | undefined {
+  if (value == null) return undefined;
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed) || parsed < 0) {
+    throw Object.assign(new Error(`${label} inválido.`), { status: 400 });
+  }
+  return parsed;
+}
+
 async function validateRoutineItems(userId: string, raw: unknown) {
   const items = normalizeRoutineItems(raw);
   const activeIds = new Set((await Activities.list(userId)).map((activity) => activity.id));
@@ -65,16 +96,19 @@ activitiesRouter.get('/logs', async (req: AuthRequest, res) => {
 activitiesRouter.patch('/logs/:id', async (req: AuthRequest, res) => {
   try {
     const patch: Record<string, unknown> = {};
-    if (req.body?.metrics && typeof req.body.metrics === 'object') patch.metrics = req.body.metrics;
+    const metrics = sanitizeLogMetrics(req.body?.metrics);
+    if (metrics) patch.metrics = metrics;
     if (typeof req.body?.note === 'string') patch.note = req.body.note.slice(0, ACTIVITY_NOTE_MAX);
-    if (req.body?.duration_min != null) patch.duration_min = Number(req.body.duration_min);
-    if (req.body?.value != null) patch.value = Number(req.body.value);
+    const duration = finiteOptionalNumber(req.body?.duration_min, 'Duração');
+    const value = finiteOptionalNumber(req.body?.value, 'Valor');
+    if (duration !== undefined) patch.duration_min = duration;
+    if (value !== undefined) patch.value = value;
     const updated = await ActivityLogs.update(req.userId!, String(req.params.id), patch);
     res.json(updated);
   } catch (error) {
     console.error('PATCH /api/activities/logs/:id error:', error);
     res
-      .status(500)
+      .status(readErrorStatus(error))
       .json({ error: error instanceof Error ? error.message : 'Erro ao editar registro.' });
   }
 });
@@ -173,6 +207,10 @@ activitiesRouter.post('/:id/complete', async (req: AuthRequest, res) => {
       res.status(400).json({ error: 'client_completion_id é obrigatório.' });
       return;
     }
+    if (clientCompletionId.length > 120) {
+      res.status(400).json({ error: 'client_completion_id invalido.' });
+      return;
+    }
     const result = await completeActivity(req.userId!, {
       activityId: String(req.params.id),
       clientCompletionId,
@@ -215,15 +253,18 @@ activityLogsRouter.get('/', async (req: AuthRequest, res) => {
 activityLogsRouter.patch('/:id', async (req: AuthRequest, res) => {
   try {
     const patch: Record<string, unknown> = {};
-    if (req.body?.metrics && typeof req.body.metrics === 'object') patch.metrics = req.body.metrics;
+    const metrics = sanitizeLogMetrics(req.body?.metrics);
+    if (metrics) patch.metrics = metrics;
     if (typeof req.body?.note === 'string') patch.note = req.body.note.slice(0, ACTIVITY_NOTE_MAX);
-    if (req.body?.duration_min != null) patch.duration_min = Number(req.body.duration_min);
-    if (req.body?.value != null) patch.value = Number(req.body.value);
+    const duration = finiteOptionalNumber(req.body?.duration_min, 'Duração');
+    const value = finiteOptionalNumber(req.body?.value, 'Valor');
+    if (duration !== undefined) patch.duration_min = duration;
+    if (value !== undefined) patch.value = value;
     res.json(await ActivityLogs.update(req.userId!, String(req.params.id), patch));
   } catch (error) {
     console.error('PATCH /api/activity-logs/:id error:', error);
     res
-      .status(500)
+      .status(readErrorStatus(error))
       .json({ error: error instanceof Error ? error.message : 'Erro ao editar registro.' });
   }
 });
