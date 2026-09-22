@@ -31,7 +31,28 @@ interface AtomicActivityResult {
   grant?: { leaves?: number } | null;
 }
 
+function sanitizeCompletionMetrics(raw: Record<string, unknown> | undefined): Record<string, unknown> {
+  if (raw == null) return {};
+  const allowed = new Set(['valor', 'unit', 'unidade', 'distance', 'duration', 'count', 'observacao']);
+  const protectedKeys = new Set(['routine_bonus_xp', 'xp_awarded', 'leaves_awarded', 'reward', 'source']);
+  const result: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(raw)) {
+    if (protectedKeys.has(key)) {
+      throw Object.assign(new Error('Métrica protegida.'), { status: 400 });
+    }
+    if (!allowed.has(key)) continue;
+    if (typeof value === 'number' && !Number.isFinite(value)) {
+      throw Object.assign(new Error('Métrica inválida.'), { status: 400 });
+    }
+    result[key] = typeof value === 'string' ? value.slice(0, 80) : value;
+  }
+  return result;
+}
+
 export async function completeActivity(userId: string, input: CompleteActivityInput) {
+  if (!input.clientCompletionId || input.clientCompletionId.length > 120) {
+    throw Object.assign(new Error('Identificador de conclusão inválido.'), { status: 400 });
+  }
   const [activity, userBefore] = await Promise.all([
     Activities.findById(userId, input.activityId),
     User.findById(userId),
@@ -49,6 +70,13 @@ export async function completeActivity(userId: string, input: CompleteActivityIn
   const now = new Date();
   const dayKey = getTodaySaoPaulo(now);
   const kind: ActivityLogKind = input.kind === 'minimum' ? 'minimum' : 'full';
+  const metrics = sanitizeCompletionMetrics(input.metrics);
+  if (input.durationMin != null && (!Number.isFinite(input.durationMin) || input.durationMin < 0)) {
+    throw Object.assign(new Error('Duração inválida.'), { status: 400 });
+  }
+  if (input.value != null && (!Number.isFinite(input.value) || input.value < 0)) {
+    throw Object.assign(new Error('Valor inválido.'), { status: 400 });
+  }
 
   const { data, error } = await getSupabase().rpc('complete_activity_atomic', {
     p_user_id: userId,
@@ -59,7 +87,7 @@ export async function completeActivity(userId: string, input: CompleteActivityIn
     p_completed_at: now.toISOString(),
     p_occurrence_key: input.occurrenceKey ?? dayKey,
     p_routine_id: input.routineId ?? null,
-    p_metrics: input.metrics ?? {},
+    p_metrics: metrics,
     p_note: input.note ?? null,
     p_duration_min: input.durationMin ?? null,
     p_value: input.value ?? null,

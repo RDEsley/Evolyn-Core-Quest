@@ -25,6 +25,13 @@
 
 .activity-quick-card--done .activity-quick-card__surface {
   gap: 0.65rem;
+  background: linear-gradient(110deg, rgb(220 252 231 / 0.96), rgb(236 253 245 / 0.92));
+}
+
+.activity-quick-card--done {
+  border-color: rgb(52 211 153 / 0.42);
+  background: linear-gradient(110deg, rgb(220 252 231), rgb(236 253 245));
+  box-shadow: 0 5px 18px rgb(16 185 129 / 0.1);
 }
 
 .activity-quick-card--exit-complete .activity-quick-card__surface {
@@ -64,11 +71,12 @@
 }
 
 .activity-quick-card--done .activity-quick-card__body strong {
-  color: #a8a29e;
+  color: rgb(22 101 52);
+  opacity: 0.78;
 }
 
 .activity-quick-card--done .activity-quick-card__body small {
-  color: #a8a29e;
+  color: rgb(22 101 52 / 0.66);
 }
 
 .activity-quick-card__title-row {
@@ -128,13 +136,11 @@
   block-size: 1.9rem;
   flex: none;
   place-items: center;
-  border: 1px solid rgb(255 255 255 / 0.85);
+  border: 1px solid rgb(16 185 129 / 0.28);
   border-radius: 999px;
-  color: white;
-  background: linear-gradient(145deg, rgb(167 139 250), rgb(124 58 237));
-  box-shadow:
-    0 5px 14px rgb(124 58 237 / 0.2),
-    0 0 0 3px rgb(255 255 255 / 0.66);
+  color: rgb(4 120 87);
+  background: rgb(255 255 255 / 0.72);
+  box-shadow: 0 2px 8px rgb(16 185 129 / 0.12);
   animation: activity-done-check 0.72s 0.38s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 

@@ -1,8 +1,10 @@
+import { createHash } from 'node:crypto';
 import { Router } from 'express';
 import { requireAuth, type AuthRequest } from '../middleware/auth.js';
 import {
   FoodLogs,
   Foods,
+  NutritionBatchIdempotency,
   NutritionDailyMealStates,
   NutritionProfiles,
   Recipes,
@@ -60,6 +62,17 @@ function isMealType(value: unknown): value is MealType {
   return typeof value === 'string' && value in MEAL_TYPE_LABELS;
 }
 
+function optionalNonNegativeNumber(value: unknown, label: string): number | undefined {
+  if (value == null || value === '') return undefined;
+  const number = Number(value);
+  if (!Number.isFinite(number) || number <= 0) {
+    const error = new Error(`${label} deve ser maior que zero.`) as Error & { status?: number };
+    error.status = 400;
+    throw error;
+  }
+  return number;
+}
+
 /** Heurística SP para contextualizar sugestões do dia. */
 function mealTypeFromHour(hour: number): MealType {
   if (hour < 10) return 'breakfast';
@@ -82,16 +95,54 @@ nutritionRouter.get('/profile', async (req: AuthRequest, res) => {
 nutritionRouter.put('/profile', async (req: AuthRequest, res) => {
   try {
     const body = req.body ?? {};
+    const hasField = (field: string) => Object.prototype.hasOwnProperty.call(body, field);
+    const validGoals = new Set<NutritionGoal>(['maintain', 'gain', 'lose', 'track']);
+    const validTargetModes = new Set<NutritionTargetMode>(['none', 'manual', 'estimated']);
     const goal = (body.goal as NutritionGoal) ?? undefined;
     let target_mode = body.target_mode as NutritionTargetMode | undefined;
-    let calorie_target =
-      body.calorie_target != null ? Math.round(Number(body.calorie_target)) : undefined;
-    let protein_target_g =
-      body.protein_target_g != null ? Number(body.protein_target_g) : undefined;
-    let carbs_target_g = body.carbs_target_g != null ? Number(body.carbs_target_g) : undefined;
-    let fat_target_g = body.fat_target_g != null ? Number(body.fat_target_g) : undefined;
-    let activity_factor =
-      body.activity_factor != null ? Number(body.activity_factor) : undefined;
+    if (goal !== undefined && !validGoals.has(goal)) {
+      res.status(400).json({ error: 'Objetivo nutricional inválido.' });
+      return;
+    }
+    if (target_mode !== undefined && !validTargetModes.has(target_mode)) {
+      res.status(400).json({ error: 'Modo de meta inválido.' });
+      return;
+    }
+    const readNullableNumber = (field: string, integer = false): number | null | undefined => {
+      if (!hasField(field)) return undefined;
+      if (body[field] === null || body[field] === '') return null;
+      const value = Number(body[field]);
+      return integer ? Math.round(value) : value;
+    };
+    let calorie_target = readNullableNumber('calorie_target', true);
+    let protein_target_g = readNullableNumber('protein_target_g');
+    let carbs_target_g = readNullableNumber('carbs_target_g');
+    let fat_target_g = readNullableNumber('fat_target_g');
+    let activity_factor = readNullableNumber('activity_factor');
+
+    for (const [label, value] of [
+      ['calorias', calorie_target],
+      ['proteínas', protein_target_g],
+      ['carboidratos', carbs_target_g],
+      ['gorduras', fat_target_g],
+    ] as const) {
+      if (value != null && (!Number.isFinite(value) || value < 0)) {
+        res.status(400).json({ error: `Meta de ${label} inválida.` });
+        return;
+      }
+    }
+    if (activity_factor != null && (!Number.isFinite(activity_factor) || activity_factor < 1.2 || activity_factor > 1.9)) {
+      res.status(400).json({ error: 'Fator de atividade inválido.' });
+      return;
+    }
+
+    if (target_mode === 'none') {
+      calorie_target = null;
+      protein_target_g = null;
+      carbs_target_g = null;
+      fat_target_g = null;
+      activity_factor = null;
+    }
 
     if (target_mode === 'estimated' || body.reestimate === true) {
       const user = await User.findById(req.userId!);
@@ -346,8 +397,8 @@ nutritionRouter.post('/logs', async (req: AuthRequest, res) => {
     const created = await FoodLogs.create(req.userId!, {
       food,
       meal_type: req.body.meal_type,
-      quantity: req.body?.quantity != null ? Number(req.body.quantity) : undefined,
-      grams: req.body?.grams != null ? Number(req.body.grams) : undefined,
+      quantity: optionalNonNegativeNumber(req.body?.quantity, 'Quantidade'),
+      grams: optionalNonNegativeNumber(req.body?.grams, 'Gramas'),
       day_key: dayKey,
       eaten_at: typeof req.body?.eaten_at === 'string' ? req.body.eaten_at : undefined,
       note:
@@ -359,11 +410,14 @@ nutritionRouter.post('/logs', async (req: AuthRequest, res) => {
     res.status(201).json(created);
   } catch (error) {
     console.error('POST /api/nutrition/logs error:', error);
-    res.status(500).json({ error: 'Erro ao registrar alimento.' });
+    res.status(readErrorStatus(error)).json({ error: error instanceof Error ? error.message : 'Erro ao registrar alimento.' });
   }
 });
 
 nutritionRouter.post('/logs/batch', async (req: AuthRequest, res) => {
+  let reservedKey: string | undefined;
+  let ownsReservation = false;
+  let persistedLogs: Awaited<ReturnType<typeof FoodLogs.createBatch>> | undefined;
   try {
     if (!isMealType(req.body?.meal_type)) {
       res.status(400).json({ error: 'Tipo de refeição inválido.' });
@@ -378,7 +432,6 @@ nutritionRouter.post('/logs/batch', async (req: AuthRequest, res) => {
       res.status(400).json({ error: 'Limite de itens por lote.' });
       return;
     }
-    // Aceito e ecoado na resposta; a garantia principal é o insert atômico (sem tabela de idempotência).
     const rawIdempotency = req.body?.idempotency_key;
     let idempotency_key: string | undefined;
     if (rawIdempotency != null && rawIdempotency !== '') {
@@ -408,9 +461,38 @@ nutritionRouter.post('/logs/batch', async (req: AuthRequest, res) => {
       }
       prepared.push({
         food,
-        quantity: row?.quantity != null ? Number(row.quantity) : undefined,
-        grams: row?.grams != null ? Number(row.grams) : undefined,
+        quantity: optionalNonNegativeNumber(row?.quantity, 'Quantidade'),
+        grams: optionalNonNegativeNumber(row?.grams, 'Gramas'),
       });
+    }
+
+    if (idempotency_key) {
+      const requestHash = createHash('sha256')
+        .update(JSON.stringify({
+          day_key: dayKey,
+          meal_type: mealType,
+          items: prepared.map(({ food, quantity, grams }) => ({
+            food_id: food.id,
+            quantity: quantity ?? null,
+            grams: grams ?? null,
+          })),
+        }))
+        .digest('hex');
+      const reservation = await NutritionBatchIdempotency.reserve(
+        req.userId!,
+        idempotency_key,
+        requestHash,
+      );
+      if (!reservation.owner) {
+        if (reservation.record.status === 'completed') {
+          res.status(200).json(reservation.record.response);
+          return;
+        }
+        res.status(409).json({ error: 'Este lote já está sendo processado. Tente novamente em instantes.' });
+        return;
+      }
+      reservedKey = idempotency_key;
+      ownsReservation = true;
     }
 
     const logs = await FoodLogs.createBatch(
@@ -423,13 +505,23 @@ nutritionRouter.post('/logs/batch', async (req: AuthRequest, res) => {
         day_key: dayKey,
       })),
     );
+    persistedLogs = logs;
 
-    await recordValidDailyAction(req.userId!, 'nutrition');
+    // Logging the meal is the user-visible operation. A transient failure while
+    // updating the daily streak must not make a retry insert the same rows again.
+    await recordValidDailyAction(req.userId!, 'nutrition').catch((error) => {
+      console.error('POST /api/nutrition/logs/batch daily action error:', error);
+    });
     void syncUserGamification(req.userId!).catch(() => undefined);
-    res.status(201).json(idempotency_key ? { logs, idempotency_key } : { logs });
+    const response = idempotency_key ? { logs, idempotency_key } : { logs };
+    if (reservedKey) await NutritionBatchIdempotency.complete(req.userId!, reservedKey, response);
+    res.status(201).json(response);
   } catch (error) {
+    if (ownsReservation && reservedKey && !persistedLogs) {
+      await NutritionBatchIdempotency.fail(req.userId!, reservedKey).catch(() => undefined);
+    }
     console.error('POST /api/nutrition/logs/batch error:', error);
-    res.status(500).json({ error: 'Erro ao registrar alimentos.' });
+    res.status(readErrorStatus(error)).json({ error: error instanceof Error ? error.message : 'Erro ao registrar alimentos.' });
   }
 });
 
@@ -445,8 +537,8 @@ nutritionRouter.patch('/logs/:id', async (req: AuthRequest, res) => {
     }
     const updated = await FoodLogs.update(req.userId!, String(req.params.id), {
       meal_type: isMealType(req.body?.meal_type) ? req.body.meal_type : undefined,
-      quantity: req.body?.quantity != null ? Number(req.body.quantity) : undefined,
-      grams: req.body?.grams !== undefined ? Number(req.body.grams) : undefined,
+      quantity: optionalNonNegativeNumber(req.body?.quantity, 'Quantidade'),
+      grams: req.body?.grams === null ? null : optionalNonNegativeNumber(req.body?.grams, 'Gramas'),
       note:
         typeof req.body?.note === 'string' ? req.body.note.slice(0, FOOD_NOTE_MAX) : undefined,
       food: food ?? undefined,
@@ -454,7 +546,7 @@ nutritionRouter.patch('/logs/:id', async (req: AuthRequest, res) => {
     res.json(updated);
   } catch (error) {
     console.error('PATCH /api/nutrition/logs/:id error:', error);
-    res.status(500).json({ error: 'Erro ao editar registro.' });
+    res.status(readErrorStatus(error)).json({ error: error instanceof Error ? error.message : 'Erro ao editar registro.' });
   }
 });
 

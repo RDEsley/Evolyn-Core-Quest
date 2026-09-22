@@ -613,7 +613,7 @@ export function PlayerPage() {
               : (item.repeticoes ?? 12) * 3,
           musculo_principal: item.musculo_principal,
           series: item.series,
-          repeticoes_realizadas: item.modo === 'reps' ? item.repeticoes : undefined,
+          repeticoes_prescritas: item.modo === 'reps' ? item.repeticoes : undefined,
           modo: item.modo,
           descanso_seg: item.descanso_seg,
         })),

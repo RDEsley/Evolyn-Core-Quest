@@ -1,4 +1,4 @@
-import { getSaoPauloWeekday } from '../utils/timezone.js';
+import { getHourSaoPaulo, getSaoPauloWeekday } from '../utils/timezone.js';
 import { consistencyLast30Days, type ConsistencyLog } from './consistency.js';
 
 export type InsightConfidence = 'low' | 'medium' | 'high';
@@ -12,7 +12,7 @@ export interface EvolynInsight {
 
 interface InsightInput {
   todayKey: string;
-  activities: Array<{ id: string; name: string }>;
+  activities: Array<{ id: string; name: string; metric_kind?: string; metric_unit?: string | null }>;
   logs: Array<
     ConsistencyLog & {
       completed_at?: string;
@@ -28,7 +28,7 @@ function hourFromIso(iso?: string): number | null {
   if (!iso) return null;
   const date = new Date(iso);
   if (!Number.isFinite(date.getTime())) return null;
-  return date.getHours();
+  return getHourSaoPaulo(date);
 }
 
 export function buildDeterministicInsights(input: InsightInput): EvolynInsight[] {
@@ -62,12 +62,25 @@ export function buildDeterministicInsights(input: InsightInput): EvolynInsight[]
     });
   }
 
+  const distanceActivities = new Map(
+    input.activities
+      .filter((activity) => activity.metric_unit?.toLowerCase() === 'km')
+      .map((activity) => [activity.id, activity]),
+  );
   const walkLogs = logs30.filter((log) => {
-    const km = Number(log.metrics?.distancia_km ?? log.value ?? 0);
-    return Number.isFinite(km) && km > 0;
+    const explicitKm = log.metrics?.distancia_km;
+    const activityIsDistance = log.activity_id ? distanceActivities.has(log.activity_id) : false;
+    const unit = String(log.metrics?.unit ?? log.metrics?.unidade ?? '').toLowerCase();
+    const km = explicitKm ?? (activityIsDistance && (unit === 'km' || unit === '') ? log.value : null);
+    return (explicitKm != null || activityIsDistance) && Number.isFinite(Number(km)) && Number(km) > 0;
   });
   const walkKm = walkLogs.reduce(
-    (sum, log) => sum + Number(log.metrics?.distancia_km ?? log.value ?? 0),
+    (sum, log) => {
+      const activityIsDistance = log.activity_id ? distanceActivities.has(log.activity_id) : false;
+      const unit = String(log.metrics?.unit ?? log.metrics?.unidade ?? '').toLowerCase();
+      const km = log.metrics?.distancia_km ?? (activityIsDistance && (unit === 'km' || unit === '') ? log.value : 0);
+      return sum + Number(km ?? 0);
+    },
     0,
   );
   if (walkKm >= 10) {

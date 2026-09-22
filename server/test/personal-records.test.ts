@@ -39,8 +39,8 @@ describe('personal records — volume por exercício', () => {
         concluido_em: '2026-01-01',
       },
     ]);
-    expect(records.get('prancha-abdominal')?.melhor_valor).toBe(30);
-    expect(records.get('prancha-abdominal')?.unidade).toBe('reps');
+    expect(records.get('prancha-abdominal:reps')?.melhor_valor).toBe(30);
+    expect(records.get('prancha-abdominal:reps')?.unidade).toBe('reps');
   });
 
   it('modo tempo: volume = série × duração segurada', () => {
@@ -50,8 +50,22 @@ describe('personal records — volume por exercício', () => {
         concluido_em: '2026-01-01',
       },
     ]);
-    expect(records.get('prancha-isometrica')?.melhor_valor).toBe(80);
-    expect(records.get('prancha-isometrica')?.unidade).toBe('segundos');
+    expect(records.get('prancha-isometrica:tempo')?.melhor_valor).toBe(80);
+    expect(records.get('prancha-isometrica:tempo')?.unidade).toBe('segundos');
+  });
+
+  it('mantém recordes de reps e tempo separados para o mesmo slug', () => {
+    const records = computePersonalRecords([
+      {
+        exercicios: [
+          repsExercise({ slug: 'mesmo-exercicio', repeticoes_realizadas: 30 }),
+          tempoExercise({ slug: 'mesmo-exercicio', modo: 'tempo', duracao_segundos: 45 }),
+        ],
+        concluido_em: '2026-01-01',
+      },
+    ]);
+    expect(records.get('mesmo-exercicio:reps')?.unidade).toBe('reps');
+    expect(records.get('mesmo-exercicio:tempo')?.unidade).toBe('segundos');
   });
 
   it('mantém o maior volume entre várias sessões', () => {
@@ -69,7 +83,7 @@ describe('personal records — volume por exercício', () => {
         concluido_em: '2026-01-10',
       },
     ]);
-    expect(records.get('prancha-abdominal')?.melhor_valor).toBe(48);
+    expect(records.get('prancha-abdominal:reps')?.melhor_valor).toBe(48);
   });
 
   it('não dispara PR na primeira vez que o exercício é feito', () => {

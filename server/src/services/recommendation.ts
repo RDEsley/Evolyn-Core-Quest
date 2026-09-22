@@ -109,18 +109,28 @@ async function recentExerciseSlugs(userId: string, limit = 5): Promise<Set<strin
 async function recentExerciseContext(userId: string, limit = 12) {
   const histories = await WorkoutHistory.find(
     { usuario_id: userId },
-    { sort: { concluido_em: -1 }, limit },
+    // A janela de variedade é curta, mas a progressão precisa enxergar
+    // sessões suficientes para alcançar a quarta semana em agendas frequentes.
+    { sort: { concluido_em: -1 }, limit: Math.max(limit, 30) },
   );
   const usage = new Map<string, number>();
   const workoutHistories = histories.filter((history) => (history.exercicios?.length ?? 0) > 0);
-  workoutHistories.forEach((history, index) => {
+  workoutHistories.slice(0, limit).forEach((history, index) => {
     const weight = Math.max(limit - index, 1);
     for (const item of history.exercicios ?? []) {
       const slug = (item as { slug?: string }).slug;
       if (slug) usage.set(slug, (usage.get(slug) ?? 0) + weight);
     }
   });
-  return { usage, sessionCount: workoutHistories.length };
+  const sessionDays = new Set(
+    workoutHistories.map((history) => {
+      const date = new Date(String(history.concluido_em ?? ''));
+      return Number.isFinite(date.getTime())
+        ? getTodaySaoPaulo(date)
+        : String(history.concluido_em ?? '').slice(0, 10);
+    }),
+  );
+  return { usage, sessionCount: sessionDays.size };
 }
 
 async function buildPinnedRows(

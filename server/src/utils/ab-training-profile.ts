@@ -12,11 +12,17 @@ export function sanitizeAbTrainingProfileV2(raw: unknown): AbTrainingProfileV2 |
   const value = raw as Record<string, unknown>;
   const intensity = INTENSITIES.find((item) => item === value.intensity);
   const volume = VOLUMES.find((item) => item === value.volume);
-  const days = Array.isArray(value.training_days)
-    ? [...new Set(value.training_days.map(Number).filter((day) => day >= 0 && day <= 6))].sort()
+  const rawDays = Array.isArray(value.training_days) ? value.training_days : null;
+  const validDays = rawDays?.every((day) => {
+    const numeric = Number(day);
+    return Number.isInteger(numeric) && numeric >= 0 && numeric <= 6;
+  });
+  const days = validDays
+    ? [...new Set(rawDays!.map(Number))].sort((a, b) => a - b)
     : [];
   if (value.version !== 2 || !intensity || !volume || days.length < 2) return null;
   const rawRest = Number(value.rest_seconds ?? 30);
+  if (!Number.isFinite(rawRest)) return null;
   const restSeconds = Math.min(120, Math.max(10, Math.round(rawRest / 5) * 5));
   const custom = sanitizeAbTrainingCustom(value.custom);
   const mode = value.mode === 'custom' && custom ? 'custom' : 'preset';

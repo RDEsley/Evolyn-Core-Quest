@@ -88,7 +88,7 @@ export function RecordsPage() {
         {filtered.map((r) => {
           const recente = new Date(r.concluido_em).getTime() >= novoLimite;
           return (
-            <li key={r.slug} className="glass-card flex items-center justify-between gap-3 p-3">
+            <li key={`${r.slug}:${r.modo}`} className="glass-card flex items-center justify-between gap-3 p-3">
               <div className="min-w-0">
                 <p className="truncate text-sm font-extrabold text-stone-800">{r.nome}</p>
                 <p className="text-[0.68rem] font-semibold text-stone-500">

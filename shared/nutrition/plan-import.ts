@@ -39,7 +39,32 @@ const MEAL_PATTERNS: Array<{ meal_type: MealType; re: RegExp }> = [
 ];
 
 const TIME_RE = /\b([01]?\d|2[0-3])[:hH]([0-5]\d)\b/;
-const QTY_RE = /^(\d+(?:[.,]\d+)?)\s*(g|kg|ml|l|un|unidade|unidades|colher|colheres|x[ií]cara|xicara|fatia|fatias|por[cç][aã]o|porcao)?\s*(?:de\s+)?(.+)$/i;
+const QTY_RE = /^(\d+\/\d+|\d+(?:[.,]\d+)?)\s*(g|kg|ml|l|un|unidade|unidades|colher|colheres|x[ií]cara|xicara|fatia|fatias|por[cç][aã]o|porcao)?\s*(?:de\s+)?(.+)$/i;
+
+function stripListMarker(line: string): string {
+  // A bare leading number is a quantity ("2 ovos"), not a list marker.
+  return line.replace(/^(?:[-*•]\s+|\d+[.)]\s+)/, '').trim();
+}
+
+function parseQuantity(raw: string): number | null {
+  const normalized = raw.replace(',', '.');
+  if (normalized.includes('/')) {
+    const [numerator, denominator] = normalized.split('/').map(Number);
+    if (Number.isFinite(numerator) && Number.isFinite(denominator) && denominator !== 0) {
+      return numerator / denominator;
+    }
+  }
+  const value = Number(normalized);
+  return Number.isFinite(value) ? value : null;
+}
+
+function normalizeQuantity(quantity: number | null, unit: string | null) {
+  if (quantity == null || !unit) return { quantity, unit };
+  const normalized = unit.toLowerCase();
+  if (normalized === 'kg') return { quantity: quantity * 1000, unit: 'g' };
+  if (normalized === 'l') return { quantity: quantity * 1000, unit: 'ml' };
+  return { quantity, unit: normalized };
+}
 
 function detectMealHeader(line: string): { meal_type: MealType; time: string | null } | null {
   for (const pattern of MEAL_PATTERNS) {
@@ -54,18 +79,18 @@ function detectMealHeader(line: string): { meal_type: MealType; time: string | n
 }
 
 function parseItemLine(line: string): Omit<ImportedMealItem, 'matched_food_name' | 'status'> | null {
-  const cleaned = line.replace(/^[-*•\d.)\s]+/, '').trim();
+  const cleaned = stripListMarker(line);
   if (cleaned.length < 2) return null;
   if (detectMealHeader(cleaned)) return null;
 
   const qty = QTY_RE.exec(cleaned);
   if (qty) {
-    const quantity = Number(String(qty[1]).replace(',', '.'));
+    const normalized = normalizeQuantity(parseQuantity(String(qty[1])), qty[2] ? String(qty[2]) : null);
     return {
       raw_line: cleaned,
       food_query: String(qty[3] ?? '').trim(),
-      quantity: Number.isFinite(quantity) ? quantity : null,
-      unit: qty[2] ? String(qty[2]).toLowerCase() : null,
+      quantity: normalized.quantity,
+      unit: normalized.unit,
     };
   }
   return {
@@ -155,12 +180,11 @@ export function matchImportedItemsToFoods<T extends { name: string; name_fold: s
       const fold = foldText(item.food_query);
       let matched: string | null = byFold.get(fold) ?? null;
       if (!matched) {
-        for (const [key, name] of byFold) {
-          if (fold.includes(key) || key.includes(fold)) {
-            matched = name;
-            break;
-          }
-        }
+        const candidates = [...byFold.entries()]
+          .filter(([key]) => fold.includes(key) || key.includes(fold))
+          .map(([, name]) => name);
+        // Keep ambiguous matches pending instead of silently choosing the first.
+        if (candidates.length === 1) matched = candidates[0] ?? null;
       }
       return {
         ...item,

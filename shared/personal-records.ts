@@ -9,6 +9,10 @@ export interface ExercisePersonalRecord {
   concluido_em: string;
 }
 
+function recordKey(ex: Pick<PersonalRecordExerciseInput, 'slug' | 'modo'>): string {
+  return `${ex.slug}:${ex.modo}`;
+}
+
 /**
  * Campos mínimos pra calcular PR — mais estreito que `WorkoutExerciseEntry`
  * de propósito, pra outros consumidores (ex.: o feed narrativo do Mapa da
@@ -47,9 +51,9 @@ export function computePersonalRecords(
       if (!ex.modo) continue;
       const valor = exerciseVolume(ex);
       if (valor <= 0) continue;
-      const current = records.get(ex.slug);
+      const current = records.get(recordKey(ex));
       if (current && valor <= current.melhor_valor) continue;
-      records.set(ex.slug, {
+      records.set(recordKey(ex), {
         slug: ex.slug,
         nome: ex.nome,
         modo: ex.modo,
@@ -70,23 +74,23 @@ export function diffNewPersonalRecords(
   previous: Map<string, ExercisePersonalRecord>,
   currentExercises: PersonalRecordExerciseInput[],
 ): PersonalRecordNotice[] {
-  const sessionBest = new Map<string, { nome: string; modo: ModoExercicio; valor: number }>();
+  const sessionBest = new Map<string, { slug: string; nome: string; modo: ModoExercicio; valor: number }>();
   for (const ex of currentExercises) {
     if (!ex.modo) continue;
     const valor = exerciseVolume(ex);
     if (valor <= 0) continue;
-    const existing = sessionBest.get(ex.slug);
+    const existing = sessionBest.get(recordKey(ex));
     if (!existing || valor > existing.valor) {
-      sessionBest.set(ex.slug, { nome: ex.nome, modo: ex.modo, valor });
+      sessionBest.set(recordKey(ex), { slug: ex.slug, nome: ex.nome, modo: ex.modo, valor });
     }
   }
 
   const notices: PersonalRecordNotice[] = [];
-  for (const [slug, ex] of sessionBest) {
-    const prev = previous.get(slug);
+  for (const [, ex] of sessionBest) {
+    const prev = previous.get(`${ex.slug}:${ex.modo}`);
     if (prev && ex.valor > prev.melhor_valor) {
       notices.push({
-        slug,
+        slug: ex.slug,
         nome: ex.nome,
         modo: ex.modo,
         valor_anterior: prev.melhor_valor,

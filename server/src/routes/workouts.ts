@@ -1,5 +1,4 @@
 ﻿import { Router } from 'express';
-import crypto from 'crypto';
 import { Exercise } from '../domain/Exercise.js';
 import { User, sanitizeUser } from '../domain/User.js';
 import { WorkoutHistory } from '../domain/WorkoutHistory.js';
@@ -51,6 +50,13 @@ import { getSupabase } from '../db.js';
 export const workoutsRouter = Router();
 
 workoutsRouter.use(requireAuth);
+
+function readWorkoutErrorStatus(error: unknown): number {
+  if (error && typeof error === 'object' && 'status' in error) {
+    return Number((error as { status?: number }).status) || 500;
+  }
+  return 500;
+}
 
 workoutsRouter.get('/history', async (req: AuthRequest, res) => {
   try {
@@ -384,13 +390,18 @@ workoutsRouter.post('/complete', async (req: AuthRequest, res) => {
       completion_id,
     } = req.body;
 
-    if (!treino_nome || !Array.isArray(exercicios) || exercicios.length === 0) {
+    const completionId = typeof completion_id === 'string' ? completion_id.trim() : '';
+    if (!treino_nome || !Array.isArray(exercicios) || exercicios.length === 0 || !completionId) {
       res.status(400).json({ error: 'Dados do treino inválidos.' });
       return;
     }
+    if (completionId.length > 120) {
+      res.status(400).json({ error: 'Identificador de conclusão inválido.' });
+      return;
+    }
 
-    if (completion_id) {
-      const existing = await WorkoutHistory.findByCompletionId(user.id, String(completion_id));
+    {
+      const existing = await WorkoutHistory.findByCompletionId(user.id, completionId);
       if (existing) {
         const finalized = await finalizeWorkoutCompletionReward(user.id, existing);
         res.json({
@@ -431,18 +442,38 @@ workoutsRouter.post('/complete', async (req: AuthRequest, res) => {
         duracao_segundos: number;
         musculo_principal: MusculoPrincipal;
         series?: number;
+        repeticoes_prescritas?: number;
         repeticoes_realizadas?: number;
         modo?: string;
         descanso_seg?: number;
       }) => {
-        let exerciseId = e.exercicio_id;
         const found = exerciseBySlug.get(e.slug);
-
-        if (!exerciseId) {
-          exerciseId = found?.id?.toString();
+        if (!found || !found.ativo) {
+          throw Object.assign(new Error('Exercício não disponível no catálogo.'), { status: 400 });
+        }
+        const mode = found.modo === 'tempo' ? 'tempo' : 'reps';
+        const duration = Number(e.duracao_segundos);
+        const series = e.series == null ? undefined : Number(e.series);
+        const prescribedReps =
+          e.repeticoes_prescritas == null ? undefined : Number(e.repeticoes_prescritas);
+        const reps = e.repeticoes_realizadas == null ? undefined : Number(e.repeticoes_realizadas);
+        if (!Number.isFinite(duration) || duration <= 0 || duration > 3600) {
+          throw Object.assign(new Error('Duração do exercício inválida.'), { status: 400 });
+        }
+        if (series !== undefined && (!Number.isInteger(series) || series < 1 || series > 20)) {
+          throw Object.assign(new Error('Número de séries inválido.'), { status: 400 });
+        }
+        if (reps !== undefined && (!Number.isInteger(reps) || reps < 1 || reps > 500)) {
+          throw Object.assign(new Error('Número de repetições inválido.'), { status: 400 });
+        }
+        if (
+          prescribedReps !== undefined &&
+          (!Number.isInteger(prescribedReps) || prescribedReps < 1 || prescribedReps > 500)
+        ) {
+          throw Object.assign(new Error('Prescrição de repetições inválida.'), { status: 400 });
         }
 
-        musculosSet.add(e.musculo_principal);
+        musculosSet.add(found.musculo_principal as MusculoPrincipal);
         if (found?.musculos_secundarios) {
           for (const m of found.musculos_secundarios) {
             musculosSet.add(m as MusculoPrincipal);
@@ -450,15 +481,19 @@ workoutsRouter.post('/complete', async (req: AuthRequest, res) => {
         }
 
         return {
-          exercicio_id: exerciseId ?? found?.id ?? crypto.randomUUID(),
-          slug: e.slug,
-          nome: e.nome,
-          duracao_segundos: e.duracao_segundos,
-          musculo_principal: e.musculo_principal,
-          series: e.series,
-          repeticoes_realizadas: e.repeticoes_realizadas,
-          modo: e.modo,
-          descanso_seg: e.descanso_seg,
+          exercicio_id: found.id,
+          slug: found.slug,
+          nome: found.nome_pt ?? found.nome,
+          duracao_segundos: duration,
+          musculo_principal: found.musculo_principal as MusculoPrincipal,
+          series,
+          repeticoes_prescritas: mode === 'reps' ? prescribedReps : undefined,
+          repeticoes_realizadas: mode === 'reps' ? reps : undefined,
+          modo: mode,
+          descanso_seg:
+            e.descanso_seg != null && Number.isFinite(Number(e.descanso_seg))
+              ? Math.min(600, Math.max(0, Number(e.descanso_seg)))
+              : undefined,
         };
       },
     );
@@ -493,7 +528,7 @@ workoutsRouter.post('/complete', async (req: AuthRequest, res) => {
       concluido_em: new Date(),
       xp_ganho: 0,
       plano_dia_indice: planoDiaIndice,
-      completion_id: completion_id ? String(completion_id) : null,
+      completion_id: completionId,
     });
     const history = completion.history;
     if (!completion.created) {
@@ -564,6 +599,8 @@ workoutsRouter.post('/complete', async (req: AuthRequest, res) => {
     });
   } catch (error) {
     console.error('POST /api/workouts/complete error:', error);
-    res.status(500).json({ error: 'Erro ao salvar treino.' });
+    res.status(readWorkoutErrorStatus(error)).json({
+      error: error instanceof Error ? error.message : 'Erro ao salvar treino.',
+    });
   }
 });

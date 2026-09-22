@@ -109,7 +109,15 @@ export function createFoodLogsBatch(body: {
   day_key?: string;
   idempotency_key?: string;
 }): Promise<{ logs: FoodLogRecord[]; idempotency_key?: string }> {
-  return fetchJson('/nutrition/logs/batch', { method: 'POST', body: JSON.stringify(body) });
+  const idempotency_key =
+    body.idempotency_key ??
+    (typeof crypto !== 'undefined' && 'randomUUID' in crypto
+      ? crypto.randomUUID()
+      : `nutrition-${Date.now()}-${Math.random().toString(36).slice(2)}`);
+  return fetchJson('/nutrition/logs/batch', {
+    method: 'POST',
+    body: JSON.stringify({ ...body, idempotency_key }),
+  });
 }
 
 export function updateFoodLog(

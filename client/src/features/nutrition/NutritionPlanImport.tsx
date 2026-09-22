@@ -18,6 +18,7 @@ import {
   type ImportedMealBlock,
   type ImportedMealItem,
 } from '@shared/nutrition';
+import { foldText } from '@shared/utils/text-fold';
 
 function readFileAsText(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -69,6 +70,15 @@ export function NutritionPlanImport({
       ),
     };
   }, [draft]);
+
+  const unmatchedCount = useMemo(
+    () =>
+      draft?.meals.reduce(
+        (sum, meal) => sum + meal.items.filter((item) => item.status === 'unmatched').length,
+        0,
+      ) ?? 0,
+    [draft],
+  );
 
   const onFile = async (file: File | null) => {
     if (!file) return;
@@ -154,8 +164,16 @@ export function NutritionPlanImport({
 
   const rematchItem = async (mealIndex: number, itemIndex: number, query: string) => {
     const foods = await searchFoods(query);
+    const folded = foldText(query);
+    const exact = foods.filter((row) => foldText(row.name) === folded);
     const food =
-      foods.find((row) => row.name.toLowerCase() === query.toLowerCase()) ?? foods[0] ?? null;
+      exact.length === 1
+        ? exact[0]
+        : exact.length > 1
+          ? null
+          : foods.length === 1
+            ? foods[0]
+            : null;
     updateItem(mealIndex, itemIndex, {
       food_query: query,
       matched_food_name: food?.name ?? null,
@@ -174,6 +192,13 @@ export function NutritionPlanImport({
 
   const persistDraft = async (updateReminders: boolean) => {
     if (!draft || saving || draft.scanned) return;
+    if (unmatchedCount > 0) {
+      showGameToast(
+        `${unmatchedCount} item(ns) ainda não foram mapeados. Revise o alimento antes de salvar.`,
+        { variant: 'error' },
+      );
+      return;
+    }
     setSaving(true);
     try {
       const slots = Array.from(
@@ -315,6 +340,11 @@ export function NutritionPlanImport({
                     {previewTotals.items} itens mapeados
                   </span>
                 </div>
+              ) : null}
+              {unmatchedCount > 0 ? (
+                <p className="nutrition-import-alert" role="status">
+                  Mapeie os {unmatchedCount} item(ns) pendentes antes de confirmar o plano.
+                </p>
               ) : null}
               {draft.meals.map((meal, mealIndex) => (
                 <article key={`${meal.meal_type}-${mealIndex}`} className="nutrition-import-meal">
@@ -466,7 +496,13 @@ export function NutritionPlanImport({
               </GameButton>
               <GameButton
                 className="!w-auto px-5"
-                disabled={!draft || draft.scanned || draft.meals.length === 0 || saving}
+                disabled={
+                  !draft ||
+                  draft.scanned ||
+                  draft.meals.length === 0 ||
+                  unmatchedCount > 0 ||
+                  saving
+                }
                 onClick={() => void applyDraft()}
               >
                 {saving ? 'Salvando…' : 'Confirmar plano'}

@@ -104,6 +104,15 @@ function filterHints(hints: string[], blocked: string[]): string[] {
   return hints.filter((h) => !isBlocked(h, blocked));
 }
 
+function isCompatibleWithDiet(name: string, diet: ReturnType<typeof resolveDiet>): boolean {
+  const fold = foldText(name);
+  const animal = ['ovo', 'frango', 'peru', 'atum', 'carne', 'peixe', 'presunto', 'leite', 'iogurte', 'queijo'];
+  if (diet.vegan && animal.some((token) => fold.includes(token))) return false;
+  if (diet.vegetarian && !diet.vegan && ['frango', 'peru', 'atum', 'carne', 'peixe', 'presunto'].some((token) => fold.includes(token))) return false;
+  if (diet.lactoseFree && ['leite', 'iogurte', 'queijo', 'requeijao', 'whey'].some((token) => fold.includes(token))) return false;
+  return true;
+}
+
 function proteinHints(diet: ReturnType<typeof resolveDiet>): string[] {
   if (diet.vegan) return ['Lentilha', 'Feijão', 'Grão-de-bico', 'Pasta de amendoim'];
   if (diet.vegetarian) {
@@ -369,19 +378,7 @@ function filterComboForDiet(
   diet: ReturnType<typeof resolveDiet>,
   blocked: string[],
 ): MealCombo | null {
-  const foods = filterHints(combo.foods, blocked).filter((name) => {
-    const fold = foldText(name);
-    if (diet.vegan && (fold.includes('ovo') || fold.includes('frango') || fold.includes('peru') || fold.includes('atum') || fold.includes('leite') || fold.includes('iogurte') || fold.includes('queijo'))) {
-      return false;
-    }
-    if (diet.lactoseFree && (fold.includes('leite') || fold.includes('iogurte') || fold.includes('queijo') || fold.includes('requeijao'))) {
-      return false;
-    }
-    if (diet.vegetarian && !diet.vegan && (fold.includes('frango') || fold.includes('peru') || fold.includes('atum') || fold.includes('carne'))) {
-      return false;
-    }
-    return true;
-  });
+  const foods = filterHints(combo.foods, blocked).filter((name) => isCompatibleWithDiet(name, diet));
   if (foods.length === 0) return null;
   return { ...combo, foods };
 }
@@ -421,21 +418,21 @@ function estimateFoodMacros(name: string) {
   for (const [key, macros] of Object.entries(FOOD_MACRO_ESTIMATE)) {
     if (fold.includes(key) || key.includes(fold)) return macros;
   }
-  return { calories: 100, protein_g: 4, carbs_g: 12, fat_g: 3 };
+  return null;
 }
 
-function sumMealMacros(foods: { name: string }[]) {
-  return foods.reduce(
-    (acc, food) => {
-      const m = estimateFoodMacros(food.name);
-      acc.calories += m.calories;
-      acc.protein_g += m.protein_g;
-      acc.carbs_g += m.carbs_g;
-      acc.fat_g += m.fat_g;
-      return acc;
-    },
-    { calories: 0, protein_g: 0, carbs_g: 0, fat_g: 0 },
-  );
+function sumMealMacros(foods: MealPlanFoodSuggestion[]) {
+  const totals = { calories: 0, protein_g: 0, carbs_g: 0, fat_g: 0, known: true };
+  for (const food of foods) {
+    const macros = estimateFoodMacros(food.name);
+    if (!macros) return { calories: 0, protein_g: 0, carbs_g: 0, fat_g: 0, known: false };
+    const quantity = food.quantity != null && food.quantity > 0 ? food.quantity : 1;
+    totals.calories += macros.calories * quantity;
+    totals.protein_g += macros.protein_g * quantity;
+    totals.carbs_g += macros.carbs_g * quantity;
+    totals.fat_g += macros.fat_g * quantity;
+  }
+  return totals;
 }
 
 function buildCandidates(input: RecommendationInput): Candidate[] {
@@ -708,6 +705,9 @@ export function balanceSuggestions(
 export interface MealPlanFoodSuggestion {
   name: string;
   pinned: boolean;
+  quantity?: number | null;
+  unit?: string | null;
+  imported_status?: 'matched' | 'unmatched';
 }
 
 export interface MealPlanMacros {
@@ -715,9 +715,13 @@ export interface MealPlanMacros {
   protein_g: number;
   carbs_g: number;
   fat_g: number;
+  /** False when the catalog lacks authoritative macro data. */
+  known?: boolean;
 }
 
 export interface MealPlanSuggestion {
+  /** Identidade estável do bloco; permite dois lanches no mesmo plano importado. */
+  slot_id?: string;
   meal_type: MealType;
   foods: MealPlanFoodSuggestion[];
   message: string;
@@ -830,14 +834,18 @@ export function buildRecommendedMealPlan(input: MealPlanInput): MealPlanSuggesti
   const imported = input.imported_meal_plan?.meals ?? [];
 
   if (imported.length > 0) {
-    return imported.map((meal) => {
+    return imported.map((meal, index) => {
       const foods: MealPlanFoodSuggestion[] = meal.items
-        .map((item) => item.matched_food_name || item.food_query)
-        .map((name) => String(name).trim())
-        .filter(Boolean)
-        .slice(0, POOL_SIZE)
-        .map((name) => ({ name, pinned: true }));
+        .map((item) => ({
+          name: String(item.matched_food_name || item.food_query).trim(),
+          pinned: true,
+          quantity: item.quantity,
+          unit: item.unit,
+          imported_status: item.status,
+        }))
+        .filter((item) => item.name);
       return withMacros(foods, {
+        slot_id: `imported:${index}:${meal.meal_type}`,
         meal_type: meal.meal_type,
         message: meal.time
           ? `Plano importado · ${meal.time}`
@@ -856,6 +864,7 @@ export function buildRecommendedMealPlan(input: MealPlanInput): MealPlanSuggesti
       .slice(0, POOL_SIZE);
     const pinnedFoods: MealPlanFoodSuggestion[] = pins
       .filter((name) => !isBlocked(name, blocked))
+      .filter((name) => isCompatibleWithDiet(name, diet))
       .filter((name) => {
         if (meal === 'breakfast' || meal === 'snack' || meal === 'supper') {
           return !isHeavyMainDish(name);
@@ -908,6 +917,7 @@ export function buildRecommendedMealPlan(input: MealPlanInput): MealPlanSuggesti
       ) ?? 'Sugestão prática para esta refeição.';
 
     return withMacros(foods, {
+      slot_id: `planned:${meal}`,
       meal_type: meal,
       message,
       reason,
@@ -927,12 +937,13 @@ export function summarizeMealPlanDay(
       acc.protein_g += meal.macros.protein_g;
       acc.carbs_g += meal.macros.carbs_g;
       acc.fat_g += meal.macros.fat_g;
+      acc.known = acc.known && meal.macros.known !== false;
       return acc;
     },
-    { calories: 0, protein_g: 0, carbs_g: 0, fat_g: 0 },
+    { calories: 0, protein_g: 0, carbs_g: 0, fat_g: 0, known: true },
   );
   const target = calorieTarget != null && calorieTarget > 0 ? calorieTarget : null;
-  const pct = target != null ? Math.round((totals.calories / target) * 100) : null;
+  const pct = target != null && totals.known ? Math.round((totals.calories / target) * 100) : null;
   let note = 'Sugestões práticas — bem-estar, não orientação clínica.';
   if (pct != null && goal === 'gain' && pct < 85) {
     note = `Se seguir o plano, você chega a ~${pct}% da meta — pode reforçar uma refeição.`;

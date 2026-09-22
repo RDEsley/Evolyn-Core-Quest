@@ -996,6 +996,8 @@ export interface WorkoutExerciseEntry {
   duracao_segundos: number;
   musculo_principal: MusculoPrincipal;
   series?: number;
+  /** Repetições definidas pelo plano; não representa uma medição do esforço. */
+  repeticoes_prescritas?: number;
   repeticoes_realizadas?: number;
   modo?: ModoExercicio;
   descanso_seg?: number;

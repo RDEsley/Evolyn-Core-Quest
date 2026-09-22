@@ -1,4 +1,4 @@
-import { addDaysSaoPaulo } from '../utils/timezone.js';
+import { addDaysSaoPaulo, getTodaySaoPaulo } from '../utils/timezone.js';
 
 export interface ConsistencyLog {
   activity_id: string | null;
@@ -18,8 +18,18 @@ export function consistencyLast30Days(
   logs: ConsistencyLog[],
   todayKey: string,
   window = 30,
+  createdAt?: string | null,
 ): ActivityConsistency {
-  const start = addDaysSaoPaulo(todayKey, -(window - 1));
+  const createdDate = createdAt ? new Date(createdAt) : null;
+  const createdDay = createdDate && Number.isFinite(createdDate.getTime())
+    ? getTodaySaoPaulo(createdDate)
+    : null;
+  const calendarStart = addDaysSaoPaulo(todayKey, -(window - 1));
+  const start = createdDay && createdDay > calendarStart ? createdDay : calendarStart;
+  const daysWindow = Math.max(
+    1,
+    Math.min(window, Math.floor((Date.parse(`${todayKey}T12:00:00Z`) - Date.parse(`${start}T12:00:00Z`)) / 86_400_000) + 1),
+  );
   const days = new Set(
     logs
       .filter(
@@ -36,8 +46,8 @@ export function consistencyLast30Days(
   return {
     activity_id: activityId,
     days_done: days.size,
-    days_window: window,
-    percent: Math.round((days.size / window) * 100),
+    days_window: daysWindow,
+    percent: Math.round((days.size / daysWindow) * 100),
     consecutive,
   };
 }

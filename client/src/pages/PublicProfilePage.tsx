@@ -308,7 +308,7 @@ export function PublicProfilePage() {
           <ul className="flex flex-col gap-2">
             {profile.records_top.map((r, index) => (
               <li
-                key={r.slug}
+                key={`${r.slug}:${r.unidade}`}
                 className="flex items-center justify-between gap-2 rounded-xl border-2 border-stone-100 bg-stone-50 px-3 py-2"
               >
                 <span className="flex min-w-0 items-center gap-2">
