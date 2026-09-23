@@ -105,6 +105,7 @@ export interface ActivityOccurrence {
   color: string;
   category: ActivityCategory;
   time: string | null;
+  scheduled_times?: string[];
   period: ActivityPeriod | null;
   occurrence_key: string;
   status: 'pending' | 'done';

@@ -51,6 +51,7 @@ import {
 } from '@shared/ab-training-profile';
 import type {
   AbTrainingIntensity,
+  AbTrainingExperience,
   AbTrainingProfileV2,
   IUserDocument,
   ShopCatalogItem,
@@ -127,6 +128,7 @@ type NumberedStep = 0 | 1 | 2 | 3 | 4;
 interface WizardDraft {
   mode: 'preset' | 'custom' | null;
   intensity: AbTrainingIntensity | null;
+  experience: AbTrainingExperience;
   customCount: number;
   customSeries: number;
   customReps: number;
@@ -161,6 +163,7 @@ function emptyDraft(): WizardDraft {
   return {
     mode: null,
     intensity: null,
+    experience: 'iniciante',
     customCount: 6,
     customSeries: 3,
     customReps: 12,
@@ -180,6 +183,7 @@ function draftFromProfile(user: IUserDocument | null): WizardDraft {
   return {
     mode: profile.mode === 'custom' ? 'custom' : 'preset',
     intensity: profile.intensity,
+    experience: profile.experience ?? 'iniciante',
     customCount: custom?.exercise_count ?? exerciseCountForProfile(profile),
     customSeries: custom?.series ?? 3,
     customReps: custom?.target_reps ?? 12,
@@ -209,6 +213,7 @@ function toProfile(draft: WizardDraft, existing: AbTrainingProfileV2 | null): Ab
   return {
     ...base,
     intensity,
+    experience: draft.experience,
     training_days: draft.training_days,
     volume: base.volume ?? 'equilibrado',
     rest_seconds: restSeconds,
@@ -724,6 +729,29 @@ export function AbTrainingProfileWizard({
 
               {step === 1 && (
                 <div className="ab-plan-days-step">
+                  <fieldset className="ab-plan-experience">
+                    <legend>Qual sua experiÃªncia com treino de core?</legend>
+                    <p className="ab-plan-helper">
+                      Isso ajusta a seleÃ§Ã£o de exercÃ­cios. A intensidade escolhida Ã© uma preferÃªncia para hoje.
+                    </p>
+                    <div className="ab-plan-days" aria-label="ExperiÃªncia de treino">
+                      {([
+                        ['iniciante', 'Estou comeÃ§ando'],
+                        ['intermediario', 'JÃ¡ tenho prÃ¡tica'],
+                        ['avancado', 'Tenho bastante prÃ¡tica'],
+                      ] as const).map(([experience, label]) => (
+                        <motion.button
+                          type="button"
+                          key={experience}
+                          aria-pressed={draft.experience === experience}
+                          onClick={() => choose({ experience })}
+                        >
+                          {label}
+                          {draft.experience === experience && <Check size={13} aria-hidden />}
+                        </motion.button>
+                      ))}
+                    </div>
+                  </fieldset>
                   <p className="ab-plan-helper">
                     Escolha pelo menos dois dias na semana para treinar.
                   </p>

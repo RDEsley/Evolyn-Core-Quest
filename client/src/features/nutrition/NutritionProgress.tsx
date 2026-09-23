@@ -216,7 +216,7 @@ export function NutritionProgress({
     setSaving(true);
     try {
       const saved = await upsertNutritionProfile({
-        preferences: { ...profile.preferences, weight_reminder: reminder },
+        preferences: { weight_reminder: reminder },
       });
       onProfileSaved(saved);
       window.dispatchEvent(new Event('evolyn:nutrition-reminders-updated'));
@@ -249,12 +249,16 @@ export function NutritionProgress({
             </li>
             <li>
               <em>
-                {stats.meals_logged}/{stats.meals_planned}
+                {stats.meals_logged}
               </em>
-              <span>refeições</span>
+              <span>refeições registradas</span>
             </li>
           </ul>
-          <p>{Math.round(stats.consistency_pct)}% de consistência · sem diagnóstico.</p>
+          <p>
+            {stats.consistency_pct == null
+              ? 'Sem agenda histórica para calcular consistência.'
+              : `${Math.round(stats.consistency_pct)}% de consistência · sem diagnóstico.`}
+          </p>
         </section>
       ) : null}
       <section className="nutrition-progress nutrition-surface-card">
@@ -282,7 +286,7 @@ export function NutritionProgress({
           <span className="nutrition-reminder-card__icon"><BellRing size={18} aria-hidden /></span>
           <span><strong>Lembrete de pesagem</strong><small>{describeReminder(normalizeWeightReminder(profile.preferences.weight_reminder))}</small></span><span aria-hidden>›</span>
         </button>
-        {stats && <div className="nutrition-consistency"><strong><Activity size={15} aria-hidden /> Consistência alimentar</strong><p>{stats.days_with_logs} de {stats.days} dias com refeição registrada.</p><div className="nutrition-consistency__bar"><span style={{ width: `${Math.min(100, (stats.days_with_logs / stats.days) * 100)}%` }} /></div></div>}
+        {stats && <div className="nutrition-consistency"><strong><Activity size={15} aria-hidden /> Registros alimentares</strong><p>{stats.days_with_logs} de {stats.days} dias com refeição registrada.</p></div>}
         {weightSeries?.latest && <div className="nutrition-latest-log"><CalendarDays size={16} aria-hidden /><span><strong>Última pesagem</strong><small>{formatRecordedAt(weightSeries.latest.recorded_at)}</small></span><b>{weightSeries.latest.weight_kg.toFixed(1)} kg</b></div>}
         <section className="nutrition-plan-card" aria-label="Plano alimentar">
           <strong>Plano alimentar</strong>
@@ -309,7 +313,6 @@ export function NutritionProgress({
                     try {
                       const saved = await upsertNutritionProfile({
                         preferences: {
-                          ...profile.preferences,
                           imported_meal_plan: null,
                           plan_imported_at: null,
                         },

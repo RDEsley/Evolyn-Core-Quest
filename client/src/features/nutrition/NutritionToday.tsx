@@ -1,4 +1,4 @@
-import { FileUp, RefreshCw, Star, Utensils } from 'lucide-react';
+import { ChefHat, FileUp, RefreshCw, Star, Utensils } from 'lucide-react';
 import {
   MEAL_TYPE_LABELS,
   summarizeMealPlanDay,
@@ -34,7 +34,7 @@ export function NutritionToday({
   profile,
   day,
   previousDay,
-  recipeSuggestion,
+  recipeSuggestions,
   onOpenMeal,
   onRemoveLog,
   onRepeatMeal,
@@ -52,7 +52,7 @@ export function NutritionToday({
   profile: NutritionProfile | null;
   day: DayPayload | null;
   previousDay: DayPayload | null;
-  recipeSuggestion: RecipeRecord | null;
+  recipeSuggestions: RecipeRecord[];
   onOpenMeal: (meal: MealType) => void;
   onRemoveLog: (id: string) => void;
   onRepeatMeal: (meal: MealType) => void;
@@ -91,6 +91,26 @@ export function NutritionToday({
   return (
     <div className={`nutrition-today flex flex-col gap-3${justLogged ? ' is-logged-pulse' : ''}`}>
       <NutritionDaySummary day={day} animateTotals={justLogged} goal={profile?.goal} />
+
+      {recipeSuggestions.length > 0 ? (
+        <section className="nutrition-recipe-suggest-list" aria-label="Sugestões para comer agora">
+          {recipeSuggestions.map((recipe, index) => (
+            <button
+              key={recipe.id}
+              type="button"
+              className="nutrition-recipe-suggest nutrition-recipe-suggest--inline"
+              onClick={() => onOpenRecipe(recipe.id)}
+            >
+              <ChefHat size={16} aria-hidden />
+              <span>
+                <strong>{index === 0 ? 'Sugestão para agora' : `Alternativa ${index}`}</strong>
+                <small>{recipe.name}</small>
+              </span>
+              <span aria-hidden>›</span>
+            </button>
+          ))}
+        </section>
+      ) : null}
 
       <NutritionMealProgress reward={day?.meal_reward} onClaimed={onMealRewardChange} />
 
@@ -149,12 +169,10 @@ export function NutritionToday({
           plan={planSummary.meals}
           summary={planSummary}
           profile={profile}
-          recipeSuggestion={recipeSuggestion}
           skippedMeals={skippedMeals}
           dayMeals={day?.meals}
           onProfileChange={onProfileChange}
           onLogged={onReload}
-          onOpenRecipe={onOpenRecipe}
           onSkip={onSkipMeal}
           onUndoSkip={onUndoSkipMeal}
           skipBusyMeals={skipBusyMeals}

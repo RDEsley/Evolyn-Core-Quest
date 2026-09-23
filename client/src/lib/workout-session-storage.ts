@@ -24,9 +24,12 @@ export interface ActiveWorkoutSnapshot {
   setIndex: number;
   sideIndex: WorkoutSideIndex;
   phase: WorkoutPlayerPhase;
+  completedSeries?: string[];
   secondsLeft: number;
   /** Duração original da fase atual, necessária para restaurar/reiniciar o descanso. */
   timerTotalSeconds?: number;
+  /** Prazo absoluto do descanso/série; independe da cadência de timers do navegador. */
+  timerEndsAt?: number | null;
   paused: boolean;
   startedAt: number;
   pausedMs: number;
@@ -54,6 +57,11 @@ function parseSnapshot(raw: string | null): ActiveWorkoutSnapshot | null {
       Number.isInteger(value.setIndex) &&
       value.setIndex >= 0 &&
       value.setIndex < (current?.series ?? 1) &&
+      (value.timerEndsAt == null ||
+        (Number.isFinite(value.timerEndsAt) && value.timerEndsAt > 0)) &&
+      (value.completedSeries === undefined ||
+        (Array.isArray(value.completedSeries) &&
+          value.completedSeries.every((key) => typeof key === 'string'))) &&
       (value.sideIndex === 0 || value.sideIndex === 1) &&
       VALID_PHASES.has(value.phase) &&
       Date.now() - value.updatedAt <= SNAPSHOT_MAX_AGE_MS;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pickRecipeSuggestion } from '../../shared/nutrition/recipe-suggestion.js';
+import { pickRecipeSuggestion, pickRecipeSuggestions } from '../../shared/nutrition/recipe-suggestion.js';
 import type { RecipeRecord } from '../../shared/nutrition/types.js';
 
 function recipe(partial: Partial<RecipeRecord> & Pick<RecipeRecord, 'id' | 'name'>): RecipeRecord {
@@ -41,5 +41,11 @@ describe('pickRecipeSuggestion', () => {
 
   it('retorna null para lista vazia', () => {
     expect(pickRecipeSuggestion([])).toBeNull();
+  });
+
+  it('retorna uma sugestao e ate duas alternativas compatíveis', () => {
+    expect(pickRecipeSuggestions(catalog, { meal_type: 'breakfast', max_prep_minutes: 10 }))
+      .toHaveLength(2);
+    expect(pickRecipeSuggestions(catalog, { has_unverified_food_restrictions: true })).toEqual([]);
   });
 });

@@ -8,6 +8,12 @@ const migration = readFileSync(
   ),
   'utf8',
 );
+const atomicMigration = readFileSync(
+  fileURLToPath(
+    new URL('../../supabase/migrations/20260923135620_nutrition_log_batch_atomicity.sql', import.meta.url),
+  ),
+  'utf8',
+);
 const route = readFileSync(
   fileURLToPath(new URL('../src/routes/nutrition.ts', import.meta.url)),
   'utf8',
@@ -24,10 +30,31 @@ describe('nutrition batch idempotency contract', () => {
   it('reserves before inserting and replays completed requests', () => {
     expect(route.indexOf('NutritionBatchIdempotency.reserve')).toBeGreaterThan(-1);
     expect(route.indexOf('NutritionBatchIdempotency.reserve')).toBeLessThan(
-      route.indexOf('const logs = await FoodLogs.createBatch'),
+      route.indexOf('FoodLogs.createBatchIdempotent'),
     );
     expect(route).toContain("reservation.record.status === 'completed'");
-    expect(route).toContain('NutritionBatchIdempotency.complete');
+    expect(route).not.toContain('NutritionBatchIdempotency.fail');
+  });
+
+  it('commits inserted logs, skip cleanup, and the replay receipt together', () => {
+    expect(atomicMigration).toContain('create or replace function public.create_nutrition_log_batch_atomic');
+    expect(atomicMigration).toContain('insert into public.food_logs');
+    expect(atomicMigration).toContain('delete from public.nutrition_daily_meal_states');
+    expect(atomicMigration).toContain("set status = 'completed', response = v_response");
+    expect(atomicMigration).toContain('for update');
+  });
+
+  it('repeats a meal through the same durable atomic batch receipt', () => {
+    const start = route.indexOf("nutritionRouter.post('/logs/repeat-meal'");
+    const end = route.indexOf("nutritionRouter.get('/weight'", start);
+    const repeatRoute = route.slice(start, end);
+    expect(repeatRoute).toContain('source_log_ids');
+    expect(repeatRoute).toContain('NutritionBatchIdempotency.reserve');
+    expect(repeatRoute.indexOf('NutritionBatchIdempotency.reserve')).toBeLessThan(
+      repeatRoute.indexOf('FoodLogs.createBatchIdempotent'),
+    );
+    expect(repeatRoute).toContain('reservation.record.status === \'completed\'');
+    expect(repeatRoute).toContain("typeof rawIdempotency !== 'string'");
   });
 
   it('does not silently register unresolved imported food lines', () => {

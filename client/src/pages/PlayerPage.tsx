@@ -27,6 +27,7 @@ import { WorkoutCompanionLayer, WorkoutScene } from '@/components/player/Workout
 import { ExerciseDemo } from '@/components/exercises/ExerciseDemo';
 import { ExerciseGuideSheet } from '@/components/exercises/ExerciseGuideSheet';
 import { shouldPauseWorkoutForGuide, SIDE_TRANSITION_MS } from '@shared/workout-player';
+import { remainingWorkoutSeconds, workoutTimerDeadline } from '@shared/workout-timer';
 import { GameButton } from '@/components/ui/GameButton';
 import { useApp } from '@/hooks/useApp';
 import { useAuth } from '@/hooks/useAuth';
@@ -45,7 +46,7 @@ import '@/features/training-music/training-playlist.css';
 import { getErrorMessage } from '@/lib/api-errors';
 import { queueStreakUpCelebration } from '@/lib/home-celebrations';
 import { showGameToast } from '@/lib/game-toast';
-import { getRecommendWorkout, updateMe } from '@/lib/api';
+import { getRecommendWorkout, saveWorkoutFeedback, updateMe } from '@/lib/api';
 import {
   clearWorkoutDurationSession,
   computeWorkoutElapsedSeconds,
@@ -97,7 +98,19 @@ export function PlayerPage() {
   const setSeriesIndex = setSetIndex;
   const [sideIndex, setSideIndex] = useState<0 | 1>(initialSnapshot?.sideIndex ?? 0);
   const [phase, setPhase] = useState<Phase>((initialSnapshot?.phase as Phase) ?? 'ready');
-  const [secondsLeft, setSecondsLeft] = useState(initialSnapshot?.secondsLeft ?? 0);
+  const [completedSeries, setCompletedSeries] = useState<string[]>(() =>
+    initialSnapshot?.completedSeries ??
+    (initialSnapshot?.phase === 'done'
+      ? (initialSnapshot.workout?.queue ?? []).flatMap((item, exercise) =>
+          Array.from({ length: item.series }, (_, set) => `${exercise}:${set}`),
+        )
+      : []),
+  );
+  const [secondsLeft, setSecondsLeft] = useState(() =>
+    initialSnapshot?.timerEndsAt && !initialSnapshot.paused
+      ? remainingWorkoutSeconds(initialSnapshot.timerEndsAt)
+      : (initialSnapshot?.secondsLeft ?? 0),
+  );
   const [restTotalSec, setRestTotalSec] = useState(
     initialSnapshot?.phase === 'resting'
       ? (initialSnapshot.timerTotalSeconds ?? initialSnapshot.secondsLeft)
@@ -131,6 +144,7 @@ export function PlayerPage() {
   const [showRodadaModal, setShowRodadaModal] = useState(false);
   const [rodadaBusy, setRodadaBusy] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [workoutHistoryId, setWorkoutHistoryId] = useState<string | null>(null);
   const [muted, setMuted] = useState(() => !(authUser?.preferencias?.som_habilitado ?? true));
   const [countdownEnabled, setCountdownEnabled] = useState(
     () => authUser?.preferencias?.contagem_regressiva_habilitada ?? true,
@@ -149,6 +163,14 @@ export function PlayerPage() {
   const prefsRef = useRef(authUser?.preferencias);
   const startTimeRef = useRef(initialSnapshot?.startedAt ?? 0);
   const endTimeRef = useRef(0);
+  const timerEndsAtRef = useRef<number | null>(
+    initialSnapshot?.paused
+      ? null
+      : (initialSnapshot?.timerEndsAt ??
+          (initialSnapshot && initialSnapshot.secondsLeft > 0
+            ? initialSnapshot.updatedAt + initialSnapshot.secondsLeft * 1000
+            : null)),
+  );
   const pausedMsRef = useRef(initialSnapshot?.pausedMs ?? 0);
   const [recoveredOfflineMs] = useState(() =>
     isRecoveryStart && initialSnapshot ? Math.max(0, Date.now() - initialSnapshot.updatedAt) : 0,
@@ -224,14 +246,27 @@ export function PlayerPage() {
       setIndex,
       sideIndex,
       phase,
+      completedSeries,
       secondsLeft,
       timerTotalSeconds: phase === 'resting' ? restTotalSec : undefined,
+      timerEndsAt: timerEndsAtRef.current,
       paused,
       startedAt: startTimeRef.current,
       pausedMs: pausedMsRef.current,
       updatedAt: Date.now(),
     });
-  }, [authUser?.id, workout, exerciseIndex, setIndex, sideIndex, phase, secondsLeft, restTotalSec, paused]);
+  }, [
+    authUser?.id,
+    workout,
+    exerciseIndex,
+    setIndex,
+    sideIndex,
+    phase,
+    completedSeries,
+    secondsLeft,
+    restTotalSec,
+    paused,
+  ]);
 
   useEffect(() => {
     if (!workout) {
@@ -313,6 +348,7 @@ export function PlayerPage() {
   const startRest = useCallback((restSec: number) => {
     setRestTotalSec(restSec);
     setSecondsLeft(restSec);
+    timerEndsAtRef.current = workoutTimerDeadline(restSec);
     setPhase('resting');
     setPaused(false);
     playRestStart();
@@ -324,6 +360,7 @@ export function PlayerPage() {
     playCompleteSet();
 
     if (current.laterality === 'per_side' && sideIndex === 0) {
+      timerEndsAtRef.current = null;
       sideTransitionSfxRef.current = false;
       sideTransitionRemainRef.current = SIDE_TRANSITION_MS;
       setSideTransitionLeftMs(SIDE_TRANSITION_MS);
@@ -332,6 +369,11 @@ export function PlayerPage() {
       setPaused(false);
       return;
     }
+
+    const completedKey = `${exerciseIndex}:${seriesIndex}`;
+    setCompletedSeries((items) =>
+      items.includes(completedKey) ? items : [...items, completedKey],
+    );
 
     if (seriesIndex + 1 < totalSeries) {
       setSetIndex((s) => s + 1);
@@ -349,6 +391,7 @@ export function PlayerPage() {
     }
 
     endTimeRef.current = persistWorkoutEndedAt();
+    timerEndsAtRef.current = null;
     playWorkoutComplete();
     // Atividades anexadas, quando existirem, são oferecidas após a conclusão.
     setPhase('done');
@@ -368,16 +411,30 @@ export function PlayerPage() {
   useEffect(() => {
     if (!workout || paused || !runsCountdown) return;
 
-    const timer = window.setInterval(() => {
-      setSecondsLeft((prev) => {
-        if (prev <= 1) return 0;
-        if (phase === 'resting' && prev <= 5) playBeep(520, 0.05);
-        return prev - 1;
+    if (!timerEndsAtRef.current) {
+      timerEndsAtRef.current = workoutTimerDeadline(secondsLeft);
+    }
+    const tick = () => {
+      const next = remainingWorkoutSeconds(timerEndsAtRef.current ?? 0);
+      setSecondsLeft((previous) => {
+        if (phase === 'resting' && next < previous && next > 0 && next <= 5) {
+          playBeep(520, 0.05);
+        }
+        return next;
       });
-    }, 1000);
+    };
+    tick();
+    const timer = window.setInterval(tick, 250);
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') tick();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
 
-    return () => clearInterval(timer);
-  }, [workout, paused, runsCountdown, phase]);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [workout, paused, runsCountdown, phase, secondsLeft]);
 
   useEffect(() => {
     if (secondsLeft !== 0) {
@@ -388,6 +445,7 @@ export function PlayerPage() {
 
     if (phase === 'resting') {
       tickHandledRef.current = true;
+      timerEndsAtRef.current = null;
       playRestEnd();
       setPhase('ready');
       setSecondsLeft(0);
@@ -397,6 +455,7 @@ export function PlayerPage() {
 
     if (phase === 'working' && current?.modo === 'tempo') {
       tickHandledRef.current = true;
+      timerEndsAtRef.current = null;
       playTimerDone();
       advanceAfterSeries();
     }
@@ -423,6 +482,7 @@ export function PlayerPage() {
     markSessionStarted();
     setPaused(false);
     setSecondsLeft(getTargetSeconds());
+    timerEndsAtRef.current = workoutTimerDeadline(getTargetSeconds());
     setPhase('working');
   };
 
@@ -435,6 +495,7 @@ export function PlayerPage() {
       markSessionStarted();
       setPaused(false);
       setSecondsLeft(getTargetSeconds());
+      timerEndsAtRef.current = workoutTimerDeadline(getTargetSeconds());
       setPhase('working');
       return;
     }
@@ -462,6 +523,7 @@ export function PlayerPage() {
     setRestTotalSec(0);
     setPaused(false);
     setCountdownValue(null);
+    timerEndsAtRef.current = null;
   };
 
   const goBackOneStep = () => {
@@ -502,6 +564,7 @@ export function PlayerPage() {
   const skipRest = () => {
     if (phase !== 'resting') return;
     tickHandledRef.current = true;
+    timerEndsAtRef.current = null;
     setPhase('ready');
     setSecondsLeft(0);
     setRestTotalSec(0);
@@ -513,6 +576,7 @@ export function PlayerPage() {
       const elapsed = Math.max(0, restTotalSec - currentLeft);
       const nextLeft = Math.max(0, currentLeft + delta);
       setRestTotalSec(Math.max(1, elapsed + nextLeft));
+      timerEndsAtRef.current = workoutTimerDeadline(nextLeft);
       return nextLeft;
     });
     void actionHaptic();
@@ -523,12 +587,14 @@ export function PlayerPage() {
     if (phase === 'resting') {
       tickHandledRef.current = false;
       setSecondsLeft(restTotalSec);
+      timerEndsAtRef.current = workoutTimerDeadline(restTotalSec);
       setPaused(false);
       return;
     }
     if (phase === 'working' && current?.modo === 'tempo') {
       tickHandledRef.current = false;
       setSecondsLeft(getTargetSeconds());
+      timerEndsAtRef.current = workoutTimerDeadline(getTargetSeconds());
       setPaused(false);
     }
   };
@@ -538,12 +604,17 @@ export function PlayerPage() {
     setPaused((value) => {
       const next = !value;
       if (next) {
+        if (runsCountdown && timerEndsAtRef.current) {
+          setSecondsLeft(remainingWorkoutSeconds(timerEndsAtRef.current));
+          timerEndsAtRef.current = null;
+        }
         pauseStartedRef.current = Date.now();
         setPauseUiReady(true);
       } else if (pauseStartedRef.current) {
         pausedMsRef.current += Date.now() - pauseStartedRef.current;
         pauseStartedRef.current = null;
         persistWorkoutPausedMs(pausedMsRef.current);
+        if (runsCountdown) timerEndsAtRef.current = workoutTimerDeadline(secondsLeft);
       }
       return next;
     });
@@ -580,6 +651,11 @@ export function PlayerPage() {
 
   /** Atalho administrativo usado para validar a conclusão do treino. */
   const skipAllForTests = () => {
+    setCompletedSeries(
+      workout?.queue.flatMap((item, exercise) =>
+        Array.from({ length: item.series }, (_, set) => `${exercise}:${set}`),
+      ) ?? [],
+    );
     endTimeRef.current = Date.now();
     persistWorkoutEndedAt(endTimeRef.current);
     playWorkoutComplete();
@@ -598,12 +674,10 @@ export function PlayerPage() {
         pauseStartedAt: pauseStartedRef.current,
       });
       setWorkoutDurationSeconds(Math.max(duration, 1));
-      const result = await saveWorkout({
-        completion_id: sessionIdRef.current,
-        treino_nome: workout.treino_nome,
-        treino_tipo: workout.treino_tipo,
-        plano_dia_indice: workout.plano_dia_indice,
-        exercicios: workout.queue.map((item) => ({
+      const performedExercises = workout.queue.flatMap((item, index) => {
+        const completedSets = completedSeries.filter((key) => key.startsWith(`${index}:`)).length;
+        if (completedSets === 0) return [];
+        return [{
           exercicio_id: item.exercicio_id ?? '',
           slug: item.slug,
           nome: item.nome,
@@ -612,14 +686,27 @@ export function PlayerPage() {
               ? (item.tempo_seg ?? item.tempo_recomendado)
               : (item.repeticoes ?? 12) * 3,
           musculo_principal: item.musculo_principal,
-          series: item.series,
+          series: completedSets,
           repeticoes_prescritas: item.modo === 'reps' ? item.repeticoes : undefined,
+          repeticoes_realizadas: item.modo === 'reps' ? item.repeticoes : undefined,
           modo: item.modo,
           descanso_seg: item.descanso_seg,
-        })),
+        }];
+      });
+      if (!performedExercises.length) {
+        showGameToast('Conclua ao menos uma série para registrar o treino.', { variant: 'warn' });
+        return;
+      }
+      const result = await saveWorkout({
+        completion_id: sessionIdRef.current,
+        treino_nome: workout.treino_nome,
+        treino_tipo: workout.treino_tipo,
+        plano_dia_indice: workout.plano_dia_indice,
+        exercicios: performedExercises,
         duracao_total_segundos: Math.max(duration, 1),
       });
       setXpGained(result.xp_ganho ?? 0);
+      setWorkoutHistoryId(result.history_id);
       setCoinsGained(result.abdoria_ganha ?? 0);
       setXpBreakdown(result.xp_breakdown ?? null);
       setFirstWorkoutToday(result.first_workout_today ?? true);
@@ -662,6 +749,27 @@ export function PlayerPage() {
 
   const continueAfterWorkout = () => {
     navigate('/');
+  };
+
+  const handleWorkoutFeedback = async (
+    effort: 'easy' | 'adequate' | 'difficult' | null,
+    painReported: boolean,
+  ): Promise<boolean> => {
+    if (!workoutHistoryId) return false;
+    try {
+      await saveWorkoutFeedback({
+        workout_history_id: workoutHistoryId,
+        effort,
+        pain_reported: painReported,
+      });
+      showGameToast('Feedback registrado.', { variant: 'success' });
+      return true;
+    } catch (error) {
+      showGameToast(getErrorMessage(error, 'Não foi possível registrar o feedback.'), {
+        variant: 'error',
+      });
+      return false;
+    }
   };
 
   const handleRodadaManter = () => {
@@ -716,6 +824,9 @@ export function PlayerPage() {
         durationSeconds={workoutDurationSeconds}
         exerciseCount={workout.queue.length}
         setCount={workout.queue.reduce((total, item) => total + item.series, 0)}
+        performedExerciseCount={new Set(completedSeries.map((key) => key.split(':')[0])).size}
+        performedSetCount={completedSeries.length}
+        onFeedback={handleWorkoutFeedback}
         xpGained={xpGained}
         abdoriaGained={coinsGained}
         xpBreakdown={xpBreakdown}

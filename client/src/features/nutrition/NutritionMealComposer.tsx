@@ -103,14 +103,21 @@ export function NutritionMealComposer({
 
   const confirm = async () => {
     if (saving) return;
-    const valid = lines.filter((line) => line.food_id && line.quantity > 0);
-    if (valid.length === 0) {
+    if (lines.some((line) => !line.food_id)) {
+      showGameToast('Resolva ou remova explicitamente cada alimento pendente.', { variant: 'warn' });
+      return;
+    }
+    if (lines.some((line) => !Number.isFinite(line.quantity) || line.quantity <= 0)) {
+      showGameToast('A porção precisa ser um número maior que zero.', { variant: 'warn' });
+      return;
+    }
+    if (lines.length === 0) {
       showGameToast('Adicione ao menos um alimento.', { variant: 'warn' });
       return;
     }
     setSaving(true);
     try {
-      await onConfirm(valid);
+      await onConfirm(lines);
       onClose();
     } catch (error) {
       showGameToast(getErrorMessage(error, 'Não foi possível salvar.'), { variant: 'error' });

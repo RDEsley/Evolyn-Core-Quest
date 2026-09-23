@@ -3,7 +3,6 @@ import { User, sanitizeUser } from '../domain/User.js';
 import { recordValidDailyAction } from './active-day.js';
 import { getTodaySaoPaulo } from '../../../shared/utils/timezone.js';
 import {
-  PLANT_WATER_DOSE_ML,
   resolvePlantLevel,
   resolvePlantStage,
   type PlantCollectionSnapshot,
@@ -267,8 +266,8 @@ export async function waterMyPlant(
   amountMl: number,
   idempotencyKey: string,
 ): Promise<PlantWaterResult> {
-  if (amountMl !== PLANT_WATER_DOSE_ML) {
-    throw Object.assign(new Error(`A rega deve ter ${PLANT_WATER_DOSE_ML} ml.`), { status: 400 });
+  if (![150, 200, 250, 300, 350, 500].includes(amountMl)) {
+    throw Object.assign(new Error('Tamanho de copo inválido.'), { status: 400 });
   }
 
   const { data, error } = await getSupabase().rpc('water_myplant_atomic', {

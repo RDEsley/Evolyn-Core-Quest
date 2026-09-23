@@ -59,7 +59,34 @@ export type PersonalNotificationColor =
   'neutral' | 'emerald' | 'sky' | 'indigo' | 'violet' | 'amber' | 'coral' | 'rose';
 
 export type PersonalNotificationSchedule =
-  { kind: 'once'; at: string } | { kind: 'recurring'; times: string[]; weekdays: number[] };
+  | { kind: 'once'; at: string }
+  | {
+      kind: 'recurring';
+      times: string[];
+      weekdays: number[];
+      interval?: { minutes: number; start: string; end: string };
+    };
+
+export function generateReminderIntervalTimes(
+  start: string,
+  end: string,
+  minutes: number,
+): string[] {
+  const validTime = (value: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
+  if (!validTime(start) || !validTime(end) || !Number.isInteger(minutes) || minutes < 15 || minutes > 240) {
+    return [];
+  }
+  const [startHour, startMinute] = start.split(':').map(Number);
+  const [endHour, endMinute] = end.split(':').map(Number);
+  const startAt = startHour! * 60 + startMinute!;
+  const endAt = endHour! * 60 + endMinute!;
+  if (endAt <= startAt) return [];
+  const result: string[] = [];
+  for (let current = startAt; current < endAt; current += minutes) {
+    result.push(`${String(Math.floor(current / 60)).padStart(2, '0')}:${String(current % 60).padStart(2, '0')}`);
+  }
+  return result;
+}
 
 export interface PersonalizedReminder {
   version: typeof PERSONAL_NOTIFICATION_VERSION;
@@ -70,6 +97,8 @@ export interface PersonalizedReminder {
   color: PersonalNotificationColor;
   /** Som nativo; lembretes antigos sem o campo usam o padrão do app. */
   sound: ReminderSoundId;
+  /** Volume configurada do copo; usada somente na ação contextual do MyPlant. */
+  waterAmountMl?: number;
   schedule: PersonalNotificationSchedule;
   enabled: boolean;
   createdAt: string;
@@ -204,8 +233,31 @@ export function normalizePersonalizedReminder(raw: unknown): PersonalizedReminde
   } else if (raw.schedule.kind === 'recurring') {
     const times = normalizeReminderTimes(raw.schedule.times);
     const weekdays = normalizeReminderWeekdays(raw.schedule.weekdays);
-    if (times.length > 0 && weekdays.length > 0) {
-      schedule = { kind: 'recurring', times, weekdays };
+    const rawInterval = isRecord(raw.schedule.interval) ? raw.schedule.interval : null;
+    const interval = rawInterval &&
+      typeof rawInterval.start === 'string' &&
+      typeof rawInterval.end === 'string' &&
+      Number.isInteger(rawInterval.minutes)
+      ? {
+          start: rawInterval.start,
+          end: rawInterval.end,
+          minutes: Number(rawInterval.minutes),
+        }
+      : null;
+    const intervalTimes = interval
+      ? generateReminderIntervalTimes(interval.start, interval.end, interval.minutes)
+      : [];
+    if (
+      times.length > 0 &&
+      weekdays.length > 0 &&
+      (!rawInterval || (intervalTimes.length > 0 && times.join(',') === intervalTimes.join(',')))
+    ) {
+      schedule = {
+        kind: 'recurring',
+        times,
+        weekdays,
+        ...(interval ? { interval } : {}),
+      };
     }
   }
   if (!schedule) return null;
@@ -655,6 +707,9 @@ export function deriveMyPlantReminder(
     icon: 'water',
     color: 'sky',
     sound: DEFAULT_REMINDER_SOUND,
+    ...(Number.isInteger(settings.cup_size_ml) && settings.cup_size_ml > 0
+      ? { waterAmountMl: settings.cup_size_ml }
+      : {}),
     schedule: { kind: 'recurring', times, weekdays: [...ALL_WEEKDAYS] },
     enabled: true,
     createdAt: nowIso,
@@ -965,6 +1020,10 @@ export function summarizePersonalNotificationSchedule(reminder: PersonalizedRemi
     reminder.schedule.weekdays.length === 7
       ? 'Todos os dias'
       : reminder.schedule.weekdays.map((day) => WEEKDAY_SHORT[day] ?? '?').join(', ');
+  if (reminder.schedule.interval) {
+    const { minutes, start, end } = reminder.schedule.interval;
+    return `${dayPart} · A cada ${minutes} min, ${start}–${end} (último horário antes do fim)`;
+  }
   return `${dayPart} · ${formatTimesCompact(reminder.schedule.times)}`;
 }
 

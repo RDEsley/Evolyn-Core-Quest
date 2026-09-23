@@ -13,6 +13,7 @@ import {
   PERSONAL_NOTIFICATION_COLORS,
   PERSONAL_NOTIFICATION_ICONS,
   PERSONAL_NOTIFICATION_VERSION,
+  generateReminderIntervalTimes,
   summarizePersonalNotificationSchedule,
   normalizePersonalizedReminders,
   normalizeReminderTimes,
@@ -200,6 +201,9 @@ function emptyDraft(): Draft {
     onceDate: '',
     times: [localTimeKey()],
     weekdays: [],
+    intervalMinutes: 60,
+    intervalStart: '08:00',
+    intervalEnd: '20:00',
     icon: 'neutral',
     color: 'neutral',
     sound: DEFAULT_REMINDER_SOUND,
@@ -216,6 +220,9 @@ interface Draft {
   onceDate: string;
   times: string[];
   weekdays: number[];
+  intervalMinutes: number;
+  intervalStart: string;
+  intervalEnd: string;
   icon: PersonalNotificationIcon;
   color: PersonalNotificationColor;
   sound: ReminderSoundId;
@@ -237,6 +244,9 @@ function reminderToDraft(reminder: PersonalizedReminder): Draft {
       onceDate: local.slice(0, 10),
       times: [local.slice(11, 16)],
       weekdays: [],
+      intervalMinutes: 60,
+      intervalStart: '08:00',
+      intervalEnd: '20:00',
       icon: reminder.icon,
       color: reminder.color,
       sound: reminder.sound,
@@ -244,14 +254,20 @@ function reminderToDraft(reminder: PersonalizedReminder): Draft {
       createdAt: reminder.createdAt,
     };
   }
+  const interval = reminder.schedule.interval;
   return {
     id: reminder.id,
     title: reminder.title,
     message: reminder.message,
-    recurrence: reminder.schedule.weekdays.length === 7 ? 'daily' : 'weekdays',
+    recurrence: interval
+      ? 'interval'
+      : reminder.schedule.weekdays.length === 7 ? 'daily' : 'weekdays',
     onceDate: '',
     times: reminder.schedule.times,
     weekdays: reminder.schedule.weekdays,
+    intervalMinutes: interval?.minutes ?? 60,
+    intervalStart: interval?.start ?? '08:00',
+    intervalEnd: interval?.end ?? '20:00',
     icon: reminder.icon,
     color: reminder.color,
     sound: reminder.sound,
@@ -455,13 +471,24 @@ export function ReminderCenter() {
 
   const buildReminder = (): PersonalizedReminder | null => {
     const title = draft.title.trim();
-    const times = normalizeReminderTimes(draft.times);
+    const intervalTimes = draft.recurrence === 'interval'
+      ? generateReminderIntervalTimes(
+          draft.intervalStart,
+          draft.intervalEnd,
+          draft.intervalMinutes,
+        )
+      : [];
+    const times = draft.recurrence === 'interval'
+      ? intervalTimes
+      : normalizeReminderTimes(draft.times);
     if (!title) {
       setError('Informe um título.');
       return null;
     }
     if (times.length === 0) {
-      setError('Adicione pelo menos um horário.');
+      setError(draft.recurrence === 'interval'
+        ? 'Confira o intervalo e a janela diária (o fim é exclusivo).'
+        : 'Adicione pelo menos um horário.');
       return null;
     }
 
@@ -486,7 +513,20 @@ export function ReminderCenter() {
         setError('Escolha pelo menos um dia da semana.');
         return null;
       }
-      schedule = { kind: 'recurring', times, weekdays };
+      schedule = {
+        kind: 'recurring',
+        times,
+        weekdays,
+        ...(draft.recurrence === 'interval'
+          ? {
+              interval: {
+                minutes: draft.intervalMinutes,
+                start: draft.intervalStart,
+                end: draft.intervalEnd,
+              },
+            }
+          : {}),
+      };
     }
 
     const now = new Date().toISOString();
@@ -657,7 +697,9 @@ export function ReminderCenter() {
           </h2>
           {!editing ? (
             <p>
-              Crie alertas locais para beber água, treino, estudo ou o que fizer sentido pra você.
+              Crie avisos para lembrar do que fizer sentido. Eles só notificam; não criam atividade,
+              conclusão ou recompensa. Para receber lembrete de uma atividade, configure a agenda
+              dela em Hoje.
             </p>
           ) : null}
           {!canDeliverReminders ? (

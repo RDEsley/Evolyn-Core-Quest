@@ -39,6 +39,7 @@ export function useActivitiesData() {
   const [logs, setLogs] = useState<ActivityLogRecord[]>([]);
   const [insights, setInsights] = useState<EvolynInsight[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [busyIds, setBusyIds] = useState<Set<string>>(() => new Set());
   const inFlightRef = useRef<Set<string>>(new Set());
   const retryCompletionIds = useRef<Map<string, string>>(new Map());
@@ -58,21 +59,27 @@ export function useActivitiesData() {
     const reloadSeq = ++reloadSeqRef.current;
     const today = getTodaySaoPaulo();
     const from = addDaysSaoPaulo(today, -29);
-    const [nextActivities, nextRoutines, nextLogs, nextInsights] = await Promise.all([
-      listActivities(),
-      listRoutines(),
-      listActivityLogs(from, today),
-      getInsights().catch(() => []),
-    ]);
-    if (reloadSeq !== reloadSeqRef.current) return;
-    setActivities(nextActivities);
-    setRoutines(nextRoutines);
-    setLogs((current) => {
-      const received = new Set(nextLogs.map((entry) => entry.id));
-      const protectedLogs = current.filter((entry) => confirmedLogs.current.has(entry.id) && !received.has(entry.id));
-      return [...protectedLogs, ...nextLogs];
-    });
-    setInsights(nextInsights);
+    try {
+      const [nextActivities, nextRoutines, nextLogs, nextInsights] = await Promise.all([
+        listActivities(),
+        listRoutines(),
+        listActivityLogs(from, today),
+        getInsights().catch(() => []),
+      ]);
+      if (reloadSeq !== reloadSeqRef.current) return;
+      setActivities(nextActivities);
+      setRoutines(nextRoutines);
+      setLogs((current) => {
+        const received = new Set(nextLogs.map((entry) => entry.id));
+        const protectedLogs = current.filter((entry) => confirmedLogs.current.has(entry.id) && !received.has(entry.id));
+        return [...protectedLogs, ...nextLogs];
+      });
+      setInsights(nextInsights);
+      setLoadError(false);
+    } catch (error) {
+      if (reloadSeq === reloadSeqRef.current) setLoadError(true);
+      throw error;
+    }
   }, []);
 
   useEffect(() => {
@@ -159,7 +166,11 @@ export function useActivitiesData() {
         kind?: 'full' | 'minimum';
         note?: string;
         metrics?: Record<string, unknown>;
+        value?: number;
+        durationMin?: number;
         routineId?: string;
+        clientCompletionId?: string;
+        occurrenceKey?: string;
         /** Caller (ex.: RoutineRunner) emite XP/som/toast — não duplicar aqui. */
         silentFeedback?: boolean;
         /** UI já deu haptic imediato (swipe/check/rotina); ainda emite XP/som/toast. */
@@ -181,8 +192,9 @@ export function useActivitiesData() {
 
       const today = getTodaySaoPaulo();
       const completionKey = [activity.id, options?.routineId ?? 'quick', options?.kind ?? 'full', today].join(':');
-      const clientCompletionId = retryCompletionIds.current.get(completionKey) ?? crypto.randomUUID();
-      retryCompletionIds.current.set(completionKey, clientCompletionId);
+      const clientCompletionId = options?.clientCompletionId ??
+        retryCompletionIds.current.get(completionKey) ?? crypto.randomUUID();
+      if (!options?.clientCompletionId) retryCompletionIds.current.set(completionKey, clientCompletionId);
       const optimisticKey = `optimistic:${activity.id}:${today}`;
       if (options?.optimisticUi) {
         setLogs((prev) => {
@@ -203,7 +215,7 @@ export function useActivitiesData() {
             metrics: options.metrics ?? {},
             note: options.note ?? null,
             duration_min: null,
-            value: null,
+            value: options.value ?? null,
             xp_awarded: 0,
             leaves_awarded: 0,
             source: 'quick',
@@ -216,12 +228,15 @@ export function useActivitiesData() {
       try {
         const result = await completeActivity(activity.id, {
           client_completion_id: clientCompletionId,
+          occurrence_key: options?.occurrenceKey,
           kind: options?.kind ?? 'full',
           note: options?.note,
           metrics: options?.metrics,
+          value: options?.value,
+          duration_min: options?.durationMin,
           routine_id: options?.routineId,
         });
-        retryCompletionIds.current.delete(completionKey);
+        if (!options?.clientCompletionId) retryCompletionIds.current.delete(completionKey);
 
         // Sempre reconcilia o log desta atividade; user/stats só se a resposta não for stale.
         const appliedUser = requestSeq >= lastAppliedUserSeqRef.current;
@@ -369,6 +384,7 @@ export function useActivitiesData() {
     logs,
     insights,
     loading,
+    loadError,
     busyId: busyIds.values().next().value ?? null,
     busyIds,
     isBusy: (id: string) => busyIds.has(id) || inFlightRef.current.has(id),

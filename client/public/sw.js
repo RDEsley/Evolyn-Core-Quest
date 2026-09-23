@@ -40,8 +40,20 @@ self.addEventListener('push', (event) => {
         typeof incoming.data?.url === 'string' && incoming.data.url.startsWith('/')
           ? incoming.data.url
           : '/',
+      reminderId: typeof incoming.data?.reminderId === 'string' ? incoming.data.reminderId : '',
+      occurrenceKey: typeof incoming.data?.occurrenceKey === 'string' ? incoming.data.occurrenceKey : '',
+      actionKind: typeof incoming.data?.actionKind === 'string' ? incoming.data.actionKind : '',
+      waterAmountMl: Number.isFinite(Number(incoming.data?.waterAmountMl))
+        ? Number(incoming.data.waterAmountMl)
+        : undefined,
     },
   };
+
+  const actions = Array.isArray(incoming.actions)
+    ? incoming.actions
+        .filter((item) => item && typeof item.action === 'string' && typeof item.title === 'string')
+        .slice(0, 2)
+    : [];
 
   event.waitUntil(
     self.registration.showNotification(payload.title, {
@@ -50,6 +62,7 @@ self.addEventListener('push', (event) => {
       badge: payload.badge,
       tag: payload.tag,
       data: payload.data,
+      actions,
     }),
   );
 });
@@ -57,15 +70,24 @@ self.addEventListener('push', (event) => {
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const targetUrl = event.notification.data?.url || '/';
+  const action = event.action;
+  const data = event.notification.data || {};
+  const target = new URL(targetUrl, self.location.origin);
+  if (action === 'complete' || action === 'water') {
+    target.searchParams.set('notification_action', action);
+    if (data.reminderId) target.searchParams.set('reminder_id', data.reminderId);
+    if (data.occurrenceKey) target.searchParams.set('occurrence_key', data.occurrenceKey);
+    if (data.waterAmountMl) target.searchParams.set('amount_ml', String(data.waterAmountMl));
+  }
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
       for (const client of clients) {
         if ('focus' in client) {
-          client.navigate(targetUrl);
+          client.navigate(target.toString());
           return client.focus();
         }
       }
-      if (self.clients.openWindow) return self.clients.openWindow(targetUrl);
+      if (self.clients.openWindow) return self.clients.openWindow(target.toString());
       return undefined;
     }),
   );

@@ -365,6 +365,7 @@ export interface PerfilTreino {
 
 export type AbTrainingIntensity = 'leve' | 'moderado' | 'evolyn';
 export type AbTrainingVolume = 'curto' | 'equilibrado' | 'completo';
+export type AbTrainingExperience = NivelUsuario;
 export type AbTrainingEffort = 'leve' | 'moderado' | 'intenso';
 export type AbTrainingMode = 'preset' | 'custom';
 
@@ -385,6 +386,8 @@ export interface AbTrainingCustomConfig {
 export interface AbTrainingProfileV2 {
   version: 2;
   intensity: AbTrainingIntensity;
+  /** ExperiÃªncia de treino abdominal; ausente nos perfis V2 antigos = iniciante. */
+  experience?: AbTrainingExperience;
   training_days: number[];
   volume: AbTrainingVolume;
   /** Descanso desejado entre séries, em segundos. */

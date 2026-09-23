@@ -13,6 +13,7 @@ import {
   resolveCustomControlIntensity,
 } from '../../shared/ab-training-profile.js';
 import { sanitizeAbTrainingProfileV2 } from '../src/utils/ab-training-profile.js';
+import { isEligibleAbdominalExercise } from '../../shared/abdominal-training-catalog.js';
 
 describe('perfil abdominal V2', () => {
   it('deixa o volume controlar a quantidade e a intensidade controlar a dose', () => {
@@ -23,9 +24,7 @@ describe('perfil abdominal V2', () => {
     expect(doseForAbProfile(evolyn, 'reps', 12)).toBe(15);
     expect(doseForAbProfile(evolyn, 'tempo', 30)).toBe(35);
     expect(doseForAbProfile(evolyn, 'tempo', 9999)).toBe(600);
-    expect(doseForAbProfile(moderate, 'reps', 12, 4)).toBeGreaterThan(
-      doseForAbProfile(moderate, 'reps', 12, 1),
-    );
+    expect(doseForAbProfile(moderate, 'reps', 12)).toBe(12);
   });
 
   it('normaliza a agenda, descarta equipamento legado e rejeita versões inválidas', () => {
@@ -38,6 +37,7 @@ describe('perfil abdominal V2', () => {
       equipment: { ab_wheel: true, unknown: true },
     });
     expect(profile?.training_days).toEqual([1, 5]);
+    expect(profile?.experience).toBe('iniciante');
     expect(profile?.rest_seconds).toBe(45);
     expect(profile?.training_reminder).toEqual({ enabled: false, time: '19:00' });
     expect(profile).not.toHaveProperty('equipment');
@@ -125,6 +125,38 @@ describe('perfil abdominal V2', () => {
         rest_seconds: 'invalid',
       }),
     ).toBeNull();
+  });
+
+  it('separa experiência física da intensidade e filtra exercícios incompatíveis', () => {
+    const profile = sanitizeAbTrainingProfileV2({
+      version: 2,
+      intensity: 'evolyn',
+      experience: 'iniciante',
+      volume: 'equilibrado',
+      training_days: [1, 3],
+    });
+    expect(profile?.experience).toBe('iniciante');
+    expect(
+      sanitizeAbTrainingProfileV2({
+        version: 2,
+        intensity: 'leve',
+        experience: 'especialista',
+        volume: 'equilibrado',
+        training_days: [1, 3],
+      }),
+    ).toBeNull();
+    expect(
+      isEligibleAbdominalExercise(
+        { slug: 'windshield-wipers', nivel: 4, contraindicacoes: [] },
+        { level: 'iniciante' },
+      ),
+    ).toBe(false);
+    expect(
+      isEligibleAbdominalExercise(
+        { slug: 'crunch', nivel: 1, contraindicacoes: ['punho'] },
+        { level: 'iniciante', restrictions: ['punho'] },
+      ),
+    ).toBe(false);
   });
 
   it('resolveCustomControlIntensity usa sentido (descanso invertido) e MAX no pico', () => {

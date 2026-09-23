@@ -73,7 +73,7 @@ describe('installed app notification cleanup', () => {
       expect.objectContaining({
         body: 'Seu lembrete está pronto.',
         tag: 'water',
-        data: { source: 'evolyn', url: '/atividades' },
+        data: expect.objectContaining({ source: 'evolyn', url: '/atividades' }),
       }),
     );
   });

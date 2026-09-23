@@ -20,23 +20,26 @@ function MacroTile({
 }: {
   label: string;
   tone: 'protein' | 'carbs' | 'fat';
-  value: number;
+  value: number | null;
   target: number | null | undefined;
   showTarget: boolean;
 }) {
   const pct =
-    showTarget && target != null && target > 0
+    value != null && showTarget && target != null && target > 0
       ? Math.min(100, Math.round((value / target) * 100))
       : null;
+  const shownValue = value == null ? '—' : Math.round(value);
   return (
     <div className={`nutrition-macro-tile is-${tone}`}>
       <strong>
         {label}
         {showTarget && target != null
-          ? `: ${Math.round(value)}/${Math.round(target)} g`
-          : `: ${Math.round(value)} g`}
+          ? `: ${shownValue}/${Math.round(target)} g`
+          : `: ${shownValue} g`}
       </strong>
-      <small>{showTarget && target != null ? `${pct ?? 0}% da meta` : 'hoje'}</small>
+      <small>
+        {value == null ? 'sem registro' : showTarget && target != null ? `${pct ?? 0}% da meta` : 'hoje'}
+      </small>
       {pct != null && (
         <div className="nutrition-bar nutrition-bar--sm" aria-hidden>
           <i style={{ width: `${pct}%` }} />
@@ -56,6 +59,7 @@ export function NutritionDaySummary({
   goal?: NutritionGoal | null;
 }) {
   const totals = day?.totals;
+  const hasLogs = (day?.log_count ?? 0) > 0;
   const targets = day?.targets;
   const hasTargets =
     targets != null &&
@@ -65,17 +69,21 @@ export function NutritionDaySummary({
       targets.carbs_target_g != null ||
       targets.fat_target_g != null);
 
-  const calories = Math.round(totals?.calories ?? 0);
+  const calories = hasLogs ? Math.round(totals?.calories ?? 0) : null;
   const calorieTarget = targets?.calorie_target;
   const remaining =
-    hasTargets && calorieTarget != null ? Math.round(calorieTarget - calories) : null;
+    hasLogs && hasTargets && calorieTarget != null && calories != null
+      ? Math.round(calorieTarget - calories)
+      : null;
   const caloriePct =
-    hasTargets && calorieTarget != null && calorieTarget > 0
+    calories != null && hasLogs && hasTargets && calorieTarget != null && calorieTarget > 0
       ? Math.min(100, Math.round((calories / calorieTarget) * 100))
       : null;
 
   const hint =
-    remaining == null
+    !hasLogs
+      ? 'Ainda não há refeições registradas hoje.'
+      : remaining == null
       ? 'Acompanhe o que você registrou hoje.'
       : remaining > 0
         ? `Faltam ~${remaining} kcal para sua referência de hoje.`
@@ -91,7 +99,7 @@ export function NutritionDaySummary({
       <div className="nutrition-summary__ambient" aria-hidden />
       <div className="nutrition-summary__calories">
         <div className="nutrition-summary__head">
-          <strong className="nutrition-summary__kcal">{calories}</strong>
+          <strong className="nutrition-summary__kcal">{calories ?? '—'}</strong>
           {hasTargets && (
             <span className="nutrition-status-chip is-ref">
               {GOAL_LABEL[goal ?? 'maintain'] ??
@@ -102,7 +110,7 @@ export function NutritionDaySummary({
         <span>
           {hasTargets && calorieTarget != null
             ? `de ${Math.round(calorieTarget)} kcal · ${caloriePct ?? 0}%`
-            : 'kcal hoje'}
+            : hasLogs ? 'kcal hoje' : 'kcal · sem registro'}
         </span>
         {caloriePct != null && (
           <div className="nutrition-bar" aria-hidden>
@@ -115,21 +123,21 @@ export function NutritionDaySummary({
         <MacroTile
           label="Proteína"
           tone="protein"
-          value={totals?.protein_g ?? 0}
+          value={hasLogs ? totals?.protein_g ?? 0 : null}
           target={targets?.protein_target_g}
           showTarget={hasTargets}
         />
         <MacroTile
           label="Carbo"
           tone="carbs"
-          value={totals?.carbs_g ?? 0}
+          value={hasLogs ? totals?.carbs_g ?? 0 : null}
           target={targets?.carbs_target_g}
           showTarget={hasTargets}
         />
         <MacroTile
           label="Gorduras"
           tone="fat"
-          value={totals?.fat_g ?? 0}
+          value={hasLogs ? totals?.fat_g ?? 0 : null}
           target={targets?.fat_target_g}
           showTarget={hasTargets}
         />
