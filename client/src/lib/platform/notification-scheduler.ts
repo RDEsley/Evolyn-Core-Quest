@@ -6,7 +6,13 @@ import {
   type PersonalizedReminder,
 } from '@shared/reminders';
 import { buildWebPushNotificationPayload } from '@shared/notification-catalog';
+import {
+  nativeReminderActionTypeId,
+  reminderActionKind,
+  resolveReminderActionOccurrenceKey,
+} from '@shared/notification-catalog';
 import { Capacitor } from '@capacitor/core';
+import { getTodaySaoPaulo } from '@shared/utils/timezone';
 import { ensureWebPushSubscription } from '@/lib/platform/web-push';
 import {
   androidChannelIdForSound,
@@ -59,12 +65,14 @@ async function deliverFocusedWebReminders(reminders: PersonalizedReminder[]): Pr
     const occurrenceKey = `${reminder.id}:focused:${minuteKey}`;
     const payload = buildWebPushNotificationPayload(reminder, occurrenceKey);
     const registration = await navigator.serviceWorker?.getRegistration('/');
-    const options: NotificationOptions = {
+    const options = {
       body: payload.body,
       icon: payload.icon,
       badge: payload.badge,
       tag: payload.tag,
-    };
+      data: payload.data,
+      actions: payload.actions,
+    } as NotificationOptions;
 
     if (registration) {
       await registration.showNotification(payload.title, options);
@@ -105,6 +113,63 @@ const enqueueNativeSync = createSyncQueue();
 const enqueueWebSync = createSyncQueue();
 
 let foregroundSoundHooked = false;
+let nativeActionListenerReady = false;
+
+async function ensureNativeReminderActions(LocalNotifications: typeof import('@capacitor/local-notifications').LocalNotifications) {
+  await LocalNotifications.registerActionTypes({
+    types: [
+      { id: 'EVOLYN_ACTIVITY', actions: [{ id: 'complete', title: 'Concluir' }, { id: 'snooze', title: 'Adiar 15 min' }] },
+      { id: 'EVOLYN_ROUTINE', actions: [{ id: 'open', title: 'Abrir rotina' }] },
+      { id: 'EVOLYN_WATER', actions: [{ id: 'water', title: 'Registrar copo' }, { id: 'snooze', title: 'Adiar 15 min' }] },
+      { id: 'EVOLYN_MEAL', actions: [{ id: 'open', title: 'Registrar refeição' }] },
+      { id: 'EVOLYN_TRAINING', actions: [{ id: 'open', title: 'Abrir treino' }] },
+      { id: 'EVOLYN_NOTICE', actions: [{ id: 'dismiss', title: 'Dispensar aviso' }, { id: 'snooze', title: 'Adiar 15 min' }] },
+    ],
+  });
+  if (nativeActionListenerReady) return;
+  nativeActionListenerReady = true;
+  await LocalNotifications.addListener('localNotificationActionPerformed', async ({ actionId, notification }) => {
+    const extra = notification.extra ?? {};
+    const reminderId = typeof extra.reminderId === 'string' ? extra.reminderId : '';
+    const baseOccurrenceKey = typeof extra.occurrenceKey === 'string' ? extra.occurrenceKey : '';
+    const occurrenceTime = typeof extra.occurrenceTime === 'string' ? extra.occurrenceTime : '';
+    const occurrenceKey = resolveReminderActionOccurrenceKey(
+      reminderId,
+      baseOccurrenceKey,
+      extra.recurring === true,
+      occurrenceTime,
+      getTodaySaoPaulo(),
+    );
+    if (actionId === 'dismiss') return;
+    if (actionId === 'snooze') {
+      const snoozeKey = `evolyn:snoozed:${reminderId}:${occurrenceKey}`;
+      if (!reminderId || !occurrenceKey || localStorage.getItem(snoozeKey)) return;
+      localStorage.setItem(snoozeKey, '1');
+      await LocalNotifications.schedule({
+        notifications: [{
+          id: numericId(reminderId, `${occurrenceKey}:snooze-15`),
+          title: notification.title,
+          body: notification.body,
+          schedule: { at: new Date(Date.now() + 15 * 60_000) },
+          actionTypeId: nativeReminderActionTypeId(reminderId),
+          extra,
+        }],
+      });
+      return;
+    }
+
+    const url = new URL(typeof extra.url === 'string' ? extra.url : '/', window.location.origin);
+    if (actionId === 'complete' || actionId === 'water') {
+      url.searchParams.set('notification_action', actionId);
+      if (reminderId) url.searchParams.set('reminder_id', reminderId);
+      if (occurrenceKey) url.searchParams.set('occurrence_key', occurrenceKey);
+      if (typeof extra.waterAmountMl === 'number') {
+        url.searchParams.set('amount_ml', String(extra.waterAmountMl));
+      }
+    }
+    window.location.assign(url.toString());
+  });
+}
 
 /**
  * Quando o app está em foreground, o OS pode silenciar/atenuar o canal.
@@ -164,6 +229,13 @@ function numericId(value: string, occurrence: string): number {
   return Math.max(1, hash % 2_000_000_000);
 }
 
+function nativeScheduleKey(schedule: unknown): string {
+  if (!schedule || typeof schedule !== 'object') return '';
+  const value = schedule as { at?: string | Date; on?: Record<string, unknown> };
+  if (value.at) return `at:${new Date(value.at).getTime()}`;
+  return value.on ? `on:${JSON.stringify(value.on)}` : '';
+}
+
 const nativeNotificationScheduler: NotificationScheduler = {
   async permissionState() {
     const { LocalNotifications } = await import('@capacitor/local-notifications');
@@ -181,12 +253,14 @@ const nativeNotificationScheduler: NotificationScheduler = {
     await enqueueNativeSync(async () => {
       const { LocalNotifications } = await import('@capacitor/local-notifications');
       await ensureNativeForegroundSoundHook();
+      await ensureNativeReminderActions(LocalNotifications);
       const permission = await LocalNotifications.checkPermissions();
       const pending = await LocalNotifications.getPending();
       const personalized = pending.notifications.filter((item) => item.extra?.reminderId);
-      if (personalized.length) await LocalNotifications.cancel({ notifications: personalized });
-
-      if (options?.optOut || permission.display !== 'granted') return;
+      if (options?.optOut || permission.display !== 'granted') {
+        if (personalized.length) await LocalNotifications.cancel({ notifications: personalized });
+        return;
+      }
 
       await ensureAndroidNotificationChannels();
 
@@ -222,6 +296,7 @@ const nativeNotificationScheduler: NotificationScheduler = {
                     },
                 channelId: isAndroid ? androidChannelIdForSound(resolved) : undefined,
                 sound: isIos ? reminderSoundIosFile(resolved) : undefined,
+                actionTypeId: nativeReminderActionTypeId(reminder.id),
                 smallIcon: isAndroid ? 'ic_stat_evolyn' : undefined,
                 largeIcon: isAndroid ? resolveNativeLargeIconPath() : undefined,
                 extra: {
@@ -229,6 +304,13 @@ const nativeNotificationScheduler: NotificationScheduler = {
                   icon: reminder.icon,
                   color: reminder.color,
                   sound: resolved,
+                  occurrenceKey: descriptor.occurrenceKey,
+                  recurring: !descriptor.at,
+                  ...(descriptor.on
+                    ? { occurrenceTime: `${String(descriptor.on.hour).padStart(2, '0')}:${String(descriptor.on.minute).padStart(2, '0')}` }
+                    : {}),
+                  actionKind: reminderActionKind(reminder.id),
+                  ...(reminder.waterAmountMl ? { waterAmountMl: reminder.waterAmountMl } : {}),
                   ...(reminderDeepLinkUrl(reminder.id)
                     ? { url: reminderDeepLinkUrl(reminder.id) }
                     : {}),
@@ -243,9 +325,37 @@ const nativeNotificationScheduler: NotificationScheduler = {
         return notification;
       });
 
-      if (packed.length) {
-        const result = await LocalNotifications.schedule({ notifications: packed });
-        if (result.notifications.length !== packed.length) {
+      const desiredById = new Map(packed.map((item) => [item.id, item]));
+      const currentById = new Map(personalized.map((item) => [item.id, item]));
+      const signature = (item: {
+        title?: string;
+        body?: string;
+        schedule?: unknown;
+        extra?: Record<string, unknown>;
+        sound?: string;
+        channelId?: string;
+      }) => JSON.stringify({
+        title: item.title ?? '',
+        body: item.body ?? '',
+        schedule: nativeScheduleKey(item.schedule),
+        extra: item.extra ?? {},
+        sound: item.sound ?? '',
+        channelId: item.channelId ?? '',
+      });
+      const toCancel = personalized.filter((current) => {
+        const desired = desiredById.get(current.id);
+        return !desired || signature(current) !== signature(desired);
+      });
+      if (toCancel.length) await LocalNotifications.cancel({ notifications: toCancel });
+
+      const toSchedule = packed.filter((desired) => {
+        const current = currentById.get(desired.id);
+        return !current || signature(current) !== signature(desired);
+      });
+
+      if (toSchedule.length) {
+        const result = await LocalNotifications.schedule({ notifications: toSchedule });
+        if (result.notifications.length !== toSchedule.length) {
           throw new Error('Nem todas as notificações nativas foram agendadas.');
         }
       }

@@ -9,6 +9,7 @@ import {
   ROUTINES_MAX,
   normalizeActivityReminder,
   normalizeActivitySchedule,
+  isValidActivitySchedule,
   normalizeRoutineItems,
 } from '../../../shared/activities/index.js';
 
@@ -47,10 +48,17 @@ function sanitizeLogMetrics(raw: unknown): Record<string, unknown> | undefined {
 function finiteOptionalNumber(value: unknown, label: string): number | undefined {
   if (value == null) return undefined;
   const parsed = Number(value);
-  if (!Number.isFinite(parsed) || parsed < 0) {
+  if (!Number.isFinite(parsed) || parsed <= 0) {
     throw Object.assign(new Error(`${label} inválido.`), { status: 400 });
   }
   return parsed;
+}
+
+function validatedSchedule(value: unknown) {
+  if (!isValidActivitySchedule(value)) {
+    throw Object.assign(new Error('Agenda inválida. Revise dias, horários e data.'), { status: 400 });
+  }
+  return normalizeActivitySchedule(value);
 }
 
 async function validateRoutineItems(userId: string, raw: unknown) {
@@ -138,7 +146,7 @@ activitiesRouter.post('/', async (req: AuthRequest, res) => {
       metric_unit: req.body?.metric_unit ?? null,
       goal_value: req.body?.goal_value ?? null,
       minimum_value: req.body?.minimum_value ?? null,
-      schedule: normalizeActivitySchedule(req.body?.schedule),
+      schedule: validatedSchedule(req.body?.schedule),
       reminder: normalizeActivityReminder(req.body?.reminder),
       sort_order: existing.length,
     });
@@ -163,7 +171,7 @@ activitiesRouter.patch('/:id', async (req: AuthRequest, res) => {
     if ('metric_unit' in (req.body ?? {})) patch.metric_unit = req.body.metric_unit;
     if ('goal_value' in (req.body ?? {})) patch.goal_value = req.body.goal_value;
     if ('minimum_value' in (req.body ?? {})) patch.minimum_value = req.body.minimum_value;
-    if (req.body?.schedule) patch.schedule = normalizeActivitySchedule(req.body.schedule);
+    if (req.body?.schedule !== undefined) patch.schedule = validatedSchedule(req.body.schedule);
     if (req.body?.reminder) patch.reminder = normalizeActivityReminder(req.body.reminder);
     if (typeof req.body?.sort_order === 'number') patch.sort_order = req.body.sort_order;
     const updated = await Activities.update(req.userId!, String(req.params.id), patch);
@@ -304,7 +312,7 @@ routinesRouter.post('/', async (req: AuthRequest, res) => {
       name,
       icon: req.body?.icon,
       color: req.body?.color,
-      schedule: normalizeActivitySchedule(req.body?.schedule),
+      schedule: validatedSchedule(req.body?.schedule),
       reminder: normalizeActivityReminder(req.body?.reminder),
       items,
     });
@@ -324,7 +332,7 @@ routinesRouter.patch('/:id', async (req: AuthRequest, res) => {
       patch.name = req.body.name.trim().slice(0, ACTIVITY_NAME_MAX);
     if (req.body?.icon) patch.icon = req.body.icon;
     if (req.body?.color) patch.color = req.body.color;
-    if (req.body?.schedule) patch.schedule = normalizeActivitySchedule(req.body.schedule);
+    if (req.body?.schedule !== undefined) patch.schedule = validatedSchedule(req.body.schedule);
     if (req.body?.reminder) patch.reminder = normalizeActivityReminder(req.body.reminder);
     if (typeof req.body?.sort_order === 'number') patch.sort_order = req.body.sort_order;
     const items = Array.isArray(req.body?.items)

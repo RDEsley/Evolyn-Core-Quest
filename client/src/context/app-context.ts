@@ -63,6 +63,7 @@ export interface AppContextValue {
   unlockExercise: (slug: string) => Set<string>;
   unlockExercises: (slugs: string[]) => Set<string>;
   saveWorkout: (payload: CompleteWorkoutPayload) => Promise<{
+    history_id: string;
     xp_ganho: number;
     abdoria_ganha: number;
     xp_breakdown: XpBreakdown | null;

@@ -39,7 +39,7 @@ const MEAL_PATTERNS: Array<{ meal_type: MealType; re: RegExp }> = [
 ];
 
 const TIME_RE = /\b([01]?\d|2[0-3])[:hH]([0-5]\d)\b/;
-const QTY_RE = /^(\d+\/\d+|\d+(?:[.,]\d+)?)\s*(g|kg|ml|l|un|unidade|unidades|colher|colheres|x[ií]cara|xicara|fatia|fatias|por[cç][aã]o|porcao)?\s*(?:de\s+)?(.+)$/i;
+const QTY_RE = /^(\d+\/\d+|\d+(?:[.,]\d+)?)\s*((?:unidades?|colheres?|x[ií]cara|xicara|fatias?|por[cç][aã]o|porcao|kg|ml|g|l|un)\b)?\s*(?:de\s+)?(.+)$/i;
 
 function stripListMarker(line: string): string {
   // A bare leading number is a quantity ("2 ovos"), not a list marker.
@@ -79,6 +79,7 @@ function detectMealHeader(line: string): { meal_type: MealType; time: string | n
 }
 
 function parseItemLine(line: string): Omit<ImportedMealItem, 'matched_food_name' | 'status'> | null {
+  const rawLine = line.trim();
   const cleaned = stripListMarker(line);
   if (cleaned.length < 2) return null;
   if (detectMealHeader(cleaned)) return null;
@@ -87,14 +88,14 @@ function parseItemLine(line: string): Omit<ImportedMealItem, 'matched_food_name'
   if (qty) {
     const normalized = normalizeQuantity(parseQuantity(String(qty[1])), qty[2] ? String(qty[2]) : null);
     return {
-      raw_line: cleaned,
+      raw_line: rawLine,
       food_query: String(qty[3] ?? '').trim(),
       quantity: normalized.quantity,
       unit: normalized.unit,
     };
   }
   return {
-    raw_line: cleaned,
+    raw_line: rawLine,
     food_query: cleaned,
     quantity: null,
     unit: null,
@@ -178,14 +179,7 @@ export function matchImportedItemsToFoods<T extends { name: string; name_fold: s
     ...meal,
     items: meal.items.map((item) => {
       const fold = foldText(item.food_query);
-      let matched: string | null = byFold.get(fold) ?? null;
-      if (!matched) {
-        const candidates = [...byFold.entries()]
-          .filter(([key]) => fold.includes(key) || key.includes(fold))
-          .map(([, name]) => name);
-        // Keep ambiguous matches pending instead of silently choosing the first.
-        if (candidates.length === 1) matched = candidates[0] ?? null;
-      }
+      const matched: string | null = byFold.get(fold) ?? null;
       return {
         ...item,
         matched_food_name: matched,

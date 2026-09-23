@@ -14,7 +14,7 @@ interface ReminderPersonalizePanelProps {
  * lembretes recorrentes (título, mensagem, ícone e cor já vivem na prévia).
  */
 export function ReminderPersonalizePanel({ draft, onChange }: ReminderPersonalizePanelProps) {
-  if (draft.recurrence === 'once') return null;
+  if (draft.recurrence === 'once' || draft.recurrence === 'interval') return null;
 
   return (
     <fieldset className="reminder-extra-times">

@@ -10,7 +10,10 @@ import {
   isDailyMealProgressComplete,
   resolvePlannedMealSlots,
   parseNutritionPlanText,
+  matchImportedItemsToFoods,
   estimateNutritionTargets,
+  enrichMealPlanWithCatalog,
+  pickRecipeSuggestion,
 } from '../../shared/nutrition/index.js';
 
 const rpcMock = vi.fn();
@@ -155,9 +158,9 @@ describe('recommended meal plan meal_type hard rules', () => {
       dayKey: '2026-09-12',
     });
     const summary = summarizeMealPlanDay(meals, 2000, 'maintain');
-    expect(summary.totals.calories).toBeGreaterThan(0);
+    expect(summary.totals.known).toBe(false);
     expect(summary.calorie_target).toBe(2000);
-    expect(summary.plan_vs_target_pct).not.toBeNull();
+    expect(summary.plan_vs_target_pct).toBeNull();
   });
 });
 
@@ -357,6 +360,77 @@ Almoço 12:00
   });
 });
 
+describe('nutrition plan import raw lines', () => {
+  it('keeps list markers and parses compact amounts without losing servings', () => {
+    const parsed = parseNutritionPlanText(`
+Lunch 12:00
+1. 150g rice
+2 eggs
+1 unidade banana
+`);
+    const items = parsed.meals[0]!.items;
+    expect(items.map((item) => item.raw_line)).toEqual(['1. 150g rice', '2 eggs', '1 unidade banana']);
+    expect(items.map((item) => [item.food_query, item.quantity, item.unit])).toEqual([
+      ['rice', 150, 'g'],
+      ['eggs', 2, null],
+      ['banana', 1, 'unidade'],
+    ]);
+  });
+
+  it('matches only an exact catalog name and keeps approximations pending', () => {
+    const parsed = parseNutritionPlanText(`
+Lunch 12:00
+150 g rice with vegetables and protein
+`);
+    const matched = matchImportedItemsToFoods(parsed, [
+      { name: 'Brown rice', name_fold: 'brown rice' },
+    ]);
+    expect(matched.meals[0]?.items[0]).toMatchObject({
+      matched_food_name: null,
+      status: 'unmatched',
+      raw_line: '150 g rice with vegetables and protein',
+    });
+  });
+});
+
+describe('nutrition plan macro provenance', () => {
+  const basePlan = {
+    slot_id: 'imported:lunch:1',
+    meal_type: 'lunch' as const,
+    foods: [{ name: 'Rice', pinned: true, quantity: 150, unit: 'g' }],
+    message: 'Imported',
+    macros: { calories: 0, protein_g: 0, carbs_g: 0, fat_g: 0, known: false },
+  };
+  const catalogFood = {
+    id: 'food-rice', owner_user_id: null, source: 'global' as const, name: 'Rice', emoji: null,
+    brand: null, serving_description: '100 g', serving_grams: 100, calories: 120,
+    protein_g: 3, carbs_g: 25, fat_g: 1, fiber_g: 2, sodium_mg: null,
+    name_fold: 'rice', verified: true, archived_at: null, created_at: '', updated_at: '',
+  };
+
+  it('scales catalog values for grams and leaves unsupported household units unknown', () => {
+    const [scaled] = enrichMealPlanWithCatalog([basePlan], [catalogFood]);
+    expect(scaled?.foods[0]).toMatchObject({ food_id: 'food-rice', resolved_quantity: 1.5 });
+    expect(scaled?.macros).toMatchObject({ calories: 180, protein_g: 4.5, known: true });
+
+    const [pending] = enrichMealPlanWithCatalog([{
+      ...basePlan,
+      foods: [{ name: 'Rice', pinned: true, quantity: 0.5, unit: 'xÃ­cara' }],
+    }], [catalogFood]);
+    expect(pending?.foods[0]).toMatchObject({ food_id: null, macros: null });
+    expect(pending?.macros.known).toBe(false);
+  });
+
+  it('does not assume one serving when an imported amount is missing', () => {
+    const [pending] = enrichMealPlanWithCatalog([{
+      ...basePlan,
+      foods: [{ name: 'Rice', pinned: true, quantity: null, unit: null }],
+    }], [catalogFood]);
+    expect(pending?.foods[0]).toMatchObject({ food_id: null, resolved_quantity: null, macros: null });
+    expect(pending?.macros.known).toBe(false);
+  });
+});
+
 describe('nutrition target estimator safety', () => {
   const base = {
     goal: 'maintain' as const,
@@ -373,5 +447,18 @@ describe('nutrition target estimator safety', () => {
 
   it('não mascara um alvo fora do envelope calórico', () => {
     expect(estimateNutritionTargets(base)).toBeNull();
+  });
+});
+
+describe('recipe suggestion restrictions', () => {
+  it('does not recommend a recipe without ingredient data when restrictions are active', () => {
+    const recipe = {
+      id: 'r1', owner_user_id: null, source: 'global' as const, name: 'Quick meal',
+      description: null, servings: 1, prep_minutes: 5, difficulty: 'easy' as const,
+      meal_types: ['lunch' as const], tags: [], instructions: [], verified: true,
+      archived_at: null, created_at: '', updated_at: '',
+    };
+    expect(pickRecipeSuggestion([recipe], { seed: '2026-09-23' })).toEqual(recipe);
+    expect(pickRecipeSuggestion([recipe], { has_unverified_food_restrictions: true })).toBeNull();
   });
 });

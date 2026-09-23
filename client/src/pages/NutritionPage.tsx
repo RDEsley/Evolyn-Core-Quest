@@ -15,12 +15,13 @@ import {
 } from '@/lib/api/nutrition';
 import {
   MEAL_TYPE_LABELS,
-  pickRecipeSuggestion,
+  pickRecipeSuggestions,
   type MealType,
   type NutritionProfile,
   type RecipeRecord,
 } from '@shared/nutrition';
 import { addDaysSaoPaulo, getTodaySaoPaulo } from '@shared/utils/timezone';
+import { idempotencyKeyToUuid } from '@shared/utils/idempotency';
 import { NutritionSetupWizard } from '@/features/nutrition/NutritionSetupWizard';
 import { NutritionToday } from '@/features/nutrition/NutritionToday';
 import { NutritionRecipes } from '@/features/nutrition/NutritionRecipes';
@@ -42,15 +43,16 @@ export function NutritionPage() {
   const today = getTodaySaoPaulo();
 
   const initialTab = searchParams.get('tab');
-  const [tab, setTab] = useState<TabId>(
-    initialTab === 'receitas' || initialTab === 'progresso' ? initialTab : 'hoje',
-  );
-  const [tabAnimKey, setTabAnimKey] = useState(0);
+  const initialTabId: TabId = initialTab === 'receitas' || initialTab === 'progresso' ? initialTab : 'hoje';
+  const [tab, setTab] = useState<TabId>(initialTabId);
+  const [visitedTabs, setVisitedTabs] = useState<Set<TabId>>(() => new Set([initialTabId]));
   const [profile, setProfile] = useState<NutritionProfile | null>(null);
   const [day, setDay] = useState<DayPayload | null>(null);
   const [previousDay, setPreviousDay] = useState<DayPayload | null>(null);
-  const [recipeSuggestion, setRecipeSuggestion] = useState<RecipeRecord | null>(null);
+  const [recipeSuggestions, setRecipeSuggestions] = useState<RecipeRecord[]>([]);
   const [initialLoading, setInitialLoading] = useState(true);
+  const [profileLoadError, setProfileLoadError] = useState(false);
+  const [dayLoadError, setDayLoadError] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [wizardMode, setWizardMode] = useState<'first' | 'edit' | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -77,8 +79,13 @@ export function NutritionPage() {
     const isInitial = !hasLoadedOnceRef.current;
     if (isInitial) setInitialLoading(true);
     else setRefreshing(true);
+    setProfileLoadError(false);
+    setDayLoadError(false);
     try {
-      const nextProfile = await getNutritionProfile();
+      const nextProfile = await getNutritionProfile().catch((error: unknown) => {
+        setProfileLoadError(true);
+        throw error;
+      });
       if (generation !== reloadGenerationRef.current) return;
       setProfile(nextProfile);
       if (!nextProfile?.setup_completed_at) {
@@ -87,8 +94,11 @@ export function NutritionPage() {
         return;
       }
       const [nextDay, priorDay, recipes] = await Promise.all([
-        getNutritionDay(today),
-        getNutritionDay(addDaysSaoPaulo(today, -1)),
+        getNutritionDay(today).catch((error: unknown) => {
+          setDayLoadError(true);
+          throw error;
+        }),
+        getNutritionDay(addDaysSaoPaulo(today, -1)).catch(() => null),
         listRecipes().catch(() => [] as RecipeRecord[]),
       ]);
       if (generation !== reloadGenerationRef.current) return;
@@ -99,12 +109,22 @@ export function NutritionPage() {
         nextReminder && nextReminder.meal_type !== 'custom'
           ? nextReminder.meal_type
           : undefined;
-      setRecipeSuggestion(
-        pickRecipeSuggestion(recipes, {
+      setRecipeSuggestions(
+        pickRecipeSuggestions(recipes, {
           seed: today,
           max_prep_minutes: 15,
           meal_type: nextMealType,
           prefer_verified: true,
+          has_unverified_food_restrictions: Boolean(
+            nextProfile.preferences.vegan ||
+              nextProfile.preferences.vegetarian ||
+              nextProfile.preferences.lactose_free ||
+              nextProfile.preferences.diet_style === 'vegan' ||
+              nextProfile.preferences.diet_style === 'vegetarian' ||
+              nextProfile.preferences.diet_style === 'lactose_free' ||
+              nextProfile.preferences.allergies?.length ||
+              nextProfile.preferences.avoid_foods?.length,
+          ),
         }),
       );
       hasLoadedOnceRef.current = true;
@@ -117,6 +137,22 @@ export function NutritionPage() {
         setInitialLoading(false);
         setRefreshing(false);
       }
+    }
+  }, [today]);
+
+  const refreshCurrentDay = useCallback(async () => {
+    const generation = ++reloadGenerationRef.current;
+    setRefreshing(true);
+    try {
+      const currentDay = await getNutritionDay(today);
+      if (generation !== reloadGenerationRef.current) return;
+      setDay(currentDay);
+      setDayLoadError(false);
+    } catch (error) {
+      if (generation === reloadGenerationRef.current) setDayLoadError(true);
+      showGameToast(getErrorMessage(error, 'NÃ£o foi possÃ­vel atualizar o registro de hoje.'), { variant: 'error' });
+    } finally {
+      if (generation === reloadGenerationRef.current) setRefreshing(false);
     }
   }, [today]);
 
@@ -144,6 +180,7 @@ export function NutritionPage() {
     const refeicao = searchParams.get('refeicao');
     if (acao === 'registrar') {
       setTab('hoje');
+      setVisitedTabs((current) => new Set(current).add('hoje'));
       if (isMealTypeParam(refeicao)) setMealType(refeicao);
       setPickerOpen(true);
       const next = new URLSearchParams(searchParams);
@@ -152,6 +189,7 @@ export function NutritionPage() {
       setSearchParams(next, { replace: true });
     } else if (acao === 'registrar-peso') {
       setTab('progresso');
+      setVisitedTabs((current) => new Set(current).add('progresso'));
       setWeightOpen(true);
       const next = new URLSearchParams(searchParams);
       next.delete('acao');
@@ -172,7 +210,7 @@ export function NutritionPage() {
 
   const selectTab = (id: TabId) => {
     setTab(id);
-    setTabAnimKey((value) => value + 1);
+    setVisitedTabs((current) => new Set(current).add(id));
     const next = new URLSearchParams(searchParams);
     if (id === 'hoje') next.delete('tab');
     else next.set('tab', id);
@@ -183,43 +221,12 @@ export function NutritionPage() {
     if (removingIdsRef.current.has(id)) return;
     removingIdsRef.current.add(id);
     setRemovingIds((ids) => new Set(ids).add(id));
-    const previous = day;
-    const removed = day?.meals.flatMap((meal) => meal.logs).find((log) => log.id === id);
-    if (day && removed) {
-      const subtract = (value: number, amount: number | null | undefined) =>
-        Math.max(0, value - Number(amount ?? 0));
-      setDay({
-        ...day,
-        log_count: Math.max(0, day.log_count - 1),
-        totals: {
-          calories: subtract(day.totals.calories, removed.calories),
-          protein_g: subtract(day.totals.protein_g, removed.protein_g),
-          carbs_g: subtract(day.totals.carbs_g, removed.carbs_g),
-          fat_g: subtract(day.totals.fat_g, removed.fat_g),
-          fiber_g: subtract(day.totals.fiber_g ?? 0, removed.fiber_g),
-        },
-        meals: day.meals.map((meal) =>
-          meal.meal_type !== removed.meal_type
-            ? meal
-            : {
-                ...meal,
-                logs: meal.logs.filter((log) => log.id !== id),
-                totals: {
-                  calories: subtract(meal.totals.calories, removed.calories),
-                  protein_g: subtract(meal.totals.protein_g, removed.protein_g),
-                  carbs_g: subtract(meal.totals.carbs_g, removed.carbs_g),
-                  fat_g: subtract(meal.totals.fat_g, removed.fat_g),
-                  fiber_g: subtract(meal.totals.fiber_g ?? 0, removed.fiber_g),
-                },
-              },
-        ),
-      });
-    }
     try {
       await deleteFoodLog(id);
+      await refreshCurrentDay();
       showGameToast('Registro removido.', { variant: 'info' });
     } catch (error) {
-      setDay(previous);
+      await refreshCurrentDay();
       showGameToast(getErrorMessage(error, 'Não foi possível remover.'), { variant: 'error' });
     } finally {
       removingIdsRef.current.delete(id);
@@ -236,10 +243,18 @@ export function NutritionPage() {
     repeatingMealsRef.current.add(meal);
     setRepeatingMeals((meals) => new Set(meals).add(meal));
     try {
+      const fromDay = addDaysSaoPaulo(today, -1);
+      const sourceLogIds = (previousDay?.meals.find((entry) => entry.meal_type === meal)?.logs ?? [])
+        .map((entry) => entry.id)
+        .sort();
+      const idempotencyKey = await idempotencyKeyToUuid(
+        `repeat-meal:${fromDay}:${today}:${meal}:${sourceLogIds.join(',')}`,
+      );
       const created = await repeatMeal({
-        from_day: addDaysSaoPaulo(today, -1),
+        from_day: fromDay,
         to_day: today,
         meal_type: meal,
+        idempotency_key: idempotencyKey,
       });
       if (created.length === 0) {
         showGameToast('Não há itens nessa refeição de ontem.', { variant: 'info' });
@@ -250,7 +265,7 @@ export function NutritionPage() {
         { variant: 'success' },
       );
       pulseLogged();
-      await reload();
+      await refreshCurrentDay();
     } catch (error) {
       showGameToast(getErrorMessage(error, 'Não foi possível repetir a refeição.'), {
         variant: 'error',
@@ -277,7 +292,6 @@ export function NutritionPage() {
     if (skipBusyMealsRef.current.has(meal)) return;
     skipBusyMealsRef.current.add(meal);
     setSkipBusyMeals((meals) => new Set(meals).add(meal));
-    const previous = day;
     setDay((current) =>
       current
         ? {
@@ -295,7 +309,7 @@ export function NutritionPage() {
       );
       showGameToast(`${MEAL_TYPE_LABELS[meal]} marcada como pulada.`, { variant: 'info' });
     } catch (error) {
-      setDay(previous);
+      await refreshCurrentDay();
       showGameToast(getErrorMessage(error, 'Não foi possível marcar como pulada.'), {
         variant: 'error',
       });
@@ -313,7 +327,6 @@ export function NutritionPage() {
     if (skipBusyMealsRef.current.has(meal)) return;
     skipBusyMealsRef.current.add(meal);
     setSkipBusyMeals((meals) => new Set(meals).add(meal));
-    const previous = day;
     setDay((current) =>
       current
         ? {
@@ -331,7 +344,7 @@ export function NutritionPage() {
       );
       showGameToast(`${MEAL_TYPE_LABELS[meal]} de volta ao plano.`, { variant: 'success' });
     } catch (error) {
-      setDay(previous);
+      await reload();
       showGameToast(getErrorMessage(error, 'Não foi possível desfazer.'), { variant: 'error' });
     } finally {
       skipBusyMealsRef.current.delete(meal);
@@ -348,6 +361,30 @@ export function NutritionPage() {
       <div className="nutrition-page flex flex-col gap-4 pb-24">
         <GamePageHeader title="Alimentação" />
         <NutritionSkeleton />
+      </div>
+    );
+  }
+
+  if (!profile && profileLoadError) {
+    return (
+      <div className="nutrition-page flex flex-col gap-4 pb-24" role="alert">
+        <GamePageHeader title="Alimentação" />
+        <p>Não foi possível carregar seu perfil. Tente novamente.</p>
+        <button type="button" onClick={() => void reload()} disabled={refreshing}>
+          {refreshing ? 'Carregando…' : 'Tentar novamente'}
+        </button>
+      </div>
+    );
+  }
+
+  if (profile && dayLoadError) {
+    return (
+      <div className="nutrition-page flex flex-col gap-4 pb-24" role="alert">
+        <GamePageHeader title="Alimentação" />
+        <p>Não foi possível carregar o diário de hoje. Seus registros não foram alterados.</p>
+        <button type="button" onClick={() => void reload()} disabled={refreshing}>
+          {refreshing ? 'Carregando…' : 'Tentar novamente'}
+        </button>
       </div>
     );
   }
@@ -372,6 +409,7 @@ export function NutritionPage() {
             void reload();
             if (options?.openImport) {
               setTab('progresso');
+              setVisitedTabs((current) => new Set(current).add('progresso'));
               setRequestPlanImport(true);
             }
           }}
@@ -411,13 +449,13 @@ export function NutritionPage() {
 
       {initialLoading && <NutritionSkeleton />}
 
-      {!initialLoading && setupComplete && tab === 'hoje' && (
-        <div key={`hoje-${tabAnimKey}`} className="nutrition-tab-panel">
+      {!initialLoading && setupComplete && visitedTabs.has('hoje') && (
+        <div className="nutrition-tab-panel" hidden={tab !== 'hoje'}>
           <NutritionToday
             profile={profile!}
             day={day}
             previousDay={previousDay}
-            recipeSuggestion={recipeSuggestion}
+            recipeSuggestions={recipeSuggestions}
             onOpenMeal={openMeal}
             onRemoveLog={(id) => void removeLog(id)}
             onOpenRecipe={setRecipeId}
@@ -438,8 +476,8 @@ export function NutritionPage() {
         </div>
       )}
 
-      {!initialLoading && setupComplete && tab === 'receitas' && (
-        <div key={`receitas-${tabAnimKey}`} className="nutrition-tab-panel">
+      {!initialLoading && setupComplete && visitedTabs.has('receitas') && (
+        <div className="nutrition-tab-panel" hidden={tab !== 'receitas'}>
           <NutritionRecipes onOpenRecipe={setRecipeId} />
         </div>
       )}
@@ -465,7 +503,7 @@ export function NutritionPage() {
         onClose={() => setPickerOpen(false)}
         onLogged={() => {
           pulseLogged();
-          void reload();
+          void refreshCurrentDay();
         }}
       />
 
@@ -475,7 +513,7 @@ export function NutritionPage() {
         onClose={() => setRecipeId(null)}
         onLogged={() => {
           pulseLogged();
-          void reload();
+          void refreshCurrentDay();
         }}
       />
 
@@ -491,6 +529,7 @@ export function NutritionPage() {
             void reload();
             if (options?.openImport) {
               setTab('progresso');
+              setVisitedTabs((current) => new Set(current).add('progresso'));
               setRequestPlanImport(true);
             }
           }}

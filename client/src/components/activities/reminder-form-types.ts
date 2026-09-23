@@ -1,7 +1,7 @@
 import type { PersonalNotificationColor, PersonalNotificationIcon } from '@shared/reminders';
 import type { ReminderSoundId } from '@shared/reminder-sounds';
 
-export type RecurrenceDraft = 'once' | 'daily' | 'weekdays';
+export type RecurrenceDraft = 'once' | 'daily' | 'weekdays' | 'interval';
 
 /** Campos do rascunho de lembrete editáveis diretamente na prévia. */
 export interface ReminderDraftSlice {
@@ -11,6 +11,9 @@ export interface ReminderDraftSlice {
   onceDate: string;
   times: string[];
   weekdays: number[];
+  intervalMinutes: number;
+  intervalStart: string;
+  intervalEnd: string;
   icon: PersonalNotificationIcon;
   color: PersonalNotificationColor;
   sound: ReminderSoundId;

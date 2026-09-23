@@ -71,10 +71,10 @@ export async function completeActivity(userId: string, input: CompleteActivityIn
   const dayKey = getTodaySaoPaulo(now);
   const kind: ActivityLogKind = input.kind === 'minimum' ? 'minimum' : 'full';
   const metrics = sanitizeCompletionMetrics(input.metrics);
-  if (input.durationMin != null && (!Number.isFinite(input.durationMin) || input.durationMin < 0)) {
+  if (input.durationMin != null && (!Number.isFinite(input.durationMin) || input.durationMin <= 0)) {
     throw Object.assign(new Error('Duração inválida.'), { status: 400 });
   }
-  if (input.value != null && (!Number.isFinite(input.value) || input.value < 0)) {
+  if (input.value != null && (!Number.isFinite(input.value) || input.value <= 0)) {
     throw Object.assign(new Error('Valor inválido.'), { status: 400 });
   }
 

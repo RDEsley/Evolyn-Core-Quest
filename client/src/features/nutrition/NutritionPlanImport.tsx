@@ -234,8 +234,7 @@ export function NutritionPlanImport({
 
       const next = await upsertNutritionProfile({
         preferences: {
-          ...profile.preferences,
-          planned_meal_slots: slots.length > 0 ? slots : profile.preferences.planned_meal_slots,
+          ...(slots.length > 0 ? { planned_meal_slots: slots } : {}),
           meal_reminders: nextReminders,
           plan_imported_at: new Date().toISOString(),
           imported_meal_plan: {

@@ -4,6 +4,7 @@ import {
   getHourSaoPaulo,
   getTodaySaoPaulo,
   getWeekStartSaoPaulo,
+  isValidDayKey,
   startOfDaySaoPaulo,
 } from '../../shared/utils/timezone.js';
 
@@ -21,6 +22,14 @@ afterAll(() => {
 });
 
 describe('limites do dia em America/Sao_Paulo', () => {
+  it('aceita apenas datas civis reais em formato canônico', () => {
+    expect(isValidDayKey('2026-09-23')).toBe(true);
+    expect(isValidDayKey('2026-02-29')).toBe(false);
+    expect(isValidDayKey('2026-13-01')).toBe(false);
+    expect(isValidDayKey('2026-9-03')).toBe(false);
+    expect(isValidDayKey(null)).toBe(false);
+  });
+
   it('inclui atividades feitas depois das 21h quando o servidor está em UTC', () => {
     const lateEvening = new Date('2026-08-11T02:34:54.836Z'); // 10/08, 23:34 em SP
     const earlierActivity = new Date('2026-08-10T21:00:00.000Z'); // 10/08, 18:00 em SP

@@ -1,4 +1,4 @@
-import { getHourSaoPaulo, getSaoPauloWeekday } from '../utils/timezone.js';
+import { addDaysSaoPaulo, getHourSaoPaulo, getSaoPauloWeekday } from '../utils/timezone.js';
 import { consistencyLast30Days, type ConsistencyLog } from './consistency.js';
 
 export type InsightConfidence = 'low' | 'medium' | 'high';
@@ -12,13 +12,20 @@ export interface EvolynInsight {
 
 interface InsightInput {
   todayKey: string;
-  activities: Array<{ id: string; name: string; metric_kind?: string; metric_unit?: string | null }>;
+  activities: Array<{
+    id: string;
+    name: string;
+    created_at?: string | null;
+    metric_kind?: string;
+    metric_unit?: string | null;
+  }>;
   logs: Array<
     ConsistencyLog & {
       completed_at?: string;
       duration_min?: number | null;
       value?: number | null;
       metrics?: Record<string, unknown>;
+      kind?: 'full' | 'minimum';
     }
   >;
   activeDayKeys: string[];
@@ -33,10 +40,17 @@ function hourFromIso(iso?: string): number | null {
 
 export function buildDeterministicInsights(input: InsightInput): EvolynInsight[] {
   const insights: EvolynInsight[] = [];
-  const logs30 = input.logs.filter((log) => log.day_key <= input.todayKey);
+  const startKey = addDaysSaoPaulo(input.todayKey, -29);
+  const logs30 = input.logs.filter((log) => log.day_key >= startKey && log.day_key <= input.todayKey);
 
   for (const activity of input.activities) {
-    const consistency = consistencyLast30Days(activity.id, logs30, input.todayKey, 7);
+    const consistency = consistencyLast30Days(
+      activity.id,
+      logs30,
+      input.todayKey,
+      7,
+      activity.created_at,
+    );
     if (consistency.days_done >= 6) {
       insights.push({
         id: `consistencia_7_${activity.id}`,
@@ -49,6 +63,7 @@ export function buildDeterministicInsights(input: InsightInput): EvolynInsight[]
 
   const weekdayCounts = [0, 0, 0, 0, 0, 0, 0];
   for (const key of input.activeDayKeys) {
+    if (key < startKey || key > input.todayKey) continue;
     weekdayCounts[getSaoPauloWeekday(new Date(`${key}T15:00:00.000Z`))] += 1;
   }
   const bestWeekday = weekdayCounts.indexOf(Math.max(...weekdayCounts));
@@ -62,36 +77,37 @@ export function buildDeterministicInsights(input: InsightInput): EvolynInsight[]
     });
   }
 
-  const distanceActivities = new Map(
+  const activityUnits = new Map(
     input.activities
-      .filter((activity) => activity.metric_unit?.toLowerCase() === 'km')
-      .map((activity) => [activity.id, activity]),
+      .map((activity) => [activity.id, activity.metric_unit?.trim().toLowerCase() ?? ''] as const)
+      .filter(([, unit]) => unit === 'km' || unit === 'm'),
   );
-  const walkLogs = logs30.filter((log) => {
+  const distanceByActivityDay = new Map<string, { km: number; full: boolean }>();
+  for (const log of logs30) {
     const explicitKm = log.metrics?.distancia_km;
-    const activityIsDistance = log.activity_id ? distanceActivities.has(log.activity_id) : false;
-    const unit = String(log.metrics?.unit ?? log.metrics?.unidade ?? '').toLowerCase();
-    const km = explicitKm ?? (activityIsDistance && (unit === 'km' || unit === '') ? log.value : null);
-    return (explicitKm != null || activityIsDistance) && Number.isFinite(Number(km)) && Number(km) > 0;
-  });
-  const walkKm = walkLogs.reduce(
-    (sum, log) => {
-      const activityIsDistance = log.activity_id ? distanceActivities.has(log.activity_id) : false;
-      const unit = String(log.metrics?.unit ?? log.metrics?.unidade ?? '').toLowerCase();
-      const km = log.metrics?.distancia_km ?? (activityIsDistance && (unit === 'km' || unit === '') ? log.value : 0);
-      return sum + Number(km ?? 0);
-    },
-    0,
-  );
-  if (walkKm >= 10) {
+    const unit = explicitKm != null
+      ? 'km'
+      : String(log.metrics?.unit ?? log.metrics?.unidade ?? '').trim().toLowerCase() ||
+        (log.activity_id ? activityUnits.get(log.activity_id) : '');
+    const value = Number(log.metrics?.distancia_km ?? log.metrics?.distance ?? log.value);
+    if (!Number.isFinite(value) || value <= 0 || (unit !== 'km' && unit !== 'm')) continue;
+    const km = unit === 'm' ? value / 1000 : value;
+    const key = `${log.activity_id ?? 'unknown'}|${log.day_key}`;
+    const existing = distanceByActivityDay.get(key);
+    const isFull = log.kind === 'full';
+    if (!existing || (isFull && !existing.full) || (isFull === existing.full && km > existing.km)) {
+      distanceByActivityDay.set(key, { km, full: isFull });
+    }
+  }
+  const distanceKm = [...distanceByActivityDay.values()].reduce((sum, row) => sum + row.km, 0);
+  if (distanceKm >= 10) {
     insights.push({
       id: 'km_semana',
-      title: `Você caminhou ${walkKm.toFixed(0)} km no período`,
-      body: 'Soma das distâncias que você registrou nas atividades.',
-      confidence: walkLogs.length >= 3 ? 'high' : 'low',
+      title: `Você registrou ${distanceKm.toFixed(0)} km em atividades`,
+      body: 'Distância informada em atividades nos últimos 30 dias.',
+      confidence: distanceByActivityDay.size >= 3 ? 'high' : 'low',
     });
   }
-
   const studyHours = new Map<string, number>();
   for (const log of logs30) {
     const hour = hourFromIso(log.completed_at);

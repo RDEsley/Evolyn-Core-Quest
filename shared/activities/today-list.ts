@@ -10,6 +10,34 @@ import type {
 
 export type ActivityListFilter = 'todas' | 'hoje' | 'mente' | 'corpo' | 'vida' | 'outros';
 
+/** The Today tab represents a scheduled habit once; all reminder times remain visible. */
+export function groupDailyActivityOccurrences(occurrences: ActivityOccurrence[]): ActivityOccurrence[] {
+  const grouped = new Map<string, ActivityOccurrence>();
+  for (const occurrence of occurrences) {
+    const existing = grouped.get(occurrence.activity_id);
+    if (!existing) {
+      grouped.set(occurrence.activity_id, {
+        ...occurrence,
+        occurrence_key: occurrence.occurrence_key.split('@')[0] ?? occurrence.occurrence_key,
+        scheduled_times: occurrence.time ? [occurrence.time] : [],
+      });
+      continue;
+    }
+    if (occurrence.time && !existing.scheduled_times?.includes(occurrence.time)) {
+      existing.scheduled_times = [...(existing.scheduled_times ?? []), occurrence.time].sort();
+    }
+    if (occurrence.status === 'done') {
+      existing.status = 'done';
+      existing.log_id = occurrence.log_id;
+      existing.kind = occurrence.kind;
+    }
+  }
+  return [...grouped.values()].map((occurrence) => ({
+    ...occurrence,
+    time: occurrence.scheduled_times?.[0] ?? null,
+  }));
+}
+
 export function matchesActivityCategoryFilter(
   category: ActivityCategory | string | undefined,
   filter: ActivityListFilter,

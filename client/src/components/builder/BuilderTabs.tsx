@@ -1,4 +1,4 @@
-import { Dumbbell, Swords } from 'lucide-react';
+import { Bookmark, CalendarDays } from 'lucide-react';
 
 export type BuilderTab = 'train' | 'customize';
 
@@ -19,8 +19,8 @@ export function BuilderTabs({ active, onChange }: Props) {
         className={`game-tab flex items-center justify-center gap-2${active === 'train' ? ' game-tab--active' : ''}`}
         onClick={() => onChange('train')}
       >
-        <Swords size={16} aria-hidden />
-        Treinar agora
+        <CalendarDays size={16} aria-hidden />
+        Hoje
       </button>
       <button
         type="button"
@@ -31,8 +31,8 @@ export function BuilderTabs({ active, onChange }: Props) {
         className={`game-tab flex items-center justify-center gap-2${active === 'customize' ? ' game-tab--active' : ''}`}
         onClick={() => onChange('customize')}
       >
-        <Dumbbell size={16} aria-hidden />
-        Criar/personalizar
+        <Bookmark size={16} aria-hidden />
+        Meus treinos
       </button>
     </div>
   );

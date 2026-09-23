@@ -8,6 +8,14 @@ export function getTodaySaoPaulo(date = new Date()): string {
   }).format(date);
 }
 
+/** Accepts only a real civil calendar date in the canonical YYYY-MM-DD form. */
+export function isValidDayKey(dayKey: unknown): dayKey is string {
+  if (typeof dayKey !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(dayKey)) return false;
+  const [year, month, day] = dayKey.split('-').map(Number);
+  const parsed = new Date(Date.UTC(year, month - 1, day));
+  return parsed.toISOString().slice(0, 10) === dayKey;
+}
+
 /** Soma dias civis em SP a partir de uma chave `YYYY-MM-DD`. */
 export function addDaysSaoPaulo(dayKey: string, delta: number): string {
   const [y, m, d] = dayKey.split('-').map(Number);
