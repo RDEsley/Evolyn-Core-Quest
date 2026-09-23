@@ -9,6 +9,8 @@ export type RecipeSuggestionContext = {
   seed?: string | null;
   /** Preferir receitas verificadas quando houver opções. */
   prefer_verified?: boolean;
+  /** Recipe listings do not include verifiable ingredient restrictions. */
+  has_unverified_food_restrictions?: boolean;
 };
 
 function stableIndex(seed: string, length: number): number {
@@ -29,12 +31,13 @@ function inferMealTypeFromHour(hour: number): MealType {
 }
 
 /** Escolhe uma receita global/usuário adequada ao contexto — nunca usa recipes[0] cegamente. */
-export function pickRecipeSuggestion(
+export function pickRecipeSuggestions(
   recipes: RecipeRecord[],
   context: RecipeSuggestionContext = {},
-): RecipeRecord | null {
+): RecipeRecord[] {
+  if (context.has_unverified_food_restrictions) return [];
   const active = recipes.filter((row) => !row.archived_at);
-  if (active.length === 0) return null;
+  if (active.length === 0) return [];
 
   let pool = [...active];
 
@@ -64,10 +67,13 @@ export function pickRecipeSuggestion(
     return a.name.localeCompare(b.name, 'pt-BR');
   });
 
-  if (context.seed?.trim()) {
-    const idx = stableIndex(context.seed.trim(), pool.length);
-    return pool[idx] ?? pool[0] ?? null;
-  }
+  const start = context.seed?.trim() ? stableIndex(context.seed.trim(), pool.length) : 0;
+  return Array.from({ length: Math.min(3, pool.length) }, (_, index) => pool[(start + index) % pool.length]!);
+}
 
-  return pool[0] ?? null;
+export function pickRecipeSuggestion(
+  recipes: RecipeRecord[],
+  context: RecipeSuggestionContext = {},
+): RecipeRecord | null {
+  return pickRecipeSuggestions(recipes, context)[0] ?? null;
 }

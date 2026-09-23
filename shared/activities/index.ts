@@ -44,6 +44,7 @@ export {
   isTodaySchedule,
   normalizeActivityReminder,
   normalizeActivitySchedule,
+  isValidActivitySchedule,
   periodFromHour,
 } from './schedule.js';
 export {
@@ -96,6 +97,7 @@ export {
 } from './day-guide.js';
 export {
   backlogOccurrenceForActivity,
+  groupDailyActivityOccurrences,
   filterTodayTabOccurrences,
   matchesActivityCategoryFilter,
   occurrenceListKey,

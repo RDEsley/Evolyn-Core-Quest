@@ -153,6 +153,7 @@ export function repeatMeal(body: {
   from_day: string;
   to_day?: string;
   meal_type: MealType;
+  idempotency_key: string;
 }): Promise<FoodLogRecord[]> {
   return fetchJson('/nutrition/logs/repeat-meal', {
     method: 'POST',
@@ -177,8 +178,8 @@ export function getNutritionStats(days = 30): Promise<{
   avg_calories: number | null;
   avg_protein_g: number | null;
   meals_logged: number;
-  meals_planned: number;
-  consistency_pct: number;
+  meals_planned: number | null;
+  consistency_pct: number | null;
 }> {
   return fetchJson(`/nutrition/stats?days=${days}`);
 }

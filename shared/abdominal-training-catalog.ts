@@ -174,6 +174,40 @@ export function isAbdominalTrainingExercise(slug: string): slug is ActiveAbdomin
   return getAbdominalTrainingMeta(slug) != null;
 }
 
+const LEVEL_RANK: Record<NivelUsuario, number> = {
+  iniciante: 1,
+  intermediario: 2,
+  avancado: 3,
+};
+
+const MAX_EXERCISE_LEVEL: Record<NivelUsuario, number> = {
+  iniciante: 2,
+  intermediario: 3,
+  avancado: 4,
+};
+
+export function isEligibleAbdominalExercise(
+  exercise: {
+    slug: string;
+    nivel: number;
+    ativo?: boolean;
+    contraindicacoes?: Iterable<string>;
+  },
+  options: {
+    level: NivelUsuario;
+    restrictions?: Iterable<string>;
+    blockedSlugs?: Iterable<string>;
+  },
+): boolean {
+  const meta = getAbdominalTrainingMeta(exercise.slug);
+  if (!meta || exercise.ativo === false) return false;
+  if (exercise.nivel > MAX_EXERCISE_LEVEL[options.level]) return false;
+  if (LEVEL_RANK[meta.minimumLevel] > LEVEL_RANK[options.level]) return false;
+  if (new Set(options.blockedSlugs ?? []).has(exercise.slug)) return false;
+  const restrictions = new Set(options.restrictions ?? []);
+  return ![...(exercise.contraindicacoes ?? [])].some((item) => restrictions.has(item));
+}
+
 export function countAbdominalTrainingFocusSessions(
   sessions: ReadonlyArray<ReadonlyArray<{ slug?: unknown }>>,
 ): Record<AbdominalTrainingFocus, number> {

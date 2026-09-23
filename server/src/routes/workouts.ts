@@ -72,6 +72,39 @@ workoutsRouter.get('/history', async (req: AuthRequest, res) => {
   }
 });
 
+workoutsRouter.post('/feedback', async (req: AuthRequest, res) => {
+  const historyId = typeof req.body?.workout_history_id === 'string'
+    ? req.body.workout_history_id
+    : '';
+  const effort = req.body?.effort;
+  const painReported = req.body?.pain_reported;
+  if (
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(historyId) ||
+    (effort != null && !['easy', 'adequate', 'difficult'].includes(effort)) ||
+    typeof painReported !== 'boolean'
+  ) {
+    res.status(400).json({ error: 'Feedback do treino inválido.' });
+    return;
+  }
+  try {
+    const { data, error } = await getSupabase().rpc('save_workout_completion_feedback', {
+      p_user_id: req.userId!,
+      p_workout_history_id: historyId,
+      p_effort: effort ?? null,
+      p_pain_reported: painReported,
+    });
+    if (error) throw error;
+    if (!data) {
+      res.status(404).json({ error: 'Treino não encontrado.' });
+      return;
+    }
+    res.json({ saved: true });
+  } catch (error) {
+    console.error('POST /api/workouts/feedback error:', error);
+    res.status(500).json({ error: 'Não foi possível salvar o feedback do treino.' });
+  }
+});
+
 workoutsRouter.get('/achievements', async (req: AuthRequest, res) => {
   try {
     const user = await User.findById(req.userId!);

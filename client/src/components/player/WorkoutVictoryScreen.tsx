@@ -56,6 +56,8 @@ interface Props {
   durationSeconds?: number;
   exerciseCount?: number;
   setCount?: number;
+  performedExerciseCount?: number;
+  performedSetCount?: number;
   xpGained: number;
   abdoriaGained: number;
   /** Atividades encadeadas depois do treino que também entraram nesse resumo. */
@@ -80,6 +82,10 @@ interface Props {
    * prematura que esconderia streak/rewards.
    */
   firstWorkoutToday?: boolean;
+  onFeedback?: (
+    effort: 'easy' | 'adequate' | 'difficult' | null,
+    painReported: boolean,
+  ) => Promise<boolean>;
 }
 
 /**
@@ -91,6 +97,8 @@ export function WorkoutVictoryScreen({
   durationSeconds,
   exerciseCount,
   setCount,
+  performedExerciseCount,
+  performedSetCount,
   xpGained,
   abdoriaGained,
   atividadesConcluidas,
@@ -108,9 +116,16 @@ export function WorkoutVictoryScreen({
   onRodadaSwap,
   footnote,
   firstWorkoutToday = true,
+  onFeedback,
 }: Props) {
   const { history, stats, user, daySnapshot } = useApp();
   const [showBreakdown, setShowBreakdown] = useState(false);
+  const [feedbackEffort, setFeedbackEffort] = useState<
+    'easy' | 'adequate' | 'difficult' | null
+  >(null);
+  const [feedbackPain, setFeedbackPain] = useState<boolean | null>(null);
+  const [feedbackSaved, setFeedbackSaved] = useState(false);
+  const [feedbackSaving, setFeedbackSaving] = useState(false);
   const compact = saved && !firstWorkoutToday;
 
   const week = useMemo(() => {
@@ -147,6 +162,21 @@ export function WorkoutVictoryScreen({
 
   const streakShown = streakCelebration ?? stats?.streak_atual ?? 0;
 
+  const saveFeedback = async (
+    effort: 'easy' | 'adequate' | 'difficult' | null,
+    painReported: boolean,
+  ) => {
+    if (!onFeedback || feedbackSaving) return;
+    setFeedbackSaving(true);
+    try {
+      setFeedbackSaved(await onFeedback(effort, painReported));
+      setFeedbackEffort(effort);
+      setFeedbackPain(painReported);
+    } finally {
+      setFeedbackSaving(false);
+    }
+  };
+
   return (
     <div className="game-app fixed inset-0 z-50 flex flex-col items-center justify-center p-6">
       <AnimatedBackground variant="app" />
@@ -173,15 +203,77 @@ export function WorkoutVictoryScreen({
             </span>
             <span>
               <Dumbbell size={15} aria-hidden />
-              <strong>{exerciseCount}</strong>
-              <small>exercícios</small>
+              <strong>{performedExerciseCount ?? exerciseCount}</strong>
+              <small>
+                exercícios{exerciseCount != null && performedExerciseCount != null &&
+                performedExerciseCount !== exerciseCount
+                  ? ` de ${exerciseCount}`
+                  : ''}
+              </small>
             </span>
             <span>
               <Layers3 size={15} aria-hidden />
-              <strong>{setCount}</strong>
-              <small>séries</small>
+              <strong>{performedSetCount ?? setCount}</strong>
+              <small>
+                séries{setCount != null && performedSetCount != null && performedSetCount !== setCount
+                  ? ` de ${setCount}`
+                  : ''}
+              </small>
             </span>
           </div>
+        )}
+
+        {saved && onFeedback && (
+          <fieldset className="mt-4 rounded-2xl border border-emerald-200 bg-white/85 p-3 text-left">
+            <legend className="px-1 text-sm font-bold text-stone-700">
+              Como foi o esforço? (opcional)
+            </legend>
+            <div className="flex flex-wrap gap-2">
+              {([
+                ['easy', 'Fácil'],
+                ['adequate', 'Adequado'],
+                ['difficult', 'Difícil'],
+              ] as const).map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  disabled={feedbackSaving}
+                  aria-pressed={feedbackEffort === value}
+                  onClick={() => void saveFeedback(value, feedbackPain === true)}
+                  className="rounded-full border border-emerald-200 px-3 py-1.5 text-xs font-semibold aria-pressed:bg-emerald-100 disabled:opacity-60"
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <div className="mt-3 flex items-center justify-between gap-2">
+              <span className="text-xs text-stone-600">Sentiu dor durante o treino?</span>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  disabled={feedbackSaving}
+                  aria-pressed={feedbackPain === false}
+                  onClick={() => void saveFeedback(feedbackEffort, false)}
+                  className="rounded-full border border-emerald-200 px-3 py-1.5 text-xs font-semibold aria-pressed:bg-emerald-100 disabled:opacity-60"
+                >
+                  Não
+                </button>
+                <button
+                  type="button"
+                  disabled={feedbackSaving}
+                  aria-pressed={feedbackPain === true}
+                  onClick={() => void saveFeedback(feedbackEffort, true)}
+                  className="rounded-full border border-amber-300 px-3 py-1.5 text-xs font-semibold aria-pressed:bg-amber-100 disabled:opacity-60"
+                >
+                  Sim
+                </button>
+              </div>
+            </div>
+            <p className="mt-2 text-[11px] text-stone-500">
+              Esse registro ajuda a ajustar suas próximas sugestões; não é uma avaliação médica.
+              {feedbackSaved ? ' Feedback salvo.' : ''}
+            </p>
+          </fieldset>
         )}
 
         {levelUpCelebration && (

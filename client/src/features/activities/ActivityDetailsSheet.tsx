@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { CalendarDays, Clock3, Pencil, Tag, Trash2, X } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { GameButton } from '@/components/ui/GameButton';
+import { showGameToast } from '@/lib/game-toast';
 import { PickerField } from '@/components/ui/PickerField';
 import type { ActivityOccurrence, ActivityRecord, ActivitySchedule } from '@shared/activities';
 import { ACTIVITY_CATEGORIES, ACTIVITY_NAME_MAX } from '@shared/activities';
@@ -53,6 +54,7 @@ export function ActivityDetailsSheet({
   const [days, setDays] = useState<number[]>([]);
   const [flexible, setFlexible] = useState(true);
   const [time, setTime] = useState('');
+  const [timeChanged, setTimeChanged] = useState(false);
   const [scheduleChanged, setScheduleChanged] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -69,6 +71,7 @@ export function ActivityDetailsSheet({
     setFlexible(isFlex);
     setDays(schedule?.weekdays?.length ? [...schedule.weekdays] : schedule?.kind === 'daily' ? [0, 1, 2, 3, 4, 5, 6] : []);
     setTime(schedule?.times?.[0] ?? '');
+    setTimeChanged(false);
     setScheduleChanged(false);
   }, [open, activity]);
 
@@ -83,18 +86,20 @@ export function ActivityDetailsSheet({
     setSaving(true);
     try {
       const scheduled = !flexible && days.length > 0;
-      const kind: ActivitySchedule['kind'] = scheduled
-        ? days.length === 7
-          ? 'daily'
-          : 'weekdays'
-        : activity.schedule?.kind === 'once' && !flexible
-          ? 'once'
+      const kind: ActivitySchedule['kind'] = activity.schedule?.kind === 'once' && !flexible
+        ? 'once'
+        : scheduled
+          ? days.length === 7
+            ? 'daily'
+            : 'weekdays'
           : 'unscheduled';
       const nextSchedule = scheduleChanged
         ? {
             ...activity.schedule,
             kind,
-            times: time ? [time] : [],
+            times: timeChanged
+              ? (time ? [time] : [])
+              : [...(activity.schedule?.times ?? [])],
             weekdays: kind === 'weekdays' ? days : [],
             period: activity.schedule?.period ?? null,
             once_at: kind === 'once' ? activity.schedule?.once_at ?? null : null,
@@ -112,7 +117,7 @@ export function ActivityDetailsSheet({
     }
   };
 
-  const timeLabel = activity.schedule?.times?.[0] || 'Sem horário fixo';
+  const timeLabel = activity.schedule?.times?.length ? activity.schedule.times.join(' · ') : 'Sem horário fixo';
 
   return (
     <Modal open={open} onClose={onClose} labelledBy="activity-details-title" autoFocus={false}>
@@ -206,14 +211,27 @@ export function ActivityDetailsSheet({
                 <GameButton
                   className="w-full"
                   variant="secondary"
-                  onClick={() =>
+                  onClick={() => {
+                    const trimmed = value.trim();
+                    const parsedValue = trimmed ? Number(trimmed.replace(',', '.')) : undefined;
+                    if (
+                      trimmed &&
+                      (!/^\d+(?:[.,]\d+)?$/.test(trimmed) ||
+                        !Number.isFinite(parsedValue) ||
+                        parsedValue! <= 0)
+                    ) {
+                      showGameToast('Informe um valor maior que zero, usando vírgula ou ponto decimal.', {
+                        variant: 'warn',
+                      });
+                      return;
+                    }
                     onConfirm({
                       kind: minimum ? 'minimum' : 'full',
                       note: note.trim() || undefined,
-                      value: value ? Number(value.replace(',', '.')) : undefined,
+                      value: parsedValue,
                       unit: activity.metric_unit,
-                    })
-                  }
+                    });
+                  }}
                 >
                   Registrar
                 </GameButton>
@@ -280,6 +298,7 @@ export function ActivityDetailsSheet({
               value={time}
               onChange={(event) => {
                 setTime(event.target.value);
+                setTimeChanged(true);
                 setScheduleChanged(true);
               }}
             />

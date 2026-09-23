@@ -25,7 +25,9 @@ import { FoodEmojiMark } from './FoodEmojiMark';
 
 type RecipeFilter =
   | 'all'
-  | 'rapidas'
+  | 'ate10'
+  | 'ate20'
+  | 'sem_fogao'
   | 'cafe'
   | 'almoco'
   | 'lanches'
@@ -36,7 +38,9 @@ type RecipeFilter =
 
 const FILTERS: Array<{ id: RecipeFilter; label: string }> = [
   { id: 'all', label: 'Todas' },
-  { id: 'rapidas', label: 'Rápidas' },
+  { id: 'ate10', label: 'At? 10 min' },
+  { id: 'ate20', label: 'At? 20 min' },
+  { id: 'sem_fogao', label: 'Sem fog?o' },
   { id: 'cafe', label: 'Café' },
   { id: 'almoco', label: 'Almoço/Jantar' },
   { id: 'lanches', label: 'Lanches' },
@@ -53,12 +57,9 @@ const FILTERS: Array<{ id: RecipeFilter; label: string }> = [
  */
 function matchesFilter(recipe: RecipeRecord, filter: RecipeFilter): boolean {
   if (filter === 'all') return true;
-  if (filter === 'rapidas') {
-    return (
-      recipe.tags.includes('rapido') ||
-      (recipe.prep_minutes != null && recipe.prep_minutes <= 20)
-    );
-  }
+  if (filter === 'ate10') return recipe.prep_minutes != null && recipe.prep_minutes <= 10;
+  if (filter === 'ate20') return recipe.prep_minutes != null && recipe.prep_minutes <= 20;
+  if (filter === 'sem_fogao') return recipe.tags.includes('sem_cozimento') || recipe.tags.includes('sem_fogao');
   if (filter === 'cafe') return recipe.meal_types.includes('breakfast');
   if (filter === 'almoco') {
     return recipe.meal_types.includes('lunch') || recipe.meal_types.includes('dinner');
@@ -80,7 +81,9 @@ function heroMessage(filter: RecipeFilter, query: string): string {
   if (trimmed) return `Resultados para “${trimmed}”.`;
   if (filter === 'favoritas') return 'Suas favoritas, a um toque.';
   if (filter === 'minhas') return 'Combinações que você montou com o catálogo.';
-  if (filter === 'rapidas') return 'Prontas em cerca de 20 minutos.';
+  if (filter === 'ate10') return 'Receitas com preparo de at? 10 minutos.';
+  if (filter === 'ate20') return 'Receitas com preparo de at? 20 minutos.';
+  if (filter === 'sem_fogao') return 'Op??es que n?o precisam ir ao fog?o.';
   if (filter === 'vegetariana') return 'Opções vegetarianas e veganas.';
   if (filter === 'outro') return 'Receitas livres — use ao registrar como Outro.';
   return 'Ideias leves para montar o prato do dia.';
@@ -129,8 +132,8 @@ export function NutritionRecipes({
                   ? { meal_type: 'other' as MealType }
                   : filter === 'vegetariana'
                     ? { tag: 'vegetariano' }
-                    : filter === 'rapidas'
-                      ? { tag: 'rapido' }
+                    : filter === 'sem_fogao'
+                      ? { tag: 'sem_cozimento' }
                       : query.trim()
                         ? { q: query.trim() }
                         : undefined;
@@ -319,6 +322,8 @@ export function NutritionRecipes({
                           {recipe.macros_per_serving ? '/porção' : ''}
                         </span>
                       ) : null}
+                      {recipe.tags.includes('preparar_antes') ? <span>Preparar antes</span> : null}
+                      {recipe.tags.includes('componentes_ja_cozidos') ? <span>Usa ingredientes ja cozidos</span> : null}
                       {subtitle ? <span>{subtitle}</span> : null}
                     </span>
                   </button>

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Filter, Plus, Search } from 'lucide-react';
 import {
   filterTodayTabOccurrences,
+  groupDailyActivityOccurrences,
   groupOccurrences,
   occurrenceListKey,
   plannedOccurrencesForDay,
@@ -85,7 +86,27 @@ export function TodayTab({
         data.logs.filter((log) => log.day_key === today),
       ),
     ];
-    const match = all.find((item) => item.activity_id === focusActivityId) ?? null;
+    const activity = data.activities.find((item) => item.id === focusActivityId);
+    const existingLog = data.logs.find(
+      (log) => log.activity_id === focusActivityId && log.day_key === today,
+    );
+    const match =
+      all.find((item) => item.activity_id === focusActivityId) ??
+      (activity
+        ? {
+            activity_id: activity.id,
+            name: activity.name,
+            icon: activity.icon,
+            color: activity.color,
+            category: activity.category,
+            time: null,
+            period: activity.schedule.period ?? null,
+            occurrence_key: today,
+            status: existingLog ? 'done' as const : 'pending' as const,
+            log_id: existingLog?.id,
+            kind: existingLog?.kind,
+          }
+        : null);
     if (match) {
       setDetails(match);
     } else {
@@ -100,7 +121,7 @@ export function TodayTab({
   const activityXpToday = stats?.activity_xp_hoje ?? 0;
 
   const plannedToday = useMemo(
-    () => plannedOccurrencesForDay(data.activities, today, todayLogs),
+    () => groupDailyActivityOccurrences(plannedOccurrencesForDay(data.activities, today, todayLogs)),
     [data.activities, today, todayLogs],
   );
 
@@ -349,10 +370,8 @@ export function TodayTab({
           void data.complete(activity, {
             kind: payload.kind,
             note: payload.note,
-            metrics:
-              payload.value != null
-                ? { valor: payload.value, unit: payload.unit ?? undefined }
-                : undefined,
+            value: payload.value,
+            metrics: payload.value != null ? { unit: payload.unit ?? undefined } : undefined,
             optimisticUi: true,
             suppressHaptic: true,
           });

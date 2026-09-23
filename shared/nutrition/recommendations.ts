@@ -1,5 +1,13 @@
-import type { DietStyle, MealType, NutritionGoal, NutritionPreferences } from './types.js';
+import type {
+  DietStyle,
+  FoodRecord,
+  MealType,
+  NutritionGoal,
+  NutritionMacros,
+  NutritionPreferences,
+} from './types.js';
 import { foldText } from '../utils/text-fold.js';
+import { scaleMacros } from './macros.js';
 
 export interface NutritionRecommendation {
   /** Compatível com balanceSuggestions legado. */
@@ -384,53 +392,15 @@ function filterComboForDiet(
 }
 
 /** Estimativas simples para totais do plano (não substituem o catálogo). */
-const FOOD_MACRO_ESTIMATE: Record<string, { calories: number; protein_g: number; carbs_g: number; fat_g: number }> = {
-  ovos: { calories: 150, protein_g: 12, carbs_g: 1, fat_g: 10 },
-  'omelete simples (2 ovos)': { calories: 180, protein_g: 14, carbs_g: 1.5, fat_g: 13 },
-  'pao integral': { calories: 140, protein_g: 5, carbs_g: 26, fat_g: 2 },
-  pao: { calories: 140, protein_g: 4, carbs_g: 28, fat_g: 2 },
-  banana: { calories: 90, protein_g: 1, carbs_g: 23, fat_g: 0.3 },
-  maca: { calories: 73, protein_g: 0.3, carbs_g: 19, fat_g: 0.2 },
-  aveia: { calories: 150, protein_g: 5, carbs_g: 27, fat_g: 3 },
-  leite: { calories: 120, protein_g: 6, carbs_g: 10, fat_g: 5 },
-  'iogurte grego': { calories: 130, protein_g: 12, carbs_g: 8, fat_g: 4 },
-  iogurte: { calories: 100, protein_g: 6, carbs_g: 12, fat_g: 3 },
-  granola: { calories: 120, protein_g: 3, carbs_g: 18, fat_g: 4 },
-  tapioca: { calories: 140, protein_g: 0.5, carbs_g: 34, fat_g: 0.2 },
-  'tapioca com ovo': { calories: 210, protein_g: 10, carbs_g: 24, fat_g: 8 },
-  cuscuz: { calories: 160, protein_g: 4, carbs_g: 34, fat_g: 0.5 },
-  'cuscuz com ovo': { calories: 250, protein_g: 12, carbs_g: 28, fat_g: 9 },
-  arroz: { calories: 200, protein_g: 4, carbs_g: 44, fat_g: 0.5 },
-  feijao: { calories: 120, protein_g: 8, carbs_g: 20, fat_g: 0.5 },
-  'frango grelhado': { calories: 165, protein_g: 31, carbs_g: 0, fat_g: 3.5 },
-  verduras: { calories: 30, protein_g: 2, carbs_g: 5, fat_g: 0.2 },
-  salada: { calories: 40, protein_g: 2, carbs_g: 6, fat_g: 0.5 },
-  'pasta de amendoim': { calories: 180, protein_g: 8, carbs_g: 6, fat_g: 16 },
-  morango: { calories: 46, protein_g: 1, carbs_g: 11, fat_g: 0.4 },
-  melancia: { calories: 46, protein_g: 0.9, carbs_g: 12, fat_g: 0.2 },
-  'castanha de caju': { calories: 160, protein_g: 5, carbs_g: 9, fat_g: 13 },
-  macarrao: { calories: 220, protein_g: 8, carbs_g: 43, fat_g: 1 },
-  'batata-doce': { calories: 110, protein_g: 2, carbs_g: 26, fat_g: 0.1 },
-};
-
-function estimateFoodMacros(name: string) {
-  const fold = foldText(name);
-  for (const [key, macros] of Object.entries(FOOD_MACRO_ESTIMATE)) {
-    if (fold.includes(key) || key.includes(fold)) return macros;
-  }
-  return null;
-}
-
 function sumMealMacros(foods: MealPlanFoodSuggestion[]) {
   const totals = { calories: 0, protein_g: 0, carbs_g: 0, fat_g: 0, known: true };
   for (const food of foods) {
-    const macros = estimateFoodMacros(food.name);
+    const macros = food.macros;
     if (!macros) return { calories: 0, protein_g: 0, carbs_g: 0, fat_g: 0, known: false };
-    const quantity = food.quantity != null && food.quantity > 0 ? food.quantity : 1;
-    totals.calories += macros.calories * quantity;
-    totals.protein_g += macros.protein_g * quantity;
-    totals.carbs_g += macros.carbs_g * quantity;
-    totals.fat_g += macros.fat_g * quantity;
+    totals.calories += macros.calories;
+    totals.protein_g += macros.protein_g;
+    totals.carbs_g += macros.carbs_g;
+    totals.fat_g += macros.fat_g;
   }
   return totals;
 }
@@ -705,6 +675,14 @@ export function balanceSuggestions(
 export interface MealPlanFoodSuggestion {
   name: string;
   pinned: boolean;
+  food_id?: string | null;
+  serving_grams?: number | null;
+  serving_description?: string;
+  name_fold?: string;
+  emoji?: string | null;
+  resolved_quantity?: number | null;
+  catalog_macros?: NutritionMacros | null;
+  macros?: NutritionMacros | null;
   quantity?: number | null;
   unit?: string | null;
   imported_status?: 'matched' | 'unmatched';
@@ -746,6 +724,79 @@ export interface MealPlanDaySummary {
   /** 0–100+ quanto o plano cobre da meta. */
   plan_vs_target_pct: number | null;
   note: string;
+}
+
+/** Attach exact catalog IDs and known macros; unsupported units remain unavailable. */
+export function enrichMealPlanWithCatalog(
+  plan: MealPlanSuggestion[],
+  catalog: FoodRecord[],
+): MealPlanSuggestion[] {
+  const byFold = new Map(catalog.map((food) => [food.name_fold, food]));
+  return plan.map((meal) => {
+    const foods = meal.foods.map((item) => {
+      const food = item.imported_status === 'unmatched' ? undefined : byFold.get(foldText(item.name));
+      if (!food || item.quantity == null) {
+        return {
+          ...item,
+          food_id: null,
+          serving_grams: null,
+          serving_description: undefined,
+          catalog_macros: null,
+          macros: null,
+          resolved_quantity: null,
+        };
+      }
+      const quantity = item.quantity != null && item.quantity > 0 ? item.quantity : 1;
+      let multiplier = quantity;
+      if (item.unit === 'g') {
+        if (!food.serving_grams || food.serving_grams <= 0) {
+          return {
+            ...item,
+            food_id: null,
+            serving_grams: food.serving_grams,
+            serving_description: food.serving_description,
+            name_fold: food.name_fold,
+            emoji: food.emoji,
+            catalog_macros: null,
+            macros: null,
+            resolved_quantity: null,
+          };
+        }
+        multiplier = quantity / food.serving_grams;
+      } else if (item.unit) {
+        return {
+          ...item,
+          food_id: null,
+          serving_grams: food.serving_grams,
+          serving_description: food.serving_description,
+          name_fold: food.name_fold,
+          emoji: food.emoji,
+          catalog_macros: null,
+          macros: null,
+          resolved_quantity: null,
+        };
+      }
+      const catalogMacros = {
+        calories: food.calories,
+        protein_g: food.protein_g,
+        carbs_g: food.carbs_g,
+        fat_g: food.fat_g,
+        fiber_g: food.fiber_g,
+      };
+      return {
+        ...item,
+        food_id: food.id,
+        serving_grams: food.serving_grams,
+        serving_description: food.serving_description,
+        name_fold: food.name_fold,
+        emoji: food.emoji,
+        resolved_quantity: multiplier,
+        catalog_macros: catalogMacros,
+        macros: scaleMacros(catalogMacros, multiplier),
+      };
+    });
+    return { ...meal, foods, macros: sumMealMacros(foods) };
+  });
 }
 
 const POOL_SIZE = 3;

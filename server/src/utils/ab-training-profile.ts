@@ -6,12 +6,21 @@ import type { AbTrainingProfileV2 } from '../../../shared/types/index.js';
 
 const INTENSITIES: AbTrainingProfileV2['intensity'][] = ['leve', 'moderado', 'evolyn'];
 const VOLUMES: AbTrainingProfileV2['volume'][] = ['curto', 'equilibrado', 'completo'];
+const EXPERIENCES: NonNullable<AbTrainingProfileV2['experience']>[] = [
+  'iniciante',
+  'intermediario',
+  'avancado',
+];
 
 export function sanitizeAbTrainingProfileV2(raw: unknown): AbTrainingProfileV2 | null {
   if (!raw || typeof raw !== 'object') return null;
   const value = raw as Record<string, unknown>;
   const intensity = INTENSITIES.find((item) => item === value.intensity);
   const volume = VOLUMES.find((item) => item === value.volume);
+  const experience =
+    value.experience === undefined
+      ? 'iniciante'
+      : EXPERIENCES.find((item) => item === value.experience);
   const rawDays = Array.isArray(value.training_days) ? value.training_days : null;
   const validDays = rawDays?.every((day) => {
     const numeric = Number(day);
@@ -20,7 +29,7 @@ export function sanitizeAbTrainingProfileV2(raw: unknown): AbTrainingProfileV2 |
   const days = validDays
     ? [...new Set(rawDays!.map(Number))].sort((a, b) => a - b)
     : [];
-  if (value.version !== 2 || !intensity || !volume || days.length < 2) return null;
+  if (value.version !== 2 || !intensity || !volume || !experience || days.length < 2) return null;
   const rawRest = Number(value.rest_seconds ?? 30);
   if (!Number.isFinite(rawRest)) return null;
   const restSeconds = Math.min(120, Math.max(10, Math.round(rawRest / 5) * 5));
@@ -31,6 +40,7 @@ export function sanitizeAbTrainingProfileV2(raw: unknown): AbTrainingProfileV2 |
   return {
     version: 2,
     intensity,
+    experience,
     training_days: days,
     volume,
     rest_seconds: restSeconds,

@@ -1,21 +1,10 @@
 import {
   ABDOMINAL_TRAINING_FOCUS_ORDER,
   getAbdominalTrainingMeta,
+  isEligibleAbdominalExercise,
 } from '../../../shared/abdominal-training-catalog.js';
 import type { NivelUsuario, RestricaoFisica } from '../types/index.js';
 import type { ExerciseDocument } from '../repositories/exercise-repository.js';
-
-const LEVEL_RANK: Record<NivelUsuario, number> = {
-  iniciante: 1,
-  intermediario: 2,
-  avancado: 3,
-};
-
-const MAX_EXERCISE_LEVEL: Record<NivelUsuario, number> = {
-  iniciante: 2,
-  intermediario: 3,
-  avancado: 4,
-};
 
 const PRIORITY_RANK: Record<string, number> = {
   S: 0,
@@ -40,17 +29,8 @@ export function filterEligibleAbdominalExercises(
     blockedSlugs?: Iterable<string>;
   },
 ): ExerciseDocument[] {
-  const restrictions = new Set(options.restrictions ?? []);
-  const blocked = new Set(options.blockedSlugs ?? []);
   return catalog.filter((exercise) => {
-    const meta = getAbdominalTrainingMeta(exercise.slug);
-    return Boolean(
-      meta &&
-        exercise.nivel <= MAX_EXERCISE_LEVEL[options.level] &&
-        LEVEL_RANK[meta.minimumLevel] <= LEVEL_RANK[options.level] &&
-        !blocked.has(exercise.slug) &&
-        !exercise.contraindicacoes.some((item) => restrictions.has(item as RestricaoFisica)),
-    );
+    return isEligibleAbdominalExercise(exercise, options);
   });
 }
 

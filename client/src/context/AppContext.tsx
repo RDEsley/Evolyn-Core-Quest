@@ -583,6 +583,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
 
       return {
+        history_id: result.history.id,
         xp_ganho: result.xp_ganho ?? 0,
         abdoria_ganha: result.abdoria_ganha ?? result.moedas_ganhas ?? 0,
         xp_breakdown: result.xp_breakdown ?? null,

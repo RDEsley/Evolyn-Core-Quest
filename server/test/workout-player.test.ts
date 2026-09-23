@@ -9,6 +9,7 @@ import {
   SIDE_TRANSITION_MS,
   shouldPauseWorkoutForGuide,
 } from '../../shared/workout-player.js';
+import { remainingWorkoutSeconds, workoutTimerDeadline } from '../../shared/workout-timer.js';
 
 const root = resolve(import.meta.dirname, '../..');
 const readSrc = (relativePath: string) => readFileSync(resolve(root, relativePath), 'utf8');
@@ -63,6 +64,21 @@ describe('progressão bilateral do Player', () => {
     expect(shouldPauseWorkoutForGuide('working', 'reps', false)).toBe(false);
     expect(shouldPauseWorkoutForGuide('ready', 'tempo', false)).toBe(false);
     expect(shouldPauseWorkoutForGuide('working', 'tempo', true)).toBe(false);
+  });
+});
+
+describe('cronômetro absoluto do Player', () => {
+  it('calcula o tempo restante mesmo quando o navegador suspende intervalos', () => {
+    expect(remainingWorkoutSeconds(10_000, 1_001)).toBe(9);
+    expect(remainingWorkoutSeconds(10_000, 9_000)).toBe(1);
+    expect(remainingWorkoutSeconds(10_000, 10_000)).toBe(0);
+    expect(remainingWorkoutSeconds(10_000, 30_000)).toBe(0);
+  });
+
+  it('cria prazo apenas para durações positivas e finitas', () => {
+    expect(workoutTimerDeadline(5, 10_000)).toBe(15_000);
+    expect(workoutTimerDeadline(0, 10_000)).toBeNull();
+    expect(workoutTimerDeadline(Number.NaN, 10_000)).toBeNull();
   });
 });
 

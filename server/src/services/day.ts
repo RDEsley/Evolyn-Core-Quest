@@ -308,7 +308,13 @@ export async function getDaySnapshot(userId: string) {
 
   const insights = buildDeterministicInsights({
     todayKey: today,
-    activities: activities.map((activity) => ({ id: activity.id, name: activity.name })),
+    activities: activities.map((activity) => ({
+      id: activity.id,
+      name: activity.name,
+      created_at: activity.created_at,
+      metric_unit: activity.metric_unit,
+      metric_kind: activity.metric_kind,
+    })),
     logs,
     activeDayKeys: weekDays.map((day) => day.day_key),
   });
@@ -425,7 +431,13 @@ export async function getInsightsForUser(userId: string) {
   ]);
   return buildDeterministicInsights({
     todayKey: today,
-    activities: activities.map((activity) => ({ id: activity.id, name: activity.name })),
+    activities: activities.map((activity) => ({
+      id: activity.id,
+      name: activity.name,
+      created_at: activity.created_at,
+      metric_unit: activity.metric_unit,
+      metric_kind: activity.metric_kind,
+    })),
     logs,
     activeDayKeys: days.map((day) => day.day_key),
   });

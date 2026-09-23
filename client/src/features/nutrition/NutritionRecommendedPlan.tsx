@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check, ChefHat, ChevronDown, LoaderCircle, Pencil, Pin, Plus, RefreshCw, Sparkles } from 'lucide-react';
+import { Check, ChevronDown, LoaderCircle, Pencil, Pin, Plus, RefreshCw, Sparkles } from 'lucide-react';
 import { showGameToast } from '@/lib/game-toast';
 import { getErrorMessage } from '@/lib/api-errors';
 import {
@@ -19,7 +19,6 @@ import {
   type MealPlanSuggestion,
   type MealType,
   type NutritionProfile,
-  type RecipeRecord,
 } from '@shared/nutrition';
 import { getTodaySaoPaulo } from '@shared/utils/timezone';
 import { FoodEmojiMark } from './FoodEmojiMark';
@@ -42,10 +41,33 @@ function mealTime(profile: NutritionProfile, mealType: MealType): string | null 
 async function resolvePlanLines(meal: MealPlanSuggestion): Promise<MealComposerLine[]> {
   const lines: MealComposerLine[] = [];
   for (const food of meal.foods) {
+    if (
+      food.imported_status === 'unmatched' ||
+      food.quantity == null ||
+      (food.unit && food.unit !== 'g')
+    ) {
+      lines.push({ key: `pending:${meal.slot_id ?? meal.meal_type}:${food.name}`, food_id: null, name: food.name, quantity: 1 });
+      continue;
+    }
+    if (food.food_id && food.catalog_macros && food.resolved_quantity != null) {
+      lines.push({
+        key: `${food.food_id}:${meal.slot_id ?? meal.meal_type}`,
+        food_id: food.food_id,
+        name: food.name,
+        quantity: food.resolved_quantity,
+        calories: food.catalog_macros.calories,
+        protein_g: food.catalog_macros.protein_g,
+        carbs_g: food.catalog_macros.carbs_g,
+        fat_g: food.catalog_macros.fat_g,
+        serving_description: food.serving_description,
+        emoji: food.emoji,
+        name_fold: food.name_fold,
+      });
+      continue;
+    }
     const results = await searchFoods(food.name);
-    const match =
-      results.find((item) => item.name.toLowerCase() === food.name.toLowerCase()) ??
-      (results.length === 1 ? results[0] : undefined);
+    const exact = results.filter((item) => item.name_fold === food.name_fold || item.name.toLowerCase() === food.name.toLowerCase());
+    const match = exact.length === 1 ? exact[0] : undefined;
     if (match) {
       const quantity = food.quantity != null && food.quantity > 0 ? food.quantity : 1;
       const unit = food.unit?.toLowerCase() ?? null;
@@ -79,11 +101,9 @@ export function NutritionRecommendedPlan({
   plan,
   summary,
   profile,
-  recipeSuggestion,
   skippedMeals,
   onProfileChange,
   onLogged,
-  onOpenRecipe,
   onSkip,
   onUndoSkip,
   skipBusyMeals,
@@ -93,11 +113,9 @@ export function NutritionRecommendedPlan({
   plan: MealPlanSuggestion[];
   summary: MealPlanDaySummary;
   profile: NutritionProfile;
-  recipeSuggestion?: RecipeRecord | null;
   skippedMeals?: MealType[];
   onProfileChange: (next: NutritionProfile) => void;
   onLogged: () => void;
-  onOpenRecipe?: (id: string) => void;
   onSkip?: (meal: MealType) => void;
   onUndoSkip?: (meal: MealType) => void;
   skipBusyMeals?: ReadonlySet<MealType>;
@@ -583,20 +601,7 @@ export function NutritionRecommendedPlan({
           ) : null}
         </div>
 
-        {recipeSuggestion && onOpenRecipe ? (
-          <button
-            type="button"
-            className="nutrition-recipe-suggest nutrition-recipe-suggest--inline"
-            onClick={() => onOpenRecipe(recipeSuggestion.id)}
-          >
-            <ChefHat size={16} aria-hidden />
-            <span>
-              <strong>Ideia de receita</strong>
-              <small>{recipeSuggestion.name}</small>
-            </span>
-            <span aria-hidden>→</span>
-          </button>
-        ) : null}
+
       </section>
 
       <NutritionMealComposer

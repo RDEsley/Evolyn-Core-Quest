@@ -50,6 +50,7 @@ export {
   balanceSuggestions,
   buildNutritionRecommendations,
   buildRecommendedMealPlan,
+  enrichMealPlanWithCatalog,
   summarizeMealPlanDay,
   pinMealPlanFood,
   swapMealPlanFood,
@@ -69,6 +70,7 @@ export {
   resolveFoodEmoji,
 } from './food-emoji.js';
 export {
+  pickRecipeSuggestions,
   pickRecipeSuggestion,
   type RecipeSuggestionContext,
 } from './recipe-suggestion.js';

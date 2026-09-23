@@ -7,6 +7,7 @@ import {
   localTimeKey,
   minOnceDateKeyForTime,
   normalizePersonalizedReminder,
+  generateReminderIntervalTimes,
   normalizePersonalizedReminders,
   resolveNextOnceAt,
   rescheduleOnceReminderIfSpent,
@@ -275,5 +276,35 @@ describe('resumo compacto de agenda na lista', () => {
 
   it('mostra dias curtos sem listar todos os horários', () => {
     expect(summarizePersonalNotificationSchedule(recurring)).toBe('Seg, Qua, Sex · 08:00, 16:00');
+  });
+});
+
+describe('lembretes com intervalo e janela explícita', () => {
+  it('gera ocorrências com fim exclusivo e não atravessa a madrugada', () => {
+    expect(generateReminderIntervalTimes('08:00', '20:00', 60)).toEqual([
+      '08:00', '09:00', '10:00', '11:00', '12:00', '13:00',
+      '14:00', '15:00', '16:00', '17:00', '18:00', '19:00',
+    ]);
+    expect(generateReminderIntervalTimes('08:00', '20:00', 0)).toEqual([]);
+    expect(generateReminderIntervalTimes('20:00', '08:00', 60)).toEqual([]);
+  });
+
+  it('mantém o intervalo ao normalizar e confere o horário previsto no fuso SP', () => {
+    const times = generateReminderIntervalTimes('08:00', '20:00', 60);
+    const reminder = normalizePersonalizedReminder({
+      ...recurring,
+      schedule: {
+        kind: 'recurring',
+        times,
+        weekdays: [1, 2, 3, 4, 5],
+        interval: { minutes: 60, start: '08:00', end: '20:00' },
+      },
+    });
+    expect(reminder?.schedule).toMatchObject({
+      interval: { minutes: 60, start: '08:00', end: '20:00' },
+    });
+    expect(isReminderDueInTimeZone(reminder!, new Date('2026-09-23T22:00:00.000Z'), 'America/Sao_Paulo')).toBe(true);
+    expect(isReminderDueInTimeZone(reminder!, new Date('2026-09-24T00:00:00.000Z'), 'America/Sao_Paulo')).toBe(false);
+    expect(summarizePersonalNotificationSchedule(reminder!)).toContain('último horário antes do fim');
   });
 });

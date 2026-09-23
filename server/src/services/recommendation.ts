@@ -111,7 +111,7 @@ async function recentExerciseContext(userId: string, limit = 12) {
     { usuario_id: userId },
     // A janela de variedade é curta, mas a progressão precisa enxergar
     // sessões suficientes para alcançar a quarta semana em agendas frequentes.
-    { sort: { concluido_em: -1 }, limit: Math.max(limit, 30) },
+    { sort: { concluido_em: -1 }, limit },
   );
   const usage = new Map<string, number>();
   const workoutHistories = histories.filter((history) => (history.exercicios?.length ?? 0) > 0);
@@ -122,15 +122,7 @@ async function recentExerciseContext(userId: string, limit = 12) {
       if (slug) usage.set(slug, (usage.get(slug) ?? 0) + weight);
     }
   });
-  const sessionDays = new Set(
-    workoutHistories.map((history) => {
-      const date = new Date(String(history.concluido_em ?? ''));
-      return Number.isFinite(date.getTime())
-        ? getTodaySaoPaulo(date)
-        : String(history.concluido_em ?? '').slice(0, 10);
-    }),
-  );
-  return { usage, sessionCount: sessionDays.size };
+  return { usage };
 }
 
 async function buildPinnedRows(
@@ -360,14 +352,11 @@ export async function getSuggestedWorkout(
     });
   }
   const profile = user.ab_training_profile_v2;
-  if (!profile) return recommendWorkout(user, options);
+  if (!profile) {
+    return recommendWorkout(user, { ...options, recommendationLevel: 'iniciante' });
+  }
 
-  const recommendationLevel: NivelUsuario =
-    profile.intensity === 'leve'
-      ? 'iniciante'
-      : profile.intensity === 'moderado'
-        ? 'intermediario'
-        : 'avancado';
+  const recommendationLevel: NivelUsuario = profile.experience ?? 'iniciante';
   const target = exerciseCountForProfile(profile);
   const suggested = await recommendWorkout(user, {
     ...options,
@@ -381,12 +370,15 @@ export async function getSuggestedWorkout(
     restrictions: user.perfil_treino?.restricoes,
     blockedSlugs: blockedSlugs(user),
   });
-  const pinnedSet = new Set(pinnedSlugs(user));
-  const pinned = eligible.filter((exercise) => pinnedSet.has(exercise.slug));
+  const eligibleBySlug = new Map(eligible.map((exercise) => [exercise.slug, exercise]));
+  const savedPinned = [...new Set(pinnedSlugs(user))];
+  const pinned = savedPinned
+    .map((slug) => eligibleBySlug.get(slug))
+    .filter((exercise): exercise is (typeof eligible)[number] => Boolean(exercise))
+    .slice(0, target);
+  const pinnedSet = new Set(pinned.map((exercise) => exercise.slug));
   const recentContext = await recentExerciseContext(user.id);
   const recentUsage = options.allowRepeats ? new Map<string, number>() : recentContext.usage;
-  const sessionsPerWeek = Math.max(profile.training_days.length, 1);
-  const progressionWeek = Math.min(4, 1 + Math.floor(recentContext.sessionCount / sessionsPerWeek));
   const selected = selectVariedAbdominalExercises(
     eligible.filter((exercise) => !pinnedSet.has(exercise.slug)),
     {
@@ -412,7 +404,7 @@ export async function getSuggestedWorkout(
       modo: mode,
       repeticoes:
         mode === 'reps'
-          ? doseForAbProfile(profile, 'reps', params.repeticoes || 10, progressionWeek)
+          ? doseForAbProfile(profile, 'reps', params.repeticoes || 10)
           : undefined,
       tempo_seg:
         mode === 'tempo'
@@ -420,7 +412,6 @@ export async function getSuggestedWorkout(
               profile,
               'tempo',
               params.tempo_seg || exercise.tempo_recomendado || 30,
-              progressionWeek,
             )
           : undefined,
     };
@@ -428,7 +419,7 @@ export async function getSuggestedWorkout(
   return {
     ...suggested,
     nome: `Treino ${profile.intensity === 'evolyn' ? 'Evolyn' : profile.intensity}`,
-    descricao: `${profile.training_days.length} dias por semana · ${profile.volume}`,
+    descricao: `${profile.training_days.length} dias por semana · ${profile.volume}${savedPinned.length > pinned.length ? ` · ${savedPinned.length - pinned.length} exercício(s) fixado(s) fora do limite ou incompatível(is)` : ''}`,
     exercicios,
     total_exercicios: exercicios.length,
     primeiro_exercicio: exercicios[0]?.nome ?? null,

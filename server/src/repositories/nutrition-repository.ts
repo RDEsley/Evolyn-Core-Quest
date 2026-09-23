@@ -41,6 +41,7 @@ export type NutritionBatchIdempotencyRecord = {
   request_hash: string;
   status: 'pending' | 'completed' | 'failed';
   response: unknown;
+  updated_at: string;
 };
 
 function validateFoodLogMeasures(input: Pick<FoodLogCreateInput, 'quantity' | 'grams'>): void {
@@ -89,13 +90,6 @@ function buildFoodLogInsertRow(userId: string, food: FoodRecord, input: Omit<Foo
     eaten_at: input.eaten_at ?? new Date().toISOString(),
     note: input.note ?? null,
   };
-}
-
-function countInclusiveDayKeys(from: string, to: string): number {
-  const start = Date.parse(`${from}T12:00:00Z`);
-  const end = Date.parse(`${to}T12:00:00Z`);
-  if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) return 0;
-  return Math.floor((end - start) / 86_400_000) + 1;
 }
 
 const RECIPE_LOG_NOTE_PREFIX = 'recipe:';
@@ -203,45 +197,20 @@ export const NutritionProfiles = {
 
   async upsert(
     userId: string,
-    patch: Partial<Omit<NutritionProfile, 'user_id' | 'created_at' | 'updated_at'>>,
+    patch: Omit<Partial<NutritionProfile>, 'preferences' | 'user_id' | 'created_at' | 'updated_at'> & {
+      preferences?: Partial<NutritionPreferences>;
+    },
   ): Promise<NutritionProfile> {
     const sb = getSupabase();
-    const existing = await this.getOrNull(userId);
-    const payload = {
-      user_id: userId,
-      goal: patch.goal ?? existing?.goal ?? 'track',
-      target_mode: patch.target_mode ?? existing?.target_mode ?? 'none',
-      calorie_target:
-        patch.calorie_target !== undefined ? patch.calorie_target : (existing?.calorie_target ?? null),
-      protein_target_g:
-        patch.protein_target_g !== undefined
-          ? patch.protein_target_g
-          : (existing?.protein_target_g ?? null),
-      carbs_target_g:
-        patch.carbs_target_g !== undefined ? patch.carbs_target_g : (existing?.carbs_target_g ?? null),
-      fat_target_g:
-        patch.fat_target_g !== undefined ? patch.fat_target_g : (existing?.fat_target_g ?? null),
-      activity_factor:
-        patch.activity_factor !== undefined
-          ? patch.activity_factor
-          : (existing?.activity_factor ?? null),
-      setup_completed_at:
-        patch.setup_completed_at !== undefined
-          ? patch.setup_completed_at
-          : (existing?.setup_completed_at ?? null),
-      preferences:
-        patch.preferences !== undefined
-          ? { ...(existing?.preferences ?? {}), ...patch.preferences }
-          : (existing?.preferences ?? {}),
-    };
-    const { data, error } = await sb
-      .from('nutrition_profiles')
-      .upsert(payload, { onConflict: 'user_id' })
-      .select('*')
-      .single();
+    const { data, error } = await sb.rpc('upsert_nutrition_profile_patch', {
+      p_user_id: userId,
+      p_patch: patch,
+    });
     throwIfMissingRelation(error, 'nutrition_profiles');
     if (error) throw error;
-    return rowToProfile(data as Record<string, unknown>);
+    const row = Array.isArray(data) ? data[0] : data;
+    if (!row) throw new Error('Falha ao salvar perfil nutricional.');
+    return rowToProfile(row as Record<string, unknown>);
   },
 };
 
@@ -293,6 +262,21 @@ export const Foods = {
     return (data ?? []).map((row) =>
       rowToFood(row as Record<string, unknown>, favSet.has(String(row.id))),
     );
+  },
+
+  async visibleByNames(userId: string, names: string[]): Promise<FoodRecord[]> {
+    const folds = [...new Set(names.map(foldFoodName).filter(Boolean))].slice(0, 200);
+    if (folds.length === 0) return [];
+    const { data, error } = await getSupabase()
+      .from('foods')
+      .select('*')
+      .is('archived_at', null)
+      .in('name_fold', folds)
+      .or(`source.eq.global,owner_user_id.eq.${userId}`)
+      .limit(folds.length * 2);
+    throwIfMissingRelation(error, 'foods');
+    if (error) throw error;
+    return (data ?? []).map((row) => rowToFood(row as Record<string, unknown>));
   },
 
   async recent(userId: string, limit = 12): Promise<FoodRecord[]> {
@@ -600,6 +584,31 @@ export const NutritionBatchIdempotency = {
         if (pendingError) throw pendingError;
         return { owner: false, record: pending as NutritionBatchIdempotencyRecord };
       }
+      if (record.status === 'pending') {
+        const staleBefore = new Date(Date.now() - 2 * 60_000).toISOString();
+        if (Date.parse(record.updated_at) < Date.parse(staleBefore)) {
+          const { data, error } = await sb
+            .from('nutrition_log_batch_idempotency')
+            .update({ updated_at: new Date().toISOString() })
+            .eq('user_id', userId)
+            .eq('idempotency_key', key)
+            .eq('request_hash', requestHash)
+            .eq('status', 'pending')
+            .eq('updated_at', record.updated_at)
+            .select('*')
+            .maybeSingle();
+          if (error) throw error;
+          if (data) return { owner: true, record: data as NutritionBatchIdempotencyRecord };
+          const { data: current, error: currentError } = await sb
+            .from('nutrition_log_batch_idempotency')
+            .select('*')
+            .eq('user_id', userId)
+            .eq('idempotency_key', key)
+            .single();
+          if (currentError) throw currentError;
+          return { owner: false, record: current as NutritionBatchIdempotencyRecord };
+        }
+      }
       return { owner: false, record };
     }
 
@@ -622,15 +631,6 @@ export const NutritionBatchIdempotency = {
       throw Object.assign(new Error('A chave de idempotência já foi usada com outro lote.'), { status: 409 });
     }
     return { owner: false, record };
-  },
-
-  async complete(userId: string, key: string, response: unknown): Promise<void> {
-    const { error } = await getSupabase()
-      .from('nutrition_log_batch_idempotency')
-      .update({ status: 'completed', response, updated_at: new Date().toISOString() })
-      .eq('user_id', userId)
-      .eq('idempotency_key', key);
-    if (error) throw error;
   },
 
   async fail(userId: string, key: string): Promise<void> {
@@ -760,6 +760,31 @@ export const FoodLogs = {
     await NutritionDailyMealStates.clearSkip(userId, first.day_key, first.meal_type);
 
     return (data ?? []).map((row) => rowToLog(row as Record<string, unknown>));
+  },
+
+  /** Insert logs, clear the skipped slot, and complete its idempotency receipt in one DB transaction. */
+  async createBatchIdempotent(
+    userId: string,
+    key: string,
+    requestHash: string,
+    items: FoodLogCreateInput[],
+  ): Promise<{ logs: FoodLogRecord[]; idempotency_key: string }> {
+    if (items.length === 0) return { logs: [], idempotency_key: key };
+    // The route resolves and ownership-checks every food before reserving the key.
+    const rows = items.map((input) => buildFoodLogInsertRow(userId, input.food, input));
+
+    const { data, error } = await getSupabase().rpc('create_nutrition_log_batch_atomic', {
+      p_user_id: userId,
+      p_idempotency_key: key,
+      p_request_hash: requestHash,
+      p_rows: rows,
+    });
+    if (error) throw error;
+    const response = data as { logs?: unknown[]; idempotency_key?: string } | null;
+    return {
+      logs: (response?.logs ?? []).map((row) => rowToLog(row as Record<string, unknown>)),
+      idempotency_key: response?.idempotency_key ?? key,
+    };
   },
 
   async update(
@@ -917,22 +942,20 @@ export const FoodLogs = {
   },
 
   /**
-   * Progresso do período: um select leve + agregação em JS.
-   * meals_planned = dias do intervalo × slots planejados/dia;
-   * meals_logged = pares distintos (day_key, meal_type) com log.
+   * Progresso do período: um select leve + agregação em JS. Reporta somente
+   * registros observados; o histórico não guarda a agenda configurada por dia.
    */
   async periodProgress(
     userId: string,
     from: string,
     to: string,
-    plannedSlotsPerDay: number,
   ): Promise<{
     days_with_logs: number;
     avg_calories: number | null;
     avg_protein_g: number | null;
     meals_logged: number;
-    meals_planned: number;
-    consistency_pct: number;
+    meals_planned: null;
+    consistency_pct: null;
   }> {
     const sb = getSupabase();
     const { data, error } = await sb
@@ -973,22 +996,15 @@ export const FoodLogs = {
       avg_protein_g = Math.round((proteinSum / days_with_logs) * 10) / 10;
     }
 
-    const periodDays = countInclusiveDayKeys(from, to);
-    const slots = Math.max(0, Math.round(plannedSlotsPerDay));
-    const meals_planned = periodDays * slots;
     const meals_logged = mealSlots.size;
-    const consistency_pct =
-      meals_planned > 0
-        ? Math.min(100, Math.round((meals_logged / meals_planned) * 100))
-        : 0;
 
     return {
       days_with_logs,
       avg_calories,
       avg_protein_g,
       meals_logged,
-      meals_planned,
-      consistency_pct,
+      meals_planned: null,
+      consistency_pct: null,
     };
   },
 };

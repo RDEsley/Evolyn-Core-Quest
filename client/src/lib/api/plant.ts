@@ -48,10 +48,13 @@ export function claimMyPlantGrowthReward(day: number, idempotencyKey: string): P
   });
 }
 
-export function waterMyPlant(idempotencyKey: string): Promise<PlantWaterResult> {
+export function waterMyPlant(
+  idempotencyKey: string,
+  amountMl = PLANT_WATER_DOSE_ML,
+): Promise<PlantWaterResult> {
   return fetchJson('/plant/water', {
     method: 'POST',
-    body: JSON.stringify({ amount_ml: PLANT_WATER_DOSE_ML, idempotency_key: idempotencyKey }),
+    body: JSON.stringify({ amount_ml: amountMl, idempotency_key: idempotencyKey }),
   });
 }
 

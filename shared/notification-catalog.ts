@@ -54,7 +54,38 @@ export interface WebPushNotificationPayload {
   tag: string;
   icon: string;
   badge: string;
-  data?: { url?: string };
+  data?: {
+    url?: string;
+    reminderId?: string;
+    occurrenceKey?: string;
+    actionKind?: string;
+    waterAmountMl?: number;
+  };
+  actions?: Array<{ action: string; title: string }>;
+}
+
+export function reminderActionKind(id: string): 'activity' | 'routine' | 'water' | 'meal' | 'training' | 'notice' {
+  if (id.startsWith('activity:')) return 'activity';
+  if (id.startsWith('routine:') || id.startsWith('routine-item:')) return 'routine';
+  if (id.startsWith('system:myplant:')) return 'water';
+  if (id.startsWith('nutrition:meal:')) return 'meal';
+  if (id.startsWith('system:training:')) return 'training';
+  return 'notice';
+}
+
+export function nativeReminderActionTypeId(id: string): string {
+  return `EVOLYN_${reminderActionKind(id).toUpperCase()}`;
+}
+
+export function resolveReminderActionOccurrenceKey(
+  reminderId: string,
+  baseOccurrenceKey: string,
+  recurring: boolean,
+  occurrenceTime: string,
+  dayKey: string,
+): string {
+  if (!recurring || !reminderId || !occurrenceTime || !dayKey) return baseOccurrenceKey;
+  return `${reminderId}:${dayKey}:${occurrenceTime}`;
 }
 
 function deepLinkForReminderId(id: string): string | undefined {
@@ -76,6 +107,7 @@ function deepLinkForReminderId(id: string): string | undefined {
     return '/atividades';
   }
   if (id.startsWith('system:training:')) return '/treino';
+  if (id.startsWith('system:myplant:')) return '/myplant';
   return undefined;
 }
 
@@ -85,16 +117,33 @@ export function buildWebPushNotificationPayload(
     title: string;
     message: string;
     icon: PersonalNotificationIcon;
+    waterAmountMl?: number;
   },
-  _occurrenceKey: string,
+  occurrenceKey: string,
 ): WebPushNotificationPayload {
   const url = deepLinkForReminderId(reminder.id);
+  const kind = reminderActionKind(reminder.id);
+  const actions = {
+    activity: [{ action: 'complete', title: 'Concluir' }],
+    water: [{ action: 'water', title: 'Registrar copo' }],
+    routine: [{ action: 'open', title: 'Abrir rotina' }],
+    meal: [{ action: 'open', title: 'Registrar refeição' }],
+    training: [{ action: 'open', title: 'Abrir treino' }],
+    notice: [{ action: 'dismiss', title: 'Dispensar' }],
+  }[kind];
   return {
     title: reminder.title,
     body: reminder.message || 'Hora do seu lembrete no Evolyn.',
     tag: reminder.id,
     icon: EVOLYN_NOTIFICATION_ICON,
     badge: EVOLYN_NOTIFICATION_BADGE,
-    ...(url ? { data: { url } } : {}),
+    actions,
+    data: {
+      ...(url ? { url } : {}),
+      reminderId: reminder.id,
+      occurrenceKey,
+      actionKind: kind,
+      ...(reminder.waterAmountMl ? { waterAmountMl: reminder.waterAmountMl } : {}),
+    },
   };
 }
