@@ -1,4 +1,4 @@
-import { getSaoPauloWeekday, getTodaySaoPaulo } from '../utils/timezone.js';
+import { getSaoPauloWeekday, getTodaySaoPaulo, isValidDayKey } from '../utils/timezone.js';
 import {
   DEFAULT_ACTIVITY_REMINDER,
   DEFAULT_ACTIVITY_SCHEDULE,
@@ -8,6 +8,30 @@ import {
 
 function isTime(value: unknown): value is string {
   return typeof value === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
+}
+
+export function isValidActivitySchedule(raw: unknown): boolean {
+  if (raw == null) return true;
+  if (typeof raw !== 'object' || Array.isArray(raw)) return false;
+  const value = raw as Record<string, unknown>;
+  if (!['daily', 'weekdays', 'once', 'unscheduled'].includes(String(value.kind))) return false;
+  if (value.weekdays != null) {
+    if (!Array.isArray(value.weekdays) || value.weekdays.some((day) =>
+      typeof day !== 'number' || !Number.isInteger(day) || day < 0 || day > 6,
+    )) return false;
+    if (new Set(value.weekdays).size !== value.weekdays.length) return false;
+  }
+  if (value.times != null) {
+    if (!Array.isArray(value.times) || value.times.some((time) => !isTime(time))) return false;
+    if (new Set(value.times).size !== value.times.length) return false;
+  }
+  if (value.period != null && !['manha', 'tarde', 'noite'].includes(String(value.period))) return false;
+  if (value.kind === 'weekdays' && (!Array.isArray(value.weekdays) || value.weekdays.length === 0)) return false;
+  if (value.kind === 'once') {
+    if (typeof value.once_at !== 'string' || !isValidDayKey(value.once_at.slice(0, 10))) return false;
+    if (!Number.isFinite(Date.parse(value.once_at))) return false;
+  }
+  return true;
 }
 
 export function normalizeActivitySchedule(raw: unknown): ActivitySchedule {

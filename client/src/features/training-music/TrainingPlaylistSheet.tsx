@@ -1,5 +1,6 @@
 import { Music, X } from 'lucide-react';
 import { TRAINING_MUSIC_TRACKS } from './training-music-tracks';
+import './training-playlist.css';
 
 interface Props {
   open: boolean;

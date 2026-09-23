@@ -767,6 +767,11 @@
   }
 }
 
+.nutrition-recipe-suggest-list {
+  display: grid;
+  gap: 0.35rem;
+}
+
 .nutrition-recipe-suggest--inline {
   display: flex;
   width: 100%;

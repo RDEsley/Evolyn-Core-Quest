@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   backlogOccurrenceForActivity,
   filterTodayTabOccurrences,
+  groupDailyActivityOccurrences,
   groupOccurrences,
   insertActivityBySortOrder,
+  isValidActivitySchedule,
   matchesActivityCategoryFilter,
   plannedOccurrencesForDay,
   resolveActivityCompletionFeedback,
@@ -53,6 +55,24 @@ function occ(
 
 describe('TodayTab filters', () => {
   const today = '2026-09-04';
+
+  it('validates schedule dates, weekdays, and times instead of coercing them', () => {
+    expect(isValidActivitySchedule({ kind: 'weekdays', weekdays: [1.5, 2], times: ['09:00'] })).toBe(false);
+    expect(isValidActivitySchedule({ kind: 'weekdays', weekdays: [1, 1], times: ['09:00'] })).toBe(false);
+    expect(isValidActivitySchedule({ kind: 'daily', times: ['25:00'] })).toBe(false);
+    expect(isValidActivitySchedule({ kind: 'once', once_at: '2026-02-30', times: [] })).toBe(false);
+  });
+
+  it('shows one daily row per habit while preserving every reminder time', () => {
+    const scheduled = activity({
+      id: 'water',
+      name: 'Beber água',
+      schedule: { kind: 'daily', weekdays: [], times: ['09:00', '13:00', '18:00'], period: null, once_at: null },
+    });
+    const rows = groupDailyActivityOccurrences(plannedOccurrencesForDay([scheduled], today, []));
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.scheduled_times).toEqual(['09:00', '13:00', '18:00']);
+  });
 
   it('Hoje e Todas não são equivalentes', () => {
     const daily = activity({

@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { resolvePlannedMealSlots } from '../../shared/nutrition/index.js';
 
 describe('nutrition 0.7.1 batch / frequent / stats', () => {
   const repository = readFileSync(
@@ -26,17 +25,10 @@ describe('nutrition 0.7.1 batch / frequent / stats', () => {
     expect(route).toContain('Informe meal_type para alimentos frequentes.');
   });
 
-  it('GET /stats agrega periodProgress com slots planejados', () => {
+  it('GET /stats reporta registros sem reconstruir agenda histórica', () => {
     expect(route).toContain('FoodLogs.periodProgress(');
-    expect(route).toContain('resolvePlannedMealSlots(profile?.preferences)');
     expect(route).toContain('...progress');
-  });
-
-  it('slots planejados default alimentam meals_planned', () => {
-    const slots = resolvePlannedMealSlots(null);
-    expect(slots.length).toBeGreaterThanOrEqual(4);
-    const days = 30;
-    const meals_planned = days * slots.length;
-    expect(meals_planned).toBe(days * 4);
+    expect(repository).toContain('meals_planned: null');
+    expect(repository).toContain('consistency_pct: null');
   });
 });

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BellRing, ChevronLeft, ChevronRight, Grid2x2, Leaf, LoaderCircle, RefreshCw, Share2, Sprout, X } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   resolveGardenTime,
   resolvePlantLevel,
@@ -27,6 +27,7 @@ import {
   stopPlantGrowthSound,
 } from '@/lib/sounds/engine';
 import { useAuth } from '@/hooks/useAuth';
+import { idempotencyKeyToUuid } from '@shared/utils/idempotency';
 import { MyPlantGarden } from '@/features/myplant/MyPlantGarden';
 import { GrowthTrack } from '@/features/myplant/GrowthTrack';
 import { CollectionShelves } from '@/features/myplant/CollectionShelves';
@@ -99,6 +100,9 @@ function readCachedSnapshot(cacheKey: string): PlantHomeSnapshot | null {
 
 export function MyPlantPage() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const processedWaterNotificationRef = useRef<string | null>(null);
+  const handleWaterRef = useRef<((amountMl?: number, idempotencyKey?: string) => Promise<boolean>) | null>(null);
   const { user, applyUser } = useAuth();
   const cacheKey = `evolyn:myplant:snapshot:${user?.id ?? 'anonymous'}`;
   const cachedSnapshotRef = useRef<PlantHomeSnapshot | null>(readCachedSnapshot(cacheKey));
@@ -215,14 +219,17 @@ export function MyPlantPage() {
     reactionTimer.current = window.setTimeout(() => setReaction('idle'), duration);
   };
 
-  const handleWater = async () => {
-    if (watering || claiming) return;
+  const handleWater = async (
+    amountMl = snapshot?.settings.cup_size_ml ?? 250,
+    idempotencyKey: string = crypto.randomUUID(),
+  ): Promise<boolean> => {
+    if (watering || claiming || ![150, 200, 250, 300, 350, 500].includes(amountMl)) return false;
     const previous = snapshot;
     requestVersion.current += 1;
     setWatering(true);
     const previousStage = snapshot?.stage;
     if (snapshot) {
-      const waterMl = snapshot.today.water_ml + 250;
+      const waterMl = snapshot.today.water_ml + amountMl;
       commitSnapshot({
         ...snapshot,
         today: {
@@ -233,7 +240,7 @@ export function MyPlantPage() {
       });
     }
     try {
-      const result = await waterMyPlant(crypto.randomUUID());
+      const result = await waterMyPlant(idempotencyKey, amountMl);
       commitSnapshot(result.snapshot);
       playPlantWaterComplete();
       void successHaptic();
@@ -248,15 +255,52 @@ export function MyPlantPage() {
         playPlantHappy();
         reactFor(result.snapshot.today.growth_awarded ? 'complete_today' : 'happy');
       }
+      return true;
     } catch {
       if (previous) commitSnapshot(previous);
       reactFor('waiting', 1_200);
       pushFeedback('A rega não foi salva. Tente novamente.', 'error');
+      return false;
     } finally {
       setWatering(false);
       setWaterProgress(0);
     }
   };
+
+  const notificationWaterActionKey = searchParams.get('notification_action') === 'water'
+    ? searchParams.get('occurrence_key')
+    : null;
+  useEffect(() => {
+    handleWaterRef.current = handleWater;
+  });
+  useEffect(() => {
+    if (
+      !snapshot ||
+      !notificationWaterActionKey ||
+      processedWaterNotificationRef.current === notificationWaterActionKey
+    ) return;
+    processedWaterNotificationRef.current = notificationWaterActionKey;
+    let cancelled = false;
+    const amountMl = snapshot.settings.cup_size_ml;
+    void idempotencyKeyToUuid(`myplant-water:${notificationWaterActionKey}`).then(async (key) => {
+      if (cancelled) return;
+      const saved = await handleWaterRef.current?.(amountMl, key);
+      if (saved && !cancelled) {
+        const next = new URLSearchParams(searchParams);
+        next.delete('notification_action');
+        next.delete('reminder_id');
+        next.delete('occurrence_key');
+        next.delete('amount_ml');
+        setSearchParams(next, { replace: true });
+      }
+    });
+    return () => {
+      cancelled = true;
+      if (processedWaterNotificationRef.current === notificationWaterActionKey) {
+        processedWaterNotificationRef.current = null;
+      }
+    };
+  }, [snapshot, notificationWaterActionKey, searchParams, setSearchParams]);
 
   const handleClaimPassive = async (origins: LeafFlightSpawn[]) => {
     if (claiming || watering || !snapshot?.passive.claimable) return;
@@ -453,12 +497,12 @@ export function MyPlantPage() {
         globalSound={globalSound}
         musicBlocked={music.blocked}
         onMusicToggle={music.toggle}
-        onWater={handleWater}
+        onWater={async () => { await handleWater(); }}
         onHoldingChange={(holding, progress) => {
           setWaterProgress(progress);
           if (holding) setReaction('watering');
           else {
-            if (progress >= 1) pushFeedback('+250 ml', 'water');
+            if (progress >= 1) pushFeedback(`+${snapshot?.settings.cup_size_ml ?? 250} ml`, 'water');
             if (reaction === 'watering') setReaction('idle');
           }
         }}

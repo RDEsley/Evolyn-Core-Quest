@@ -331,7 +331,13 @@ export function ActivityQuickCard({
               </span>
             ) : null}
           </span>
-          <small>{occurrence.not_planned_today ? 'Fora de hoje' : (occurrence.time ?? 'Quando eu quiser')}</small>
+          <small>
+            {occurrence.not_planned_today
+              ? 'Fora de hoje'
+              : occurrence.scheduled_times?.length
+                ? occurrence.scheduled_times.join(' · ')
+                : 'Quando eu quiser'}
+          </small>
         </button>
         {done ? (
           <span className="activity-quick-card__done-mark" role="status" aria-label={`${occurrence.name} concluída`}>

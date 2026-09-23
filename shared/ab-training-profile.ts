@@ -261,14 +261,12 @@ export function doseForAbProfile(
   profile: AbTrainingProfileV2,
   mode: import('./types/index.js').ModoExercicio,
   base: number,
-  cycleWeek = 1,
 ): number {
   if (isCustomAbTrainingProfile(profile) && profile.custom && mode === 'reps') {
     const custom = normalizeAbTrainingCustom(profile.custom);
     return clampCustomReps(custom.target_reps);
   }
 
-  const progression = 1 + Math.min(Math.max(cycleWeek - 1, 0), 3) * 0.04;
   const intensity = doseIntensity(profile);
   const factor =
     mode === 'tempo'
@@ -279,11 +277,11 @@ export function doseForAbProfile(
     const custom = normalizeAbTrainingCustom(profile.custom);
     // Tempo: ancora no alvo de reps (≈2.5s por rep) e aplica o fator de esforço.
     const seeded = custom.target_reps * 2.5;
-    const raw = seeded * factor * progression;
+    const raw = seeded * factor;
     return Math.min(600, Math.max(10, Math.round(raw / 5) * 5));
   }
 
-  const raw = base * factor * progression;
+  const raw = base * factor;
   if (mode === 'tempo') return Math.min(600, Math.max(10, Math.round(raw / 5) * 5));
   return Math.min(30, Math.max(4, Math.round(raw)));
 }
@@ -303,6 +301,7 @@ export function createDefaultAbTrainingProfile(
   return {
     version: 2,
     intensity: 'moderado',
+    experience: 'iniciante',
     training_days: [1, 3, 5],
     volume: 'equilibrado',
     rest_seconds: restSeconds,

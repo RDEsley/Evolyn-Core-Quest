@@ -45,6 +45,14 @@ export function completeWorkout(payload: CompleteWorkoutPayload): Promise<Comple
   return fetchJson('/workouts/complete', { method: 'POST', body: JSON.stringify(payload) });
 }
 
+export function saveWorkoutFeedback(payload: {
+  workout_history_id: string;
+  effort: 'easy' | 'adequate' | 'difficult' | null;
+  pain_reported: boolean;
+}): Promise<{ saved: boolean }> {
+  return fetchJson('/workouts/feedback', { method: 'POST', body: JSON.stringify(payload) });
+}
+
 export function getPresets(): Promise<IWorkoutPresetDocument[]> {
   return fetchJson('/presets');
 }

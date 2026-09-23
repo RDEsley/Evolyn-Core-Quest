@@ -33,4 +33,33 @@ describe('insights de atividades', () => {
     });
     expect(result.find((insight) => insight.id === 'km_semana')?.title).toContain('14 km');
   });
+
+  it('normaliza metros, ignora páginas e não soma minimum/full do mesmo dia', () => {
+    const logs = [] as Array<{
+      activity_id: string;
+      day_key: string;
+      value: number;
+      kind: 'full' | 'minimum';
+      metrics: Record<string, unknown>;
+    }>;
+    for (const day of ['2026-09-20', '2026-09-21', '2026-09-22']) {
+      logs.push(
+        { activity_id: 'run', day_key: day, value: 8000, kind: 'minimum', metrics: { unit: 'm' } },
+        { activity_id: 'run', day_key: day, value: 4000, kind: 'full', metrics: { unit: 'm' } },
+      );
+    }
+    logs.push({ activity_id: 'read', day_key: '2026-09-22', value: 20, kind: 'full', metrics: { unit: 'pages' } });
+    logs.push({ activity_id: 'run', day_key: '2026-08-20', value: 40000, kind: 'full', metrics: { unit: 'm' } });
+    const result = buildDeterministicInsights({
+      todayKey: '2026-09-22',
+      activities: [
+        { id: 'run', name: 'Pedalar', metric_kind: 'count', metric_unit: 'm' },
+        { id: 'read', name: 'Ler', metric_kind: 'count', metric_unit: 'pages' },
+      ],
+      logs,
+      activeDayKeys: [],
+    });
+    expect(result.find((insight) => insight.id === 'km_semana')?.title).toContain('12 km em atividades');
+    expect(result.find((insight) => insight.id === 'km_semana')?.title).not.toContain('caminhou');
+  });
 });

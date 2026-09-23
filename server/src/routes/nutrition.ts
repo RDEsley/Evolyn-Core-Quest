@@ -13,6 +13,7 @@ import {
 import {
   balanceSuggestions,
   buildRecommendedMealPlan,
+  enrichMealPlanWithCatalog,
   estimateNutritionTargets,
   FOOD_NAME_MAX,
   FOOD_NOTE_MAX,
@@ -38,6 +39,7 @@ import {
   getHourSaoPaulo,
   getTodaySaoPaulo,
   addDaysSaoPaulo,
+  isValidDayKey,
 } from '../../../shared/utils/timezone.js';
 import { User } from '../domain/User.js';
 import { recordValidDailyAction } from '../services/active-day.js';
@@ -60,6 +62,16 @@ function readErrorStatus(error: unknown): number {
 
 function isMealType(value: unknown): value is MealType {
   return typeof value === 'string' && value in MEAL_TYPE_LABELS;
+}
+
+function resolveDayKey(value: unknown): string {
+  if (value == null || value === '') return getTodaySaoPaulo();
+  if (!isValidDayKey(value)) {
+    throw Object.assign(new Error('Data invÃ¡lida. Use uma data real no formato AAAA-MM-DD.'), {
+      status: 400,
+    });
+  }
+  return value;
 }
 
 function optionalNonNegativeNumber(value: unknown, label: string): number | undefined {
@@ -145,9 +157,11 @@ nutritionRouter.put('/profile', async (req: AuthRequest, res) => {
     }
 
     if (target_mode === 'estimated' || body.reestimate === true) {
+      const existingProfile = goal == null ? await NutritionProfiles.getOrNull(req.userId!) : null;
+      const estimateGoal = goal ?? existingProfile?.goal ?? 'maintain';
       const user = await User.findById(req.userId!);
       const estimated = estimateNutritionTargets({
-        goal: goal ?? 'maintain',
+        goal: estimateGoal,
         sexo: user?.simulacao_definicao?.sexo ?? null,
         idade: user?.idade ?? null,
         peso_kg: user?.peso_kg ?? null,
@@ -163,6 +177,7 @@ nutritionRouter.put('/profile', async (req: AuthRequest, res) => {
         return;
       }
       target_mode = 'estimated';
+      if (goal == null) body.goal = estimateGoal;
       calorie_target = estimated.calorie_target;
       protein_target_g = estimated.protein_target_g;
       carbs_target_g = estimated.carbs_target_g;
@@ -320,10 +335,7 @@ nutritionRouter.post('/foods/:id/favorite', async (req: AuthRequest, res) => {
 
 nutritionRouter.get('/day', async (req: AuthRequest, res) => {
   try {
-    const dayKey =
-      typeof req.query.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(req.query.day)
-        ? req.query.day
-        : getTodaySaoPaulo();
+    const dayKey = resolveDayKey(req.query.day);
     const profile = await NutritionProfiles.getOrNull(req.userId!);
     const summary = await FoodLogs.daySummary(req.userId!, dayKey, profile);
     const remaining = {
@@ -347,15 +359,19 @@ nutritionRouter.get('/day', async (req: AuthRequest, res) => {
     };
     const suggestions = profile ? balanceSuggestions(suggestionInput) : [];
     const planned_slots = resolvePlannedMealSlots(profile?.preferences);
-    const recommended_plan = profile
+    const baseRecommendedPlan = profile
       ? buildRecommendedMealPlan({
           ...suggestionInput,
           planned_slots,
           pins: profile.preferences?.recommended_pins,
           swap_nonce: profile.preferences?.recommended_swap_nonce,
           imported_meal_plan: profile.preferences?.imported_meal_plan ?? null,
-        })
+      })
       : [];
+    const catalogFoods = baseRecommendedPlan.length > 0
+      ? await Foods.visibleByNames(req.userId!, baseRecommendedPlan.flatMap((meal) => meal.foods.map((food) => food.name)))
+      : [];
+    const recommended_plan = enrichMealPlanWithCatalog(baseRecommendedPlan, catalogFoods);
     const skipped_meals = await NutritionDailyMealStates.listSkippedMealTypes(
       req.userId!,
       dayKey,
@@ -390,10 +406,7 @@ nutritionRouter.post('/logs', async (req: AuthRequest, res) => {
       res.status(404).json({ error: 'Alimento não encontrado.' });
       return;
     }
-    const dayKey =
-      typeof req.body?.day_key === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(req.body.day_key)
-        ? req.body.day_key
-        : getTodaySaoPaulo();
+    const dayKey = resolveDayKey(req.body?.day_key);
     const created = await FoodLogs.create(req.userId!, {
       food,
       meal_type: req.body.meal_type,
@@ -415,9 +428,6 @@ nutritionRouter.post('/logs', async (req: AuthRequest, res) => {
 });
 
 nutritionRouter.post('/logs/batch', async (req: AuthRequest, res) => {
-  let reservedKey: string | undefined;
-  let ownsReservation = false;
-  let persistedLogs: Awaited<ReturnType<typeof FoodLogs.createBatch>> | undefined;
   try {
     if (!isMealType(req.body?.meal_type)) {
       res.status(400).json({ error: 'Tipo de refeição inválido.' });
@@ -441,10 +451,7 @@ nutritionRouter.post('/logs/batch', async (req: AuthRequest, res) => {
       }
       idempotency_key = rawIdempotency;
     }
-    const dayKey =
-      typeof req.body?.day_key === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(req.body.day_key)
-        ? req.body.day_key
-        : getTodaySaoPaulo();
+    const dayKey = resolveDayKey(req.body?.day_key);
     const mealType = req.body.meal_type as MealType;
 
     const prepared: Array<{
@@ -466,8 +473,9 @@ nutritionRouter.post('/logs/batch', async (req: AuthRequest, res) => {
       });
     }
 
+    let requestHash: string | undefined;
     if (idempotency_key) {
-      const requestHash = createHash('sha256')
+      requestHash = createHash('sha256')
         .update(JSON.stringify({
           day_key: dayKey,
           meal_type: mealType,
@@ -485,27 +493,31 @@ nutritionRouter.post('/logs/batch', async (req: AuthRequest, res) => {
       );
       if (!reservation.owner) {
         if (reservation.record.status === 'completed') {
+          const cached = reservation.record.response as { logs?: unknown[] } | null;
+          if (cached && Array.isArray(cached.logs) && cached.logs.length > 0) {
+            await recordValidDailyAction(req.userId!, 'nutrition').catch((error) => {
+              console.error('POST /api/nutrition/logs/batch replay daily action error:', error);
+            });
+          }
           res.status(200).json(reservation.record.response);
           return;
         }
         res.status(409).json({ error: 'Este lote já está sendo processado. Tente novamente em instantes.' });
         return;
       }
-      reservedKey = idempotency_key;
-      ownsReservation = true;
     }
 
-    const logs = await FoodLogs.createBatch(
-      req.userId!,
-      prepared.map(({ food, quantity, grams }) => ({
-        food,
-        meal_type: mealType,
-        quantity,
-        grams,
-        day_key: dayKey,
-      })),
-    );
-    persistedLogs = logs;
+    const batchItems = prepared.map(({ food, quantity, grams }) => ({
+      food,
+      meal_type: mealType,
+      quantity,
+      grams,
+      day_key: dayKey,
+    }));
+    const result = idempotency_key && requestHash
+      ? await FoodLogs.createBatchIdempotent(req.userId!, idempotency_key, requestHash, batchItems)
+      : { logs: await FoodLogs.createBatch(req.userId!, batchItems), idempotency_key: undefined };
+    const { logs } = result;
 
     // Logging the meal is the user-visible operation. A transient failure while
     // updating the daily streak must not make a retry insert the same rows again.
@@ -513,13 +525,8 @@ nutritionRouter.post('/logs/batch', async (req: AuthRequest, res) => {
       console.error('POST /api/nutrition/logs/batch daily action error:', error);
     });
     void syncUserGamification(req.userId!).catch(() => undefined);
-    const response = idempotency_key ? { logs, idempotency_key } : { logs };
-    if (reservedKey) await NutritionBatchIdempotency.complete(req.userId!, reservedKey, response);
-    res.status(201).json(response);
+    res.status(201).json(idempotency_key ? result : { logs });
   } catch (error) {
-    if (ownsReservation && reservedKey && !persistedLogs) {
-      await NutritionBatchIdempotency.fail(req.userId!, reservedKey).catch(() => undefined);
-    }
     console.error('POST /api/nutrition/logs/batch error:', error);
     res.status(readErrorStatus(error)).json({ error: error instanceof Error ? error.message : 'Erro ao registrar alimentos.' });
   }
@@ -566,10 +573,7 @@ nutritionRouter.post('/logs/clear-meal', async (req: AuthRequest, res) => {
       res.status(400).json({ error: 'Tipo de refeição inválido.' });
       return;
     }
-    const dayKey =
-      typeof req.body?.day_key === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(req.body.day_key)
-        ? req.body.day_key
-        : getTodaySaoPaulo();
+    const dayKey = resolveDayKey(req.body?.day_key);
     const removed = await FoodLogs.removeMeal(req.userId!, dayKey, req.body.meal_type);
     res.json({ ok: true, removed });
   } catch (error) {
@@ -580,44 +584,98 @@ nutritionRouter.post('/logs/clear-meal', async (req: AuthRequest, res) => {
 
 nutritionRouter.post('/logs/repeat-meal', async (req: AuthRequest, res) => {
   try {
-    const fromDay =
-      typeof req.body?.from_day === 'string' ? req.body.from_day : getTodaySaoPaulo();
+    const fromDay = typeof req.body?.from_day === 'string' ? req.body.from_day : getTodaySaoPaulo();
     const toDay = typeof req.body?.to_day === 'string' ? req.body.to_day : getTodaySaoPaulo();
+    if (!isValidDayKey(fromDay) || !isValidDayKey(toDay)) {
+      res.status(400).json({ error: 'Data inv?lida.' });
+      return;
+    }
     if (!isMealType(req.body?.meal_type)) {
-      res.status(400).json({ error: 'Tipo de refeição inválido.' });
+      res.status(400).json({ error: 'Tipo de refei??o inv?lido.' });
       return;
     }
-    const sourceLogs = (await FoodLogs.listDay(req.userId!, fromDay)).filter(
-      (log) => log.meal_type === req.body.meal_type,
-    );
+    const rawIdempotency = req.body?.idempotency_key;
+    if (typeof rawIdempotency !== 'string' || !rawIdempotency.trim() || rawIdempotency.length > 80) {
+      res.status(400).json({ error: 'Chave de idempot?ncia inv?lida.' });
+      return;
+    }
+    const idempotencyKey = rawIdempotency;
+    const sourceLogs = (await FoodLogs.listDay(req.userId!, fromDay))
+      .filter((log) => log.meal_type === req.body.meal_type)
+      .sort((a, b) => a.id.localeCompare(b.id));
     if (sourceLogs.length === 0) {
-      res.status(404).json({ error: 'Nenhum item nessa refeição.' });
+      res.status(404).json({ error: 'Nenhum item nessa refei??o.' });
       return;
     }
-    const created = [];
+    if (sourceLogs.length > 40) {
+      res.status(400).json({ error: 'Limite de itens para repetir refei??o.' });
+      return;
+    }
+    const prepared: Array<{
+      food: NonNullable<Awaited<ReturnType<typeof Foods.getVisibleToUser>>>;
+      quantity: number;
+      grams?: number;
+    }> = [];
     for (const log of sourceLogs) {
-      const food = log.food_id
-        ? await Foods.getVisibleToUser(req.userId!, log.food_id)
-        : null;
-      if (!food) continue;
-      created.push(
-        await FoodLogs.create(req.userId!, {
-          food,
-          meal_type: log.meal_type,
-          quantity: log.quantity,
-          grams: log.grams ?? undefined,
-          day_key: toDay,
-        }),
-      );
+      const food = log.food_id ? await Foods.getVisibleToUser(req.userId!, log.food_id) : null;
+      if (food && !food.archived_at) {
+        prepared.push({ food, quantity: log.quantity, ...(log.grams != null ? { grams: log.grams } : {}) });
+      }
     }
-    if (created.length > 0) {
-      await recordValidDailyAction(req.userId!, 'nutrition');
-      void syncUserGamification(req.userId!).catch(() => undefined);
+    if (prepared.length === 0) {
+      res.status(201).json([]);
+      return;
     }
-    res.status(201).json(created);
+
+    const requestHash = createHash('sha256')
+      .update(JSON.stringify({
+        from_day: fromDay,
+        to_day: toDay,
+        meal_type: req.body.meal_type,
+        source_log_ids: sourceLogs.map((log) => log.id),
+        items: prepared.map(({ food, quantity, grams }) => ({ food_id: food.id, quantity, grams: grams ?? null })),
+      }))
+      .digest('hex');
+    if (idempotencyKey) {
+      const reservation = await NutritionBatchIdempotency.reserve(req.userId!, idempotencyKey, requestHash);
+      if (!reservation.owner) {
+        if (reservation.record.status === 'completed') {
+          const cached = reservation.record.response as { logs?: unknown } | unknown[] | null;
+          const logs = Array.isArray(cached) ? cached : cached && typeof cached === 'object' ? cached.logs : [];
+          if (Array.isArray(logs) && logs.length > 0) {
+            await recordValidDailyAction(req.userId!, 'nutrition').catch((error) => {
+              console.error('POST /api/nutrition/logs/repeat-meal replay daily action error:', error);
+            });
+          }
+          res.status(200).json(Array.isArray(logs) ? logs : []);
+          return;
+        }
+        res.status(409).json({ error: 'Esta refei??o j? est? sendo processada. Tente novamente.' });
+        return;
+      }
+    }
+
+    const batchItems = prepared.map(({ food, quantity, grams }) => ({
+      food,
+      meal_type: req.body.meal_type as MealType,
+      quantity,
+      grams,
+      day_key: toDay,
+    }));
+    const result = await FoodLogs.createBatchIdempotent(
+      req.userId!,
+      idempotencyKey,
+      requestHash,
+      batchItems,
+    );
+    await recordValidDailyAction(req.userId!, 'nutrition').catch((error) => {
+      console.error('POST /api/nutrition/logs/repeat-meal daily action error:', error);
+    });
+    void syncUserGamification(req.userId!).catch(() => undefined);
+    res.status(201).json(result.logs);
   } catch (error) {
     console.error('POST /api/nutrition/logs/repeat-meal error:', error);
-    res.status(500).json({ error: 'Erro ao repetir refeição.' });
+    res.status(readErrorStatus(error)).json({ error: error instanceof Error ? error.message : 'Erro ao repetir refei??o.' });
   }
 });
 
@@ -643,13 +701,10 @@ nutritionRouter.get('/stats', async (req: AuthRequest, res) => {
     const days = Math.min(90, Math.max(7, Number(req.query.days) || 30));
     const to = getTodaySaoPaulo();
     const from = addDaysSaoPaulo(to, -(days - 1));
-    const profile = await NutritionProfiles.getOrNull(req.userId!);
-    const plannedSlots = resolvePlannedMealSlots(profile?.preferences);
     const progress = await FoodLogs.periodProgress(
       req.userId!,
       from,
       to,
-      plannedSlots.length,
     );
     res.json({
       from,
@@ -670,10 +725,7 @@ nutritionRouter.post('/weight', async (req: AuthRequest, res) => {
       res.status(400).json({ error: 'Peso inválido.' });
       return;
     }
-    const dayKey =
-      typeof req.body?.day_key === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(req.body.day_key)
-        ? req.body.day_key
-        : getTodaySaoPaulo();
+    const dayKey = resolveDayKey(req.body?.day_key);
     const saved = await WeightLogs.upsert(req.userId!, {
       weight_kg: Math.round(weight * 10) / 10,
       day_key: dayKey,
@@ -887,10 +939,7 @@ nutritionRouter.post('/recipes/:id/log', async (req: AuthRequest, res) => {
       res.status(400).json({ error: 'Tipo de refeição inválido.' });
       return;
     }
-    const dayKey =
-      typeof req.body?.day_key === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(req.body.day_key)
-        ? req.body.day_key
-        : getTodaySaoPaulo();
+    const dayKey = resolveDayKey(req.body?.day_key);
     const created = await Recipes.logAsMeal(req.userId!, String(req.params.id), {
       meal_type: req.body.meal_type,
       day_key: dayKey,
@@ -919,10 +968,7 @@ nutritionRouter.post('/meal-states/skip', async (req: AuthRequest, res) => {
       res.status(400).json({ error: 'Tipo de refeição inválido.' });
       return;
     }
-    const dayKey =
-      typeof req.body?.day_key === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(req.body.day_key)
-        ? req.body.day_key
-        : getTodaySaoPaulo();
+    const dayKey = resolveDayKey(req.body?.day_key);
     await NutritionDailyMealStates.upsertSkip(req.userId!, dayKey, req.body.meal_type);
     res.json({ ok: true, meal_type: req.body.meal_type, day_key: dayKey, status: 'skipped' });
   } catch (error) {
@@ -939,10 +985,7 @@ nutritionRouter.delete('/meal-states/skip', async (req: AuthRequest, res) => {
       return;
     }
     const rawDay = req.body?.day_key ?? req.query?.day_key;
-    const dayKey =
-      typeof rawDay === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(rawDay)
-        ? rawDay
-        : getTodaySaoPaulo();
+    const dayKey = resolveDayKey(rawDay);
     await NutritionDailyMealStates.clearSkip(req.userId!, dayKey, mealType);
     res.json({ ok: true, meal_type: mealType, day_key: dayKey });
   } catch (error) {

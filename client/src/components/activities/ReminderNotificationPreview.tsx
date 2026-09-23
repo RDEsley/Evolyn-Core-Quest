@@ -15,7 +15,18 @@ import type { RecurrenceDraft, ReminderDraftSlice } from './reminder-form-types'
 
 type PreviewDraft = Pick<
   ReminderDraftSlice,
-  'title' | 'message' | 'icon' | 'color' | 'recurrence' | 'times' | 'onceDate' | 'weekdays' | 'sound'
+  | 'title'
+  | 'message'
+  | 'icon'
+  | 'color'
+  | 'recurrence'
+  | 'times'
+  | 'onceDate'
+  | 'weekdays'
+  | 'intervalMinutes'
+  | 'intervalStart'
+  | 'intervalEnd'
+  | 'sound'
 >;
 
 interface ReminderNotificationPreviewProps {
@@ -56,7 +67,20 @@ export function ReminderNotificationPreview({
   titleInvalid,
   errorId,
 }: ReminderNotificationPreviewProps) {
-  const { title, message, icon, color, recurrence, times, onceDate, weekdays, sound } = draft;
+  const {
+    title,
+    message,
+    icon,
+    color,
+    recurrence,
+    times,
+    onceDate,
+    weekdays,
+    intervalMinutes,
+    intervalStart,
+    intervalEnd,
+    sound,
+  } = draft;
   const [view, setView] = useState<EditorView>('main');
   const appearanceId = useId();
   const accent = PERSONAL_NOTIFICATION_COLORS.find((entry) => entry.id === color)?.hex ?? '#64748b';
@@ -69,6 +93,8 @@ export function ReminderNotificationPreview({
       ? 'Uma vez'
       : recurrence === 'daily'
         ? 'Todos os dias'
+        : recurrence === 'interval'
+          ? `A cada ${intervalMinutes} min`
         : weekdays.length > 0
           ? `${weekdays.length} dias`
           : 'Dias específicos';
@@ -159,6 +185,7 @@ export function ReminderNotificationPreview({
               [
                 ['daily', 'Todos os dias'],
                 ['weekdays', 'Dias específicos'],
+                ['interval', 'A cada intervalo'],
                 ['once', 'Uma vez'],
               ] as const
             ).map(([id, label]) => (
@@ -168,7 +195,12 @@ export function ReminderNotificationPreview({
                 aria-pressed={recurrence === id}
                 onClick={() => {
                   void selectionHaptic();
-                  onChange({ recurrence: id as RecurrenceDraft });
+                  onChange({
+                    recurrence: id as RecurrenceDraft,
+                    ...(id === 'interval' && weekdays.length === 0
+                      ? { weekdays: DAYS.map(({ value }) => value) }
+                      : {}),
+                  });
                 }}
               >
                 {label}
@@ -194,6 +226,62 @@ export function ReminderNotificationPreview({
                   {label}
                 </button>
               ))}
+            </div>
+          )}
+          {recurrence === 'interval' && (
+            <div className="mt-3 grid grid-cols-2 gap-3">
+              <label className="flex flex-col gap-1 text-xs font-semibold text-stone-600">
+                Intervalo
+                <select
+                  className="game-input"
+                  value={intervalMinutes}
+                  onChange={(event) => onChange({ intervalMinutes: Number(event.target.value) })}
+                >
+                  {[15, 30, 45, 60, 90, 120, 180, 240].map((value) => (
+                    <option key={value} value={value}>A cada {value} min</option>
+                  ))}
+                </select>
+              </label>
+              <span className="col-span-2 text-xs text-stone-600">
+                Dias da semana
+              </span>
+              <div className="personal-notification-form__days col-span-2">
+                {DAYS.map(({ value, label }) => (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={weekdays.includes(value)}
+                    onClick={() => onChange({
+                      weekdays: weekdays.includes(value)
+                        ? weekdays.filter((day) => day !== value)
+                        : [...weekdays, value].sort(),
+                    })}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <label className="flex flex-col gap-1 text-xs font-semibold text-stone-600">
+                Começa às
+                <input
+                  type="time"
+                  className="game-input"
+                  value={intervalStart}
+                  onChange={(event) => onChange({ intervalStart: event.target.value })}
+                />
+              </label>
+              <label className="flex flex-col gap-1 text-xs font-semibold text-stone-600">
+                Fim exclusivo
+                <input
+                  type="time"
+                  className="game-input"
+                  value={intervalEnd}
+                  onChange={(event) => onChange({ intervalEnd: event.target.value })}
+                />
+              </label>
+              <p className="col-span-2 text-xs text-stone-500">
+                {intervalStart} e horários seguintes até antes de {intervalEnd}. Não há alertas fora dessa janela.
+              </p>
             </div>
           )}
           {recurrence === 'once' && (
