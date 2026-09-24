@@ -1237,7 +1237,7 @@ a.game-btn {
 .game-modal-overlay {
   position: fixed;
   inset: 0;
-  z-index: 50;
+  z-index: var(--z-dialog-backdrop, 70);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1246,18 +1246,31 @@ a.game-btn {
 }
 
 .game-modal-overlay--modal {
-  z-index: 78;
+  z-index: var(--z-dialog-backdrop, 70);
 }
 
 .game-modal {
   position: relative;
+  z-index: var(--z-dialog, 71);
   width: 100%;
   max-width: 320px;
+  max-height: calc(100vh - 2rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  max-height: calc(100dvh - 2rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scroll-padding-block: 0.75rem;
   padding: 1.25rem 1.15rem 1.15rem;
   background: #fff;
   border: var(--border-card);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-raised);
+}
+
+.game-modal:focus-visible {
+  outline: 3px solid #087c66;
+  outline-offset: 3px;
 }
 
 /* Termos e Condições: altura/scroll são aplicados via style inline no

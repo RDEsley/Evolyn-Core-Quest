@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { GamePageHeader } from '@/components/ui/GamePageHeader';
+import { GameTabs } from '@/components/ui/GameTabs';
+import { getGameTabId, getGameTabPanelId } from '@/lib/game-tab-ids';
 import { PageLoader } from '@/components/ui/PageLoader';
 import { useActivitiesData } from '@/features/activities/useActivitiesData';
 import { TodayTab } from '@/features/activities/TodayTab';
@@ -29,9 +31,6 @@ export function ActivitiesPage() {
   const [focusDailyGift, setFocusDailyGift] = useState(false);
   const notificationCompletionInFlight = useRef<string | null>(null);
   const [notificationCompletionError, setNotificationCompletionError] = useState(false);
-  const [showSavedRoutines, setShowSavedRoutines] = useState(
-    () => searchParams.get('tab') === 'rotinas',
-  );
   const { activities, complete, loadError, loading } = data;
 
   useEffect(() => {
@@ -39,7 +38,6 @@ export function ActivitiesPage() {
       | { editRoutineId?: string; editActivityId?: string }
       | null;
     if (state?.editRoutineId) {
-      setShowSavedRoutines(true);
       setTab('lembretes');
       return;
     }
@@ -112,38 +110,26 @@ export function ActivitiesPage() {
   }, [completeNotificationActivity, searchParams, setTab]);
 
   return (
-    <div className="activities-page flex flex-col gap-4 pb-24">
+    <div className="activities-page flex flex-col gap-4">
       <GamePageHeader eyebrow="Rotina no seu ritmo" title="Atividades" />
 
-      <div className="flex gap-2">
-        {(
-          [
-            ['hoje', 'Hoje'],
-            ['lembretes', 'Lembretes'],
-            ['missoes', 'Missões'],
-          ] as const
-        ).map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            className={`game-tab${tab === id ? ' game-tab--active' : ''}`}
-            onClick={() => {
-              playTabSwitch();
-              setTab(id);
-            }}
-          >
-            {label}
-            {id === 'missoes' && claimableQuests > 0 && (
-              <span
-                className="game-tab__badge"
-                aria-label={`${claimableQuests} missões para coletar`}
-              >
-                {claimableQuests}
-              </span>
-            )}
-          </button>
-        ))}
-      </div>
+      <GameTabs
+        id="activities"
+        label="Áreas de atividades"
+        value={tab}
+        onChange={(next) => {
+          playTabSwitch();
+          setTab(next as Tab);
+        }}
+        items={[
+          { id: 'hoje', label: 'Hoje' },
+          { id: 'lembretes', label: 'Lembretes' },
+          {
+            id: 'missoes',
+            label: <>{'Missões'}{claimableQuests > 0 && <span className="game-tab__badge" aria-label={`${claimableQuests} missões para coletar`}>{claimableQuests}</span>}</>,
+          },
+        ]}
+      />
 
       {data.loading ? (
         <PageLoader />
@@ -155,7 +141,13 @@ export function ActivitiesPage() {
           </button>
         </div>
       ) : (
-        <>
+        <div
+          id={getGameTabPanelId('activities', tab)}
+          role="tabpanel"
+          aria-labelledby={getGameTabId('activities', tab)}
+          tabIndex={0}
+          className="min-w-0 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+        >
           {notificationCompletionError && (
             <div role="alert" className="flex items-center justify-between gap-3 rounded-xl border border-rose-200 bg-white p-4">
               <p>NÃ£o foi possÃ­vel registrar a atividade. Tente novamente.</p>
@@ -176,20 +168,14 @@ export function ActivitiesPage() {
           {tab === 'lembretes' && (
             <>
               <ReminderCenter />
-              <details
-                className="glass-card p-4"
-                open={showSavedRoutines}
-                onToggle={(event) => setShowSavedRoutines(event.currentTarget.open)}
-              >
-                <summary className="cursor-pointer font-bold text-stone-700">
-                  Mais · Rotinas salvas
-                </summary>
-                {showSavedRoutines && <RoutinesTab data={data} />}
-              </details>
+              <section className="flex flex-col gap-3" aria-labelledby="saved-routines-title">
+                <h2 id="saved-routines-title" className="game-section-title">Rotinas salvas</h2>
+                <RoutinesTab data={data} />
+              </section>
             </>
           )}
           {tab === 'missoes' && <MissionsTab data={data} />}
-        </>
+        </div>
       )}
     </div>
   );

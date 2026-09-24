@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Bookmark, Check, Cloud, Cog, Flame, GraduationCap, Leaf } from 'lucide-react';
+import { Bookmark, Check, Cloud, Cog, Flame, GraduationCap, Leaf, Shuffle } from 'lucide-react';
 import { arrayMove } from '@dnd-kit/sortable';
 import type { DragEndEvent } from '@dnd-kit/core';
 import { MAX_REP_SCHEMES } from '@/components/builder/RepSchemeCarousel';
@@ -161,10 +161,8 @@ export function TrainingPage() {
   const [showSaveWorkout, setShowSaveWorkout] = useState(false);
   const [showAbPlan, setShowAbPlan] = useState(false);
   const [showTrainingPlaylist, setShowTrainingPlaylist] = useState(false);
-  const [progressOpen, setProgressOpen] = useState(false);
   const [abPlanEntryScreen, setAbPlanEntryScreen] = useState<'default' | 'custom'>('default');
   const [customizedIndices, setCustomizedIndices] = useState<Set<number>>(new Set());
-  const [dismissedCardKey, setDismissedCardKey] = useState<string | null>(null);
   const [presetsSettled, setPresetsSettled] = useState(false);
   const [exercisesSettled, setExercisesSettled] = useState(false);
   const [recommendSettled, setRecommendSettled] = useState(false);
@@ -505,7 +503,6 @@ export function TrainingPage() {
 
   const selectPreset = useCallback(
     (id: string | 'custom') => {
-      setDismissedCardKey(null);
       if (id === 'custom') {
         setActiveTab('customize');
         setSelectedPresetId('custom');
@@ -543,7 +540,6 @@ export function TrainingPage() {
     async (indice: number) => {
       try {
         const treino = await getRecommendWorkout({ dia: indice, shuffle: false });
-        setDismissedCardKey(null);
         setPlanOverride(treino);
         lastSyncedSuggestedRef.current = treino.preset_id;
         setSelectedPresetId(treino.preset_id);
@@ -922,7 +918,7 @@ export function TrainingPage() {
   if (holdInitialSkeleton) return <BuilderSkeleton />;
 
   return (
-    <div className="builder-page flex flex-col gap-5 pb-44 md:pb-8">
+    <div className="builder-page flex flex-col gap-5">
       <GamePageHeader eyebrow="Sua sessão recomendada" title="Treino de hoje">
       </GamePageHeader>
 
@@ -936,16 +932,16 @@ export function TrainingPage() {
           className="flex flex-col gap-5"
         >
           <section className="glass-card p-4" aria-labelledby="today-workout-title">
-            <div className="flex items-start justify-between gap-3">
-              <div>
+            <div className="flex min-w-0 items-start justify-between gap-3">
+              <div className="min-w-0">
                 <p className="text-xs font-bold uppercase tracking-wide text-emerald-700">
                   Recomendado para hoje
                 </p>
-                <h2 id="today-workout-title" className="mt-1 text-lg font-extrabold text-stone-800">
+                <h2 id="today-workout-title" className="mt-1 break-words text-lg font-extrabold leading-tight text-stone-800">
                   {selectedSavedWorkout?.nome ?? selectedPlanWorkout?.nome ?? selectedPreset?.nome ?? suggestedWorkout?.nome ?? 'Sua próxima sessão'}
                 </h2>
               </div>
-              <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800">
+              <span className="shrink-0 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800">
                 {abdominalLevel === 'iniciante'
                   ? 'Iniciante'
                   : abdominalLevel === 'intermediario'
@@ -968,13 +964,25 @@ export function TrainingPage() {
                   : 'Sem equipamento especial'}
               </span>
             </div>
-            <button
-              type="button"
-              className="mt-3 text-sm font-bold text-emerald-800 underline underline-offset-2"
-              onClick={() => handleTabChange('customize')}
-            >
-              Adaptar treino
-            </button>
+            {activeQueue.length > 0 && (
+              <div className="mt-3 rounded-lg bg-stone-50 px-3 py-2">
+                <p className="text-sm font-semibold text-stone-700">
+                  Prévia: {activeQueue.slice(0, 3).map((item) => item.nome_pt || item.nome).join(' · ')}
+                  {activeQueue.length > 3 ? ` · +${activeQueue.length - 3}` : ''}
+                </p>
+              </div>
+            )}
+            <div className={`builder-recommendation-actions mt-3${activeQueue.length > 0 && (selectedPreset || selectedSavedWorkout || selectedPlanWorkout) ? '' : ' builder-recommendation-actions--single'}`}>
+              <GameButton variant="secondary" className="builder-recommendation-actions__button" onClick={() => handleTabChange('customize')}>
+                Adaptar treino
+              </GameButton>
+              {activeQueue.length > 0 && (selectedPreset || selectedSavedWorkout || selectedPlanWorkout) && (
+                <GameButton variant="ghost" className="builder-recommendation-actions__button" onClick={() => void handleSwapWorkout()}>
+                  <Shuffle size={16} aria-hidden />
+                  Trocar treino
+                </GameButton>
+              )}
+            </div>
           </section>
 
           <TrainPresetSection
@@ -984,8 +992,6 @@ export function TrainingPage() {
             suggestedPresetId={suggestedPresetId}
             selectedPresetId={selectedPresetId}
             selectedPreset={selectedPreset}
-            selectedSavedWorkout={selectedSavedWorkout}
-            selectedPlanWorkout={selectedPlanWorkout}
             plan={
               planoTreino && activePlanWorkout
                 ? {
@@ -997,12 +1003,8 @@ export function TrainingPage() {
                   }
                 : null
             }
-            exerciseMap={exerciseMap}
-            dismissedCardKey={dismissedCardKey}
             onSelectCiclo={handleSelectCiclo}
             onSelectPreset={selectPreset}
-            onSwapWorkout={() => void handleSwapWorkout()}
-            onDismissCard={setDismissedCardKey}
           />
 
           <section id="builder-queue-preview">
@@ -1200,9 +1202,9 @@ export function TrainingPage() {
         </div>
       )}
 
-      <details className="glass-card p-4" onToggle={(event) => setProgressOpen(event.currentTarget.open)}>
-        <summary className="cursor-pointer font-bold text-stone-700">Progresso do core</summary>
-        {progressOpen && <Suspense fallback={<p className="mt-4 text-sm text-stone-500">Carregando progresso…</p>}>
+      <section className="glass-card p-4" aria-labelledby="core-progress-title">
+        <h2 id="core-progress-title" className="game-section-title">Progresso do core</h2>
+        <Suspense fallback={<p className="mt-4 text-sm text-stone-500">Carregando progresso…</p>}>
         <div className="mt-4 flex flex-col gap-4">
           <CoreJourneySection workoutDates={history.map((entry) => entry.concluido_em)} />
           {activeQueue.length > 0 && (
@@ -1239,8 +1241,8 @@ export function TrainingPage() {
             </section>
           )}
         </div>
-        </Suspense>}
-      </details>
+        </Suspense>
+      </section>
 
       {showCreateScheme && <Suspense fallback={null}><CreateSchemeModal
         open={showCreateScheme}

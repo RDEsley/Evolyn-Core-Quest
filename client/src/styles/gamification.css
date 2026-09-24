@@ -61,7 +61,7 @@
   margin: 0.35rem 0 0;
   font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
   font-weight: 700;
-  font-size: 0.65rem;
+  font-size: 0.75rem;
   color: #78716c;
 }
 
@@ -71,16 +71,15 @@
   font-weight: 800;
   /* `--val-len` (STatTile.tsx) reduz a fonte conforme o texto cresce — evita
      quebra de linha de valores longos ("128h 45min") no tile de 2 colunas. */
-  font-size: clamp(1.05rem, calc(2.75rem - var(--val-len, 3) * 0.11rem), 2.75rem);
+  font-size: clamp(1rem, calc(2.5rem - var(--val-len, 3) * 0.075rem), 2.5rem);
   /* 1.05 era apertado demais pro peso 800: a caixa da linha ficava mais baixa
      que a métrica real da fonte e cortava descendentes ("g", "j") e
      ascendentes ("d") em negrito. 1.2 dá folga sem re-empurrar o layout. */
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
   color: var(--game-ink);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: anywhere;
   max-width: 100%;
 }
 
@@ -90,16 +89,23 @@
      em toda a grade sem precisar de margin auto manual aqui. */
   margin: 0;
   padding-top: 0.45rem;
-  font-size: 0.62rem;
+  font-size: 0.75rem;
   font-weight: 700;
   line-height: 1.35;
   color: #78716c;
   /* Fixo numa linha só — sem isso, hints mais longos ("Soma de todos os
      treinos") quebravam de forma diferente conforme a largura do card,
      deixando os tiles de uma mesma grade com alturas inconsistentes. */
-  white-space: nowrap;
+  white-space: normal;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.game-app .game-stat--clickable:focus-visible {
+  position: relative;
+  z-index: 2;
+  outline: 3px solid #087c66;
+  outline-offset: -3px;
 }
 
 /* Conquistas */
@@ -1135,7 +1141,7 @@
   right: auto;
   bottom: calc(var(--bottom-nav-height, 4.75rem) + env(safe-area-inset-bottom) + 0.75rem);
   left: 50%;
-  z-index: 120;
+  z-index: var(--z-popover, 60);
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
@@ -1163,19 +1169,28 @@
 }
 
 .game-toast__message {
+  min-width: 0;
   margin: 0;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
 }
 
 .game-toast__action {
   margin-left: 0.65rem;
-  padding: 0.25rem 0.45rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.65rem;
   border-radius: 0.55rem;
   background: rgba(255, 255, 255, 0.16);
   color: #fff;
-  font-size: 0.72rem;
+  font-size: 0.875rem;
   font-weight: 800;
   text-decoration: underline;
   text-underline-offset: 2px;
+}
+
+.game-toast__action:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: -3px;
 }
 
 .game-toast--success {
@@ -1201,6 +1216,10 @@
   bottom: calc(0.9rem + env(safe-area-inset-bottom));
 }
 
+.game-toast--training {
+  bottom: calc(var(--bottom-nav-height, 5.25rem) + 5.25rem + env(safe-area-inset-bottom, 0px) + 0.5rem);
+}
+
 @keyframes game-toast-in {
   from {
     opacity: 0;
@@ -1214,6 +1233,10 @@
 
 @media (min-width: 768px) {
   .game-toast {
+    bottom: calc(1rem + env(safe-area-inset-bottom));
+  }
+
+  .game-toast--training {
     bottom: calc(1rem + env(safe-area-inset-bottom));
   }
 }

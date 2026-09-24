@@ -4,7 +4,7 @@
   top: 0 !important;
   right: 0;
   left: 0;
-  z-index: 80 !important;
+  z-index: var(--z-navigation, 40) !important;
   isolation: isolate;
   padding-top: env(safe-area-inset-top, 0px);
   background: #f4faf7;

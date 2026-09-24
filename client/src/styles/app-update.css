@@ -4,7 +4,7 @@
   left: 0.75rem;
   right: 0.75rem;
   bottom: calc(var(--bottom-nav-height, 4.75rem) + env(safe-area-inset-bottom, 0px) + 0.65rem);
-  z-index: 70;
+  z-index: var(--z-popover, 60);
   display: grid;
   grid-template-columns: auto 1fr;
   grid-template-rows: auto auto;

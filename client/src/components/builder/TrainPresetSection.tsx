@@ -1,19 +1,13 @@
 import { motion } from 'framer-motion';
-import { Play, Swords, X } from 'lucide-react';
-import { MuscleTagGroup } from '@/components/builder/MuscleTag';
-import { getPresetPrimaryMuscles } from '@/components/builder/builder-muscles';
-import { presetSummary } from '@/components/builder/queue-utils';
+import { Play, Swords } from 'lucide-react';
 import { CycleProgressStrip } from '@/components/builder/CycleProgressStrip';
-import { GameButton } from '@/components/ui/GameButton';
 import type {
-  IExerciseDocument,
   IWorkoutPresetDocument,
   PlanoDia,
-  SavedWorkoutPreset,
   TreinoBase,
   TreinoSugerido,
 } from '@/types';
-import { CICLO_LABELS, PARTE_CORPO_LABELS } from '@/types';
+import { CICLO_LABELS } from '@/types';
 
 /** Dados do plano de corpo inteiro exibidos na sequência semanal. */
 interface PlanSectionData {
@@ -31,15 +25,9 @@ interface Props {
   suggestedPresetId: string | null;
   selectedPresetId: string | 'custom';
   selectedPreset?: IWorkoutPresetDocument;
-  selectedSavedWorkout?: SavedWorkoutPreset;
-  selectedPlanWorkout?: TreinoSugerido | null;
   plan?: PlanSectionData | null;
-  exerciseMap: Map<string, IExerciseDocument>;
-  dismissedCardKey: string | null;
   onSelectCiclo: (ciclo: TreinoBase) => void;
   onSelectPreset: (id: string) => void;
-  onSwapWorkout: () => void;
-  onDismissCard: (key: string) => void;
 }
 
 /** Aba Treinar: progresso do plano, recomendação e treino selecionado. */
@@ -50,25 +38,10 @@ export function TrainPresetSection({
   suggestedPresetId,
   selectedPresetId,
   selectedPreset,
-  selectedSavedWorkout,
-  selectedPlanWorkout,
   plan,
-  exerciseMap,
-  dismissedCardKey,
   onSelectCiclo,
   onSelectPreset,
-  onSwapWorkout,
-  onDismissCard,
 }: Props) {
-  const selectedCardKey = selectedPreset
-    ? `ciclo-${selectedPreset.ciclo_id}`
-    : selectedPlanWorkout?.plano_dia_indice != null
-      ? `dia-${selectedPlanWorkout.plano_dia_indice}`
-      : selectedSavedWorkout
-        ? `salvo-${selectedSavedWorkout.id}`
-        : null;
-  const showSelectedCard = selectedCardKey ? dismissedCardKey !== selectedCardKey : false;
-
   const cycleItems = plan
     ? plan.dias.map((dia) => {
         const done = plan.completados.includes(dia.indice);
@@ -142,94 +115,6 @@ export function TrainPresetSection({
         </motion.div>
       )}
 
-      {(selectedPreset || selectedSavedWorkout || selectedPlanWorkout) && showSelectedCard && (
-        <div className="glass-card game-cycle-card p-4">
-          {selectedPreset && (
-            <>
-              <div className="game-cycle-card__header">
-                <span className="game-cycle-card__badge">
-                  <Swords size={11} aria-hidden /> Ciclo {selectedPreset.ciclo_id}
-                </span>
-                <button
-                  type="button"
-                  className="game-cycle-card__remove"
-                  aria-label="Fechar sugestão deste ciclo"
-                  title="Fechar sugestão"
-                  onClick={() => selectedCardKey && onDismissCard(selectedCardKey)}
-                >
-                  <X size={14} aria-hidden />
-                </button>
-              </div>
-              <p className="game-cycle-card__title">
-                {selectedPreset.nome.split('—')[1]?.trim() ?? selectedPreset.nome}
-              </p>
-              <MuscleTagGroup
-                muscles={getPresetPrimaryMuscles(selectedPreset, exerciseMap)}
-                className="mt-2"
-              />
-              <p className="mt-2 text-xs font-bold text-stone-600">{selectedPreset.descricao}</p>
-              <p className="mt-1 text-[0.65rem] font-bold text-stone-500">
-                {presetSummary(selectedPreset, exerciseMap)}
-              </p>
-              <GameButton
-                variant="secondary"
-                size="sm"
-                className="mt-3 w-full"
-                onClick={onSwapWorkout}
-              >
-                Trocar por treino similar
-              </GameButton>
-            </>
-          )}
-          {!selectedPreset && selectedPlanWorkout && (
-            <>
-              <div className="game-cycle-card__header">
-                <span className="game-cycle-card__badge">
-                  <Swords size={11} aria-hidden />{' '}
-                  {selectedPlanWorkout.plano_titulo ?? 'Plano de treino'}
-                </span>
-              </div>
-              <p className="game-cycle-card__title">
-                {selectedPlanWorkout.nome.split('—')[1]?.trim() ?? selectedPlanWorkout.nome}
-              </p>
-              {plan && plan.selecionadoIndice != null && (
-                <p className="mt-2 text-xs font-bold text-stone-600">
-                  {plan.dias
-                    .find((d) => d.indice === plan.selecionadoIndice)
-                    ?.grupos.map((g) => PARTE_CORPO_LABELS[g])
-                    .join(' · ')}
-                </p>
-              )}
-              <p className="mt-1 text-[0.65rem] font-bold text-stone-500">
-                {selectedPlanWorkout.descricao} · {selectedPlanWorkout.total_exercicios} exercícios
-              </p>
-              <div className="game-exercise-actions mt-3">
-                <GameButton
-                  variant="secondary"
-                  size="sm"
-                  className="game-exercise-actions__swap"
-                  onClick={onSwapWorkout}
-                >
-                  Sortear outra variação
-                </GameButton>
-              </div>
-            </>
-          )}
-          {selectedSavedWorkout && (
-            <>
-              <div className="game-cycle-card__header">
-                <span className="game-cycle-card__badge game-cycle-card__badge--saved">
-                  Treino salvo
-                </span>
-              </div>
-              <p className="game-cycle-card__title">{selectedSavedWorkout.nome}</p>
-              <p className="mt-2 text-xs font-bold text-stone-600">
-                {selectedSavedWorkout.queue.length} exercícios personalizados.
-              </p>
-            </>
-          )}
-        </div>
-      )}
     </section>
   );
 }

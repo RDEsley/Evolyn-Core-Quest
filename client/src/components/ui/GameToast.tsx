@@ -76,7 +76,7 @@ export function GameToastHost() {
   return createPortal(
     <div
       key={toast.id}
-      className={`game-toast game-toast--${toast.variant}${pathname === '/player' ? ' game-toast--player' : ''}`}
+      className={`game-toast game-toast--${toast.variant}${pathname === '/player' ? ' game-toast--player' : pathname.startsWith('/treino') ? ' game-toast--training' : ''}`}
       role={toast.variant === 'error' ? 'alert' : 'status'}
       aria-live={toast.variant === 'error' ? 'assertive' : 'polite'}
     >

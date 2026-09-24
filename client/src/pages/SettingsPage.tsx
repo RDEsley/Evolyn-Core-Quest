@@ -366,7 +366,7 @@ export function SettingsPage() {
     notifPermission === 'granted' || notifPermission === 'prompt' || notifAtivas;
 
   return (
-    <div className="settings-page flex flex-col gap-4 pb-20">
+    <div className="settings-page flex flex-col gap-4">
       <GamePageHeader title="Configurações" />
 
       <SettingsSection label="Conta">

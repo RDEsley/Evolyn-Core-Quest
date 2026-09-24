@@ -1,0 +1,77 @@
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { WaterHoldButton } from './WaterHoldButton';
+
+vi.mock('@/lib/platform/native-runtime', () => ({
+  actionHaptic: vi.fn(),
+}));
+
+vi.mock('@/lib/sounds/engine', () => ({
+  playPlantWaterLoop: vi.fn(),
+  startPlantWateringSound: vi.fn(),
+  stopPlantWateringSound: vi.fn(),
+}));
+
+describe('WaterHoldButton', () => {
+  it.each([150, 200, 250, 300, 350, 500])('exibe e registra o copo de %i ml selecionado', async (amountMl) => {
+    let frame: FrameRequestCallback | undefined;
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+      frame = callback;
+      return 1;
+    });
+    vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => undefined);
+    vi.spyOn(performance, 'now').mockReturnValue(0);
+
+    const onComplete = vi.fn().mockResolvedValue(undefined);
+    const onHoldingChange = vi.fn();
+    render(
+      <WaterHoldButton
+        busy={false}
+        amountMl={amountMl}
+        onComplete={onComplete}
+        onHoldingChange={onHoldingChange}
+      />,
+    );
+
+    const button = screen.getByRole('button', { name: `Segure para regar com ${amountMl} mililitros` });
+    expect(button).toHaveTextContent(`${amountMl} ml`);
+
+    fireEvent.keyDown(button, { key: ' ' });
+    act(() => frame?.(1_500));
+
+    await waitFor(() => expect(onComplete).toHaveBeenCalledWith(amountMl));
+    expect(onHoldingChange).toHaveBeenCalledWith(false, 1, amountMl);
+  });
+
+  it('mantém a dose escolhida quando a opção muda durante o gesto', async () => {
+    const frames: FrameRequestCallback[] = [];
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+      frames.push(callback);
+      return frames.length;
+    });
+    vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => undefined);
+    vi.spyOn(performance, 'now').mockReturnValue(0);
+
+    const onComplete = vi.fn().mockResolvedValue(undefined);
+    const onHoldingChange = vi.fn();
+    const props = {
+      busy: false,
+      amountMl: 150,
+      onComplete,
+      onHoldingChange,
+    };
+    const { rerender } = render(<WaterHoldButton {...props} />);
+    const button = screen.getByRole('button', { name: 'Segure para regar com 150 mililitros' });
+
+    fireEvent.keyDown(button, { key: ' ' });
+    rerender(<WaterHoldButton {...props} amountMl={500} />);
+
+    act(() => frames.shift()?.(750));
+    expect(button).toHaveAccessibleName('Segure para regar com 150 mililitros');
+    expect(button).toHaveTextContent('75 ml');
+
+    act(() => frames.shift()?.(1_500));
+    await waitFor(() => expect(onComplete).toHaveBeenCalledWith(150));
+    expect(onHoldingChange).toHaveBeenCalledWith(false, 1, 150);
+  });
+});

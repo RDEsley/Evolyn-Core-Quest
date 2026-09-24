@@ -92,7 +92,7 @@ body {
 .game-page-header__back:focus-visible,
 .game-icon-btn:focus-visible,
 .game-btn:focus-visible {
-  outline: 3px solid rgb(20 184 166 / 25%);
+  outline: 3px solid #087c66;
   outline-offset: 2px;
 }
 
@@ -112,14 +112,19 @@ body {
 
 .game-btn--primary {
   color: #fff;
-  background: linear-gradient(135deg, #0d9679, #08725f);
+  background: linear-gradient(135deg, #087c66, #056451);
   box-shadow: 0 10px 24px rgb(8 124 102 / 20%);
 }
 
 .game-btn--primary:hover:not(:disabled) {
-  background: linear-gradient(135deg, #0b896f, #075f50);
+  background: linear-gradient(135deg, #076b58, #045542);
   box-shadow: 0 12px 28px rgb(8 124 102 / 24%);
   transform: translateY(-1px);
+}
+
+:where(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 3px solid #087c66;
+  outline-offset: 2px;
 }
 
 .game-btn--primary:active:not(:disabled),
@@ -2115,6 +2120,10 @@ body {
   margin-top: 0.15rem;
   max-height: min(42dvh, 18rem);
   overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+  scrollbar-gutter: stable;
 }
 
 .reminder-preview__repeat > button {
@@ -2146,6 +2155,10 @@ body {
   gap: 0.4rem;
   max-height: min(38dvh, 16rem);
   overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+  scrollbar-gutter: stable;
   padding-right: 0.1rem;
   -webkit-overflow-scrolling: touch;
 }
@@ -2665,4 +2678,3 @@ body {
     animation: none;
   }
 }
-

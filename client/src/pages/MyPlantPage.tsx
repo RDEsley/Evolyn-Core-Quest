@@ -497,12 +497,12 @@ export function MyPlantPage() {
         globalSound={globalSound}
         musicBlocked={music.blocked}
         onMusicToggle={music.toggle}
-        onWater={async () => { await handleWater(); }}
-        onHoldingChange={(holding, progress) => {
+        onWater={async (amountMl) => { await handleWater(amountMl); }}
+        onHoldingChange={(holding, progress, amountMl) => {
           setWaterProgress(progress);
           if (holding) setReaction('watering');
           else {
-            if (progress >= 1) pushFeedback(`+${snapshot?.settings.cup_size_ml ?? 250} ml`, 'water');
+            if (progress >= 1) pushFeedback(`+${amountMl} ml`, 'water');
             if (reaction === 'watering') setReaction('idle');
           }
         }}

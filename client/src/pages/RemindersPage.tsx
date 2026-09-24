@@ -5,7 +5,7 @@ import { ReminderCenter } from '@/components/activities/ReminderCenter';
 export function RemindersPage() {
   const navigate = useNavigate();
   return (
-    <div className="flex flex-col gap-4 pb-24">
+    <div className="flex flex-col gap-4">
       <GamePageHeader
         eyebrow="Alertas do seu jeito"
         title="Lembretes"

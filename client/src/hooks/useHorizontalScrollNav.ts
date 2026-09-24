@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState, type RefObject } from 'react';
+import { useReducedMotion } from 'framer-motion';
 
 const EDGE_TOLERANCE_PX = 6;
 
 export function useHorizontalScrollNav(ref: RefObject<HTMLElement | null>) {
+  const reduceMotion = useReducedMotion();
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
 
@@ -45,12 +47,13 @@ export function useHorizontalScrollNav(ref: RefObject<HTMLElement | null>) {
       if (!el) return;
 
       const amount = Math.max(el.clientWidth * 0.72, 160);
+      const minimalMode = document.documentElement.classList.contains('game-minimal-mode');
       el.scrollBy({
         left: direction === 'next' ? amount : -amount,
-        behavior: 'smooth',
+        behavior: reduceMotion || minimalMode ? 'auto' : 'smooth',
       });
     },
-    [ref],
+    [ref, reduceMotion],
   );
 
   return {

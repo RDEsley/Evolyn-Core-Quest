@@ -458,7 +458,7 @@
   align-items: center;
   gap: 0.15rem;
   color: #047857;
-  font-size: 0.6rem;
+  font-size: 0.75rem;
   font-weight: 850;
   text-transform: uppercase;
   letter-spacing: 0.02em;
@@ -921,8 +921,10 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 2.15rem;
-  height: 2.15rem;
+  width: 2.75rem;
+  height: 2.75rem;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
   border: 1px solid var(--nutrition-border-subtle);
   border-radius: 0.75rem;
   background: var(--nutrition-surface-soft);
@@ -1010,7 +1012,8 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 2.15rem;
+  width: 2.75rem;
+  min-height: 2.75rem;
   border: 0;
   border-radius: 0.75rem;
   background: transparent;
@@ -1036,15 +1039,21 @@
 }
 
 .nutrition-composer__chips button {
-  min-height: 2rem;
+  min-height: 2.75rem;
   padding: 0.25rem 0.7rem;
   border: 1px solid var(--nutrition-border-subtle);
   border-radius: 999px;
   background: #fff;
   color: var(--nutrition-muted);
-  font-size: 0.74rem;
+  font-size: 0.875rem;
   font-weight: 800;
   cursor: pointer;
+}
+
+.nutrition-composer__close:focus-visible,
+.nutrition-composer__chips button:focus-visible {
+  outline: 3px solid #087c66;
+  outline-offset: 2px;
 }
 
 .nutrition-composer__chips button.is-on {
@@ -1059,6 +1068,10 @@
   margin-top: 0.55rem;
   max-height: min(32vh, 14rem);
   overflow: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+  scrollbar-gutter: stable;
 }
 
 .nutrition-composer__footer {
@@ -1120,8 +1133,8 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  width: 1.85rem;
-  height: 1.85rem;
+  width: 2.75rem;
+  height: 2.75rem;
   border: 0;
   border-radius: 0.55rem;
   background: transparent;
@@ -1307,6 +1320,7 @@
   justify-content: center;
   align-self: stretch;
   width: 2.85rem;
+  min-height: 2.75rem;
   margin: 0;
   padding: 0;
   border: 0;
@@ -1855,4 +1869,54 @@
   .nutrition-day-meals__gift-aura::after {
     animation: none;
   }
+}
+.nutrition-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.3rem;
+  min-width: 0;
+  padding: 0.25rem;
+  border: 1px solid var(--evolyn-line, rgb(15 118 110 / 14%));
+  border-radius: 0.9rem;
+  background: var(--evolyn-surface-muted, #f8fcfb);
+}
+
+.nutrition-tabs button {
+  display: inline-flex;
+  min-width: 0;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  border: 1px solid transparent;
+  border-radius: 0.7rem;
+  padding: 0.35rem 0.5rem;
+  color: var(--evolyn-muted, #557069);
+  background: transparent;
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.25;
+  transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease;
+}
+
+.nutrition-tabs button.is-on {
+  color: #fff;
+  border-color: var(--evolyn-primary, #087c66);
+  background: var(--evolyn-primary, #087c66);
+}
+
+.nutrition-tabs button:focus-visible {
+  outline: 3px solid #087c66;
+  outline-offset: 2px;
+  position: relative;
+  z-index: 1;
+}
+
+.nutrition-tab-panel {
+  min-width: 0;
+}
+
+@media (max-width: 350px) {
+  .nutrition-tabs { gap: 0.15rem; padding: 0.2rem; }
+  .nutrition-tabs button { gap: 0.2rem; padding-inline: 0.3rem; font-size: 0.8125rem; }
 }
