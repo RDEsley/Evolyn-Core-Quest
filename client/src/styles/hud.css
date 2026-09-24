@@ -147,7 +147,7 @@
   right: 0 !important;
   width: 100% !important;
   max-width: 100%;
-  z-index: 50;
+  z-index: var(--z-navigation, 40);
   box-sizing: border-box;
   background: linear-gradient(180deg, rgba(255, 253, 247, 0.96) 0%, #fffdf7 100%);
   border-top: 1px solid rgba(120, 113, 108, 0.18);

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { GamePageHeader } from '@/components/ui/GamePageHeader';
+import { GameTabs } from '@/components/ui/GameTabs';
+import { getGameTabId, getGameTabPanelId } from '@/lib/game-tab-ids';
 import { showGameToast } from '@/lib/game-toast';
 import { getErrorMessage } from '@/lib/api-errors';
 import {
@@ -358,7 +360,7 @@ export function NutritionPage() {
 
   if (initialLoading) {
     return (
-      <div className="nutrition-page flex flex-col gap-4 pb-24">
+      <div className="nutrition-page flex flex-col gap-4">
         <GamePageHeader title="Alimentação" />
         <NutritionSkeleton />
       </div>
@@ -367,7 +369,7 @@ export function NutritionPage() {
 
   if (!profile && profileLoadError) {
     return (
-      <div className="nutrition-page flex flex-col gap-4 pb-24" role="alert">
+      <div className="nutrition-page flex flex-col gap-4" role="alert">
         <GamePageHeader title="Alimentação" />
         <p>Não foi possível carregar seu perfil. Tente novamente.</p>
         <button type="button" onClick={() => void reload()} disabled={refreshing}>
@@ -379,7 +381,7 @@ export function NutritionPage() {
 
   if (profile && dayLoadError) {
     return (
-      <div className="nutrition-page flex flex-col gap-4 pb-24" role="alert">
+      <div className="nutrition-page flex flex-col gap-4" role="alert">
         <GamePageHeader title="Alimentação" />
         <p>Não foi possível carregar o diário de hoje. Seus registros não foram alterados.</p>
         <button type="button" onClick={() => void reload()} disabled={refreshing}>
@@ -391,7 +393,7 @@ export function NutritionPage() {
 
   if (!setupComplete || wizardMode === 'first') {
     return (
-      <div className="nutrition-page flex flex-col gap-4 pb-24">
+      <div className="nutrition-page flex flex-col gap-4">
         <GamePageHeader title="Alimentação" />
         <p className="nutrition-setup-pending">
           Monte seu plano alimentar quando quiser — a navegação continua livre.
@@ -420,38 +422,38 @@ export function NutritionPage() {
 
   return (
     <div
-      className="nutrition-page flex flex-col gap-4 pb-24"
+      className="nutrition-page flex flex-col gap-4"
       aria-busy={initialLoading || refreshing || undefined}
     >
       <GamePageHeader title="Alimentação" />
 
-      <div className="nutrition-tabs" role="tablist" aria-label="Áreas de alimentação">
-        {(
-          [
-            ['hoje', 'Hoje', Utensils],
-            ['receitas', 'Receitas', CookingPot],
-            ['progresso', 'Progresso', ChartNoAxesCombined],
-          ] as const
-        ).map(([id, label, Icon]) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            aria-selected={tab === id}
-            className={tab === id ? 'is-on' : undefined}
-            onClick={() => selectTab(id)}
-          >
-            <Icon size={15} aria-hidden className="nutrition-tabs__icon" />
-            {label}
-          </button>
-        ))}
-      </div>
+      <GameTabs
+        id="nutrition"
+        label="Áreas de alimentação"
+        className="nutrition-tabs"
+        buttonClassName=""
+        activeClassName="is-on"
+        value={tab}
+        onChange={(next) => selectTab(next as typeof tab)}
+        items={[
+          { id: 'hoje', label: <><Utensils size={18} aria-hidden />Hoje</> },
+          { id: 'receitas', label: <><CookingPot size={18} aria-hidden />Receitas</> },
+          { id: 'progresso', label: <><ChartNoAxesCombined size={18} aria-hidden />Progresso</> },
+        ]}
+      />
 
       {initialLoading && <NutritionSkeleton />}
 
-      {!initialLoading && setupComplete && visitedTabs.has('hoje') && (
-        <div className="nutrition-tab-panel" hidden={tab !== 'hoje'}>
-          <NutritionToday
+      {!initialLoading && setupComplete && (
+        <div
+          id={getGameTabPanelId('nutrition', 'hoje')}
+          role="tabpanel"
+          aria-labelledby={getGameTabId('nutrition', 'hoje')}
+          tabIndex={0}
+          className="nutrition-tab-panel min-w-0 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+          hidden={tab !== 'hoje' || !visitedTabs.has('hoje')}
+        >
+          {visitedTabs.has('hoje') && <NutritionToday
             profile={profile!}
             day={day}
             previousDay={previousDay}
@@ -472,18 +474,32 @@ export function NutritionPage() {
             repeatingMeals={repeatingMeals}
             removingIds={removingIds}
             justLogged={justLogged}
-          />
-        </div>
-      )}
-
-      {!initialLoading && setupComplete && visitedTabs.has('receitas') && (
-        <div className="nutrition-tab-panel" hidden={tab !== 'receitas'}>
-          <NutritionRecipes onOpenRecipe={setRecipeId} />
+          />}
         </div>
       )}
 
       {!initialLoading && setupComplete && (
-        <NutritionProgress
+        <div
+          id={getGameTabPanelId('nutrition', 'receitas')}
+          role="tabpanel"
+          aria-labelledby={getGameTabId('nutrition', 'receitas')}
+          tabIndex={0}
+          className="nutrition-tab-panel min-w-0 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+          hidden={tab !== 'receitas' || !visitedTabs.has('receitas')}
+        >
+          {visitedTabs.has('receitas') && <NutritionRecipes onOpenRecipe={setRecipeId} />}
+        </div>
+      )}
+
+      {!initialLoading && setupComplete && (
+        <div
+          id={getGameTabPanelId('nutrition', 'progresso')}
+          role="tabpanel"
+          aria-labelledby={getGameTabId('nutrition', 'progresso')}
+          tabIndex={0}
+          className="nutrition-tab-panel min-w-0 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+          hidden={tab !== 'progresso'}
+        ><NutritionProgress
           profile={profile!}
           onProfileSaved={setProfile}
           weightOpen={weightOpen}
@@ -492,7 +508,7 @@ export function NutritionPage() {
           onOpenPlan={() => setWizardMode('edit')}
           requestImportOpen={requestPlanImport}
           onImportRequestHandled={() => setRequestPlanImport(false)}
-        />
+        /></div>
       )}
 
       <NutritionFoodPicker

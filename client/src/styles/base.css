@@ -21,6 +21,14 @@
   /* Shell da BottomNav (ícone + label + padding interno), sem safe-area —
      o inset inferior entra separado via env(safe-area-inset-bottom). */
   --bottom-nav-height: 5.25rem;
+  --z-content: 0;
+  --z-contextual: 20;
+  --z-navigation: 40;
+  --z-popover: 60;
+  --z-dialog-backdrop: 70;
+  --z-dialog: 71;
+  --z-feedback: 80;
+  --z-decorative: 200;
 
   /* Fase 8 — tokens de design system, em :root (não .game-app) pra resolver
      também fora do app logado (Login/Registro não têm a classe .game-app). */
@@ -40,11 +48,22 @@
 body {
   margin: 0;
   min-height: 100vh;
+  min-height: 100dvh;
   background-color: #f4faf7;
 }
 
 #root {
   min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.game-app.min-h-screen {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+:root {
+  --scrollbar-thumb: rgb(100 116 139 / 42%);
 }
 
 /* Modo minimalista (Configurações → Celebrações): mata toda animação/transição
@@ -128,11 +147,11 @@ body {
 }
 
 .game-swipe-scroll-wrap--can-prev .game-swipe-scroll {
-  padding-left: 2.15rem;
+  scroll-padding-left: 2.15rem;
 }
 
 .game-swipe-scroll-wrap--can-next .game-swipe-scroll {
-  padding-right: 2.15rem;
+  scroll-padding-right: 2.15rem;
 }
 
 .game-swipe-scroll__arrow {
@@ -207,14 +226,21 @@ body {
 .game-scroll-y {
   -webkit-overflow-scrolling: touch;
   overscroll-behavior-y: contain;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+  scrollbar-gutter: stable;
 }
 
 .game-scroll-y::-webkit-scrollbar {
-  display: none;
-  width: 0;
-  height: 0;
+  width: 0.45rem;
+  height: 0.45rem;
+}
+
+.game-scroll-y::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: var(--scrollbar-thumb);
+  background-clip: padding-box;
 }
 
 /* Camadas de fundo reutilizáveis */
@@ -288,6 +314,24 @@ body {
   border: var(--border-card);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-raised);
+}
+
+@media (max-width: 767px) {
+  .app-main--training {
+    padding-bottom: calc(var(--bottom-nav-height) + 5.25rem + env(safe-area-inset-bottom, 0px) + 0.5rem);
+  }
+}
+
+@media (min-width: 768px) {
+  .app-main--training {
+    padding-bottom: 2rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-swipe-scroll {
+    scroll-behavior: auto;
+  }
 }
 
 button,

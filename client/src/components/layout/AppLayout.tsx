@@ -36,6 +36,7 @@ export function AppLayout() {
   const navigate = useNavigate();
   const reduceMotion = useReducedMotion();
   const isMyPlantRoute = location.pathname.startsWith('/myplant');
+  const isTrainingRoute = location.pathname === '/treino';
   const { setSwipeNode, enterFrom } = usePrimaryNavSwipe();
   const [pageEntrance, setPageEntrance] = useState({ pathname: '', ready: false });
   const [showTutorial, setShowTutorial] = useState(() => shouldShowFirstTimeTutorial(user));
@@ -54,17 +55,8 @@ export function AppLayout() {
   }, [location.pathname, location.state, navigate]);
 
   useEffect(() => {
-    setPageEntrance({ pathname: location.pathname, ready: Boolean(reduceMotion) });
-    if (reduceMotion) return undefined;
-
-    // A rota entra primeiro; os indicadores internos recebem o sinal logo
-    // depois do stagger dos cards principais. Assim barras, checks e números
-    // não terminam enquanto seu próprio card ainda está aparecendo.
-    const timer = window.setTimeout(() => {
-      setPageEntrance({ pathname: location.pathname, ready: true });
-    }, 620);
-    return () => window.clearTimeout(timer);
-  }, [location.pathname, reduceMotion]);
+    setPageEntrance({ pathname: location.pathname, ready: true });
+  }, [location.pathname]);
 
   const handleTutorialClose = () => {
     setShowTutorial(false);
@@ -138,7 +130,7 @@ export function AppLayout() {
             ref={setSwipeNode}
             className={isMyPlantRoute
               ? 'w-full max-w-none flex-1 px-0 pb-0 pt-[var(--top-navbar-height)] md:max-w-none md:px-0 md:pb-0 md:pt-[var(--top-navbar-height)] app-main--myplant'
-              : 'mx-auto w-full max-w-lg flex-1 px-4 pt-[calc(var(--top-navbar-height)+0.75rem)] pb-[calc(7rem+env(safe-area-inset-bottom,0px))] md:max-w-3xl md:pb-8 md:pt-[calc(var(--top-navbar-height)+1rem)]'}
+              : `mx-auto w-full max-w-lg flex-1 px-4 pt-[calc(var(--top-navbar-height)+0.75rem)] pb-[calc(7rem+env(safe-area-inset-bottom,0px))] md:max-w-3xl md:pb-8 md:pt-[calc(var(--top-navbar-height)+1rem)]${isTrainingRoute ? ' app-main--training' : ''}`}
           >
             <motion.div
               key={location.pathname}
@@ -148,10 +140,10 @@ export function AppLayout() {
                   ? false
                   : enterFrom
                     ? { opacity: 0.4, x: enterFrom * 56 }
-                    : { opacity: 0, y: 10 }
+                    : { opacity: 0 }
               }
               animate={{ opacity: 1, x: 0, y: 0 }}
-              transition={{ duration: reduceMotion ? 0 : 0.28, ease: [0.22, 1, 0.36, 1] }}
+              transition={{ duration: reduceMotion ? 0 : 0.16, ease: 'easeOut' }}
             >
               <PageEntranceProvider
                 ready={pageEntrance.pathname === location.pathname && pageEntrance.ready}

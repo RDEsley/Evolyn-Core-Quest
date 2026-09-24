@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { Droplets } from 'lucide-react';
-import { PLANT_WATER_DOSE_ML } from '@shared/myplant';
 import { actionHaptic } from '@/lib/platform/native-runtime';
 import {
   playPlantWaterLoop,
@@ -12,13 +11,15 @@ const HOLD_MS = 1_500;
 
 interface Props {
   busy: boolean;
+  amountMl: number;
   completeToday?: boolean;
-  onComplete: () => Promise<void>;
-  onHoldingChange?: (holding: boolean, progress: number) => void;
+  onComplete: (amountMl: number) => Promise<void>;
+  onHoldingChange?: (holding: boolean, progress: number, amountMl: number) => void;
 }
 
-export function WaterHoldButton({ busy, completeToday = false, onComplete, onHoldingChange }: Props) {
+export function WaterHoldButton({ amountMl, busy, completeToday = false, onComplete, onHoldingChange }: Props) {
   const [progress, setProgress] = useState(0);
+  const [progressAmountMl, setProgressAmountMl] = useState(amountMl);
   const frame = useRef<number | undefined>(undefined);
   const startedAt = useRef(0);
   const holding = useRef(false);
@@ -57,7 +58,7 @@ export function WaterHoldButton({ busy, completeToday = false, onComplete, onHol
     if (!finished) {
       applyProgress(0);
       lastSoundStep.current = -1;
-      onHoldingChangeRef.current?.(false, 0);
+      onHoldingChangeRef.current?.(false, 0, amountMl);
     }
   };
 
@@ -73,12 +74,14 @@ export function WaterHoldButton({ busy, completeToday = false, onComplete, onHol
 
   const start = () => {
     if (busy || completeToday || holding.current || completedHold.current) return;
+    const doseMl = amountMl;
     if (resetTimer.current !== undefined) {
       window.clearTimeout(resetTimer.current);
       resetTimer.current = undefined;
     }
     void actionHaptic();
     completedHold.current = false;
+    setProgressAmountMl(doseMl);
     startPlantWateringSound();
     holding.current = true;
     startedAt.current = performance.now();
@@ -89,7 +92,7 @@ export function WaterHoldButton({ busy, completeToday = false, onComplete, onHol
       if (!holding.current) return;
       const next = Math.min(1, (now - startedAt.current) / HOLD_MS);
       applyProgress(next);
-      onHoldingChangeRef.current?.(true, next);
+      onHoldingChangeRef.current?.(true, next, doseMl);
 
       const soundStep = Math.floor(next * 10);
       if (soundStep !== lastSoundStep.current) {
@@ -102,12 +105,12 @@ export function WaterHoldButton({ busy, completeToday = false, onComplete, onHol
         completedHold.current = true;
         stopFrame();
         stopPlantWateringSound(90);
-        onHoldingChangeRef.current?.(false, 1);
+        onHoldingChangeRef.current?.(false, 1, doseMl);
         resetTimer.current = window.setTimeout(() => {
           applyProgress(0);
           resetTimer.current = undefined;
         }, 140);
-        void onCompleteRef.current().finally(() => {
+        void onCompleteRef.current(doseMl).finally(() => {
           applyProgress(0);
           lastSoundStep.current = -1;
           completedHold.current = false;
@@ -126,8 +129,9 @@ export function WaterHoldButton({ busy, completeToday = false, onComplete, onHol
     : completeToday
       ? 'Cuidado feito'
       : progress > 0.02
-        ? `${Math.round(progress * PLANT_WATER_DOSE_ML)} ml`
+        ? `${Math.round(progress * progressAmountMl)} ml`
         : 'Segure';
+  const displayedAmountMl = progress > 0 ? progressAmountMl : amountMl;
 
   return (
     <button
@@ -155,14 +159,14 @@ export function WaterHoldButton({ busy, completeToday = false, onComplete, onHol
         if (event.key === ' ' || event.key === 'Enter') cancel();
       }}
       style={{ '--hold-progress': progress } as React.CSSProperties}
-      aria-label={`Segure para regar com ${PLANT_WATER_DOSE_ML} mililitros`}
+      aria-label={`Segure para regar com ${displayedAmountMl} mililitros`}
     >
       <span className="myplant-water-button__fill" aria-hidden />
       <span className="myplant-water-button__shine" aria-hidden />
       <span className="myplant-water-button__content">
         <Droplets size={30} strokeWidth={2.75} aria-hidden />
         <strong>{label}</strong>
-        <small>{completeToday ? 'Volte amanhã' : `${PLANT_WATER_DOSE_ML} ml`}</small>
+        <small>{completeToday ? 'Volte amanhã' : `${displayedAmountMl} ml`}</small>
       </span>
     </button>
   );

@@ -1711,7 +1711,6 @@
   gap: 0.35rem;
 }
 
-.nutrition-tabs,
 .nutrition-day-nav,
 .nutrition-filter-row,
 .nutrition-serving-row {
@@ -1720,7 +1719,6 @@
   flex-wrap: wrap;
 }
 
-.nutrition-tabs button,
 .nutrition-day-nav button,
 .nutrition-filter-row button,
 .nutrition-serving-row button {
@@ -1740,15 +1738,6 @@
     background 160ms ease;
 }
 
-.nutrition-tabs button .nutrition-tabs__icon {
-  transition: transform 180ms ease;
-}
-
-.nutrition-tabs button.is-on .nutrition-tabs__icon {
-  transform: scale(1.18);
-}
-
-.nutrition-tabs button.is-on,
 .nutrition-day-nav button.is-on,
 .nutrition-filter-row button.is-on,
 .nutrition-serving-row button.is-on {
@@ -1760,24 +1749,7 @@
     inset 0 1px 0 rgb(255 255 255 / 80%);
 }
 
-.nutrition-tab-panel {
-  animation: nutrition-tab-in 220ms ease;
-}
-
-@keyframes nutrition-tab-in {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .nutrition-tabs button .nutrition-tabs__icon,
-  .nutrition-tab-panel,
   .nutrition-summary--pulse,
   .nutrition-log-feedback,
   .nutrition-today.is-logged-pulse .nutrition-summary {
@@ -2041,9 +2013,13 @@
 }
 
 .nutrition-food-list {
-  max-height: 16rem;
+  max-height: min(38dvh, 18rem);
   margin-top: 0.75rem;
-  overflow: auto;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+  scrollbar-gutter: stable;
 }
 
 .nutrition-food-row {
@@ -2069,8 +2045,8 @@
 
 .nutrition-food-row__favorite {
   display: grid;
-  width: 2rem;
-  height: 2rem;
+  width: 2.75rem;
+  height: 2.75rem;
   flex: none;
   place-items: center;
   border-radius: 999px;
@@ -2079,7 +2055,7 @@
 
 .nutrition-food-row__favorite:focus-visible,
 .nutrition-food-row__main:focus-visible {
-  outline: 2px solid #10b981;
+  outline: 3px solid #075e4c;
   outline-offset: 2px;
 }
 
@@ -3307,46 +3283,7 @@
   }
 }
 
-/* Nutrition — tabs + progress surfaces. */
-.nutrition-tabs {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.3rem;
-  padding: 0.28rem;
-  border: 1px solid rgb(15 118 110 / 14%);
-  border-radius: 1.05rem;
-  background:
-    linear-gradient(165deg, rgb(236 253 245 / 88%), rgb(248 252 251 / 92%));
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 70%);
-}
-
-.nutrition-tabs button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.35rem;
-  min-width: 0;
-  min-height: 2.65rem;
-  border: 0;
-  border-radius: 0.82rem;
-  background: transparent;
-  color: #557069;
-  font-size: 0.76rem;
-  font-weight: 750;
-  transition:
-    background 160ms ease,
-    color 160ms ease,
-    box-shadow 160ms ease;
-}
-
-.nutrition-tabs button.is-on {
-  background: #fff;
-  color: #087c66;
-  box-shadow:
-    0 1px 0 rgb(15 118 110 / 6%),
-    0 6px 16px rgb(15 118 110 / 12%);
-}
-
+/* Nutrition — progress surfaces. */
 .nutrition-progress-layout { display: grid; gap: 0.75rem; }
 .nutrition-surface-card {
   min-width: 0;
@@ -3413,14 +3350,12 @@
 }
 
 @media (min-width: 360px) and (max-width: 430px) {
-  .nutrition-tabs button { gap: 0.28rem; font-size: 0.72rem; padding-inline: 0.35rem; }
   .nutrition-summary__calories strong { font-size: 1.55rem; }
   .nutrition-macro-tile { padding: 0.5rem 0.4rem; }
   .nutrition-quick-entry__meals button { font-size: 0.66rem; padding: 0.55rem 0.4rem; }
 }
 
 @media (max-width: 350px) {
-  .nutrition-tabs button { gap: .2rem; font-size: .7rem; }
   .nutrition-weight-reminder-inline { grid-template-columns: 1fr; }
   .nutrition-weight-reminder-inline .game-input { width: 100%; max-width: none; }
 }
@@ -3819,18 +3754,12 @@
   background: #fafaf9;
 }
 
-.nutrition-food-list.has-basket {
-  max-height: min(38vh, 16rem);
-  overflow: auto;
-}
-
 .nutrition-food-row.is-in-basket {
   box-shadow: inset 0 0 0 1px rgb(16 185 129 / 35%);
 }
 
 .nutrition-basket {
-  position: sticky;
-  bottom: 0;
+  position: relative;
   margin-top: 0.75rem;
   padding: 0.75rem;
   border-radius: 1rem;
@@ -3851,8 +3780,7 @@
   list-style: none;
   margin: 0;
   padding: 0;
-  max-height: 9rem;
-  overflow: auto;
+  min-width: 0;
 }
 
 .nutrition-basket__list li {
@@ -3889,8 +3817,9 @@
 }
 
 .nutrition-basket__remove {
-  width: 1.75rem;
-  height: 1.75rem;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: 0 0 2.75rem;
   border: 0;
   border-radius: 999px;
   background: #f5f5f4;
@@ -3911,12 +3840,12 @@
 }
 
 .nutrition-basket__chips button {
-  min-width: 2.5rem;
-  min-height: 2rem;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
   border-radius: 999px;
   border: 1px solid rgb(168 162 158 / 35%);
   background: #fff;
-  font-size: 0.72rem;
+  font-size: 0.875rem;
   font-weight: 800;
   color: #44403c;
 }

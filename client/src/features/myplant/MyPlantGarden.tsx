@@ -31,8 +31,8 @@ interface Props {
   musicBlocked: boolean;
   boostActive: boolean;
   onMusicToggle: () => void;
-  onWater: () => Promise<void>;
-  onHoldingChange: (holding: boolean, progress: number) => void;
+  onWater: (amountMl: number) => Promise<void>;
+  onHoldingChange: (holding: boolean, progress: number, amountMl: number) => void;
   onClaimPassive: (origins: LeafFlightSpawn[]) => void;
   onPhoto: () => void;
   onCustomize: () => void;
@@ -156,6 +156,7 @@ export function MyPlantGarden(props: Props) {
 
       <WaterHoldButton
         busy={props.watering || props.claiming}
+        amountMl={props.snapshot.settings.cup_size_ml}
         completeToday={completeToday}
         onComplete={props.onWater}
         onHoldingChange={props.onHoldingChange}

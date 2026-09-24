@@ -191,7 +191,7 @@
 
 /* Camadas e transições do jardim: a HUD global permanece sempre acima do jogo. */
 .myplant-page{position:relative;z-index:0;isolation:isolate;margin-inline:0;padding-inline:0;background-color:#6b3d22;background-image:url('/media/myplant/environment/garden-panel-background.png');background-repeat:no-repeat;background-position:center top;background-size:cover}
-.myplant-route-active .top-navbar{z-index:90}
+.myplant-route-active .top-navbar{z-index:var(--z-navigation,40)!important}
 
 /* A abelha deixa o nicho vazio enquanto patrulha a planta e retorna ao encerrar. */
 .myplant-bee-fab__lottie.is-vacant{background:radial-gradient(circle at 48% 56%,rgb(255 225 116 / 30%),rgb(255 255 255 / 18%) 58%,transparent 62%);box-shadow:inset 0 0 0 1px rgb(170 110 15 / 13%)}
@@ -211,11 +211,11 @@
 
 /* Meta hídrica com três modos, compacta para a moldura do workbench. */
 .myplant-water-goal{display:grid;gap:.45rem;margin:0;border:1px solid rgb(255 246 207 / 45%);border-radius:1rem;padding:.55rem .6rem;color:#fff9e5;background:linear-gradient(145deg,rgb(68 43 18 / 70%),rgb(104 72 31 / 58%));box-shadow:0 5px 0 rgb(46 25 8 / 34%),inset 0 1px 0 rgb(255 255 255 / 18%);backdrop-filter:blur(7px)}
-.myplant-water-goal legend{display:flex;align-items:center;gap:.28rem;padding:0 .15rem;font-size:.65rem;font-weight:950}.myplant-water-goal legend svg{width:.88rem;color:#b3f3cf}
-.myplant-water-goal__modes{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:.28rem!important}
-.myplant-water-goal__modes button{display:flex;min-width:0;min-height:2rem;align-items:center;justify-content:center;gap:.18rem;border:1px solid rgb(255 255 255 / 28%);border-radius:.65rem;padding:.25rem;color:#f5ead0;background:rgb(48 28 10 / 35%);font-size:.51rem;font-weight:900}.myplant-water-goal__modes button svg{width:.72rem}.myplant-water-goal__modes button.is-active{border-color:#dfffd0;color:#194d38;background:linear-gradient(145deg,#f3ffdc,#aee6a8);box-shadow:0 3px 0 rgb(39 31 12 / 28%)}
-.myplant-water-goal__custom,.myplant-water-goal__standard{display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.22rem .45rem!important}.myplant-water-goal__custom>span:first-child,.myplant-water-goal__standard>span{font-size:.58rem}.myplant-water-goal__custom>span:nth-child(2){display:flex;align-items:center;gap:.25rem}.myplant-water-goal__custom input,.myplant-water-goal__standard select{width:7rem!important;min-height:2rem!important}.myplant-water-goal__custom small{grid-column:1/-1;color:#eadfc4;font-size:.48rem}.myplant-water-goal__custom b{font-size:.56rem}
-.myplant-water-goal__recommendation{display:grid!important;grid-template-columns:1fr!important;gap:.08rem!important;border-radius:.7rem;padding:.42rem .5rem;background:rgb(230 255 220 / 13%)}.myplant-water-goal__recommendation strong{font-size:.63rem}.myplant-water-goal__recommendation small{color:#eee4ca;font-size:.49rem;line-height:1.3}
+.myplant-water-goal legend{display:flex;align-items:center;gap:.35rem;padding:0 .15rem;font-size:.875rem;font-weight:850}.myplant-water-goal legend svg{width:1rem;color:#b3f3cf}
+.myplant-water-goal__modes{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:.4rem!important}
+.myplant-water-goal__modes button{display:flex;min-width:0;min-height:2.75rem;align-items:center;justify-content:center;gap:.3rem;border:1px solid rgb(255 255 255 / 28%);border-radius:.75rem;padding:.35rem .5rem;color:#f5ead0;background:rgb(48 28 10 / 35%);font-size:.8125rem;line-height:1.25;font-weight:800}.myplant-water-goal__modes button:last-child{grid-column:1/-1}.myplant-water-goal__modes button svg{width:1rem;flex:none}.myplant-water-goal__modes button.is-active{border-color:#dfffd0;color:#194d38;background:linear-gradient(145deg,#f3ffdc,#aee6a8);box-shadow:0 3px 0 rgb(39 31 12 / 28%)}
+.myplant-water-goal__custom,.myplant-water-goal__standard{display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.35rem .5rem!important}.myplant-water-goal__custom>span:first-child,.myplant-water-goal__standard>span{font-size:.875rem}.myplant-water-goal__custom>span:nth-child(2){display:flex;align-items:center;gap:.3rem}.myplant-water-goal__custom input,.myplant-water-goal__standard select{width:7rem!important;min-height:2.75rem!important;font-size:1rem!important}.myplant-water-goal__custom small{grid-column:1/-1;color:#eadfc4;font-size:.75rem;line-height:1.4}.myplant-water-goal__custom b{font-size:.875rem}
+.myplant-water-goal__recommendation{display:grid!important;grid-template-columns:1fr!important;gap:.15rem!important;border-radius:.7rem;padding:.55rem .6rem;background:rgb(230 255 220 / 13%)}.myplant-water-goal__recommendation strong{font-size:.875rem}.myplant-water-goal__recommendation small{color:#eee4ca;font-size:.75rem;line-height:1.4}
 
 @keyframes myplant-bee-flight{0%,100%{transform:translate3d(0,0,0) rotate(0) scale(.78)}10%{transform:translate3d(-3rem,-3.4rem,0) rotate(-8deg) scale(.95)}28%{transform:translate3d(clamp(-15rem,-48vw,-8rem),-7rem,0) rotate(-5deg) scale(1.06)}48%{transform:translate3d(clamp(-21rem,-68vw,-11rem),-10.8rem,0) rotate(7deg) scale(1)}68%{transform:translate3d(clamp(-12rem,-38vw,-6rem),-13.2rem,0) rotate(-8deg) scale(1.08)}86%{transform:translate3d(-2.5rem,-4.6rem,0) rotate(5deg) scale(.9)}}
 @keyframes myplant-bee-return{0%{opacity:1;transform:translate3d(clamp(-12rem,-42vw,-7rem),-8rem,0) rotate(-8deg) scale(1)}72%{opacity:1;transform:translate3d(-1.5rem,-1.2rem,0) rotate(5deg) scale(.86)}100%{opacity:0;transform:translate3d(0,0,0) scale(.72)}}
@@ -428,3 +428,27 @@
   .myplant-workbench--subview{height:auto;min-height:calc(100dvh - var(--top-navbar-height,4.4rem));overflow:visible}
   .myplant-workbench--subview .myplant-secondary-actions{position:static;bottom:auto;margin-top:auto;padding-top:.7rem}
 }
+/* Design-polish: no HUD text should become unreadable on compact phones. */
+@media (max-width: 380px) {
+  .myplant-hud {
+    min-height: 5.25rem;
+    grid-template-columns: 2.75rem minmax(0, 1fr) auto;
+    gap: 0.42rem;
+    padding: 0.55rem 0.5rem;
+  }
+  .myplant-hud__avatar { width: 2.75rem; }
+  .myplant-hud__identity > span { font-size: 0.625rem; letter-spacing: 0.035em; }
+  .myplant-hud h1 { max-width: 8.5rem; font-size: 0.95rem; }
+  .myplant-hud__identity small { font-size: 0.7rem; }
+  .myplant-hud__water-row > b,
+  .myplant-hud__water-row > strong { font-size: 0.625rem; }
+  .myplant-hud__day span { font-size: 0.58rem; }
+  .myplant-hud__day strong { max-width: 3.1rem; font-size: 0.66rem; }
+}
+
+.myplant-reminders-view .myplant-settings label { font-size: 0.875rem; }
+.myplant-settings__toggle strong { font-size: 0.875rem; }
+.myplant-settings__toggle small { font-size: 0.75rem; line-height: 1.4; }
+.myplant-reminders-view .myplant-settings input[type='time'],
+.myplant-reminders-view .myplant-settings select { min-height: 2.75rem; font-size: 1rem; }
+.myplant-reminders-view .myplant-settings__status { font-size: 0.75rem; }

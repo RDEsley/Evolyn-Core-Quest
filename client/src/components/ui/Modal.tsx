@@ -23,7 +23,65 @@ interface Props {
 }
 
 const FOCUSABLE_SELECTOR =
-  'a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])';
+  'a[href], button, textarea, input, select, [tabindex]:not([tabindex="-1"])';
+
+interface ModalEntry {
+  panel: HTMLDivElement;
+  overlay: HTMLDivElement;
+  previouslyFocused: HTMLElement | null;
+  lockScroll: boolean;
+  trapFocus: boolean;
+  previousOverlayInert: boolean;
+  previousOverlayAriaHidden: string | null;
+}
+
+const modalStack: ModalEntry[] = [];
+let previousBodyOverflow: string | null = null;
+let previousRootInert: boolean | null = null;
+
+function syncBodyScrollLock() {
+  const shouldLock = modalStack.some((entry) => entry.lockScroll);
+  if (shouldLock && previousBodyOverflow === null) {
+    previousBodyOverflow = document.body.style.overflow;
+  }
+  if (shouldLock) {
+    document.body.style.overflow = 'hidden';
+  } else if (previousBodyOverflow !== null) {
+    document.body.style.overflow = previousBodyOverflow;
+    previousBodyOverflow = null;
+  }
+}
+
+function syncModalLayers() {
+  const root = document.getElementById('root');
+  const shouldInertRoot = modalStack.some((entry) => entry.trapFocus);
+  if (root && shouldInertRoot && previousRootInert === null) {
+    previousRootInert = root.inert;
+  }
+  if (root && shouldInertRoot) {
+    root.inert = true;
+  } else if (root && previousRootInert !== null) {
+    root.inert = previousRootInert;
+    previousRootInert = null;
+  }
+
+  const top = modalStack.at(-1);
+  for (const entry of modalStack) {
+    const isTop = entry === top;
+    entry.overlay.inert = !isTop;
+    if (!isTop) entry.overlay.setAttribute('aria-hidden', 'true');
+    else entry.overlay.removeAttribute('aria-hidden');
+  }
+}
+
+function getFocusableItems(panel: HTMLElement) {
+  return Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter((item) => {
+    if (item.matches(':disabled, [aria-disabled="true"], [aria-hidden="true"], [hidden]')) return false;
+    if (item.closest('[inert], [aria-hidden="true"], [hidden]')) return false;
+    const style = window.getComputedStyle(item);
+    return style.visibility !== 'hidden' && style.display !== 'none';
+  });
+}
 
 /**
  * Primitivo de modal: portal + scroll lock + Escape + trap de foco.
@@ -66,42 +124,64 @@ export function Modal({
     autoFocusRef.current = autoFocus;
     lockScrollRef.current = lockScroll;
     trapFocusRef.current = trapFocus;
+    const activeEntry = modalStack.find((entry) => entry.panel === panelRef.current);
+    if (activeEntry) {
+      activeEntry.lockScroll = lockScroll;
+      activeEntry.trapFocus = trapFocus;
+      syncBodyScrollLock();
+      syncModalLayers();
+    }
   });
 
   useEffect(() => {
     if (!open) return undefined;
 
     previouslyFocused.current = document.activeElement as HTMLElement | null;
-    const prevOverflow = document.body.style.overflow;
-    if (lockScrollRef.current) {
-      document.body.style.overflow = 'hidden';
-    }
-
     const panel = panelRef.current;
+    if (!panel) return undefined;
+    const overlay = panel.parentElement;
+    if (!(overlay instanceof HTMLDivElement)) return undefined;
+    const entry: ModalEntry = {
+      panel,
+      overlay,
+      previouslyFocused: previouslyFocused.current,
+      lockScroll: lockScrollRef.current,
+      trapFocus: trapFocusRef.current,
+      previousOverlayInert: overlay.inert,
+      previousOverlayAriaHidden: overlay.getAttribute('aria-hidden'),
+    };
+    modalStack.push(entry);
+    syncBodyScrollLock();
+    syncModalLayers();
+
     if (autoFocusRef.current) {
-      const focusable = panel?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
-      (focusable ?? panel)?.focus();
+      const focusable = getFocusableItems(panel)[0];
+      (focusable ?? panel).focus();
     } else {
-      panel?.focus();
+      panel.focus();
     }
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (disableDismissRef.current) return;
+      if (modalStack.at(-1) !== entry) return;
       if (event.key === 'Escape') {
-        onCloseRef.current();
+        if (!disableDismissRef.current) onCloseRef.current();
         return;
       }
-      if (!trapFocusRef.current || event.key !== 'Tab' || !panel) return;
+      if (!trapFocusRef.current || event.key !== 'Tab') return;
 
-      const items = Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR));
-      if (items.length === 0) return;
+      const items = getFocusableItems(panel);
+      if (items.length === 0) {
+        event.preventDefault();
+        panel.focus();
+        return;
+      }
       const first = items[0];
       const last = items[items.length - 1];
 
-      if (event.shiftKey && document.activeElement === first) {
+      if (event.shiftKey && (document.activeElement === first || !panel.contains(document.activeElement))) {
         event.preventDefault();
         last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
+      } else if (!event.shiftKey && (document.activeElement === last || !panel.contains(document.activeElement))) {
         event.preventDefault();
         first.focus();
       }
@@ -110,10 +190,22 @@ export function Modal({
     document.addEventListener('keydown', onKeyDown);
     return () => {
       document.removeEventListener('keydown', onKeyDown);
-      if (lockScrollRef.current) {
-        document.body.style.overflow = prevOverflow;
+      const wasTop = modalStack.at(-1) === entry;
+      const index = modalStack.indexOf(entry);
+      if (index >= 0) {
+        for (const laterEntry of modalStack.slice(index + 1)) {
+          if (entry.overlay.contains(laterEntry.previouslyFocused)) {
+            laterEntry.previouslyFocused = entry.previouslyFocused;
+          }
+        }
+        modalStack.splice(index, 1);
       }
-      previouslyFocused.current?.focus();
+      overlay.inert = entry.previousOverlayInert;
+      if (entry.previousOverlayAriaHidden === null) overlay.removeAttribute('aria-hidden');
+      else overlay.setAttribute('aria-hidden', entry.previousOverlayAriaHidden);
+      syncBodyScrollLock();
+      syncModalLayers();
+      if (wasTop && entry.previouslyFocused?.isConnected) entry.previouslyFocused.focus();
     };
   }, [open]);
 
@@ -136,7 +228,7 @@ export function Modal({
         ref={panelRef}
         className={panelClass}
         role={role}
-        aria-modal="true"
+        aria-modal={trapFocus || undefined}
         aria-labelledby={labelledBy}
         aria-describedby={describedBy}
         tabIndex={-1}

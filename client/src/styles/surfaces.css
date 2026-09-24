@@ -271,6 +271,12 @@
   }
 }
 
+.game-app :is(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 3px solid #075e4c;
+  outline-offset: 2px;
+  scroll-margin-block: 0.75rem;
+}
+
 .game-app .game-stat--tone-xp {
   border: 2.5px solid rgb(22 51 46 / 22%);
   border-radius: 1.4rem;
@@ -739,15 +745,14 @@
 .game-app .glass-card,
 .game-app .glass-panel,
 .game-app .app-surface {
-  border: 2.5px solid rgb(22 51 46 / 22%);
-  border-radius: 1.4rem;
-  box-shadow:
-    0 4px 0 rgb(22 51 46 / 16%),
-    0 12px 28px rgb(15 118 110 / 8%);
+  border: var(--border-card);
+  border-radius: var(--radius-card);
+  background: var(--evolyn-surface, #fff);
+  box-shadow: var(--shadow-resting);
 }
 
 .game-app .glass-card[class*='glass-card--'] {
-  border-width: 2.5px;
+  border-width: 1px;
 }
 
 .game-app .glass-card--treino {
@@ -799,11 +804,30 @@
   align-items: center;
   justify-content: center;
   gap: 0.35rem;
-  border: 2.5px solid var(--cartoon-ink);
-  border-radius: 999px;
-  background: #fff;
-  box-shadow: 0 3px 0 var(--cartoon-ink);
-  font-weight: 800;
+  min-height: 2.75rem;
+  border: 1px solid var(--evolyn-line, rgb(15 23 42 / 9%));
+  border-radius: 0.75rem;
+  color: var(--evolyn-muted, #61706c);
+  background: rgb(255 255 255 / 88%);
+  box-shadow: none;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: 0.875rem;
+  font-weight: 700;
+  transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .game-app .game-tab:hover:not(.game-tab--active) {
+    border-color: rgb(8 124 102 / 28%);
+    background: #f4faf8;
+  }
+}
+
+.game-app .game-tab:focus-visible {
+  outline: 3px solid #087c66;
+  outline-offset: 2px;
+  position: relative;
+  z-index: 1;
 }
 
 .activities-page .game-tab {
@@ -811,10 +835,19 @@
 }
 
 .game-app .game-tab--active {
-  border-color: var(--cartoon-ink);
-  background: linear-gradient(180deg, #1bb894 0%, #087c66 100%);
-  box-shadow: 0 3px 0 #034d3e;
-  animation: cartoon-tab-bounce 0.45s cubic-bezier(0.34, 1.7, 0.64, 1);
+  color: #fff;
+  border-color: var(--evolyn-primary, #087c66);
+  background: var(--evolyn-primary, #087c66);
+  box-shadow: 0 3px 9px rgb(8 124 102 / 16%);
+}
+
+.game-app .game-tab:disabled,
+.game-app .game-tab[aria-disabled='true'] {
+  color: #8b9692;
+  border-color: rgb(15 23 42 / 8%);
+  background: #f3f5f4;
+  box-shadow: none;
+  cursor: not-allowed;
 }
 
 .game-tab__badge {
@@ -825,13 +858,13 @@
   justify-content: center;
   padding: 0 0.28rem;
   border-radius: 999px;
-  border: 2px solid var(--cartoon-ink);
-  background: #f59e0b;
-  color: #1c1917;
-  font-size: 0.62rem;
+  border: 1px solid rgb(15 23 42 / 12%);
+  background: #fef3c7;
+  color: #713f12;
+  font-size: 0.75rem;
   font-weight: 900;
   line-height: 1;
-  animation: cartoon-badge-pop 1.4s ease-in-out infinite;
+  font-variant-numeric: tabular-nums;
 }
 
 .game-app .activity-quick-card {
@@ -839,6 +872,19 @@
   border-radius: 1.25rem;
   background: linear-gradient(145deg, #fff, #f4fbf8);
   box-shadow: 0 3px 0 rgb(22 51 46 / 14%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-app .game-tab,
+  .game-tab__badge,
+  .game-stat--tone-streak::before,
+  .game-progress-dot--active,
+  .stat-value-pop,
+  .bar-shimmer,
+  .game-stat__ambient-orb {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 .game-app .game-bottom-nav {
@@ -849,7 +895,7 @@
   right: 0 !important;
   width: 100% !important;
   max-width: 100%;
-  z-index: 50;
+  z-index: var(--z-navigation, 40);
   border-top: none;
   background: transparent;
   box-shadow: none;
@@ -892,4 +938,14 @@
 .profile-page .glass-card:not(.game-xp-section) {
   border-width: 1.5px;
   box-shadow: var(--shadow-resting);
+}
+
+.game-app :is(button, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 3px solid #075e4c;
+  outline-offset: 2px;
+  scroll-margin-block: 0.75rem;
+}
+
+.game-app .game-stat--clickable:focus-visible {
+  outline-offset: -3px;
 }
