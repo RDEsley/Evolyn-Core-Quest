@@ -1563,10 +1563,20 @@ body {
 }
 
 .builder-recommend-empty__actions {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
   gap: 0.5rem;
   margin-top: 0.35rem;
+}
+
+.builder-recommend-empty__actions > * {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding-inline: 0.45rem;
+  white-space: normal;
+  line-height: 1.15;
 }
 
 .builder-session-focus__primary {

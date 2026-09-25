@@ -107,7 +107,7 @@ describe('perfil abdominal V2', () => {
     expect(exerciseCountForProfile(profile!)).toBe(5);
   });
 
-  it('rejeita dias fracionados ou descanso nÃ£o finito', () => {
+  it('rejeita dias fracionados ou descanso não finito', () => {
     expect(
       sanitizeAbTrainingProfileV2({
         version: 2,

@@ -12,9 +12,11 @@ interface Props {
   waterProgress?: number;
   /** Incrementa após uma rega bem-sucedida para disparar fala (D3+). */
   speechNonce?: number;
+  /** Renderização determinística usada em composições exportadas. */
+  staticRender?: boolean;
 }
 
-export function MyPlantScene({ stage, reaction, waterProgress = 0, speechNonce = 0 }: Props) {
+export function MyPlantScene({ stage, reaction, waterProgress = 0, speechNonce = 0, staticRender = false }: Props) {
   const [blinking, setBlinking] = useState(false);
   const [gaze, setGaze] = useState<PlantGaze>('center');
   const [missing, setMissing] = useState(false);
@@ -29,17 +31,17 @@ export function MyPlantScene({ stage, reaction, waterProgress = 0, speechNonce =
   }, [stage]);
 
   useEffect(() => {
-    if (!speechNonce || speechNonce === lastNonce.current) return;
+    if (staticRender || !speechNonce || speechNonce === lastNonce.current) return;
     lastNonce.current = speechNonce;
     if (!canPlantSpeak(stage)) return;
     const line = pickPlantSpeechLine(lastSpeech.current);
     lastSpeech.current = line;
     setSpeech(line);
-  }, [speechNonce, stage]);
+  }, [speechNonce, stage, staticRender]);
 
   useEffect(() => {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduced || !visual.showFace || reaction !== 'idle') return;
+    if (staticRender || reduced || !visual.showFace || reaction !== 'idle') return;
     const schedule = () => {
       const id = window.setTimeout(() => {
         setBlinking(true);
@@ -54,7 +56,7 @@ export function MyPlantScene({ stage, reaction, waterProgress = 0, speechNonce =
       timers.current.forEach(window.clearTimeout);
       timers.current = [];
     };
-  }, [reaction, visual.showFace]);
+  }, [reaction, visual.showFace, staticRender]);
 
   const clearSpeech = useCallback(() => setSpeech(null), []);
 

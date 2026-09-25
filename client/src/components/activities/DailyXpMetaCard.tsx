@@ -121,11 +121,21 @@ export function DailyXpMetaCard({
       setLiveXp((current) =>
         applyDailyXpUpdate(resetDailyXpForDay(current, today), detail),
       );
-      setGift((current) =>
-        current?.day_key === detail.dayKey
-          ? { ...current, activity_xp_hoje: detail.activityXp, activity_xp_cap: detail.cap }
-          : current,
-      );
+      setGift((current) => {
+        const sameDay = current?.day_key === detail.dayKey;
+        const unlocked = Boolean((sameDay && current.unlocked) || detail.activityXp >= detail.cap);
+        return {
+          day_key: detail.dayKey,
+          activity_xp_hoje: detail.activityXp,
+          activity_xp_cap: detail.cap,
+          unlocked,
+          claimed: sameDay ? current.claimed : false,
+          unlocked_at: unlocked ? current?.unlocked_at ?? new Date().toISOString() : null,
+          claimed_at: sameDay ? current.claimed_at : null,
+          reward: sameDay ? current.reward : null,
+        };
+      });
+      loadGift();
     };
     const onMetaLanded = () => {
       setValuePulse(true);
@@ -137,7 +147,7 @@ export function DailyXpMetaCard({
       window.removeEventListener(DAILY_XP_UPDATED_EVENT, onUpdated);
       window.removeEventListener(META_ORB_LANDED_EVENT, onMetaLanded);
     };
-  }, []);
+  }, [loadGift]);
 
   const giftUi = resolveDailyGiftReadyState(gift, activityXp, activityCap);
   const giftResolved = giftUi.resolved;

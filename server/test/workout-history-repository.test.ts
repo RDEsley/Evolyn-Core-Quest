@@ -124,6 +124,42 @@ describe('WorkoutHistory repository — propagação de erros', () => {
     ).resolves.toMatchObject({ created: false, history: { id: 'history-1', xp_ganho: 40 } });
   });
 
+  it('marca um novo treino como pendente para aplicar progressão com retry seguro', async () => {
+    const query = queryReturning(
+      { data: null, error: null },
+      {
+        data: {
+          id: 'history-2',
+          usuario_id: 'user-1',
+          treino_nome: 'Treino moderado',
+          exercicios: [],
+          duracao_total_segundos: 120,
+          xp_ganho: 0,
+          concluido_em: new Date().toISOString(),
+          completion_id: 'completion-2',
+          progression_applied_at: null,
+          progression_round_completed: false,
+        },
+        error: null,
+      },
+    );
+    dbMocks.from.mockReturnValue(query);
+
+    await WorkoutHistory.create({
+      usuario_id: 'user-1',
+      treino_nome: 'Treino moderado',
+      exercicios: [],
+      duracao_total_segundos: 120,
+      xp_ganho: 0,
+      concluido_em: new Date(),
+      completion_id: 'completion-2',
+    });
+
+    expect(query.insert).toHaveBeenCalledWith(
+      expect.objectContaining({ progression_applied_at: null, completion_id: 'completion-2' }),
+    );
+  });
+
   it.each([
     [
       'agregação de músculos',

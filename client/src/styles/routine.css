@@ -475,7 +475,7 @@
   padding: 0 0.9rem 0.9rem;
 }
 
-/* Dentro do bloco de notas rÃ¡pidas: integrar BlocoNotas sem âcard em cardâ. */
+/* Quick notes layout without nested cards. */
 .quick-notes-shell .bloco-notas__item {
   background: rgb(255 253 246 / 0.72);
   border-color: rgb(214 186 140 / 0.4);
@@ -520,7 +520,7 @@
   color: rgb(120 113 108);
 }
 
-/* Checklist de seleÃ§Ã£o no editor de rotina (passo 1). */
+/* Routine editor selection checklist. */
 .routine-activity-check {
   display: flex;
   width: 100%;
@@ -637,7 +637,7 @@
   }
 }
 
-/* Rotinas: card prÃ³prio (nÃ£o reutilizar activity-quick-card estrutural). */
+/* Routine card layout. */
 
 .routine-card {
   display: flex;

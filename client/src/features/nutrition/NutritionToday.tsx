@@ -1,4 +1,4 @@
-import { ChefHat, FileUp, RefreshCw, Star, Utensils } from 'lucide-react';
+import { FileUp, RefreshCw, Star, Utensils } from 'lucide-react';
 import {
   MEAL_TYPE_LABELS,
   summarizeMealPlanDay,
@@ -7,7 +7,6 @@ import {
   type MealType,
   type NutritionProfile,
   type NutritionRecommendation,
-  type RecipeRecord,
 } from '@shared/nutrition';
 import type { NutritionMealRewardStatus } from '@/lib/api/nutrition';
 import { NutritionDaySummary } from './NutritionDaySummary';
@@ -34,14 +33,12 @@ export function NutritionToday({
   profile,
   day,
   previousDay,
-  recipeSuggestions,
   onOpenMeal,
   onRemoveLog,
   onRepeatMeal,
   onProfileChange,
   onReload,
   onMealRewardChange,
-  onOpenRecipe,
   onSkipMeal,
   onUndoSkipMeal,
   skipBusyMeals,
@@ -52,14 +49,12 @@ export function NutritionToday({
   profile: NutritionProfile | null;
   day: DayPayload | null;
   previousDay: DayPayload | null;
-  recipeSuggestions: RecipeRecord[];
   onOpenMeal: (meal: MealType) => void;
   onRemoveLog: (id: string) => void;
   onRepeatMeal: (meal: MealType) => void;
   onProfileChange: (next: NutritionProfile) => void;
-  onReload: () => void;
+  onReload: () => void | Promise<void>;
   onMealRewardChange: (next: NutritionMealRewardStatus) => void;
-  onOpenRecipe: (id: string) => void;
   onSkipMeal?: (meal: MealType) => void;
   onUndoSkipMeal?: (meal: MealType) => void;
   skipBusyMeals?: ReadonlySet<MealType>;
@@ -91,26 +86,6 @@ export function NutritionToday({
   return (
     <div className={`nutrition-today flex flex-col gap-3${justLogged ? ' is-logged-pulse' : ''}`}>
       <NutritionDaySummary day={day} animateTotals={justLogged} goal={profile?.goal} />
-
-      {recipeSuggestions.length > 0 ? (
-        <section className="nutrition-recipe-suggest-list" aria-label="Sugestões para comer agora">
-          {recipeSuggestions.map((recipe, index) => (
-            <button
-              key={recipe.id}
-              type="button"
-              className="nutrition-recipe-suggest nutrition-recipe-suggest--inline"
-              onClick={() => onOpenRecipe(recipe.id)}
-            >
-              <ChefHat size={16} aria-hidden />
-              <span>
-                <strong>{index === 0 ? 'Sugestão para agora' : `Alternativa ${index}`}</strong>
-                <small>{recipe.name}</small>
-              </span>
-              <span aria-hidden>›</span>
-            </button>
-          ))}
-        </section>
-      ) : null}
 
       <NutritionMealProgress reward={day?.meal_reward} onClaimed={onMealRewardChange} />
 

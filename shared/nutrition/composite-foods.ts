@@ -14,6 +14,10 @@ export interface MealComposerLine {
   serving_description?: string;
   emoji?: string | null;
   name_fold?: string | null;
+  /** Quantidade original importada; mantida até o usuário confirmar a equivalência. */
+  source_quantity?: number | null;
+  source_unit?: string | null;
+  needs_quantity_review?: boolean;
   /** true quando veio de um alimento composto expandido */
   from_composite?: boolean;
   composite_parent_id?: string | null;
@@ -82,6 +86,9 @@ export function mealComposerLineFromFood(
     serving_description: food.serving_description,
     emoji: food.emoji,
     name_fold: food.name_fold,
+    source_quantity: extras?.source_quantity,
+    source_unit: extras?.source_unit,
+    needs_quantity_review: extras?.needs_quantity_review,
     from_composite: extras?.from_composite,
     composite_parent_id: extras?.composite_parent_id ?? null,
   };

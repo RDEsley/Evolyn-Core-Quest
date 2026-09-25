@@ -6,12 +6,12 @@ import {
   resolveReminderActionOccurrenceKey,
 } from '../../shared/notification-catalog.js';
 
-describe('aÃ§Ãµes contextuais de notificaÃ§Ã£o', () => {
+describe('ações contextuais de notificação', () => {
   it('inclui dados idempotentes e o copo configurado para MyPlant', () => {
     const occurrenceKey = 'system:myplant:care:2026-09-23T12:00';
     const payload = buildWebPushNotificationPayload({
       id: 'system:myplant:care',
-      title: 'Ãgua',
+      title: 'Água',
       message: 'Hora do seu copo',
       icon: 'water',
       waterAmountMl: 350,
@@ -26,7 +26,7 @@ describe('aÃ§Ãµes contextuais de notificaÃ§Ã£o', () => {
     });
   });
 
-  it('diferencia concluir atividade de abrir refeiÃ§Ã£o e treino', () => {
+  it('diferencia concluir atividade de abrir refeição e treino', () => {
     const activity = buildWebPushNotificationPayload({
       id: 'activity:act-1:08:00', title: 'Alongar', message: '', icon: 'health',
     }, 'activity:act-1:08:00:2026-09-23');
@@ -36,7 +36,7 @@ describe('aÃ§Ãµes contextuais de notificaÃ§Ã£o', () => {
     expect(reminderActionKind('system:training:daily')).toBe('training');
   });
 
-  it('gera uma chave de aÃ§Ã£o distinta para cada dia da agenda nativa recorrente', () => {
+  it('gera uma chave de ação distinta para cada dia da agenda nativa recorrente', () => {
     const base = 'activity:act-1:weekly-3-08:00';
     const first = resolveReminderActionOccurrenceKey('activity:act-1', base, true, '08:00', '2026-09-23');
     const next = resolveReminderActionOccurrenceKey('activity:act-1', base, true, '08:00', '2026-09-30');

@@ -40,8 +40,7 @@
   color: #1c1917;
 }
 
-/* BotÃƒÂµes de som/contagem regressiva no header: precisam parecer toggles
-   (ligado/desligado), nÃƒÂ£o sÃƒÂ³ ÃƒÂ­cones com opacidade diferente. */
+/* Sound and countdown controls use clear toggle states, not opacity alone. */
 .game-player-toggle {
   display: inline-flex;
   flex-shrink: 0;
@@ -66,7 +65,7 @@
   border-color: #6ee7b7;
 }
 
-/* Player de Atividades: lista de escolha (o usuÃƒÂ¡rio decide qual fazer). */
+/* Activity player choice list. */
 .atividades-player-lista {
   display: flex;
   flex-direction: column;
@@ -141,7 +140,7 @@
   color: #a8a29e;
 }
 
-/* Contagem 3-2-1 antes de um exercÃƒÂ­cio de tempo comeÃƒÂ§ar */
+/* Three-second countdown before a timed exercise. */
 .game-countdown-overlay {
   position: absolute;
   inset: 0;
@@ -834,7 +833,7 @@
   color: #57534e;
 }
 
-/* Semana na tela de conclusÃƒÂ£o; a chama marca dias de streak. */
+/* Completion week strip marks active days. */
 .game-victory-week {
   margin-top: 1rem;
   padding: 0.75rem 0.65rem 0.65rem;
@@ -1120,7 +1119,7 @@
   }
 }
 
-/* PrÃ©-treino overview */
+/* Pre-workout overview. */
 .preworkout__ambient {
   position: absolute;
   inset: 0;
@@ -1205,7 +1204,7 @@
   font-weight: 800;
 }
 
-/* Jornada de Core â€” progresso botÃ¢nico integrado ao glass-card--treino */
+/* Core journey progress integrated with the training glass card. */
 .core-journey {
   position: relative;
   overflow: hidden;

@@ -10,16 +10,8 @@ import { BuilderStickyBar } from '@/components/builder/BuilderStickyBar';
 import { BuilderSkeleton } from '@/components/builder/BuilderSkeleton';
 import { TrainPresetSection } from '@/components/builder/TrainPresetSection';
 import { WorkoutQueueList } from '@/components/builder/WorkoutQueueList';
-import { MuscleTagGroup } from '@/components/builder/MuscleTag';
 import { AbTrainingProfileWizard } from '@/components/training/AbTrainingProfileWizard';
 import { presetToQueue, sugeridoToQueue } from '@/components/builder/queue-utils';
-import {
-  filterSimilarPresets,
-  filterSimilarSavedWorkouts,
-  getMuscleProfileFromPreset,
-  getMuscleProfileFromQueue,
-  listSimilarWorkoutChoices,
-} from '@/components/builder/similar-presets';
 import { filterSimilarExercises, pickPresetForCycle } from '@/components/builder/similar-exercises';
 import {
   AB_INTENSITY_LABELS,
@@ -44,7 +36,6 @@ import type {
   ActiveWorkout,
   ModoExercicio,
   IWorkoutPresetDocument,
-  MusculoPrincipal,
   NivelUsuario,
   Objetivo,
   RepSchemeRecommendation,
@@ -59,7 +50,6 @@ import {
   fromSavedPresetId,
   getExerciseParamsForNivel,
   isSavedPresetId,
-  MUSCULO_TAG_LABELS,
   normalizeCicloTreinos,
   toSavedPresetId,
 } from '@/types';
@@ -68,12 +58,9 @@ const TREINO_TABS = ['train', 'customize'] as const;
 
 const CreateSchemeModal = lazy(() => import('@/components/builder/CreateSchemeModal').then((m) => ({ default: m.CreateSchemeModal })));
 const SaveWorkoutModal = lazy(() => import('@/components/builder/SaveWorkoutModal').then((m) => ({ default: m.SaveWorkoutModal })));
-const SimilarWorkoutModal = lazy(() => import('@/components/builder/SimilarWorkoutModal').then((m) => ({ default: m.SimilarWorkoutModal })));
 const SimilarExerciseModal = lazy(() => import('@/components/builder/SimilarExerciseModal').then((m) => ({ default: m.SimilarExerciseModal })));
 const ExercisePicker = lazy(() => import('@/components/builder/ExercisePicker').then((m) => ({ default: m.ExercisePicker })));
 const ExerciseConfigModal = lazy(() => import('@/components/builder/ExerciseConfigModal').then((m) => ({ default: m.ExerciseConfigModal })));
-const CoreJourneySection = lazy(() => import('@/components/training/CoreJourneySection').then((m) => ({ default: m.CoreJourneySection })));
-const MuscleBarChart = lazy(() => import('@/components/dashboard/MuscleBarChart').then((m) => ({ default: m.MuscleBarChart })));
 const TrainingPlaylistSheet = lazy(() => import('@/features/training-music/TrainingPlaylistSheet').then((m) => ({ default: m.TrainingPlaylistSheet })));
 
 const PLAN_INTENSITY_OPTIONS: {
@@ -120,7 +107,6 @@ export function TrainingPage() {
     customWorkoutName,
     savedWorkouts,
     stats,
-    history,
     loadRecommendations,
     setCustomWorkout,
     setCustomWorkoutName,
@@ -151,7 +137,6 @@ export function TrainingPage() {
   const [selectedPresetId, setSelectedPresetId] = useState<string | 'custom'>('custom');
   const [draftQueue, setDraftQueue] = useState<WorkoutQueueItem[] | null>(null);
   const [configExerciseIndex, setConfigExerciseIndex] = useState<number | null>(null);
-  const [showSimilarWorkout, setShowSimilarWorkout] = useState(false);
   const [swapExerciseIndex, setSwapExerciseIndex] = useState<number | null>(null);
   const [globalDescanso, setGlobalDescanso] = useState<number>(
     authUser?.preferencias?.descanso_padrao_seg ?? 30,
@@ -168,6 +153,7 @@ export function TrainingPage() {
   const [recommendSettled, setRecommendSettled] = useState(false);
   const lastAppliedQueueKeyRef = useRef('');
   const lastSyncedSuggestedRef = useRef<string | null>(null);
+  const manualQueueSelectionRef = useRef(0);
   const lastRestPreferenceRef = useRef(authUser?.preferencias?.descanso_padrao_seg ?? 30);
   const hasCoreProfile = Boolean(authUser?.ab_training_profile_v2);
 
@@ -184,13 +170,32 @@ export function TrainingPage() {
 
   const runRecommendLoad = useCallback(
     async (mode: 'initial' | 'background' = 'background') => {
+      const selectionVersion = manualQueueSelectionRef.current;
       try {
-        await loadRecommendations({ force: true });
+        const loaded = await loadRecommendations({ force: true });
+        if (!loaded) {
+          try {
+            const fallback = await getRecommendWorkout({ shuffle: false });
+            const mayApply =
+              manualQueueSelectionRef.current === selectionVersion &&
+              selectedPresetId === 'custom' &&
+              draftQueue === null &&
+              customWorkout.length === 0 &&
+              !presetFromUrl;
+            if (mayApply) {
+              setRecommendationOverride(fallback);
+              setSelectedPresetId(fallback.preset_id);
+              setCustomizedIndices(new Set());
+            }
+          } catch (error) {
+            console.error('[Training] direct workout recommendation failed', error);
+          }
+        }
       } finally {
         if (mode === 'initial') setRecommendSettled(true);
       }
     },
-    [loadRecommendations],
+    [loadRecommendations, selectedPresetId, draftQueue, customWorkout.length, presetFromUrl],
   );
 
   const openAbPlan = useCallback((entry: 'default' | 'custom' = 'default') => {
@@ -209,8 +214,6 @@ export function TrainingPage() {
     blockedWorkoutIds,
     toggleExercisePin,
     toggleExerciseBlock,
-    toggleWorkoutPin,
-    toggleWorkoutBlock,
   } = useUserPreferences(refreshRecommendations);
 
   const nivel: NivelUsuario = user?.nivel ?? authUser?.nivel ?? 'iniciante';
@@ -233,6 +236,8 @@ export function TrainingPage() {
   // Modo plano (corpo todo): o sugerido vem do gerador, não de presets.
   const planoTreino = user?.plano_treino ?? authUser?.plano_treino ?? null;
   const [planOverride, setPlanOverride] = useState<TreinoSugerido | null>(null);
+  const [recommendationOverride, setRecommendationOverride] = useState<TreinoSugerido | null>(null);
+  const [swappingWorkout, setSwappingWorkout] = useState(false);
   const activePlanWorkout =
     planOverride ?? (suggestedWorkout?.plano_dia_indice != null ? suggestedWorkout : null);
   const isPlanSelected =
@@ -274,19 +279,22 @@ export function TrainingPage() {
     void getPresets()
       .then((list) => {
         setAllPresets(list);
-        if (presetFromUrl && list.some((p) => p.id === presetFromUrl)) {
+        if (!manualQueueSelectionRef.current && presetFromUrl && list.some((p) => p.id === presetFromUrl)) {
           setSelectedPresetId(presetFromUrl);
           setActiveTab('train');
         }
       })
-      .catch(() => setAllPresets([]))
+      .catch((error) => {
+        console.error('[Training] workout presets failed to load', error);
+        setAllPresets([]);
+      })
       .finally(() => {
         setPresetsSettled(true);
       });
   }, [presetFromUrl, cicloTreinosKey, nivel, user?.objetivo, setActiveTab]);
 
   useEffect(() => {
-    if (presetFromUrl) return;
+    if (presetFromUrl || manualQueueSelectionRef.current > 0) return;
     const pinnedId = fixedWorkoutIds.find((id) => allPresets.some((p) => p.id === id));
     if (!pinnedId) return;
     if (selectedPresetId === pinnedId) return;
@@ -297,7 +305,7 @@ export function TrainingPage() {
   }, [fixedWorkoutIds, allPresets, presetFromUrl, selectedPresetId]);
 
   useEffect(() => {
-    if (presetFromUrl) return;
+    if (presetFromUrl || manualQueueSelectionRef.current > 0) return;
     if (fixedWorkoutIds.length > 0) return;
     if (!suggestedPresetId || !allPresets.some((p) => p.id === suggestedPresetId)) return;
     if (lastSyncedSuggestedRef.current === suggestedPresetId) return;
@@ -310,6 +318,7 @@ export function TrainingPage() {
 
   // Auto-seleção no modo plano — o preset_id do plano não existe em allPresets.
   useEffect(() => {
+    if (manualQueueSelectionRef.current > 0) return;
     if (!activePlanWorkout) return;
     if (presetFromUrl && !presetFromUrl.startsWith('plano-dia-')) return;
     if (lastSyncedSuggestedRef.current === activePlanWorkout.preset_id) return;
@@ -343,6 +352,9 @@ export function TrainingPage() {
       if (selectedPresetId === 'custom') return customWorkout;
       if (selectedSavedWorkout) return selectedSavedWorkout.queue;
       if (selectedPlanWorkout) return sugeridoToQueue(selectedPlanWorkout, exerciseMap);
+      if (recommendationOverride && selectedPresetId === recommendationOverride.preset_id) {
+        return sugeridoToQueue(recommendationOverride, exerciseMap);
+      }
       if (suggestedWorkout && selectedPresetId === suggestedWorkout.preset_id) {
         return sugeridoToQueue(suggestedWorkout, exerciseMap);
       }
@@ -359,6 +371,7 @@ export function TrainingPage() {
     selectedPresetId,
     selectedSavedWorkout,
     selectedPlanWorkout,
+    recommendationOverride,
     suggestedWorkout,
     selectedPreset,
     customWorkout,
@@ -369,6 +382,101 @@ export function TrainingPage() {
 
   const activeQueue = draftQueue ?? baseQueue;
   const sortableIds = activeQueue.map((item, i) => `${item.slug}-${i}`);
+
+  const safeFallbackSession = useMemo(() => {
+    if (!hasCoreProfile || presetFromUrl) return null;
+    const candidates = allPresets.filter((preset) => !blockedWorkoutIds.includes(preset.id));
+    for (const cycle of cicloTreinos) {
+      const preset = pickPresetForCycle(candidates, cycle, nivel, objetivo);
+      if (!preset) continue;
+      const eligible = (item: WorkoutQueueItem) => {
+        const exercise = exerciseMap.get(item.slug);
+        return exercise != null && isEligibleAbdominalExercise(exercise, {
+          level: abdominalLevel,
+          restrictions: authUser?.perfil_treino?.restricoes,
+          blockedSlugs: blockedExerciseSlugs,
+        });
+      };
+      const pinned = fixedExerciseSlugs.flatMap((slug) => {
+        const exercise = exerciseMap.get(slug);
+        if (!exercise) return [];
+        const params = getExerciseParamsForNivel(exercise, nivel);
+        const item: WorkoutQueueItem = {
+          slug: exercise.slug,
+          nome: exercise.nome,
+          nome_pt: exercise.nome_pt,
+          exercicio_id: exercise.id,
+          musculo_principal: exercise.musculo_principal,
+          tempo_recomendado: params.tempo_seg || exercise.tempo_recomendado || 30,
+          modo: params.modo,
+          series: 1,
+          repeticoes: params.repeticoes,
+          tempo_seg: params.tempo_seg,
+          descanso_seg: params.descanso_seg,
+          laterality: exercise.laterality ?? 'none',
+        };
+        return eligible(item) ? [item] : [];
+      });
+      const pool = presetToQueue(preset, exerciseMap, nivel).filter(eligible);
+      const targetCount = Math.max(1, Math.min(10, preset.exercicios.length || 6));
+      const queue: WorkoutQueueItem[] = [];
+      const seen = new Set<string>();
+      for (const item of [...pinned, ...pool]) {
+        if (seen.has(item.slug)) continue;
+        seen.add(item.slug);
+        queue.push(item);
+        if (queue.length >= targetCount) break;
+      }
+      if (queue.length > 0) return { preset, queue };
+    }
+    return null;
+  }, [
+    hasCoreProfile,
+    presetFromUrl,
+    allPresets,
+    blockedWorkoutIds,
+    cicloTreinos,
+    nivel,
+    objetivo,
+    exerciseMap,
+    abdominalLevel,
+    authUser?.perfil_treino?.restricoes,
+    blockedExerciseSlugs,
+    fixedExerciseSlugs,
+  ]);
+
+  useEffect(() => {
+    if (
+      !safeFallbackSession ||
+      !presetsSettled ||
+      !exercisesSettled ||
+      !recommendSettled ||
+      !hasCoreProfile ||
+      presetFromUrl ||
+      fixedWorkoutIds.length > 0 ||
+      manualQueueSelectionRef.current > 0 ||
+      selectedPresetId !== 'custom' ||
+      draftQueue !== null ||
+      customWorkout.length > 0 ||
+      baseQueue.length > 0
+    ) return;
+    lastSyncedSuggestedRef.current = safeFallbackSession.preset.id;
+    setSelectedPresetId(safeFallbackSession.preset.id);
+    setDraftQueue(safeFallbackSession.queue);
+    setCustomizedIndices(new Set());
+  }, [
+    safeFallbackSession,
+    presetsSettled,
+    exercisesSettled,
+    recommendSettled,
+    hasCoreProfile,
+    presetFromUrl,
+    fixedWorkoutIds.length,
+    selectedPresetId,
+    draftQueue,
+    customWorkout.length,
+    baseQueue.length,
+  ]);
 
   const applyRepScheme = useCallback(
     (
@@ -504,6 +612,7 @@ export function TrainingPage() {
   const selectPreset = useCallback(
     (id: string | 'custom') => {
       if (id === 'custom') {
+        manualQueueSelectionRef.current += 1;
         setActiveTab('customize');
         setSelectedPresetId('custom');
         setDraftQueue(null);
@@ -513,6 +622,7 @@ export function TrainingPage() {
         return;
       }
 
+      manualQueueSelectionRef.current += 1;
       setActiveTab('train');
       setSelectedPresetId(id);
       setDraftQueue(null);
@@ -538,6 +648,7 @@ export function TrainingPage() {
 
   const handleSelectDia = useCallback(
     async (indice: number) => {
+      manualQueueSelectionRef.current += 1;
       try {
         const treino = await getRecommendWorkout({ dia: indice, shuffle: false });
         setPlanOverride(treino);
@@ -648,6 +759,7 @@ export function TrainingPage() {
   );
 
   const handleTabChange = (tab: BuilderTab) => {
+    if (tab === 'customize') manualQueueSelectionRef.current += 1;
     setActiveTab(tab);
     if (tab === 'customize' && selectedPresetId !== 'custom') {
       setSelectedPresetId('custom');
@@ -785,99 +897,6 @@ export function TrainingPage() {
     scrollToSection('builder-queue-preview', 120);
   }, [presetFromUrl, scrollToSection]);
 
-  const muscleReferenceProfile = useMemo(() => {
-    if (selectedPreset) return getMuscleProfileFromPreset(selectedPreset, exerciseMap);
-    if (activeQueue.length > 0) return getMuscleProfileFromQueue(activeQueue);
-    return new Map<MusculoPrincipal, number>();
-  }, [selectedPreset, activeQueue, exerciseMap]);
-
-  const similarPresets = useMemo(
-    () =>
-      filterSimilarPresets(allPresets, muscleReferenceProfile, exerciseMap, {
-        excludeId: selectedPreset?.id ?? null,
-        blockedIds: blockedWorkoutIds,
-      }),
-    [allPresets, muscleReferenceProfile, exerciseMap, selectedPreset?.id, blockedWorkoutIds],
-  );
-
-  const similarSavedWorkouts = useMemo(
-    () =>
-      filterSimilarSavedWorkouts(savedWorkouts, muscleReferenceProfile, {
-        excludeId: selectedSavedWorkout?.id ?? null,
-      }),
-    [savedWorkouts, muscleReferenceProfile, selectedSavedWorkout?.id],
-  );
-
-  const similarWorkoutChoices = useMemo(
-    () => listSimilarWorkoutChoices(similarPresets, similarSavedWorkouts),
-    [similarPresets, similarSavedWorkouts],
-  );
-
-  const applySimilarChoice = (choice: { kind: 'preset' | 'saved'; id: string }) => {
-    if (choice.kind === 'preset') {
-      selectPreset(choice.id);
-    } else {
-      selectPreset(toSavedPresetId(choice.id));
-    }
-    setShowSimilarWorkout(false);
-    void runRecommendLoad('background');
-  };
-
-  const handleSelectSimilarPreset = (presetId: string) => {
-    applySimilarChoice({ kind: 'preset', id: presetId });
-    showGameToast('Treino similar selecionado.', { variant: 'success' });
-  };
-
-  const handleSelectSimilarSaved = (savedId: string) => {
-    applySimilarChoice({ kind: 'saved', id: savedId });
-    showGameToast('Treino similar selecionado.', { variant: 'success' });
-  };
-
-  const handleSwapWorkout = async () => {
-    if (selectedPlanWorkout?.plano_dia_indice != null) {
-      try {
-        const treino = await getRecommendWorkout({
-          shuffle: true,
-          allowRepeats: true,
-          dia: selectedPlanWorkout.plano_dia_indice,
-        });
-        setPlanOverride(treino);
-        setDraftQueue(null);
-        setCustomizedIndices(new Set());
-        showGameToast('Nova variação do treino selecionada.', { variant: 'success' });
-      } catch {
-        showGameToast('Não foi possível sortear outra variação.', { variant: 'warn' });
-      }
-      return;
-    }
-
-    if (similarWorkoutChoices.length >= 2) {
-      setShowSimilarWorkout(true);
-      return;
-    }
-
-    if (similarWorkoutChoices.length === 1) {
-      applySimilarChoice(similarWorkoutChoices[0]!);
-      showGameToast('Treino trocado por opção similar.', { variant: 'success' });
-      return;
-    }
-
-    const excludePresetId = selectedPreset?.id ?? null;
-    if (!excludePresetId) {
-      setShowSimilarWorkout(true);
-      return;
-    }
-
-    try {
-      const treino = await getRecommendWorkout({ shuffle: true, excludePresetId });
-      selectPreset(treino.preset_id);
-      void runRecommendLoad('background');
-      showGameToast('Treino alternativo selecionado.', { variant: 'success' });
-    } catch {
-      showGameToast('Nenhum treino similar disponível.', { variant: 'warn' });
-    }
-  };
-
   const canSaveWorkout =
     activeQueue.length > 0 && (selectedPresetId === 'custom' || selectedSavedWorkout);
   const saveWorkoutDefaultName =
@@ -894,18 +913,35 @@ export function TrainingPage() {
     return Math.max(1, Math.round(estimateWorkoutDurationSeconds(payload) / 60));
   }, [activeQueue, globalDescanso]);
 
-  const sessionFocusMuscles = useMemo(() => {
-    if (activeQueue.length === 0) return [] as MusculoPrincipal[];
-    const ranked = [...muscleReferenceProfile.entries()]
-      .filter(([, count]) => count > 0)
-      .sort((a, b) => b[1] - a[1]);
-    if (ranked.length === 0) return [] as MusculoPrincipal[];
-    const topCount = ranked[0]![1];
-    return ranked
-      .filter(([, count]) => count === topCount)
-      .slice(0, 2)
-      .map(([muscle]) => muscle);
-  }, [activeQueue.length, muscleReferenceProfile]);
+  const handleSwapWorkout = async () => {
+    if (swappingWorkout) return;
+    setSwappingWorkout(true);
+    try {
+      if (selectedPlanWorkout?.plano_dia_indice != null) {
+        const replacement = await getRecommendWorkout({
+          shuffle: true,
+          allowRepeats: true,
+          dia: selectedPlanWorkout.plano_dia_indice,
+        });
+        setPlanOverride(replacement);
+        setDraftQueue(null);
+        setCustomizedIndices(new Set());
+      } else {
+        const replacement = await getRecommendWorkout({
+          shuffle: true,
+          ...(selectedPreset ? { excludePresetId: selectedPreset.id } : {}),
+        });
+        setRecommendationOverride(replacement);
+        selectPreset(replacement.preset_id);
+        void runRecommendLoad('background');
+      }
+      showGameToast('Nova variação do treino selecionada.', { variant: 'success' });
+    } catch (error) {
+      showGameToast(getErrorMessage(error, 'Não foi possível trocar o treino.'), { variant: 'warn' });
+    } finally {
+      setSwappingWorkout(false);
+    }
+  };
 
   // Com plano: skeleton até primeira leva (base + presets + exercícios + recomendação).
   // Sem plano: wizard abre já — não esperar recomendação.
@@ -973,13 +1009,23 @@ export function TrainingPage() {
               </div>
             )}
             <div className={`builder-recommendation-actions mt-3${activeQueue.length > 0 && (selectedPreset || selectedSavedWorkout || selectedPlanWorkout) ? '' : ' builder-recommendation-actions--single'}`}>
-              <GameButton variant="secondary" className="builder-recommendation-actions__button" onClick={() => handleTabChange('customize')}>
+              <GameButton
+                variant="secondary"
+                className="builder-recommendation-actions__button"
+                onClick={() => handleTabChange('customize')}
+              >
                 Adaptar treino
               </GameButton>
               {activeQueue.length > 0 && (selectedPreset || selectedSavedWorkout || selectedPlanWorkout) && (
-                <GameButton variant="ghost" className="builder-recommendation-actions__button" onClick={() => void handleSwapWorkout()}>
+                <GameButton
+                  variant="ghost"
+                  className="builder-recommendation-actions__button"
+                  disabled={swappingWorkout}
+                  aria-busy={swappingWorkout}
+                  onClick={() => void handleSwapWorkout()}
+                >
                   <Shuffle size={16} aria-hidden />
-                  Trocar treino
+                  {swappingWorkout ? 'Trocando…' : 'Trocar treino'}
                 </GameButton>
               )}
             </div>
@@ -1027,7 +1073,8 @@ export function TrainingPage() {
                 <div className="builder-recommend-empty__actions">
                   <GameButton
                     onClick={() => {
-                      void runRecommendLoad('background');
+                      setRecommendSettled(false);
+                      void runRecommendLoad('initial');
                     }}
                   >
                     Tentar novamente
@@ -1202,48 +1249,6 @@ export function TrainingPage() {
         </div>
       )}
 
-      <section className="glass-card p-4" aria-labelledby="core-progress-title">
-        <h2 id="core-progress-title" className="game-section-title">Progresso do core</h2>
-        <Suspense fallback={<p className="mt-4 text-sm text-stone-500">Carregando progresso…</p>}>
-        <div className="mt-4 flex flex-col gap-4">
-          <CoreJourneySection workoutDates={history.map((entry) => entry.concluido_em)} />
-          {activeQueue.length > 0 && (
-            <section className="builder-session-focus glass-card p-4">
-          <h3 className="game-section-title !mb-1">Foco da sessão</h3>
-          <p className="mb-3 text-xs font-semibold text-stone-500">
-            O que este treino trabalha agora.
-          </p>
-          {sessionFocusMuscles.length > 0 && (
-            <p className="builder-session-focus__primary">
-              {sessionFocusMuscles.map((muscle) => MUSCULO_TAG_LABELS[muscle]).join(' · ')}
-            </p>
-          )}
-          <div className="builder-session-focus__meta mt-2">
-            <span>
-              {activeQueue.length} {activeQueue.length === 1 ? 'exercício' : 'exercícios'}
-            </span>
-            {estimatedMinutes != null && <span>~{estimatedMinutes} min</span>}
-            <span>{globalDescanso}s descanso</span>
-          </div>
-          {sessionFocusMuscles.length > 0 && (
-            <MuscleTagGroup muscles={sessionFocusMuscles} className="mt-3" compact />
-          )}
-            </section>
-          )}
-
-          {stats && (
-            <section className="glass-card p-4">
-              <h3 className="game-section-title !mb-1">Equilíbrio do core</h3>
-              <p className="mb-3 text-xs font-semibold text-stone-500">
-                Como seus treinos distribuíram os estímulos nesta semana.
-              </p>
-              <MuscleBarChart muscles={stats.musculos_semana} />
-            </section>
-          )}
-        </div>
-        </Suspense>
-      </section>
-
       {showCreateScheme && <Suspense fallback={null}><CreateSchemeModal
         open={showCreateScheme}
         nivel={nivel}
@@ -1256,21 +1261,6 @@ export function TrainingPage() {
         isUpdate={Boolean(selectedSavedWorkout)}
         onClose={() => setShowSaveWorkout(false)}
         onSave={handleSaveWorkout}
-      /></Suspense>}
-
-      {showSimilarWorkout && <Suspense fallback={null}><SimilarWorkoutModal
-        open={showSimilarWorkout}
-        onClose={() => setShowSimilarWorkout(false)}
-        similarPresets={similarPresets}
-        similarSaved={similarSavedWorkouts}
-        exerciseMap={exerciseMap}
-        currentSelectionId={selectedPresetId}
-        fixedWorkoutIds={fixedWorkoutIds}
-        blockedWorkoutIds={blockedWorkoutIds}
-        onSelectPreset={handleSelectSimilarPreset}
-        onSelectSaved={handleSelectSimilarSaved}
-        onToggleWorkoutPin={toggleWorkoutPin}
-        onToggleWorkoutBlock={toggleWorkoutBlock}
       /></Suspense>}
 
       {swapExerciseIndex != null && <Suspense fallback={null}><SimilarExerciseModal

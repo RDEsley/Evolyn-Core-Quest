@@ -730,15 +730,15 @@ export function AbTrainingProfileWizard({
               {step === 1 && (
                 <div className="ab-plan-days-step">
                   <fieldset className="ab-plan-experience">
-                    <legend>Qual sua experiÃªncia com treino de core?</legend>
+                    <legend>Qual sua experiência com treino de core?</legend>
                     <p className="ab-plan-helper">
-                      Isso ajusta a seleÃ§Ã£o de exercÃ­cios. A intensidade escolhida Ã© uma preferÃªncia para hoje.
+                      Isso ajusta a seleção de exercícios. A intensidade escolhida é uma preferência para hoje.
                     </p>
-                    <div className="ab-plan-days" aria-label="ExperiÃªncia de treino">
+                    <div className="ab-plan-days" aria-label="Experiência de treino">
                       {([
-                        ['iniciante', 'Estou comeÃ§ando'],
-                        ['intermediario', 'JÃ¡ tenho prÃ¡tica'],
-                        ['avancado', 'Tenho bastante prÃ¡tica'],
+                        ['iniciante', 'Estou começando'],
+                        ['intermediario', 'Já tenho prática'],
+                        ['avancado', 'Tenho bastante prática'],
                       ] as const).map(([experience, label]) => (
                         <motion.button
                           type="button"

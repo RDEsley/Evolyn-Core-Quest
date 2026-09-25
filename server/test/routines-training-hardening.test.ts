@@ -93,7 +93,15 @@ describe('training loading + core plan polish', () => {
     expect(page).toContain('Não conseguimos montar seu treino agora.');
     expect(page).not.toContain('Aguardando recomendação de treino');
     expect(page).not.toContain('Ajustar Plano de Core');
-    expect(page).toContain('Foco da sessão');
+    expect(page).toContain('Recomendado para hoje');
+    expect(page).toContain('Adaptar treino');
+    expect(page).toContain('Trocar treino');
+    expect(page).toContain('builder-recommendation-actions__button');
+    const builderCss = readSrc('client/src/styles/builder.css');
+    expect(builderCss).toContain('grid-template-columns: repeat(2, minmax(0, 1fr))');
+    expect(page).not.toContain('Progresso do core');
+    expect(page).not.toContain('Foco da sessão');
+    expect(page).not.toContain('core-progress-title');
     expect(page).toContain("openAbPlan('custom')");
     expect(page).toContain("entryScreen=");
   });

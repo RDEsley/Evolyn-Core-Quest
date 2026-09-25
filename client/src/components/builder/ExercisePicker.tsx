@@ -58,8 +58,9 @@ export function ExercisePicker({ exercises, loading, onAdd }: Props) {
       </div>
 
       <div
-        className="flex gap-1.5 overflow-x-auto pb-0.5"
+        className="game-swipe-scroll flex gap-1.5 pb-0.5"
         role="group"
+        tabIndex={0}
         aria-label="Filtrar por músculo"
       >
         <button

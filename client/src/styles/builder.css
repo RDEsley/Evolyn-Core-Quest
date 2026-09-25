@@ -873,6 +873,7 @@
     bottom: 0;
   }
 }
+
 .builder-recommendation-actions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -886,4 +887,7 @@
 .builder-recommendation-actions__button {
   width: 100%;
   min-width: 0;
+  justify-content: center;
+  white-space: normal;
+  text-align: center;
 }

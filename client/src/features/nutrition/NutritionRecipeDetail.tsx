@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Star, X } from 'lucide-react';
+import { Clock3, CookingPot, ListChecks, Star, UtensilsCrossed, X } from 'lucide-react';
 import { GameButton } from '@/components/ui/GameButton';
 import { Modal } from '@/components/ui/Modal';
 import { showGameToast } from '@/lib/game-toast';
@@ -9,10 +9,22 @@ import {
   MEAL_TYPE_LABELS,
   MEAL_TYPE_ORDER,
   type MealType,
+  type RecipeItemRecord,
   type RecipeRecord,
 } from '@shared/nutrition';
 
 const SERVING_OPTIONS = [0.5, 1, 1.5, 2] as const;
+const DIFFICULTY_LABELS = { easy: 'Fácil', medium: 'Intermediário', hard: 'Avançado' } as const;
+const numberFormat = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 });
+
+function ingredientAmount(item: RecipeItemRecord, recipe: RecipeRecord, servings: number): string {
+  const scale = servings / Math.max(1, recipe.servings);
+  if (item.grams != null) return `${numberFormat.format(item.grams * scale)} g`;
+  const quantity = item.quantity * scale;
+  const serving = item.food?.serving_description?.trim();
+  if (!serving) return `${numberFormat.format(quantity)} porção${quantity === 1 ? '' : 'ões'}`;
+  return quantity === 1 ? serving : `${numberFormat.format(quantity)} × ${serving}`;
+}
 
 export function NutritionRecipeDetail({
   recipeId,
@@ -30,6 +42,7 @@ export function NutritionRecipeDetail({
   const [mealType, setMealType] = useState<MealType>('lunch');
   const [servings, setServings] = useState(1);
   const [logging, setLogging] = useState(false);
+  const [favoriteBusy, setFavoriteBusy] = useState(false);
 
   useEffect(() => {
     if (!recipeId) {
@@ -37,13 +50,15 @@ export function NutritionRecipeDetail({
       return;
     }
     let cancelled = false;
+    setRecipe(null);
+    setServings(1);
     setLoading(true);
     void getRecipe(recipeId)
       .then((next) => {
         if (!cancelled) {
           setRecipe(next);
           const preferred = next.meal_types[0];
-          if (preferred) setMealType(preferred);
+          setMealType(preferred ?? 'lunch');
         }
       })
       .catch((error) => {
@@ -81,6 +96,20 @@ export function NutritionRecipeDetail({
     }
   };
 
+  const toggleFavorite = async () => {
+    if (!recipe || favoriteBusy) return;
+    const nextFavorite = !recipe.favorited;
+    setFavoriteBusy(true);
+    try {
+      await setRecipeFavorite(recipe.id, nextFavorite);
+      setRecipe((current) => current ? { ...current, favorited: nextFavorite } : current);
+    } catch (error) {
+      showGameToast(getErrorMessage(error, 'Não foi possível atualizar o favorito.'), { variant: 'error' });
+    } finally {
+      setFavoriteBusy(false);
+    }
+  };
+
   const macros = recipe?.macros_per_serving;
 
   return (
@@ -92,95 +121,97 @@ export function NutritionRecipeDetail({
     >
       <div className="nutrition-recipe-detail">
         <header className="nutrition-recipe-detail__head">
-          <div>
-            <h2 id="nutrition-recipe-detail-title" className="text-base font-extrabold text-stone-800">
-              {loading ? 'Carregando…' : (recipe?.name ?? 'Receita')}
+          <div className="min-w-0">
+            <p className="nutrition-recipe-detail__eyebrow"><CookingPot size={14} aria-hidden /> Receita</p>
+            <h2 id="nutrition-recipe-detail-title">
+              {loading ? 'Carregando receita…' : (recipe?.name ?? 'Receita')}
             </h2>
-            {recipe?.description && (
-              <p className="text-sm text-stone-600 mt-1">{recipe.description}</p>
-            )}
+            {recipe?.description && <p className="nutrition-recipe-detail__description">{recipe.description}</p>}
           </div>
-          <div className="flex gap-1">
+          <div className="nutrition-recipe-detail__head-actions">
             {recipe && (
               <button
                 type="button"
                 className="game-icon-btn"
-                aria-label="Favoritar"
-                onClick={() => {
-                  void setRecipeFavorite(recipe.id, !recipe.favorited).then(() => {
-                    setRecipe((prev) =>
-                      prev ? { ...prev, favorited: !prev.favorited } : prev,
-                    );
-                  });
-                }}
+                aria-label={recipe.favorited ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
+                aria-pressed={Boolean(recipe.favorited)}
+                disabled={favoriteBusy}
+                onClick={() => void toggleFavorite()}
               >
-                <Star size={16} fill={recipe.favorited ? 'currentColor' : 'none'} />
+                <Star size={18} fill={recipe.favorited ? 'currentColor' : 'none'} />
               </button>
             )}
-            <button type="button" className="game-icon-btn" aria-label="Fechar" onClick={onClose}>
-              <X size={16} />
+            <button type="button" className="game-icon-btn" aria-label="Fechar receita" onClick={onClose}>
+              <X size={18} />
             </button>
           </div>
         </header>
 
-        {macros && (
-          <div className="nutrition-recipe-macros">
-            <strong>{Math.round(macros.calories)} kcal</strong>
-            <span>
-              P {Math.round(macros.protein_g)} · C {Math.round(macros.carbs_g)} · G{' '}
-              {Math.round(macros.fat_g)} / porção
-            </span>
-          </div>
-        )}
-
-        {recipe?.items && recipe.items.length > 0 && (
-          <ul className="nutrition-recipe-ingredients">
-            {recipe.items.map((item) => (
-              <li key={item.id}>
-                <span>
-                  {item.food?.name ?? 'Alimento'} · {item.quantity}×
-                </span>
-                {item.macros && <small>{Math.round(item.macros.calories)} kcal</small>}
-              </li>
-            ))}
-          </ul>
-        )}
+        {loading ? <p className="nutrition-recipe-detail__loading" role="status">Carregando ingredientes e preparo…</p> : null}
 
         {recipe && (
-          <div className="nutrition-recipe-log mt-3 flex flex-col gap-3">
-            <label className="text-sm">
-              Refeição
-              <select
-                className="game-input mt-1 w-full"
-                value={mealType}
-                onChange={(e) => setMealType(e.target.value as MealType)}
-              >
-                {MEAL_TYPE_ORDER.map((meal) => (
-                  <option key={meal} value={meal}>
-                    {MEAL_TYPE_LABELS[meal]}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <div>
-              <p className="text-sm font-semibold text-stone-700 mb-2">Porções</p>
-              <div className="nutrition-serving-row">
-                {SERVING_OPTIONS.map((value) => (
-                  <button
-                    key={value}
-                    type="button"
-                    className={servings === value ? 'is-on' : undefined}
-                    onClick={() => setServings(value)}
-                  >
-                    {value}×
-                  </button>
-                ))}
-              </div>
+          <>
+            <div className="nutrition-recipe-detail__meta" aria-label="Informações da receita">
+              <span><Clock3 size={15} aria-hidden /> {recipe.prep_minutes != null ? `${recipe.prep_minutes} min` : 'Tempo não informado'}</span>
+              <span>{DIFFICULTY_LABELS[recipe.difficulty]}</span>
+              <span>{recipe.servings} porç{recipe.servings === 1 ? 'ão' : 'ões'}</span>
+              {recipe.tags.slice(0, 4).map((tag) => <span key={tag}>{tag.replace(/_/g, ' ')}</span>)}
             </div>
-            <GameButton onClick={() => void logMeal()} disabled={logging}>
-              {logging ? 'Registrando…' : 'Registrar refeição'}
-            </GameButton>
-          </div>
+
+            {macros && (
+              <section className="nutrition-recipe-detail__macros" aria-label="Macros por porção">
+                <strong>{Math.round(macros.calories)} <small>kcal / porção</small></strong>
+                <span>Proteína {Math.round(macros.protein_g)} g</span>
+                <span>Carboidratos {Math.round(macros.carbs_g)} g</span>
+                <span>Gorduras {Math.round(macros.fat_g)} g</span>
+              </section>
+            )}
+
+            <section className="nutrition-recipe-detail__section" aria-labelledby="recipe-ingredients-title">
+              <h3 id="recipe-ingredients-title"><ListChecks size={18} aria-hidden /> Ingredientes</h3>
+              {recipe.items?.length ? (
+                <ul className="nutrition-recipe-detail__ingredients">
+                  {recipe.items.map((item) => (
+                    <li key={item.id}>
+                      <span><strong>{item.food?.name ?? 'Alimento'}</strong><small>{ingredientAmount(item, recipe, servings)}{item.note ? ` · ${item.note}` : ''}</small></span>
+                      {item.macros && <small className="nutrition-recipe-detail__ingredient-kcal">{Math.round(item.macros.calories * (servings / Math.max(1, recipe.servings)))} kcal</small>}
+                    </li>
+                  ))}
+                </ul>
+              ) : <p className="nutrition-recipe-detail__empty">Esta ficha ainda não tem ingredientes cadastrados.</p>}
+            </section>
+
+            <section className="nutrition-recipe-detail__section" aria-labelledby="recipe-steps-title">
+              <h3 id="recipe-steps-title"><CookingPot size={18} aria-hidden /> Modo de preparo</h3>
+              {recipe.instructions.length > 0 ? (
+                <ol className="nutrition-recipe-detail__steps">
+                  {recipe.instructions.map((instruction, index) => <li key={`${index}-${instruction}`}><span>{index + 1}</span><p>{instruction}</p></li>)}
+                </ol>
+              ) : <p className="nutrition-recipe-detail__empty">O modo de preparo ainda não foi informado para esta receita.</p>}
+            </section>
+
+            <div className="nutrition-recipe-detail__log">
+              <label>
+                <span><UtensilsCrossed size={15} aria-hidden /> Refeição</span>
+                <select className="game-input" value={mealType} onChange={(event) => setMealType(event.target.value as MealType)}>
+                  {MEAL_TYPE_ORDER.map((meal) => <option key={meal} value={meal}>{MEAL_TYPE_LABELS[meal]}</option>)}
+                </select>
+              </label>
+              <div>
+                <p>Porções que você comeu</p>
+                <div className="nutrition-serving-row" role="group" aria-label="Quantidade de porções">
+                  {SERVING_OPTIONS.map((value) => (
+                    <button key={value} type="button" className={servings === value ? 'is-on' : undefined} aria-pressed={servings === value} onClick={() => setServings(value)}>
+                      {numberFormat.format(value)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <GameButton onClick={() => void logMeal()} disabled={logging}>
+                {logging ? 'Registrando…' : 'Registrar refeição'}
+              </GameButton>
+            </div>
+          </>
         )}
       </div>
     </Modal>

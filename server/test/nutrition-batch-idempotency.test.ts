@@ -57,12 +57,23 @@ describe('nutrition batch idempotency contract', () => {
     expect(repeatRoute).toContain("typeof rawIdempotency !== 'string'");
   });
 
-  it('does not silently register unresolved imported food lines', () => {
+  it('opens the meal editor to resolve pending imported food lines', () => {
     const component = readFileSync(
       fileURLToPath(new URL('../../client/src/features/nutrition/NutritionRecommendedPlan.tsx', import.meta.url)),
       'utf8',
     );
+    const composer = readFileSync(
+      fileURLToPath(new URL('../../client/src/features/nutrition/NutritionMealComposer.tsx', import.meta.url)),
+      'utf8',
+    );
     expect(component).toContain('items.length !== resolved.length');
-    expect(component).toContain('Resolva todos os alimentos antes de registrar a refeição.');
+    expect(component).toContain('setEditLines(resolved)');
+    expect(component).toContain('setEditingMeal(key)');
+    expect(component).toContain('Escolha no catálogo ou remova os itens destacados antes de registrar.');
+    expect(component).toContain("typeof quantity !== 'number'");
+    expect(component).toContain('!Number.isFinite(quantity)');
+    expect(component).toContain('quantity <= 0');
+    expect(composer).toContain('lines.some((line) => line.needs_quantity_review)');
+    expect(component).not.toContain('Resolva todos os alimentos antes de registrar a refeição.');
   });
 });

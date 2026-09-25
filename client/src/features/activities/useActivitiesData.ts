@@ -140,7 +140,6 @@ export function useActivitiesData() {
       }
       if (!reconcileNeededRef.current) return;
       reconcileNeededRef.current = false;
-      window.dispatchEvent(new Event('evolyn:quests-changed'));
       void reload().catch(() => undefined);
     };
     reconcileTimerRef.current = window.setTimeout(tick, 750);
@@ -252,6 +251,8 @@ export function useActivitiesData() {
           cap: ACTIVITY_DAILY_XP_CAP,
         };
 
+        if (appliedUser) emitDailyXpUpdated(dailyXpDetail);
+
         if (result.log) {
           confirmedLogs.current.set(result.log.id, result.log);
           setLogs((prev) => {
@@ -271,12 +272,10 @@ export function useActivitiesData() {
           // UMA coreografia: XP → TopNavbar; bolinha roxa → Meta (atualiza no pouso).
           emitXpEarned(result.xp_ganho, options?.origin, 'navbar');
           // Snapshot diário só do applyUser mais recente — evita regressão A-tardio após B.
-          emitMetaOrb(result.xp_ganho, options?.origin, appliedUser ? dailyXpDetail : undefined);
+          emitMetaOrb(result.xp_ganho, options?.origin);
           playCompleteSet();
           const ganho = result.xp_ganho > 0 ? `+${result.xp_ganho} XP` : 'Registrado';
           showGameToast(`${activity.name}: ${ganho}`, { variant: 'success' });
-        } else if (appliedUser) {
-          emitDailyXpUpdated(dailyXpDetail);
         }
 
         // Cada resposta idempotente carrega seus próprios unlocks. Mesmo quando
@@ -300,6 +299,7 @@ export function useActivitiesData() {
           }
         }
 
+        window.dispatchEvent(new Event('evolyn:quests-changed'));
         reconcileNeededRef.current = true;
         scheduleBackgroundReconcile();
 

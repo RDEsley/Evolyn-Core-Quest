@@ -74,4 +74,29 @@ describe('WaterHoldButton', () => {
     await waitFor(() => expect(onComplete).toHaveBeenCalledWith(150));
     expect(onHoldingChange).toHaveBeenCalledWith(false, 1, 150);
   });
+  it('cancels with the dose captured when the hold began and uses the new dose next time', () => {
+    const frames: FrameRequestCallback[] = [];
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+      frames.push(callback);
+      return frames.length;
+    });
+    vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => undefined);
+    vi.spyOn(performance, 'now').mockReturnValue(0);
+
+    const onComplete = vi.fn().mockResolvedValue(undefined);
+    const onHoldingChange = vi.fn();
+    const props = { busy: false, amountMl: 350, onComplete, onHoldingChange };
+    const { rerender } = render(<WaterHoldButton {...props} />);
+    const button = screen.getByRole('button', { name: 'Segure para regar com 350 mililitros' });
+
+    fireEvent.keyDown(button, { key: ' ' });
+    rerender(<WaterHoldButton {...props} amountMl={500} />);
+    fireEvent.keyUp(button, { key: ' ' });
+    expect(onHoldingChange).toHaveBeenLastCalledWith(false, 0, 350);
+
+    fireEvent.keyDown(button, { key: ' ' });
+    act(() => frames.at(-1)?.(1_500));
+    expect(onHoldingChange).toHaveBeenLastCalledWith(false, 1, 500);
+    expect(onComplete).toHaveBeenCalledWith(500);
+  });
 });

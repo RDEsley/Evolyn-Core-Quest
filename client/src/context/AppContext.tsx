@@ -368,10 +368,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
   );
 
   const loadRecommendations = useCallback(async (options?: { force?: boolean }) => {
-    if (recommendationsLoaded.current && !options?.force) return;
-    recommendationsLoaded.current = true;
+    if (recommendationsLoaded.current && !options?.force) return true;
     try {
       const rec = await getDashboardRecommendations();
+      recommendationsLoaded.current = true;
       setStats((prev) => {
         if (!prev) return prev;
         return {
@@ -381,8 +381,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
           proximo_treino: rec.proximo_treino,
         };
       });
-    } catch {
+      return true;
+    } catch (error) {
       recommendationsLoaded.current = false;
+      console.error('[Recommendations] dashboard recommendations failed to load', error);
+      return false;
     }
   }, []);
 

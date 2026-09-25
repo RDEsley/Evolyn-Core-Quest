@@ -491,6 +491,12 @@
 
 .home-caminho__available { color: #b45309; font-weight: 850; }
 .home-caminho__next { color: #64748b; }
+.home-caminho__progress { height: 0.38rem; margin-top: 0.4rem; overflow: hidden; border-radius: 999px; background: #dcebe2; }
+.home-caminho__progress span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #38c796, #0d8b68); transition: width 0.25s ease; }
+.home-caminho__reward { display: flex; align-items: center; gap: 0.35rem; min-width: 0; margin: 0.38rem 0 0; color: #276247; font-size: 0.68rem; font-weight: 850; line-height: 1.25; }
+.home-caminho__reward svg { flex: none; color: #12855f; }
+.home-caminho__reward { overflow-wrap: anywhere; }
+.home-caminho__status-text.is-ready { border-radius: 999px; padding: 0.45rem 0.65rem; color: #fff; background: linear-gradient(135deg, #e0a21c, #c47a0b); box-shadow: 0 3px 9px rgb(196 122 11 / 22%); }
 
 .home-caminho__cta {
   position: relative;

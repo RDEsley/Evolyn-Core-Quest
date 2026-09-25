@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BellRing, ChevronLeft, ChevronRight, Grid2x2, Leaf, LoaderCircle, RefreshCw, Share2, Sprout, X } from 'lucide-react';
+import { BellRing, ChevronLeft, ChevronRight, Grid2x2, Leaf, RefreshCw, Sprout } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   resolveGardenTime,
@@ -29,6 +29,7 @@ import {
 import { useAuth } from '@/hooks/useAuth';
 import { idempotencyKeyToUuid } from '@shared/utils/idempotency';
 import { MyPlantGarden } from '@/features/myplant/MyPlantGarden';
+import { MyPlantShareCard } from '@/features/myplant/MyPlantShareCard';
 import { GrowthTrack } from '@/features/myplant/GrowthTrack';
 import { CollectionShelves } from '@/features/myplant/CollectionShelves';
 import { MyPlantReminderPanel } from '@/features/myplant/MyPlantReminderPanel';
@@ -103,6 +104,7 @@ export function MyPlantPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const processedWaterNotificationRef = useRef<string | null>(null);
   const handleWaterRef = useRef<((amountMl?: number, idempotencyKey?: string) => Promise<boolean>) | null>(null);
+  const pendingWaterKeysRef = useRef(new Map<number, string>());
   const { user, applyUser } = useAuth();
   const cacheKey = `evolyn:myplant:snapshot:${user?.id ?? 'anonymous'}`;
   const cachedSnapshotRef = useRef<PlantHomeSnapshot | null>(readCachedSnapshot(cacheKey));
@@ -116,8 +118,8 @@ export function MyPlantPage() {
   const [waterProgress, setWaterProgress] = useState(0);
   const [feedbacks, setFeedbacks] = useState<FloatingFeedbackItem[]>([]);
   const [background, setBackground] = useState(resolveGardenTime);
-  const [photoMode, setPhotoMode] = useState(false);
   const [sharingPhoto, setSharingPhoto] = useState(false);
+  const shareCardRef = useRef<HTMLElement | null>(null);
   const [workbenchView, setWorkbenchView] = useState<WorkbenchView>('care');
   const [boostActive, setBoostActive] = useState(false);
   const [settingsSaving, setSettingsSaving] = useState(false);
@@ -194,11 +196,6 @@ export function MyPlantPage() {
   }, []);
 
   useEffect(() => {
-    document.documentElement.classList.toggle('myplant-photo-active', photoMode);
-    return () => document.documentElement.classList.remove('myplant-photo-active');
-  }, [photoMode]);
-
-  useEffect(() => {
     if (background !== 'night' || reaction !== 'idle') return;
     const sleepTimer = window.setTimeout(() => setReaction('sleep'), 30_000);
     return () => window.clearTimeout(sleepTimer);
@@ -221,10 +218,13 @@ export function MyPlantPage() {
 
   const handleWater = async (
     amountMl = snapshot?.settings.cup_size_ml ?? 250,
-    idempotencyKey: string = crypto.randomUUID(),
+    requestedIdempotencyKey?: string,
   ): Promise<boolean> => {
     if (watering || claiming || ![150, 200, 250, 300, 350, 500].includes(amountMl)) return false;
-    const previous = snapshot;
+    const idempotencyKey = requestedIdempotencyKey
+      ?? pendingWaterKeysRef.current.get(amountMl)
+      ?? crypto.randomUUID();
+    if (!requestedIdempotencyKey) pendingWaterKeysRef.current.set(amountMl, idempotencyKey);
     requestVersion.current += 1;
     setWatering(true);
     const previousStage = snapshot?.stage;
@@ -241,25 +241,35 @@ export function MyPlantPage() {
     }
     try {
       const result = await waterMyPlant(idempotencyKey, amountMl);
-      commitSnapshot(result.snapshot);
+      pendingWaterKeysRef.current.delete(amountMl);
+      if (result.snapshot) commitSnapshot(result.snapshot);
+      else {
+        pushFeedback('Rega salva. Atualizando o estado da planta...', 'info');
+        void load();
+      }
       playPlantWaterComplete();
       void successHaptic();
-      if (canPlantSpeak(result.snapshot.stage)) {
+      const confirmedStage = result.snapshot?.stage ?? previousStage;
+      if (confirmedStage && canPlantSpeak(confirmedStage)) {
         setSpeechNonce((value) => value + 1);
       }
-      if (result.growth_advanced && result.snapshot.stage !== previousStage) {
+      if (result.growth_advanced && result.snapshot && result.snapshot.stage !== previousStage) {
         playPlantGrowthSound(playPlantHappy);
         reactFor('growth_surprise', 1_350);
         pushFeedback('Crescimento +1 dia', 'growth');
+      } else if (result.growth_advanced && !result.snapshot) {
+        playPlantGrowthSound(playPlantHappy);
+        reactFor('growth_surprise', 1_350);
+        pushFeedback('Crescimento registrado. Sincronizando...', 'growth');
       } else {
         playPlantHappy();
-        reactFor(result.snapshot.today.growth_awarded ? 'complete_today' : 'happy');
+        reactFor(result.snapshot?.today.growth_awarded ? 'complete_today' : 'happy');
       }
       return true;
     } catch {
-      if (previous) commitSnapshot(previous);
       reactFor('waiting', 1_200);
-      pushFeedback('A rega não foi salva. Tente novamente.', 'error');
+      pushFeedback('Não foi possível confirmar a rega. Sincronizando; tente novamente em instantes.', 'info');
+      void load();
       return false;
     } finally {
       setWatering(false);
@@ -407,19 +417,19 @@ export function MyPlantPage() {
   };
 
   const sharePlantPhoto = async () => {
-    const garden = document.querySelector<HTMLElement>('[data-myplant-photo-target]');
-    if (!garden || sharingPhoto || !snapshot) return;
+    const card = shareCardRef.current;
+    if (!card || sharingPhoto || !snapshot) return;
     const plantName = snapshot.display_name;
     setSharingPhoto(true);
     try {
-      const width = garden.getBoundingClientRect().width;
-      const blob = await exportElementBlob(garden, {
-        pixelRatio: Math.min(3, Math.max(2, 1_080 / Math.max(width, 1))),
-        backgroundColor: '#b9eee1',
+      const blob = await exportElementBlob(card, {
+        pixelRatio: 3,
+        width: 360,
+        height: 450,
       });
       await shareOrDownloadImage(
         blob,
-        `evolyn-myplant-${plantName.toLocaleLowerCase('pt-BR').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'jardim'}.png`,
+        `evolyn-myplant-${plantName.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'jardim'}.png`,
         `Olha como está ${plantName}, minha planta no Evolyn! 🌱`,
       );
     } catch {
@@ -464,20 +474,9 @@ export function MyPlantPage() {
 
   return (
     <main
-      className={`myplant-page myplant-page--${background}${workbenchView !== 'care' ? ' myplant-page--subview' : ''}${photoMode ? ' myplant-page--photo' : ''}`}
+      className={`myplant-page myplant-page--${background}${workbenchView !== 'care' ? ' myplant-page--subview' : ''}`}
       aria-labelledby="myplant-title"
     >
-      {photoMode ? (
-        <div className="myplant-photo-actions" role="toolbar" aria-label="Ações da foto">
-          <button type="button" onClick={() => setPhotoMode(false)} aria-label="Sair do modo foto">
-            <X aria-hidden /> Voltar
-          </button>
-          <button type="button" className="myplant-photo-share" disabled={sharingPhoto} onClick={() => void sharePlantPhoto()}>
-            {sharingPhoto ? <LoaderCircle className="is-spinning" aria-hidden /> : <Share2 aria-hidden />}
-            {sharingPhoto ? 'Preparando…' : 'Compartilhar'}
-          </button>
-        </div>
-      ) : null}
       {error ? (
         <button type="button" className="myplant-offline" onClick={() => void load()}>
           {error} <RefreshCw size={14} aria-hidden />
@@ -507,13 +506,17 @@ export function MyPlantPage() {
           }
         }}
         onClaimPassive={(origins) => void handleClaimPassive(origins)}
-        onPhoto={() => setPhotoMode(true)}
+        sharingPhoto={sharingPhoto}
+        onShare={() => void sharePlantPhoto()}
         onCustomize={() => navigate('/myplant/customize')}
         boostActive={boostActive}
         onBeeBoost={setBoostActive}
         onBoostRefresh={load}
         onBeeMessage={(message) => showGameToast(message)}
       />
+      <div className="myplant-share-card-export" aria-hidden="true">
+        <MyPlantShareCard ref={shareCardRef} snapshot={snapshot} background={background} />
+      </div>
 
       <div className="myplant-water-landing-zone" aria-hidden="true" />
 

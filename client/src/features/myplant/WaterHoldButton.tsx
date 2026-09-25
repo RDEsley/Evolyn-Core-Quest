@@ -23,6 +23,7 @@ export function WaterHoldButton({ amountMl, busy, completeToday = false, onCompl
   const frame = useRef<number | undefined>(undefined);
   const startedAt = useRef(0);
   const holding = useRef(false);
+  const activeDoseMlRef = useRef(amountMl);
   const lastSoundStep = useRef(-1);
   const completedHold = useRef(false);
   const resetTimer = useRef<number | undefined>(undefined);
@@ -58,7 +59,7 @@ export function WaterHoldButton({ amountMl, busy, completeToday = false, onCompl
     if (!finished) {
       applyProgress(0);
       lastSoundStep.current = -1;
-      onHoldingChangeRef.current?.(false, 0, amountMl);
+      onHoldingChangeRef.current?.(false, 0, activeDoseMlRef.current);
     }
   };
 
@@ -75,6 +76,7 @@ export function WaterHoldButton({ amountMl, busy, completeToday = false, onCompl
   const start = () => {
     if (busy || completeToday || holding.current || completedHold.current) return;
     const doseMl = amountMl;
+    activeDoseMlRef.current = doseMl;
     if (resetTimer.current !== undefined) {
       window.clearTimeout(resetTimer.current);
       resetTimer.current = undefined;

@@ -5,9 +5,6 @@ import { hideNativeSplash } from '@/lib/platform/native-runtime';
 
 type BootPhase = 'boot' | 'done';
 
-void import('@/pages/DashboardPage');
-void import('@/pages/AuthScenePage');
-
 const MAX_BOOT_BLOCK_MS = 8_000;
 
 /** Cobre sessão + dados críticos da Home com uma única camada visual.

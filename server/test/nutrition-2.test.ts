@@ -415,7 +415,7 @@ describe('nutrition plan macro provenance', () => {
 
     const [pending] = enrichMealPlanWithCatalog([{
       ...basePlan,
-      foods: [{ name: 'Rice', pinned: true, quantity: 0.5, unit: 'xÃ­cara' }],
+      foods: [{ name: 'Rice', pinned: true, quantity: 0.5, unit: 'xícara' }],
     }], [catalogFood]);
     expect(pending?.foods[0]).toMatchObject({ food_id: null, macros: null });
     expect(pending?.macros.known).toBe(false);
