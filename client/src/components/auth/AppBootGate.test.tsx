@@ -1,5 +1,5 @@
 import { act, render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppBootGate } from './AppBootGate';
 
 const authState = { loading: true, isAuthenticated: false };
@@ -10,6 +10,10 @@ vi.mock('@/context/boot-readiness', () => ({ useBootReadiness: () => readinessSt
 vi.mock('@/lib/platform/native-runtime', () => ({ hideNativeSplash: vi.fn() }));
 
 describe('AppBootGate', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   beforeEach(() => {
     vi.useFakeTimers();
     document.documentElement.className = '';

@@ -98,9 +98,7 @@
 .myplant-next-card { display:flex;align-items:center;gap:.68rem;width:100%;margin-bottom:.65rem;padding:.72rem .8rem; }.myplant-next-card__icon{display:grid;place-items:center;width:2.35rem;height:2.35rem;border-radius:.85rem;color:#0d8a63;background:linear-gradient(145deg,#d9f8dd,#bdecc5)}.myplant-next-card__icon svg{width:1.2rem}.myplant-next-card div{display:grid;gap:.03rem}.myplant-next-card div span{color:#668076;font-size:.56rem;font-weight:820;text-transform:uppercase}.myplant-next-card strong{font-size:.75rem}
 .myplant-growth-panel{padding:.85rem}.myplant-growth-panel header{display:flex;align-items:center;justify-content:space-between;margin-bottom:.62rem}.myplant-growth-panel header div{display:grid}.myplant-growth-panel header span{color:#4a8062;font-size:.56rem;font-weight:850;text-transform:uppercase}.myplant-growth-panel h2,.myplant-panel h2{margin:.08rem 0 0;font-size:.92rem}.myplant-growth-panel header b{border-radius:999px;padding:.32rem .55rem;color:#087758;background:#dff7e7;font-size:.65rem}.myplant-growth-track{display:grid;grid-auto-columns:4.35rem;grid-auto-flow:column;gap:.45rem;overflow-x:auto;padding:.15rem .05rem .48rem;scroll-snap-type:x proximity;scrollbar-width:none;touch-action:pan-x pan-y;overscroll-behavior-x:contain}.myplant-growth-track::-webkit-scrollbar{display:none}.myplant-growth-day{display:grid;place-items:center;gap:.12rem;min-height:4.75rem;border:1px solid #d5e4d7;border-radius:.95rem;padding:.4rem;color:#3d6857;background:linear-gradient(180deg,#fbfdf9,#edf4eb);scroll-snap-align:start}.myplant-growth-day>span{display:grid;place-items:center;width:1.65rem;height:1.65rem;border-radius:.62rem;background:#e7eee7}.myplant-growth-day svg{width:.78rem}.myplant-growth-day strong{font-size:.59rem}.myplant-growth-day small{display:flex;align-items:center;justify-content:center;gap:.14rem;color:#678076;font-size:.54rem}.myplant-growth-day--claimable{border-color:#63d198;color:#087758;background:linear-gradient(145deg,#effff3,#d9fbdc);box-shadow:0 0 0 3px #6bd39a20;animation:myplant-claimable 1.8s ease-in-out infinite}.myplant-growth-day--claimed{opacity:.68}.myplant-growth-day--locked{filter:saturate(.35)}.myplant-growth-complete{margin:.55rem 0 0;color:#47705f;font-size:.66rem;font-weight:700}
 .myplant-secondary-actions{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin-top:.65rem}.myplant-link-card{display:grid;grid-template-columns:2rem minmax(0,1fr) .85rem;align-items:center;gap:.45rem;width:100%;min-height:4.25rem;padding:.65rem;text-align:left}.myplant-link-card>svg:first-child{width:1.05rem;color:#168461}.myplant-link-card>span{display:grid;gap:.03rem}.myplant-link-card strong{font-size:.7rem}.myplant-link-card small{color:#6a8178;font-size:.56rem}.myplant-link-card>svg:last-child{width:.82rem;color:#719185}.myplant-link-card:active{transform:translateY(1px) scale(.985)}
-.myplant-info{display:flex;align-items:flex-start;gap:.58rem;margin-top:.65rem;padding:.7rem .78rem}.myplant-info>svg{flex:0 0 auto;width:1.05rem;color:#168461}.myplant-info strong{font-size:.68rem}.myplant-info p{margin:.12rem 0 0;color:#657c73;font-size:.61rem;line-height:1.4}.myplant-settings{display:grid;gap:.75rem;margin-top:.65rem;padding:.85rem}.myplant-settings label{display:flex;align-items:center;justify-content:space-between;gap:.65rem;font-size:.68rem;font-weight:800}.myplant-settings>div{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}.myplant-settings>div label{display:grid;gap:.25rem}.myplant-settings input[type=time],.myplant-settings select{min-height:2.55rem;border:1px solid #cadbd0;border-radius:.72rem;padding:.45rem;background:#fff;font-size:.68rem}.myplant-settings input[type=checkbox]{width:2.7rem;height:1.45rem;accent-color:#0c936d}.myplant-settings :disabled{cursor:wait;opacity:.62}.myplant-settings__status{min-height:.8rem;color:#4d7565;font-size:.6rem;font-weight:750;text-align:right}
-
-.myplant-photo-actions{position:fixed;z-index:1002;top:calc(.8rem + env(safe-area-inset-top));left:50%;display:flex;align-items:center;gap:.45rem;width:max-content;max-width:calc(100% - 1rem);transform:translateX(-50%);border:1px solid rgb(255 255 255 / 72%);border-radius:1.1rem;padding:.3rem;color:#17382e;background:rgb(246 255 249 / 82%);box-shadow:0 10px 30px rgb(14 72 54 / 22%);backdrop-filter:blur(14px)}.myplant-photo-actions button{display:flex;align-items:center;justify-content:center;gap:.3rem;min-height:2.55rem;border:0;border-radius:.82rem;padding:.48rem .7rem;color:#315f50;background:transparent;font-size:.67rem;font-weight:900}.myplant-photo-actions svg{width:1rem}.myplant-photo-actions .myplant-photo-share{color:#fff;background:linear-gradient(145deg,#1bb988,#08775a);box-shadow:0 5px 12px rgb(8 119 90 / 28%)}.myplant-photo-actions button:disabled{opacity:.72}.myplant-photo-signature{display:none}.myplant-page--photo{position:fixed;z-index:1000;inset:0;margin:0;padding:0;background:transparent}.myplant-page--photo .myplant-offline,.myplant-page--photo .myplant-workbench,.myplant-page--photo .myplant-hud,.myplant-page--photo .myplant-garden-controls,.myplant-page--photo .myplant-bee-fab,.myplant-page--photo .myplant-water-button,.myplant-page--photo .myplant-ground-leaves,.myplant-page--photo .myplant-float-layer{display:none}.myplant-page--photo .myplant-garden{width:100%;height:100dvh;min-height:0;max-width:none;border-radius:0}.myplant-page--photo .myplant-photo-signature{position:absolute;z-index:75;right:.8rem;bottom:.8rem;display:flex;align-items:center;gap:.45rem;border:1px solid rgb(255 255 255 / 72%);border-radius:1rem;padding:.42rem .6rem;color:#164d3c;background:rgb(248 255 249 / 76%);box-shadow:0 8px 22px rgb(20 66 50 / 16%);backdrop-filter:blur(11px)}.myplant-photo-signature>span{display:grid;place-items:center;width:2rem;height:2rem;border-radius:.72rem;color:#fff;background:linear-gradient(145deg,#67d98c,#10936a)}.myplant-photo-signature svg{width:1rem}.myplant-photo-signature div{display:grid}.myplant-photo-signature strong{font-size:.68rem}.myplant-photo-signature small{font-size:.5rem;font-weight:750;opacity:.72}.myplant-photo-active .top-navbar,.myplant-photo-active .game-bottom-nav,.myplant-photo-active .game-sidebar{visibility:hidden}.myplant-photo-active .game-page-transition{transform:none!important}.is-spinning{animation:myplant-spin .8s linear infinite}
+.myplant-info{display:flex;align-items:flex-start;gap:.58rem;margin-top:.65rem;padding:.7rem .78rem}.myplant-info>svg{flex:0 0 auto;width:1.05rem;color:#168461}.myplant-info strong{font-size:.68rem}.myplant-info p{margin:.12rem 0 0;color:#657c73;font-size:.61rem;line-height:1.4}.myplant-settings{display:grid;gap:.75rem;margin-top:.65rem;padding:.85rem}.myplant-settings label{display:flex;align-items:center;justify-content:space-between;gap:.65rem;font-size:.68rem;font-weight:800}.myplant-settings>div{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}.myplant-settings>div label{display:grid;gap:.25rem}.myplant-settings input[type=time],.myplant-settings select{min-height:2.55rem;border:1px solid #cadbd0;border-radius:.72rem;padding:.45rem;background:#fff;font-size:.68rem}.myplant-settings input[type=checkbox]{width:2.7rem;height:1.45rem;accent-color:#0c936d}.myplant-settings :disabled{cursor:wait;opacity:.62}.myplant-settings__status{min-height:.8rem;color:#4d7565;font-size:.6rem;font-weight:750;text-align:right}.is-spinning{animation:myplant-spin .8s linear infinite}
 
 /* Controles e painéis usam a mesma linguagem de brinquedo/cozy do cenário. */
 .myplant-music-button,.myplant-toy-button{position:relative;isolation:isolate;overflow:visible!important;border:0!important;border-radius:52% 48% 55% 45%!important;color:#fff!important;box-shadow:0 7px 0 rgb(0 0 0 / 18%),0 13px 24px rgb(0 0 0 / 16%),inset 0 2px 0 rgb(255 255 255 / 48%)!important}
@@ -452,3 +450,51 @@
 .myplant-reminders-view .myplant-settings input[type='time'],
 .myplant-reminders-view .myplant-settings select { min-height: 2.75rem; font-size: 1rem; }
 .myplant-reminders-view .myplant-settings__status { font-size: 0.75rem; }
+
+.myplant-share-card-export {
+  position: fixed;
+  z-index: -1;
+  top: 0;
+  left: -10000px;
+  width: 360px;
+  height: 450px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.myplant-share-card {
+  position: relative;
+  isolation: isolate;
+  width: 360px;
+  height: 450px;
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 78%);
+  border-radius: 28px;
+  color: #17382e;
+  background: linear-gradient(180deg, #c8f2e6 0%, #fff0bd 49%, #7ebb73 73%, #4d8c63 100%);
+  box-shadow: 0 20px 44px rgb(24 75 53 / 20%);
+  font-family: inherit;
+}
+.myplant-share-card--day { background: linear-gradient(180deg, #a6e8e3 0%, #eaf5bc 49%, #7ebb73 73%, #347b59 100%); }
+.myplant-share-card--sunset { background: linear-gradient(180deg, #91d9d4 0%, #ffc5a2 49%, #7ebb73 73%, #516f59 100%); }
+.myplant-share-card--night { color: #effdf6; background: linear-gradient(180deg, #153848 0%, #496b61 49%, #346448 73%, #173f35 100%); }
+.myplant-share-card__orb { position: absolute; top: 5%; right: 9%; width: 72px; aspect-ratio: 1; border-radius: 50%; background: #fff4a9; box-shadow: 0 0 44px rgb(255 244 169 / 72%); opacity: .8; }
+.myplant-share-card--sunset .myplant-share-card__orb { background: #ffb460; }
+.myplant-share-card--night .myplant-share-card__orb { background: #fff3cf; box-shadow: inset -13px -7px 0 #d7d5ad, 0 0 32px rgb(255 243 207 / 40%); }
+.myplant-share-card__header { position: absolute; z-index: 5; top: 21px; left: 24px; right: 24px; }
+.myplant-share-card__brand, .myplant-share-card__level { display: inline-flex; align-items: center; gap: 5px; border: 1px solid rgb(255 255 255 / 68%); border-radius: 999px; padding: 5px 9px; color: #176d51; background: rgb(248 255 249 / 80%); font-size: 10px; font-weight: 900; letter-spacing: .045em; text-transform: uppercase; }
+.myplant-share-card__level { float: right; color: #745a19; background: rgb(255 251 229 / 84%); text-transform: none; }
+.myplant-share-card__header h2 { max-width: 300px; margin: 12px 0 2px; overflow: hidden; font-size: 25px; font-weight: 950; line-height: 1.05; text-overflow: ellipsis; white-space: nowrap; }
+.myplant-share-card__header p { margin: 0; color: rgb(23 56 46 / 75%); font-size: 12px; font-weight: 750; }
+.myplant-share-card--night .myplant-share-card__header p { color: rgb(239 253 246 / 78%); }
+.myplant-share-card__ground { position: absolute; z-index: 1; right: 0; bottom: 43px; left: 0; height: 106px; overflow: hidden; }
+.myplant-share-card__ground img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center bottom; }
+.myplant-share-card .myplant-scene { z-index: 2; bottom: 56px; width: 300px; height: 270px; }
+.myplant-share-card .myplant-scene__halo { inset: 8% 13% 13%; }
+.myplant-share-card__water { position: absolute; z-index: 5; right: 18px; bottom: 14px; left: 18px; display: grid; gap: 4px; border: 1px solid rgb(255 255 255 / 74%); border-radius: 14px; padding: 7px 10px; color: #18543f; background: rgb(248 255 249 / 86%); box-shadow: 0 6px 16px rgb(20 66 50 / 15%); }
+.myplant-share-card__water > div { display: flex; align-items: center; gap: 5px; font-size: 10px; font-weight: 800; }
+.myplant-share-card__water > div strong { margin-left: auto; font-size: 11px; }
+.myplant-share-card__track { height: 5px; overflow: hidden; border-radius: 999px; background: #dce9df; }
+.myplant-share-card__track i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #35c5e5, #27b98e); }
+.myplant-share-card__water small { color: #557467; font-size: 9px; font-weight: 750; }
+.myplant-share-card__signature { position: absolute; right: 21px; bottom: 3px; color: #fff; font-size: 8px; font-weight: 900; letter-spacing: .12em; text-shadow: 0 1px 4px rgb(17 53 37 / 54%); text-transform: uppercase; }

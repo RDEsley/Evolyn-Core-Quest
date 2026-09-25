@@ -110,10 +110,10 @@ export interface PlantHomeSnapshot {
 }
 
 export type PlantLevelLabel =
-  | 'Estágio 1'
-  | 'Estágio 2'
-  | 'Estágio 3'
-  | 'Estágio 4'
+  | 'Nível 1'
+  | 'Nível 2'
+  | 'Nível 3'
+  | 'Nível 4'
   | 'Fase Adulta';
 
 export interface PlantLevel {
@@ -163,7 +163,9 @@ export interface PlantWaterResult {
   status: 'watered' | 'already_applied';
   amount_ml: number;
   growth_advanced: boolean;
-  snapshot: PlantHomeSnapshot;
+  /** Missing only when watering committed but the follow-up snapshot read failed. */
+  snapshot?: PlantHomeSnapshot;
+  sync_pending?: boolean;
 }
 
 export interface PlantPassiveClaimResult {
@@ -174,6 +176,7 @@ export interface PlantPassiveClaimResult {
 }
 
 export function resolvePlantStage(growthDay: number): PlantStage {
+  // D0-D7 selects illustration assets; it is independent of macro progression levels.
   const day = Math.max(0, Math.floor(Number.isFinite(growthDay) ? growthDay : 0));
   if (day === 0) return 'd0';
   if (day === 1) return 'd1';
@@ -186,11 +189,12 @@ export function resolvePlantStage(growthDay: number): PlantStage {
 }
 
 export function resolvePlantLevel(growthDay: number): PlantLevel {
+  // Macro milestones intentionally use different boundaries from the visual stages.
   const day = Math.max(0, Math.min(MAX_PLANT_GROWTH_DAY, Math.floor(growthDay || 0)));
-  if (day <= 3) return { level: 1, label: 'Estágio 1' };
-  if (day <= 10) return { level: 2, label: 'Estágio 2' };
-  if (day <= 20) return { level: 3, label: 'Estágio 3' };
-  if (day <= 29) return { level: 4, label: 'Estágio 4' };
+  if (day <= 3) return { level: 1, label: 'Nível 1' };
+  if (day <= 10) return { level: 2, label: 'Nível 2' };
+  if (day <= 20) return { level: 3, label: 'Nível 3' };
+  if (day <= 29) return { level: 4, label: 'Nível 4' };
   return { level: 5, label: 'Fase Adulta' };
 }
 

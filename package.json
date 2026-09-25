@@ -17,6 +17,7 @@
     "postinstall": "npm install --prefix client && npm install --prefix server && node scripts/ensure-app-release.mjs",
     "lint": "node scripts/ensure-app-release.mjs && npm run lint --prefix client && npm run lint --prefix server",
     "test": "npm run media:validate && npm test --prefix client && npm test --prefix server",
+    "check:text-encoding": "node scripts/check-text-encoding.mjs",
     "media:audit": "node scripts/exercise-media.mjs audit",
     "media:validate": "node scripts/exercise-media.mjs validate",
     "audio:integrity": "node scripts/audio-integrity.mjs",

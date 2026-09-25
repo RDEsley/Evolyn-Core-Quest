@@ -138,6 +138,7 @@ export const WorkoutHistory = {
       ...(data.plano_dia_indice != null ? { plano_dia_indice: data.plano_dia_indice } : {}),
       ...(data.atividade != null ? { atividade: data.atividade } : {}),
       ...(data.completion_id ? { completion_id: data.completion_id } : {}),
+      ...(data.completion_id ? { progression_applied_at: null } : {}),
     };
 
     const { data: inserted, error } = await sb

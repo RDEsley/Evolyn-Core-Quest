@@ -1,6 +1,5 @@
 import { getSupabase } from '../db.js';
 import { User, sanitizeUser } from '../domain/User.js';
-import { recordValidDailyAction } from './active-day.js';
 import { getTodaySaoPaulo } from '../../../shared/utils/timezone.js';
 import {
   resolvePlantLevel,
@@ -279,9 +278,13 @@ export async function waterMyPlant(
   if (error) throw error;
   const result = data as Omit<PlantWaterResult, 'snapshot'>;
 
-  // ActiveDays is independently idempotent; a retry repairs a crash between the two writes.
-  await recordValidDailyAction(userId, 'myplant_watered');
-  return { ...result, snapshot: await getMyPlantHome(userId) };
+  try {
+    return { ...result, snapshot: await getMyPlantHome(userId) };
+  } catch (snapshotError) {
+    // The water RPC has committed. A failed read must not make the client roll back a real watering.
+    console.error('[MyPlant] watering committed; snapshot refresh failed', snapshotError);
+    return { ...result, sync_pending: true };
+  }
 }
 
 export async function claimMyPlantPassive(

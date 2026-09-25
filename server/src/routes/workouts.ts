@@ -25,9 +25,8 @@ import { awardFirstWorkoutXpOfDay } from '../services/daily-workout-reward.js';
 import {
   getSuggestedWorkout,
   getRecommendationAlerts,
-  markCycleCompleted,
 } from '../services/recommendation.js';
-import { isPlanoUser, markPlanoDayCompleted } from '../services/plan-generator.js';
+import { applyWorkoutCompletionProgression } from '../services/workout-completion-progression.js';
 import {
   STREAK_RECORD_MATCH_COST,
 } from '../../../shared/streak/recovery.js';
@@ -436,6 +435,7 @@ workoutsRouter.post('/complete', async (req: AuthRequest, res) => {
     {
       const existing = await WorkoutHistory.findByCompletionId(user.id, completionId);
       if (existing) {
+        const progression = await applyWorkoutCompletionProgression(user.id, existing.id);
         const finalized = await finalizeWorkoutCompletionReward(user.id, existing);
         res.json({
           history: { ...existing, xp_ganho: finalized.reward.xp },
@@ -447,6 +447,7 @@ workoutsRouter.post('/complete', async (req: AuthRequest, res) => {
           workout_daily_xp: finalized.reward.xp,
           streak_celebration: null,
           level_up: finalized.levelUp,
+          rodada_completa: progression.round_completed,
         });
         return;
       }
@@ -565,6 +566,7 @@ workoutsRouter.post('/complete', async (req: AuthRequest, res) => {
     });
     const history = completion.history;
     if (!completion.created) {
+      const progression = await applyWorkoutCompletionProgression(user.id, history.id);
       const finalized = await finalizeWorkoutCompletionReward(user.id, history);
       res.json({
         history: { ...history, xp_ganho: finalized.reward.xp },
@@ -576,14 +578,13 @@ workoutsRouter.post('/complete', async (req: AuthRequest, res) => {
         workout_daily_xp: finalized.reward.xp,
         streak_celebration: null,
         level_up: finalized.levelUp,
+        rodada_completa: progression.round_completed,
       });
       return;
     }
 
-    const rodadaCompleta =
-      planoDiaIndice != null && isPlanoUser(user)
-        ? await markPlanoDayCompleted(user, planoDiaIndice)
-        : await markCycleCompleted(user, tipoResolvido);
+    const progression = await applyWorkoutCompletionProgression(user.id, history.id);
+    const rodadaCompleta = progression.round_completed;
 
     const finalized = await finalizeWorkoutCompletionReward(user.id, history);
     const updatedUser = finalized.user;

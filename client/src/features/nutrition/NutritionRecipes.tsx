@@ -38,9 +38,9 @@ type RecipeFilter =
 
 const FILTERS: Array<{ id: RecipeFilter; label: string }> = [
   { id: 'all', label: 'Todas' },
-  { id: 'ate10', label: 'At? 10 min' },
-  { id: 'ate20', label: 'At? 20 min' },
-  { id: 'sem_fogao', label: 'Sem fog?o' },
+  { id: 'ate10', label: 'Até 10 min' },
+  { id: 'ate20', label: 'Até 20 min' },
+  { id: 'sem_fogao', label: 'Sem fogão' },
   { id: 'cafe', label: 'Café' },
   { id: 'almoco', label: 'Almoço/Jantar' },
   { id: 'lanches', label: 'Lanches' },
@@ -81,9 +81,9 @@ function heroMessage(filter: RecipeFilter, query: string): string {
   if (trimmed) return `Resultados para “${trimmed}”.`;
   if (filter === 'favoritas') return 'Suas favoritas, a um toque.';
   if (filter === 'minhas') return 'Combinações que você montou com o catálogo.';
-  if (filter === 'ate10') return 'Receitas com preparo de at? 10 minutos.';
-  if (filter === 'ate20') return 'Receitas com preparo de at? 20 minutos.';
-  if (filter === 'sem_fogao') return 'Op??es que n?o precisam ir ao fog?o.';
+  if (filter === 'ate10') return 'Receitas com preparo de até 10 minutos.';
+  if (filter === 'ate20') return 'Receitas com preparo de até 20 minutos.';
+  if (filter === 'sem_fogao') return 'Opções que não precisam ir ao fogão.';
   if (filter === 'vegetariana') return 'Opções vegetarianas e veganas.';
   if (filter === 'outro') return 'Receitas livres — use ao registrar como Outro.';
   return 'Ideias leves para montar o prato do dia.';

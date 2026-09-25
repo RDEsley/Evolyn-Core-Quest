@@ -150,7 +150,7 @@ export function ActivitiesPage() {
         >
           {notificationCompletionError && (
             <div role="alert" className="flex items-center justify-between gap-3 rounded-xl border border-rose-200 bg-white p-4">
-              <p>NÃ£o foi possÃ­vel registrar a atividade. Tente novamente.</p>
+              <p>Não foi possível registrar a atividade. Tente novamente.</p>
               <button type="button" className="activities-toolbar__primary" onClick={() => void completeNotificationActivity()}>
                 Tentar novamente
               </button>

@@ -70,9 +70,9 @@ export function NutritionMealComposer({
   const active = lines.find((line) => line.key === activeKey) ?? null;
 
   const setQuantity = (key: string, quantity: number) => {
-    const safe = Number.isFinite(quantity) && quantity > 0 ? quantity : 1;
+    if (!Number.isFinite(quantity) || quantity <= 0) return;
     setLines((current) =>
-      current.map((line) => (line.key === key ? { ...line, quantity: safe } : line)),
+      current.map((line) => (line.key === key ? { ...line, quantity, needs_quantity_review: false } : line)),
     );
   };
 
@@ -85,6 +85,31 @@ export function NutritionMealComposer({
   };
 
   const addFood = (food: (typeof results)[number]) => {
+    if (active?.food_id == null && active) {
+      const unit = active.source_unit?.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim() ?? null;
+      const sourceQuantity = active.source_quantity;
+      const validSourceQuantity = sourceQuantity != null && Number.isFinite(sourceQuantity) && sourceQuantity > 0;
+      const countUnit = !unit || ['un', 'unidade', 'unidades', 'porcao', 'porcoes'].includes(unit);
+      const canConvertGrams = (unit === 'g' || unit === 'grama' || unit === 'gramas')
+        && validSourceQuantity && food.serving_grams != null && food.serving_grams > 0;
+      const quantity = canConvertGrams
+        ? sourceQuantity! / food.serving_grams!
+        : validSourceQuantity && countUnit
+          ? sourceQuantity
+          : active.quantity;
+      const replacement = mealComposerLineFromFood(food, quantity, {
+        key: active.key,
+        source_quantity: active.source_quantity,
+        source_unit: active.source_unit,
+        needs_quantity_review: !validSourceQuantity || (!canConvertGrams && !countUnit),
+      });
+      setLines((current) => current.map((line) => line.key === active.key ? replacement : line));
+      setActiveKey(replacement.key);
+      setQuery('');
+      setResults([]);
+      return;
+    }
+
     setLines((current) => {
       const existing = current.find((line) => line.food_id === food.id);
       if (existing) {
@@ -103,6 +128,10 @@ export function NutritionMealComposer({
 
   const confirm = async () => {
     if (saving) return;
+    if (lines.some((line) => line.needs_quantity_review)) {
+      showGameToast('Revise a porção do alimento escolhido para confirmar a quantidade original.', { variant: 'warn' });
+      return;
+    }
     if (lines.some((line) => !line.food_id)) {
       showGameToast('Resolva ou remova explicitamente cada alimento pendente.', { variant: 'warn' });
       return;
@@ -139,19 +168,20 @@ export function NutritionMealComposer({
       </header>
 
       <div className="nutrition-composer__totals" aria-live="polite">
-        <strong>{Math.round(totals.calories)} kcal</strong>
-        <span>
-          P {Math.round(totals.protein_g)}g · C {Math.round(totals.carbs_g)}g · G{' '}
-          {Math.round(totals.fat_g)}g
-        </span>
+        {totals.known ? (
+          <>
+            <strong>{Math.round(totals.calories)} kcal</strong>
+            <span>P {Math.round(totals.protein_g)}g · C {Math.round(totals.carbs_g)}g · G {Math.round(totals.fat_g)}g</span>
+          </>
+        ) : <strong>Macros indisponíveis até resolver os itens destacados</strong>}
       </div>
 
       <ul className="nutrition-composer__list">
         {lines.map((line) => (
-          <li key={line.key}>
+          <li key={line.key} className={line.food_id == null ? 'is-pending' : undefined}>
             <button
               type="button"
-              className={`nutrition-composer__line${activeKey === line.key ? ' is-active' : ''}`}
+              className={`nutrition-composer__line${activeKey === line.key ? ' is-active' : ''}${line.food_id == null ? ' is-pending' : ''}`}
               onClick={() => setActiveKey(line.key)}
             >
               <FoodEmojiMark
@@ -163,10 +193,11 @@ export function NutritionMealComposer({
               <span>
                 <strong>{line.name}</strong>
                 <small>
-                  {line.quantity}×
-                  {line.serving_description ? ` · ${line.serving_description}` : ''} ·{' '}
-                  {Math.round((line.calories ?? 0) * line.quantity)} kcal
+                  {line.food_id == null
+                    ? `Pendente · quantidade original: ${line.source_quantity ?? 'não informada'}${line.source_unit ? ` ${line.source_unit}` : ''}`
+                    : `${line.quantity}×${line.serving_description ? ` · ${line.serving_description}` : ''} · ${Math.round((line.calories ?? 0) * line.quantity)} kcal`}
                 </small>
+                {line.needs_quantity_review ? <small>Revise a porção do catálogo antes de salvar.</small> : null}
               </span>
             </button>
             <button
@@ -183,7 +214,7 @@ export function NutritionMealComposer({
 
       {active ? (
         <div className="nutrition-composer__portions">
-          <p className="nutrition-picker-caption">Porção · {active.name}</p>
+          <p className="nutrition-picker-caption">{active.food_id ? `Porção · ${active.name}` : `Escolha um alimento para substituir · ${active.name}`}</p>
           <div className="nutrition-composer__chips">
             {PORTION_PRESETS.map((preset) => (
               <button
@@ -215,7 +246,7 @@ export function NutritionMealComposer({
         <input
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Buscar para adicionar"
+          placeholder="Buscar alimento para adicionar ou substituir"
           autoComplete="off"
         />
       </label>

@@ -386,7 +386,7 @@ export interface AbTrainingCustomConfig {
 export interface AbTrainingProfileV2 {
   version: 2;
   intensity: AbTrainingIntensity;
-  /** ExperiÃªncia de treino abdominal; ausente nos perfis V2 antigos = iniciante. */
+  /** Experiência de treino abdominal; ausente nos perfis V2 antigos = iniciante. */
   experience?: AbTrainingExperience;
   training_days: number[];
   volume: AbTrainingVolume;

@@ -46,14 +46,14 @@ describe('MyPlant stage resolver', () => {
 
 describe('MyPlant conceptual levels', () => {
   it.each([
-    [0, 1, 'Estágio 1'],
-    [3, 1, 'Estágio 1'],
-    [4, 2, 'Estágio 2'],
-    [10, 2, 'Estágio 2'],
-    [11, 3, 'Estágio 3'],
-    [20, 3, 'Estágio 3'],
-    [21, 4, 'Estágio 4'],
-    [29, 4, 'Estágio 4'],
+    [0, 1, 'Nível 1'],
+    [3, 1, 'Nível 1'],
+    [4, 2, 'Nível 2'],
+    [10, 2, 'Nível 2'],
+    [11, 3, 'Nível 3'],
+    [20, 3, 'Nível 3'],
+    [21, 4, 'Nível 4'],
+    [29, 4, 'Nível 4'],
     [30, 5, 'Fase Adulta'],
   ] as const)(
     'maps growth day %s to level %s (%s)',

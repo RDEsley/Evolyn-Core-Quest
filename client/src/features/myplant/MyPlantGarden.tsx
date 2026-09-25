@@ -1,4 +1,4 @@
-import { Camera, Droplets, Hexagon, Palette, Sparkles, Sprout } from 'lucide-react';
+import { Droplets, Hexagon, LoaderCircle, Palette, Share2, Sparkles, Sprout } from 'lucide-react';
 import {
   formatPlantAgeLabel,
   isPlantDailyWaterComplete,
@@ -34,13 +34,13 @@ interface Props {
   onWater: (amountMl: number) => Promise<void>;
   onHoldingChange: (holding: boolean, progress: number, amountMl: number) => void;
   onClaimPassive: (origins: LeafFlightSpawn[]) => void;
-  onPhoto: () => void;
+  sharingPhoto: boolean;
+  onShare: () => void;
   onCustomize: () => void;
   onBeeBoost: (active: boolean) => void;
   onBeeMessage: (message: string) => void;
   onBoostRefresh: () => Promise<void>;
 }
-
 export function MyPlantGarden(props: Props) {
   const { today } = props.snapshot;
   const percent = plantWaterDisplayPercent(today);
@@ -49,7 +49,6 @@ export function MyPlantGarden(props: Props) {
   const ageLabel = formatPlantAgeLabel(ageDays);
   return (
     <section
-      data-myplant-photo-target
       className={['myplant-garden', props.boostActive ? 'myplant-garden--boost' : ''].filter(Boolean).join(' ')}
       aria-label="Jardim Evolyn"
     >
@@ -67,7 +66,7 @@ export function MyPlantGarden(props: Props) {
         <span className="myplant-hud__avatar" aria-hidden><Sprout strokeWidth={2.6} /></span>
         <div className="myplant-hud__identity">
           <span><Sparkles size={12} aria-hidden /> MyPlant · Dia {props.snapshot.growth_day} de 30</span>
-          <div><h1 id="myplant-title">{props.snapshot.display_name}</h1><small>Nível {props.snapshot.level.level}</small></div>
+          <div><h1 id="myplant-title">{props.snapshot.display_name}</h1></div>
           <div className="myplant-hud__water-row">
             <Droplets aria-hidden strokeWidth={2.75} />
             <b>
@@ -89,7 +88,7 @@ export function MyPlantGarden(props: Props) {
           </div>
         </div>
         <div className="myplant-hud__day">
-          <span>Estágio</span>
+          <span>Nível de crescimento</span>
           <strong>{props.snapshot.level.label}</strong>
           <small className="myplant-hud__age">{ageLabel}</small>
         </div>
@@ -115,14 +114,6 @@ export function MyPlantGarden(props: Props) {
 
       <FloatingFeedbackLayer items={props.feedbacks} onExpire={props.onFeedbackExpire} />
 
-      <div className="myplant-photo-signature" aria-hidden>
-        <span><Sprout /></span>
-        <div>
-          <strong>{props.snapshot.display_name}</strong>
-          <small>MyPlant · Dia {props.snapshot.growth_day}</small>
-        </div>
-      </div>
-
       <div className="myplant-garden-controls myplant-garden-controls--top">
         <button
           type="button"
@@ -136,11 +127,14 @@ export function MyPlantGarden(props: Props) {
         <button
           type="button"
           className="myplant-toy-button myplant-toy-button--camera"
-          onClick={props.onPhoto}
-          aria-label="Abrir modo foto"
+          onClick={props.onShare}
+          disabled={props.sharingPhoto}
+          aria-label={props.sharingPhoto ? 'Preparando compartilhamento da planta' : 'Compartilhar planta'}
         >
           <span className="myplant-toy-button__glow" aria-hidden />
-          <Camera aria-hidden strokeWidth={2.6} />
+          {props.sharingPhoto
+            ? <LoaderCircle className="is-spinning" aria-hidden strokeWidth={2.6} />
+            : <Share2 aria-hidden strokeWidth={2.6} />}
         </button>
       </div>
       <div className="myplant-garden-controls myplant-garden-controls--music">

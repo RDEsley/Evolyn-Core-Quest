@@ -67,7 +67,7 @@ function isMealType(value: unknown): value is MealType {
 function resolveDayKey(value: unknown): string {
   if (value == null || value === '') return getTodaySaoPaulo();
   if (!isValidDayKey(value)) {
-    throw Object.assign(new Error('Data invÃ¡lida. Use uma data real no formato AAAA-MM-DD.'), {
+    throw Object.assign(new Error('Data inválida. Use uma data real no formato AAAA-MM-DD.'), {
       status: 400,
     });
   }
@@ -587,16 +587,16 @@ nutritionRouter.post('/logs/repeat-meal', async (req: AuthRequest, res) => {
     const fromDay = typeof req.body?.from_day === 'string' ? req.body.from_day : getTodaySaoPaulo();
     const toDay = typeof req.body?.to_day === 'string' ? req.body.to_day : getTodaySaoPaulo();
     if (!isValidDayKey(fromDay) || !isValidDayKey(toDay)) {
-      res.status(400).json({ error: 'Data inv?lida.' });
+      res.status(400).json({ error: 'Data inválida.' });
       return;
     }
     if (!isMealType(req.body?.meal_type)) {
-      res.status(400).json({ error: 'Tipo de refei??o inv?lido.' });
+      res.status(400).json({ error: 'Tipo de refeição inválido.' });
       return;
     }
     const rawIdempotency = req.body?.idempotency_key;
     if (typeof rawIdempotency !== 'string' || !rawIdempotency.trim() || rawIdempotency.length > 80) {
-      res.status(400).json({ error: 'Chave de idempot?ncia inv?lida.' });
+      res.status(400).json({ error: 'Chave de idempotência inválida.' });
       return;
     }
     const idempotencyKey = rawIdempotency;
@@ -604,11 +604,11 @@ nutritionRouter.post('/logs/repeat-meal', async (req: AuthRequest, res) => {
       .filter((log) => log.meal_type === req.body.meal_type)
       .sort((a, b) => a.id.localeCompare(b.id));
     if (sourceLogs.length === 0) {
-      res.status(404).json({ error: 'Nenhum item nessa refei??o.' });
+      res.status(404).json({ error: 'Nenhum item nessa refeição.' });
       return;
     }
     if (sourceLogs.length > 40) {
-      res.status(400).json({ error: 'Limite de itens para repetir refei??o.' });
+      res.status(400).json({ error: 'Limite de itens para repetir refeição.' });
       return;
     }
     const prepared: Array<{
@@ -650,7 +650,7 @@ nutritionRouter.post('/logs/repeat-meal', async (req: AuthRequest, res) => {
           res.status(200).json(Array.isArray(logs) ? logs : []);
           return;
         }
-        res.status(409).json({ error: 'Esta refei??o j? est? sendo processada. Tente novamente.' });
+        res.status(409).json({ error: 'Esta refeição já está sendo processada. Tente novamente.' });
         return;
       }
     }
@@ -675,7 +675,7 @@ nutritionRouter.post('/logs/repeat-meal', async (req: AuthRequest, res) => {
     res.status(201).json(result.logs);
   } catch (error) {
     console.error('POST /api/nutrition/logs/repeat-meal error:', error);
-    res.status(readErrorStatus(error)).json({ error: error instanceof Error ? error.message : 'Erro ao repetir refei??o.' });
+    res.status(readErrorStatus(error)).json({ error: error instanceof Error ? error.message : 'Erro ao repetir refeição.' });
   }
 });
 

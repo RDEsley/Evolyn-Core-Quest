@@ -69,7 +69,7 @@ export function NutritionMealProgress({
     ? 'Presente do dia alimentar já resgatado hoje'
     : ready
       ? 'Dia alimentar completo · Presente liberado'
-      : 'Registre ou pule as refeições planejadas';
+      : 'Registre as refeições planejadas para liberar o presente';
 
   return (
     <section
@@ -95,8 +95,8 @@ export function NutritionMealProgress({
 
       {tipOpen ? (
         <p id="nutrition-day-meals-tip" className="nutrition-day-meals__tip" role="note">
-          Complete (ou pule) todas as refeições planejadas para liberar o Presente do dia
-          alimentar. Ele é independente do Presente Diário de Atividades.
+          Registre ao menos um item em cada refeição planejada para liberar o Presente do dia
+          alimentar. Pular uma refeição não aumenta o progresso. Ele é independente do Presente Diário de Atividades.
         </p>
       ) : null}
 

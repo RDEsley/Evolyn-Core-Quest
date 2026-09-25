@@ -177,9 +177,14 @@ function needsBiometrics(goal: NutritionGoal | null): boolean {
 
 function missingBodyFields(body: BodyDraft): string[] {
   const missing: string[] = [];
-  if (!body.peso_kg || Number(body.peso_kg) < 30) missing.push('peso');
-  if (!body.altura_cm || Number(body.altura_cm) < 120) missing.push('altura');
-  if (!body.idade || Number(body.idade) < 14) missing.push('idade');
+  const fields: BodyField[] = ['peso_kg', 'altura_cm', 'idade'];
+  for (const field of fields) {
+    const meta = BODY_META[field];
+    const value = body[field].trim() ? parseBodyNumber(body[field], Number.NaN) : Number.NaN;
+    if (!Number.isFinite(value) || value < meta.min || value > meta.max) {
+      missing.push(meta.label.toLocaleLowerCase('pt-BR'));
+    }
+  }
   if (!body.sexo) missing.push('sexo');
   return missing;
 }
@@ -395,7 +400,7 @@ export function NutritionSetupWizard({
     if (current === 1 && needsBiometrics(draft.goal)) {
       const missing = missingBodyFields(draft.body);
       if (missing.length > 0) {
-        return 'Para estimar a referência, complete peso, altura, idade e sexo.';
+        return `Confira ${missing.join(', ')} dentro dos limites e informe o sexo para estimar a referência.`;
       }
     }
     if (current === 3) {
@@ -447,9 +452,9 @@ export function NutritionSetupWizard({
     try {
       if (needsBiometrics(draft.goal) || draft.body.peso_kg || draft.body.idade) {
         const updated = await updateMe({
-          idade: draft.body.idade ? Number(draft.body.idade) : undefined,
-          altura_cm: draft.body.altura_cm ? Number(draft.body.altura_cm) : undefined,
-          peso_kg: draft.body.peso_kg ? Number(draft.body.peso_kg) : undefined,
+          idade: draft.body.idade ? parseBodyNumber(draft.body.idade, BODY_META.idade.fallback) : undefined,
+          altura_cm: draft.body.altura_cm ? parseBodyNumber(draft.body.altura_cm, BODY_META.altura_cm.fallback) : undefined,
+          peso_kg: draft.body.peso_kg ? parseBodyNumber(draft.body.peso_kg, BODY_META.peso_kg.fallback) : undefined,
           simulacao_definicao: draft.body.sexo
             ? {
                 gordura_meta_pct: user?.simulacao_definicao?.gordura_meta_pct ?? 20,
@@ -507,12 +512,14 @@ export function NutritionSetupWizard({
               reestimate: true,
               preferences,
               setup_completed: true,
-            };
+      };
 
       const saved = await upsertNutritionProfile(body);
-      await refreshUser();
-      showGameToast('Plano alimentar pronto. Bora no seu ritmo.', { variant: 'success' });
       onCompleted(saved, { openImport: draft.import_pdf === true });
+      void refreshUser().catch((error: unknown) => {
+        console.error('[Nutrition] profile saved; user refresh failed', error);
+      });
+      showGameToast('Plano alimentar pronto. Bora no seu ritmo.', { variant: 'success' });
     } catch (error) {
       showGameToast(getErrorMessage(error, 'Não foi possível salvar o plano.'), {
         variant: 'error',

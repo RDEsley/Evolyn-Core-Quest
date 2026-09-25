@@ -40,18 +40,37 @@ function mealTime(profile: NutritionProfile, mealType: MealType): string | null 
 
 async function resolvePlanLines(meal: MealPlanSuggestion): Promise<MealComposerLine[]> {
   const lines: MealComposerLine[] = [];
-  for (const food of meal.foods) {
+  for (const [index, food] of meal.foods.entries()) {
+    const key = `${meal.slot_id ?? meal.meal_type}:${index}:${food.name}`;
+    const quantity = food.quantity;
+    const validQuantity =
+      typeof quantity === 'number' && Number.isFinite(quantity) && quantity > 0;
+    const pending = (): MealComposerLine => ({
+      key: `pending:${key}`,
+      food_id: null,
+      name: food.name,
+      quantity: 1,
+      source_quantity: quantity,
+      source_unit: food.unit,
+      needs_quantity_review: !validQuantity,
+    });
+    const unit = food.unit?.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim() ?? null;
+    const countUnit = !unit || ['un', 'unidade', 'unidades', 'porcao', 'porcoes'].includes(unit);
+    const supportedUnit = countUnit || unit === 'g' || unit === 'grama' || unit === 'gramas';
     if (
-      food.imported_status === 'unmatched' ||
-      food.quantity == null ||
-      (food.unit && food.unit !== 'g')
+      typeof quantity !== 'number' || !Number.isFinite(quantity) || quantity <= 0 || !supportedUnit
     ) {
-      lines.push({ key: `pending:${meal.slot_id ?? meal.meal_type}:${food.name}`, food_id: null, name: food.name, quantity: 1 });
+      const unresolved = pending();
+      unresolved.needs_quantity_review = !validQuantity || !supportedUnit;
+      lines.push(unresolved);
       continue;
     }
-    if (food.food_id && food.catalog_macros && food.resolved_quantity != null) {
+    if (
+      food.imported_status !== 'unmatched' && food.food_id && food.catalog_macros &&
+      food.resolved_quantity != null && Number.isFinite(food.resolved_quantity) && food.resolved_quantity > 0
+    ) {
       lines.push({
-        key: `${food.food_id}:${meal.slot_id ?? meal.meal_type}`,
+        key: `${food.food_id}:${key}`,
         food_id: food.food_id,
         name: food.name,
         quantity: food.resolved_quantity,
@@ -69,29 +88,19 @@ async function resolvePlanLines(meal: MealPlanSuggestion): Promise<MealComposerL
     const exact = results.filter((item) => item.name_fold === food.name_fold || item.name.toLowerCase() === food.name.toLowerCase());
     const match = exact.length === 1 ? exact[0] : undefined;
     if (match) {
-      const quantity = food.quantity != null && food.quantity > 0 ? food.quantity : 1;
-      const unit = food.unit?.toLowerCase() ?? null;
-      if (unit === 'g' || unit === 'ml') {
-        if (unit === 'g' && match.serving_grams && match.serving_grams > 0) {
-          lines.push(mealComposerLineFromFood(match, quantity / match.serving_grams));
+      if (unit === 'g' || unit === 'grama' || unit === 'gramas') {
+        if (match.serving_grams && match.serving_grams > 0) {
+          lines.push(mealComposerLineFromFood(match, quantity / match.serving_grams, { key }));
         } else {
-          lines.push({
-            key: `pending:${food.name}`,
-            food_id: null,
-            name: food.name,
-            quantity: 1,
-          });
+          const unresolved = pending();
+          unresolved.needs_quantity_review = true;
+          lines.push(unresolved);
         }
       } else {
-        lines.push(mealComposerLineFromFood(match, quantity));
+        lines.push(mealComposerLineFromFood(match, quantity, { key }));
       }
     } else {
-      lines.push({
-        key: `missing:${food.name}`,
-        food_id: null,
-        name: food.name,
-        quantity: 1,
-      });
+      lines.push(pending());
     }
   }
   return lines;
@@ -115,7 +124,7 @@ export function NutritionRecommendedPlan({
   profile: NutritionProfile;
   skippedMeals?: MealType[];
   onProfileChange: (next: NutritionProfile) => void;
-  onLogged: () => void;
+  onLogged: () => void | Promise<void>;
   onSkip?: (meal: MealType) => void;
   onUndoSkip?: (meal: MealType) => void;
   skipBusyMeals?: ReadonlySet<MealType>;
@@ -187,9 +196,9 @@ export function NutritionRecommendedPlan({
     }
     const items = resolved.filter((line) => line.food_id);
     if (items.length !== resolved.length) {
-      showGameToast('Resolva todos os alimentos antes de registrar a refeição.', {
-        variant: 'info',
-      });
+      setEditLines(resolved);
+      setEditingMeal(key);
+      showGameToast('Escolha no catálogo ou remova os itens destacados antes de registrar.', { variant: 'info' });
       return;
     }
     if (items.length === 0) {
@@ -215,13 +224,13 @@ export function NutritionRecommendedPlan({
       () => setRegisteredFlash((current) => (current === key ? null : current)),
       900,
     );
+    await onLogged();
     showGameToast(
       items.length === 1
         ? `${items[0]!.name} registrado.`
         : `${items.length} alimentos de ${MEAL_TYPE_LABELS[meal.meal_type]} registrados.`,
       { variant: 'success' },
     );
-    onLogged();
   };
 
   const cancelRegistration = async (mealType: MealType) => {
@@ -235,7 +244,7 @@ export function NutritionRecommendedPlan({
       result.removed > 0 ? 'Registro da refeição cancelado.' : 'Nada para cancelar.',
       { variant: 'success' },
     );
-    onLogged();
+    await onLogged();
   };
 
   const totals = summary.totals;
@@ -424,7 +433,7 @@ export function NutritionRecommendedPlan({
                                         pin: !pinned,
                                       });
                                       onProfileChange(next);
-                                      onLogged();
+                                      await onLogged();
                                     })
                                   }
                                 >
@@ -475,7 +484,7 @@ export function NutritionRecommendedPlan({
                                   return copy;
                                 });
                                 onProfileChange(next);
-                                onLogged();
+                                await onLogged();
                                 window.setTimeout(
                                   () =>
                                     setFlashMeal((current) =>
@@ -611,7 +620,9 @@ export function NutritionRecommendedPlan({
             ? `Editar ${MEAL_TYPE_LABELS[editingPlan.meal_type]}`
             : 'Editar refeição'
         }
-        subtitle="Ajuste só esta refeição de hoje — o plano base não muda."
+        subtitle={editLines.some((line) => line.food_id == null)
+          ? 'Itens destacados precisam de um alimento do catálogo ou remoção explícita.'
+          : 'Ajuste só esta refeição de hoje — o plano base não muda.'}
         initialLines={editLines}
         confirmLabel="Aplicar na refeição"
         onClose={() => {

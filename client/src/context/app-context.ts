@@ -40,7 +40,7 @@ export interface AppContextValue {
   applyUser: (user: IUserDocument) => void;
   markStreakSecuredToday: (user: IUserDocument) => void;
   refresh: () => Promise<void>;
-  loadRecommendations: (options?: { force?: boolean }) => Promise<void>;
+  loadRecommendations: (options?: { force?: boolean }) => Promise<boolean>;
   ensureExercises: (options?: { force?: boolean }) => Promise<void>;
   ensureHistory: (options?: { force?: boolean }) => Promise<void>;
   setCustomWorkout: (items: WorkoutQueueItem[]) => void;
