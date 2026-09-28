@@ -3,7 +3,7 @@ import { usePreferencesPersist } from '@/hooks/usePreferencesPersist';
 import type { UserPreferencias } from '@/types';
 
 export function useUserPreferences(onUpdated?: () => void) {
-  const { user, persist } = usePreferencesPersist();
+  const { user, persist, persistStrict } = usePreferencesPersist();
 
   const fixedExerciseSlugs = useMemo(
     () => user?.preferencias?.exercicios_fixos ?? [],
@@ -81,6 +81,7 @@ export function useUserPreferences(onUpdated?: () => void) {
 
   return {
     patchPreferences,
+    persistPreferencesStrict: persistStrict,
     fixedExerciseSlugs,
     blockedExerciseSlugs,
     fixedWorkoutIds,

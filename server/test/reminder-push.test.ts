@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildReminderOccurrenceKey,
+  filterRoutineRemindersForDelivery,
   listReminderOccurrencesInLookback,
+  sortRemindersByPriority,
   type PersonalizedReminder,
 } from '../../shared/reminders.js';
 import {
@@ -180,5 +182,31 @@ describe('reminder push config', () => {
     process.env.VAPID_SUBJECT = subject;
     process.env.VAPID_PUBLIC_KEY = publicKey;
     process.env.VAPID_PRIVATE_KEY = privateKey;
+  });
+});
+
+describe('routine notification delivery gate', () => {
+  it('suppresses routine and routine-item reminders but keeps activities and personal notices', () => {
+    const routine = { ...baseReminder, id: 'routine:morning:08:00' };
+    const item = { ...baseReminder, id: 'routine-item:morning:walk:08:00' };
+    const activity = { ...baseReminder, id: 'activity:walk:08:00' };
+
+    expect(filterRoutineRemindersForDelivery([routine, item, activity, baseReminder])).toEqual([
+      activity,
+      baseReminder,
+    ]);
+  });
+
+  it('keeps enabled reminders ahead of disabled ones and orders by the nearest occurrence', () => {
+    const now = Date.now();
+    const soon = { ...baseReminder, id: 'soon', schedule: { kind: 'once' as const, at: new Date(now + 60_000).toISOString() } };
+    const later = { ...baseReminder, id: 'later', schedule: { kind: 'once' as const, at: new Date(now + 120_000).toISOString() } };
+    const disabled = { ...baseReminder, id: 'disabled', enabled: false, schedule: { kind: 'once' as const, at: new Date(now + 10_000).toISOString() } };
+
+    expect(sortRemindersByPriority([disabled, later, soon]).map((reminder) => reminder.id)).toEqual([
+      'soon',
+      'later',
+      'disabled',
+    ]);
   });
 });

@@ -24,7 +24,7 @@ import {
 } from '@/lib/activity-completion-lock';
 
 /** Voltar do runner deve reabrir a aba Rotinas (não o fallback Hoje). */
-const ACTIVITIES_ROUTINES = '/atividades?tab=rotinas';
+const ACTIVITIES_ROUTINES = '/atividades?tab=hoje';
 
 export function RoutineRunnerPage() {
   const { routineId } = useParams();

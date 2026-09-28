@@ -51,3 +51,21 @@ export function sanitizeAbTrainingProfileV2(raw: unknown): AbTrainingProfileV2 |
     updated_at: now,
   };
 }
+
+/** Validates the reminder patch without normalizing or rewriting other profile fields. */
+export function patchAbTrainingReminderOnly(
+  current: AbTrainingProfileV2,
+  rawReminder: unknown,
+): AbTrainingProfileV2 | null {
+  if (!rawReminder || typeof rawReminder !== 'object') return null;
+  const reminder = rawReminder as Record<string, unknown>;
+  if (
+    typeof reminder.enabled !== 'boolean' ||
+    typeof reminder.time !== 'string' ||
+    !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(reminder.time)
+  ) return null;
+  return {
+    ...current,
+    training_reminder: { enabled: reminder.enabled, time: reminder.time },
+  };
+}

@@ -1,6 +1,5 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { BellRing, ChevronDown, Filter, LoaderCircle, Pencil, Plus, Trash2, X } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { useMemo, useState } from 'react';
+import { BellRing, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useUserPreferences } from '@/hooks/useUserPreferences';
 import { useEnsureReminderPermission } from '@/hooks/useEnsureReminderPermission';
@@ -10,21 +9,13 @@ import { showGameToast } from '@/lib/game-toast';
 import { Modal } from '@/components/ui/Modal';
 import { GameButton } from '@/components/ui/GameButton';
 import {
-  PERSONAL_NOTIFICATION_COLORS,
-  PERSONAL_NOTIFICATION_ICONS,
   PERSONAL_NOTIFICATION_VERSION,
   generateReminderIntervalTimes,
   summarizePersonalNotificationSchedule,
   normalizePersonalizedReminders,
   normalizeReminderTimes,
   normalizeReminderWeekdays,
-  deriveActivityReminders,
-  deriveNutritionReminders,
-  deriveTrainingReminder,
-  deriveMyPlantReminder,
-  derivedReminderSource,
-  deriveWeightReminder,
-  reminderDeepLinkUrl,
+  sortRemindersByPriority,
   buildOnceScheduleAt,
   localTimeKey,
   minOnceDateKeyForTime,
@@ -34,135 +25,12 @@ import {
   type PersonalizedReminder,
 } from '@shared/reminders';
 import { DEFAULT_REMINDER_SOUND, listUnlockedReminderPacks, type ReminderSoundId } from '@shared/reminder-sounds';
-import { listActivities, listRoutines } from '@/lib/api/activities';
-import { getNutritionDay, getNutritionProfile, getWeightLogs } from '@/lib/api/nutrition';
-import { getMyPlantHome } from '@/lib/api/plant';
-import type { ActivityRecord, RoutineRecord } from '@shared/activities';
-import type { MealType, NutritionMealReminder, NutritionWeightReminder } from '@shared/nutrition';
-import type { PlantHomeSnapshot } from '@shared/myplant';
-import { getTodaySaoPaulo } from '@shared/utils/timezone';
+import type { ActivityRecord } from '@shared/activities';
+import { DerivedNotificationCenter } from './DerivedNotificationCenter';
 import { ReminderIcon } from './reminder-icons';
 import { ReminderNotificationPreview } from './ReminderNotificationPreview';
 import { ReminderPersonalizePanel } from './ReminderPersonalizePanel';
 import type { RecurrenceDraft, ReminderDraftSlice } from './reminder-form-types';
-
-const SOURCE_BADGE = {
-  activity: { label: 'Atividade', className: 'reminder-source-badge reminder-source-badge--activity' },
-  routine: { label: 'Rotina', className: 'reminder-source-badge reminder-source-badge--routine' },
-  nutrition: { label: 'Alimentação', className: 'reminder-source-badge reminder-source-badge--nutrition' },
-  system: { label: 'Treino', className: 'reminder-source-badge reminder-source-badge--training' },
-  myplant: { label: 'MyPlant', className: 'reminder-source-badge reminder-source-badge--myplant' },
-} as const;
-
-type DerivedFilterKind = 'all' | 'activity' | 'routine' | 'nutrition' | 'training' | 'myplant';
-
-const DERIVED_FILTER_LABELS: Record<Exclude<DerivedFilterKind, 'all'>, string> = {
-  activity: 'Atividade',
-  routine: 'Rotina',
-  nutrition: 'Alimentação',
-  training: 'Treino',
-  myplant: 'MyPlant',
-};
-
-function derivedFilterKind(reminderId: string): Exclude<DerivedFilterKind, 'all'> {
-  if (reminderId.startsWith('nutrition:')) return 'nutrition';
-  if (reminderId.startsWith('system:myplant:')) return 'myplant';
-  if (reminderId.startsWith('system:training:') || reminderId.startsWith('system:')) return 'training';
-  if (reminderId.startsWith('routine:') || reminderId.startsWith('routine-item:')) return 'routine';
-  return 'activity';
-}
-
-function derivedSourceBadge(reminderId: string): { label: string; className: string } | null {
-  const kind = derivedFilterKind(reminderId);
-  if (kind === 'training') return SOURCE_BADGE.system;
-  if (kind === 'myplant') return SOURCE_BADGE.myplant;
-  if (kind === 'nutrition') return SOURCE_BADGE.nutrition;
-  if (kind === 'routine') return SOURCE_BADGE.routine;
-  return SOURCE_BADGE.activity;
-}
-
-type DerivedReminderEditTarget = {
-  to: string;
-  state?: Record<string, unknown>;
-  label: string;
-  ariaLabel: string;
-};
-
-/** Navegação para o editor da origem (atividade, rotina, refeição ou plano). */
-function derivedReminderEditTarget(reminderId: string): DerivedReminderEditTarget {
-  if (reminderId.startsWith('system:myplant:')) {
-    return {
-      to: '/myplant',
-      label: 'Abrir',
-      ariaLabel: 'Abrir lembretes do MyPlant',
-    };
-  }
-
-  if (reminderId.startsWith('system:training:')) {
-    return {
-      to: '/treino?ajustar=plano',
-      label: 'Ajustar',
-      ariaLabel: 'Ajustar lembrete no plano de treino',
-    };
-  }
-
-  if (reminderId === 'nutrition:weight') {
-    return {
-      to: '/alimentacao?tab=progresso&acao=registrar-peso',
-      label: 'Editar',
-      ariaLabel: 'Editar lembrete de pesagem na Alimentação',
-    };
-  }
-
-  if (reminderId.startsWith('nutrition:meal:')) {
-    const meal = reminderId.split(':')[2];
-    const search =
-      meal && meal !== 'custom'
-        ? `?tab=progresso&acao=ajustar-lembrete&refeicao=${encodeURIComponent(meal)}`
-        : '?tab=progresso&acao=ajustar-lembrete';
-    return {
-      to: `/alimentacao${search}`,
-      state: { focusMealReminder: meal ?? true },
-      label: 'Editar',
-      ariaLabel: 'Editar lembrete de refeição na Alimentação',
-    };
-  }
-
-  if (reminderId.startsWith('routine-item:')) {
-    const routineId = reminderId.split(':')[1];
-    return {
-      to: '/atividades?tab=rotinas',
-      state: { editRoutineId: routineId, focusReminder: true },
-      label: 'Editar',
-      ariaLabel: 'Editar lembrete na rotina',
-    };
-  }
-
-  const source = derivedReminderSource(reminderId);
-  if (source?.kind === 'routine') {
-    return {
-      to: '/atividades?tab=rotinas',
-      state: { editRoutineId: source.id, focusReminder: true },
-      label: 'Editar',
-      ariaLabel: 'Editar lembrete na rotina',
-    };
-  }
-  if (source?.kind === 'activity') {
-    return {
-      to: '/atividades?tab=hoje',
-      state: { editActivityId: source.id, focusReminder: true },
-      label: 'Editar',
-      ariaLabel: 'Editar lembrete na atividade',
-    };
-  }
-
-  const fallback = reminderDeepLinkUrl(reminderId) ?? '/atividades';
-  return {
-    to: fallback,
-    label: 'Abrir',
-    ariaLabel: 'Abrir origem do lembrete',
-  };
-}
 
 const REMINDER_DELETE_SKIP_KEY = 'evolyn:reminder-delete-skip-confirm';
 
@@ -276,27 +144,22 @@ function reminderToDraft(reminder: PersonalizedReminder): Draft {
   };
 }
 
-export function ReminderCenter() {
+export function ReminderCenter({
+  activities,
+  updateActivity,
+}: {
+  activities: ActivityRecord[];
+  updateActivity: (id: string, body: Record<string, unknown>) => Promise<ActivityRecord>;
+}) {
   const { user } = useAuth();
-  const { patchPreferences } = useUserPreferences();
-  const { ensureCanEnableReminder, canDeliverReminders } = useEnsureReminderPermission();
+  const { persistPreferencesStrict } = useUserPreferences();
+  const { ensureCanEnableReminder } = useEnsureReminderPermission();
   const unlockedPacks = listUnlockedReminderPacks(user?.cosmeticos?.desbloqueados);
-  const syncOptions = {
-    optOut: user?.preferencias?.notificacoes_opt_out ?? false,
-    unlockedSoundPacks: unlockedPacks,
-  };
   const reminders = useMemo(
     () => normalizePersonalizedReminders(user?.preferencias?.lembretes_personalizados),
     [user?.preferencias?.lembretes_personalizados],
   );
-  const [activities, setActivities] = useState<ActivityRecord[]>([]);
-  const [routines, setRoutines] = useState<RoutineRecord[]>([]);
-  const [mealReminders, setMealReminders] = useState<NutritionMealReminder[]>([]);
-  const [weightReminder, setWeightReminder] = useState<NutritionWeightReminder>();
-  const [latestWeightDay, setLatestWeightDay] = useState<string | null>(null);
-  const [skippedMealsToday, setSkippedMealsToday] = useState<MealType[]>([]);
-  const [plant, setPlant] = useState<PlantHomeSnapshot | null>(null);
-  const [derivedHydrated, setDerivedHydrated] = useState(() => !user);
+  const sortedReminders = useMemo(() => sortRemindersByPriority(reminders), [reminders]);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [error, setError] = useState('');
@@ -304,152 +167,6 @@ export function ReminderCenter() {
   const [pendingDelete, setPendingDelete] = useState<PersonalizedReminder | null>(null);
   const [skipConfirmChecked, setSkipConfirmChecked] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
-  const [colorFilter, setColorFilter] = useState<PersonalNotificationColor | 'all'>('all');
-  const [iconFilter, setIconFilter] = useState<PersonalNotificationIcon | 'all'>('all');
-  const [filtersOpen, setFiltersOpen] = useState(false);
-  const [derivedFilter, setDerivedFilter] = useState<DerivedFilterKind>('all');
-  const filtersPanelRef = useRef<HTMLDivElement | null>(null);
-
-  const activeFilterCount =
-    (colorFilter !== 'all' ? 1 : 0) + (iconFilter !== 'all' ? 1 : 0);
-
-  useEffect(() => {
-    if (!filtersOpen) return undefined;
-    const onPointerDown = (event: PointerEvent) => {
-      const target = event.target as Node | null;
-      if (filtersPanelRef.current && target && !filtersPanelRef.current.contains(target)) {
-        setFiltersOpen(false);
-      }
-    };
-    document.addEventListener('pointerdown', onPointerDown);
-    return () => document.removeEventListener('pointerdown', onPointerDown);
-  }, [filtersOpen]);
-
-  useEffect(() => {
-    if (!user) {
-      setDerivedHydrated(true);
-      setPlant(null);
-      setActivities([]);
-      setRoutines([]);
-      setMealReminders([]);
-      setWeightReminder(undefined);
-      setLatestWeightDay(null);
-      setSkippedMealsToday([]);
-      return undefined;
-    }
-    let cancelled = false;
-    setDerivedHydrated(false);
-
-    const loadDerived = () => {
-      void Promise.all([
-        listActivities().catch(() => [] as ActivityRecord[]),
-        listRoutines().catch(() => [] as RoutineRecord[]),
-        getNutritionProfile().catch(() => null),
-        getWeightLogs(7).catch(() => null),
-        getNutritionDay(getTodaySaoPaulo()).catch(() => null),
-        getMyPlantHome().catch(() => null),
-      ])
-        .then(([nextActivities, nextRoutines, profile, weights, day, plantSnapshot]) => {
-          if (cancelled) return;
-          setActivities(nextActivities);
-          setRoutines(nextRoutines);
-          setMealReminders(profile?.preferences?.meal_reminders ?? []);
-          setWeightReminder(profile?.preferences?.weight_reminder);
-          setLatestWeightDay(weights?.latest?.day_key ?? null);
-          setSkippedMealsToday(day?.skipped_meals ?? []);
-          setPlant(plantSnapshot);
-        })
-        .finally(() => {
-          if (!cancelled) setDerivedHydrated(true);
-        });
-    };
-
-    loadDerived();
-    const refresh = () => loadDerived();
-    const refreshOnVisibility = () => {
-      if (document.visibilityState === 'visible') refresh();
-    };
-    window.addEventListener('evolyn:nutrition-weight-updated', refresh);
-    window.addEventListener('evolyn:nutrition-reminders-updated', refresh);
-    window.addEventListener('evolyn:nutrition-meal-states-updated', refresh);
-    window.addEventListener('evolyn:myplant-reminders-updated', refresh);
-    document.addEventListener('visibilitychange', refreshOnVisibility);
-    return () => {
-      cancelled = true;
-      window.removeEventListener('evolyn:nutrition-weight-updated', refresh);
-      window.removeEventListener('evolyn:nutrition-reminders-updated', refresh);
-      window.removeEventListener('evolyn:nutrition-meal-states-updated', refresh);
-      window.removeEventListener('evolyn:myplant-reminders-updated', refresh);
-      document.removeEventListener('visibilitychange', refreshOnVisibility);
-    };
-  }, [user]);
-
-  const derivedReminders = useMemo(
-    () => [
-      ...deriveActivityReminders(activities, routines),
-      ...deriveNutritionReminders(mealReminders, undefined, skippedMealsToday),
-      ...deriveWeightReminder(weightReminder, latestWeightDay, getTodaySaoPaulo()),
-      ...deriveTrainingReminder(user?.ab_training_profile_v2),
-      ...deriveMyPlantReminder(plant?.settings, plant?.today),
-    ],
-    [
-      activities,
-      routines,
-      mealReminders,
-      weightReminder,
-      latestWeightDay,
-      skippedMealsToday,
-      user?.ab_training_profile_v2,
-      plant,
-    ],
-  );
-
-  const derivedFilterOptions = useMemo(() => {
-    const present = new Set<Exclude<DerivedFilterKind, 'all'>>();
-    for (const reminder of derivedReminders) {
-      present.add(derivedFilterKind(reminder.id));
-    }
-    const order: Array<Exclude<DerivedFilterKind, 'all'>> = [
-      'activity',
-      'routine',
-      'nutrition',
-      'training',
-      'myplant',
-    ];
-    return order.filter((kind) => present.has(kind));
-  }, [derivedReminders]);
-
-  useEffect(() => {
-    if (derivedFilter === 'all') return;
-    if (!derivedFilterOptions.includes(derivedFilter)) {
-      setDerivedFilter('all');
-    }
-  }, [derivedFilter, derivedFilterOptions]);
-
-  const filteredDerivedReminders = useMemo(() => {
-    if (derivedFilter === 'all') return derivedReminders;
-    return derivedReminders.filter((reminder) => derivedFilterKind(reminder.id) === derivedFilter);
-  }, [derivedReminders, derivedFilter]);
-
-  const filteredReminders = useMemo(
-    () =>
-      reminders.filter((reminder) => {
-        if (colorFilter !== 'all' && reminder.color !== colorFilter) return false;
-        if (iconFilter !== 'all' && reminder.icon !== iconFilter) return false;
-        return true;
-      }),
-    [reminders, colorFilter, iconFilter],
-  );
-
-  const usedColors = useMemo(() => {
-    const ids = new Set(reminders.map((item) => item.color));
-    return PERSONAL_NOTIFICATION_COLORS.filter((entry) => ids.has(entry.id));
-  }, [reminders]);
-
-  const usedIcons = useMemo(() => {
-    const ids = new Set(reminders.map((item) => item.icon));
-    return PERSONAL_NOTIFICATION_ICONS.filter((entry) => ids.has(entry.id));
-  }, [reminders]);
 
   const closeForm = () => {
     setEditing(false);
@@ -561,27 +278,11 @@ export function ReminderCenter() {
       const next = draft.id
         ? reminders.map((item) => (item.id === draft.id ? reminder : item))
         : [...reminders, reminder];
-      await patchPreferences({ lembretes_personalizados: next });
+      await persistPreferencesStrict({ lembretes_personalizados: next });
 
-      const optOut = syncOptions.optOut;
-      let finalPermission = await notificationScheduler.permissionState();
-      if (!optOut && finalPermission === 'prompt') {
-        finalPermission = await notificationScheduler.requestPermission();
-      }
-      if (!optOut && finalPermission === 'granted') {
-        await notificationScheduler.sync(next, syncOptions);
-      } else if (!optOut) {
-        await notificationScheduler.sync(next, { ...syncOptions, optOut: true });
-      }
-
-      showGameToast(draft.id ? 'Notificação atualizada.' : 'Notificação programada.', {
+      showGameToast(draft.id ? 'Notificação atualizada.' : 'Notificação criada.', {
         variant: 'success',
       });
-      if (!optOut && (finalPermission === 'denied' || finalPermission === 'unsupported')) {
-        showGameToast('Alerta salvo. Ative as notificações do dispositivo para recebê-lo.', {
-          variant: 'info',
-        });
-      }
       closeForm();
     } catch {
       setError('Não foi possível salvar ou programar o alerta. Tente novamente.');
@@ -591,9 +292,7 @@ export function ReminderCenter() {
   };
 
   const replace = async (next: PersonalizedReminder[]) => {
-    await patchPreferences({ lembretes_personalizados: next });
-    const optOut = syncOptions.optOut;
-    await notificationScheduler.sync(next, { ...syncOptions, optOut });
+    await persistPreferencesStrict({ lembretes_personalizados: next });
   };
 
   const toggleEnabled = async (reminder: PersonalizedReminder) => {
@@ -640,11 +339,10 @@ export function ReminderCenter() {
     const index = reminders.findIndex((item) => item.id === reminder.id);
     const next = reminders.filter((item) => item.id !== reminder.id);
     try {
-      // replace → patchPreferences + sync(next). No nativo, sync já cancela
-      // todos os personalizados pendentes e reagenda só os restantes.
+      // A fila global sincroniza personalizados e notificações derivadas em conjunto.
       await replace(next);
     } catch {
-      showGameToast('Não foi possível excluir o lembrete.', { variant: 'error' });
+      showGameToast('Não foi possível excluir a notificação.', { variant: 'error' });
       setDeletingId(null);
       return;
     }
@@ -657,7 +355,7 @@ export function ReminderCenter() {
     }
 
     if (options?.rememberSkip) writeSkipDeleteConfirm();
-    showGameToast('Lembrete excluído', {
+    showGameToast('Notificação removida', {
       variant: 'info',
       duration: 5000,
       actionLabel: 'Desfazer',
@@ -669,7 +367,7 @@ export function ReminderCenter() {
             restored.splice(insertAt, 0, reminder);
             await replace(restored);
           } catch {
-            showGameToast('Não foi possível restaurar o lembrete.', { variant: 'error' });
+            showGameToast('Não foi possível restaurar a notificação.', { variant: 'error' });
           }
         })();
       },
@@ -677,6 +375,7 @@ export function ReminderCenter() {
     setPendingDelete(null);
     setSkipConfirmChecked(false);
     setDeletingId(null);
+    if (draft.id === reminder.id) closeForm();
   };
 
   const requestRemove = (reminder: PersonalizedReminder) => {
@@ -690,23 +389,19 @@ export function ReminderCenter() {
 
   return (
     <section className="personal-notifications">
+      <DerivedNotificationCenter activities={activities} updateActivity={updateActivity} />
       <header className="personal-notifications__header">
         <div>
           <h2 className="game-section-title flex items-center gap-2">
-            <BellRing size={17} aria-hidden /> Lembretes personalizados
+            <BellRing size={17} aria-hidden /> Minhas notificações
           </h2>
           {!editing ? (
             <p>
               Crie avisos para lembrar do que fizer sentido. Eles só notificam; não criam atividade,
-              conclusão ou recompensa. Para receber lembrete de uma atividade, configure a agenda
-              dela em Hoje.
+              conclusão ou recompensa. Cada atividade mantém seus dias e horários em Hoje.
             </p>
           ) : null}
-          {!canDeliverReminders ? (
-            <p className="mt-1 text-xs font-semibold text-amber-700">
-              Ative as notificações para receber estes avisos.
-            </p>
-          ) : null}
+
         </div>
       </header>
 
@@ -714,7 +409,7 @@ export function ReminderCenter() {
         {!editing && (
           <button type="button" onClick={openCreate} className="personal-notifications__create">
             <Plus size={18} aria-hidden />
-            Novo lembrete
+            Nova notificação
           </button>
         )}
 
@@ -725,7 +420,7 @@ export function ReminderCenter() {
           >
             <div className="flex items-center justify-between gap-2">
               <p className="text-sm font-extrabold text-stone-800">
-                {draft.id ? 'Editar lembrete' : 'Novo lembrete'}
+                {draft.id ? 'Editar notificação' : 'Nova notificação'}
               </p>
               <button
                 type="button"
@@ -763,9 +458,22 @@ export function ReminderCenter() {
                 Cancelar
               </button>
               <button type="button" disabled={saving} onClick={() => void save()}>
-                {saving ? 'Salvando…' : draft.id ? 'Salvar alterações' : 'Programar'}
+              {saving ? 'Salvando…' : draft.id ? 'Salvar alterações' : 'Criar notificação'}
               </button>
             </div>
+            {draft.id ? (
+              <button
+                type="button"
+                className="personal-notification-editor__delete"
+                disabled={Boolean(deletingId)}
+                onClick={() => {
+                  const reminder = reminders.find((item) => item.id === draft.id);
+                  if (reminder) requestRemove(reminder);
+                }}
+              >
+                <Trash2 size={15} aria-hidden /> Excluir notificação
+              </button>
+            ) : null}
           </div>
         )}
       </div>
@@ -774,117 +482,19 @@ export function ReminderCenter() {
         className={`personal-notifications__list${editing && reminders.length > 0 ? ' personal-notifications__list--separated' : ''}`}
       >
         {editing && reminders.length > 0 ? (
-          <p className="personal-notifications__list-label">Seus lembretes</p>
-        ) : null}
-        {reminders.length > 0 && (usedColors.length > 1 || usedIcons.length > 1) ? (
-          <div className="reminder-list-filters" ref={filtersPanelRef}>
-            <button
-              type="button"
-              className={`reminder-list-filters__toggle${filtersOpen ? ' is-open' : ''}${activeFilterCount > 0 ? ' has-active' : ''}`}
-              aria-expanded={filtersOpen}
-              aria-controls="reminder-filters-panel"
-              onClick={() => setFiltersOpen((open) => !open)}
-            >
-              <Filter size={15} aria-hidden />
-              Filtros
-              {activeFilterCount > 0 ? (
-                <span className="reminder-list-filters__badge" aria-label={`${activeFilterCount} ativos`}>
-                  {activeFilterCount}
-                </span>
-              ) : null}
-              <ChevronDown size={16} className="reminder-list-filters__chevron" aria-hidden />
-            </button>
-            {filtersOpen ? (
-              <div id="reminder-filters-panel" className="reminder-list-filters__panel" aria-label="Filtrar lembretes">
-                {usedColors.length > 1 ? (
-                  <div className="reminder-list-filters__row" role="group" aria-label="Filtrar por cor">
-                    <span className="reminder-list-filters__label">Cor</span>
-                    <div className="reminder-list-filters__chips">
-                      <button
-                        type="button"
-                        className={`reminder-list-filters__chip${colorFilter === 'all' ? ' is-on' : ''}`}
-                        aria-pressed={colorFilter === 'all'}
-                        onClick={() => setColorFilter('all')}
-                      >
-                        Todas
-                      </button>
-                      {usedColors.map((entry) => (
-                        <button
-                          key={entry.id}
-                          type="button"
-                          className={`reminder-list-filters__swatch${colorFilter === entry.id ? ' is-on' : ''}`}
-                          style={{ '--reminder-filter-color': entry.hex } as CSSProperties}
-                          title={entry.label}
-                          aria-label={entry.label}
-                          aria-pressed={colorFilter === entry.id}
-                          onClick={() =>
-                            setColorFilter((current) => (current === entry.id ? 'all' : entry.id))
-                          }
-                        />
-                      ))}
-                    </div>
-                  </div>
-                ) : null}
-                {usedIcons.length > 1 ? (
-                  <div className="reminder-list-filters__row" role="group" aria-label="Filtrar por ícone">
-                    <span className="reminder-list-filters__label">Ícone</span>
-                    <div className="reminder-list-filters__chips">
-                      <button
-                        type="button"
-                        className={`reminder-list-filters__chip${iconFilter === 'all' ? ' is-on' : ''}`}
-                        aria-pressed={iconFilter === 'all'}
-                        onClick={() => setIconFilter('all')}
-                      >
-                        Todos
-                      </button>
-                      {usedIcons.map((entry) => (
-                        <button
-                          key={entry.id}
-                          type="button"
-                          className={`reminder-list-filters__icon${iconFilter === entry.id ? ' is-on' : ''}`}
-                          title={entry.label}
-                          aria-label={entry.label}
-                          aria-pressed={iconFilter === entry.id}
-                          onClick={() =>
-                            setIconFilter((current) => (current === entry.id ? 'all' : entry.id))
-                          }
-                        >
-                          <ReminderIcon icon={entry.id} size={14} />
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                ) : null}
-                {activeFilterCount > 0 ? (
-                  <button
-                    type="button"
-                    className="reminder-list-filters__clear"
-                    onClick={() => {
-                      setColorFilter('all');
-                      setIconFilter('all');
-                    }}
-                  >
-                    Limpar filtros
-                  </button>
-                ) : null}
-              </div>
-            ) : null}
-          </div>
+          <p className="personal-notifications__list-label">Suas notificações</p>
         ) : null}
         {reminders.length === 0 && !editing && (
           <div className="personal-notifications__empty">
             <BellRing size={24} aria-hidden />
-            <p>Nenhum alerta pessoal programado.</p>
-            <small>Crie quando quiser receber um toque do Evolyn.</small>
+            <p>Nenhuma notificação pessoal programada.</p>
+            <small>Crie um aviso para algo importante na sua rotina.</small>
           </div>
         )}
-        {filteredReminders.length === 0 && reminders.length > 0 ? (
-          <p className="reminder-list-filters__empty">Nenhum lembrete com este filtro.</p>
-        ) : null}
-        {filteredReminders.map((reminder) => (
+        {sortedReminders.map((reminder) => (
           <article
             key={reminder.id}
-            className={`personal-notification-card personal-notification-card--${reminder.color}`}
+            className={`personal-notification-card personal-notification-card--${reminder.color}${reminder.enabled ? '' : ' is-disabled'}`}
           >
             <button
               type="button"
@@ -897,7 +507,7 @@ export function ReminderCenter() {
               </span>
               <span className="personal-notification-card__content">
                 <strong>{reminder.title}</strong>
-                <small>{summarizePersonalNotificationSchedule(reminder)}</small>
+                <small>{reminder.enabled ? summarizePersonalNotificationSchedule(reminder) : `Desativada · ${summarizePersonalNotificationSchedule(reminder)}`}</small>
               </span>
             </button>
             <button
@@ -918,103 +528,9 @@ export function ReminderCenter() {
             >
               <Pencil size={15} aria-hidden />
             </button>
-            <button
-              type="button"
-              onClick={() => requestRemove(reminder)}
-              disabled={deletingId === reminder.id}
-              className="personal-notification-card__action personal-notification-card__action--danger"
-              aria-label={`Excluir ${reminder.title}`}
-            >
-              <Trash2 size={15} aria-hidden />
-            </button>
           </article>
         ))}
       </div>
-
-      {!derivedHydrated || derivedReminders.length > 0 ? (
-        <div className="personal-notifications__list personal-notifications__list--derived">
-          <p className="personal-notifications__list-label">Lembretes derivados</p>
-          {!derivedHydrated ? (
-            <div
-              className="derived-reminders-loading"
-              role="status"
-              aria-live="polite"
-              aria-busy="true"
-            >
-              <p className="derived-reminders-loading__status">
-                <LoaderCircle className="is-spinning" aria-hidden size={16} strokeWidth={2.6} />
-                Carregando lembretes derivados…
-              </p>
-              <span className="derived-reminders-loading__card" aria-hidden />
-              <span className="derived-reminders-loading__card" aria-hidden />
-              <span className="derived-reminders-loading__card" aria-hidden />
-            </div>
-          ) : (
-            <>
-              {derivedFilterOptions.length > 1 ? (
-                <div
-                  className="derived-reminder-filters"
-                  role="tablist"
-                  aria-label="Filtrar lembretes derivados"
-                >
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={derivedFilter === 'all'}
-                    className={`derived-reminder-filters__chip${derivedFilter === 'all' ? ' is-on' : ''}`}
-                    onClick={() => setDerivedFilter('all')}
-                  >
-                    Todos
-                  </button>
-                  {derivedFilterOptions.map((kind) => (
-                    <button
-                      key={kind}
-                      type="button"
-                      role="tab"
-                      aria-selected={derivedFilter === kind}
-                      className={`derived-reminder-filters__chip${derivedFilter === kind ? ' is-on' : ''}`}
-                      onClick={() => setDerivedFilter(kind)}
-                    >
-                      {DERIVED_FILTER_LABELS[kind]}
-                    </button>
-                  ))}
-                </div>
-              ) : null}
-              {filteredDerivedReminders.length === 0 ? (
-                <p className="derived-reminder-filters__empty">Nenhum lembrete neste filtro.</p>
-              ) : null}
-              {filteredDerivedReminders.map((reminder) => {
-                const badge = derivedSourceBadge(reminder.id);
-                const editTarget = derivedReminderEditTarget(reminder.id);
-                return (
-                  <article
-                    key={reminder.id}
-                    className={`personal-notification-card personal-notification-card--derived personal-notification-card--${reminder.color}`}
-                  >
-                    <div className="personal-notification-card__hit personal-notification-card__hit--static">
-                      <span className="personal-notification-card__content personal-notification-card__content--derived">
-                        <span className="personal-notification-card__derived-head">
-                          <strong className="personal-notification-card__derived-title">{reminder.title}</strong>
-                          {badge ? <span className={badge.className}>{badge.label}</span> : null}
-                        </span>
-                        <small>{summarizePersonalNotificationSchedule(reminder)}</small>
-                      </span>
-                    </div>
-                    <Link
-                      to={editTarget.to}
-                      state={editTarget.state}
-                      className="personal-notification-card__cta"
-                      aria-label={editTarget.ariaLabel}
-                    >
-                      {editTarget.label}
-                    </Link>
-                  </article>
-                );
-              })}
-            </>
-          )}
-        </div>
-      ) : null}
 
       <Modal
         open={Boolean(pendingDelete)}
@@ -1031,7 +547,7 @@ export function ReminderCenter() {
       >
         <div className="reminder-delete-confirm p-4">
           <h2 id="reminder-delete-title" className="text-base font-extrabold text-stone-800">
-            Excluir lembrete?
+            Excluir notificação?
           </h2>
           <p id="reminder-delete-desc" className="mt-1 text-sm font-semibold text-stone-600">
             Você deixará de receber este aviso.

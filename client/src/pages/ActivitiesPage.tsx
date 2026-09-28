@@ -7,7 +7,6 @@ import { PageLoader } from '@/components/ui/PageLoader';
 import { useActivitiesData } from '@/features/activities/useActivitiesData';
 import { TodayTab } from '@/features/activities/TodayTab';
 import { ReminderCenter } from '@/components/activities/ReminderCenter';
-import { RoutinesTab } from '@/features/activities/RoutinesTab';
 import { MissionsTab } from '@/features/activities/MissionsTab';
 import { usePageTab } from '@/hooks/usePageTab';
 import { useClaimableQuestCount } from '@/hooks/useClaimableQuests';
@@ -15,9 +14,13 @@ import { playTabSwitch } from '@/lib/sounds';
 import { showGameToast } from '@/lib/game-toast';
 import { idempotencyKeyToUuid } from '@shared/utils/idempotency';
 
-const TABS = ['hoje', 'lembretes', 'missoes'] as const;
+const TABS = ['hoje', 'notificacoes', 'missoes'] as const;
 type Tab = (typeof TABS)[number];
-const TAB_ALIASES = { insights: 'missoes', rotinas: 'lembretes' } as const;
+const TAB_ALIASES = {
+  insights: 'missoes',
+  lembretes: 'notificacoes',
+  rotinas: 'notificacoes',
+} as const;
 const DAILY_GIFT_FOCUS = 'presente-diario';
 
 export function ActivitiesPage() {
@@ -38,7 +41,7 @@ export function ActivitiesPage() {
       | { editRoutineId?: string; editActivityId?: string }
       | null;
     if (state?.editRoutineId) {
-      setTab('lembretes');
+      setTab('notificacoes');
       return;
     }
     if (state?.editActivityId) {
@@ -111,7 +114,7 @@ export function ActivitiesPage() {
 
   return (
     <div className="activities-page flex flex-col gap-4">
-      <GamePageHeader eyebrow="Rotina no seu ritmo" title="Atividades" />
+      <GamePageHeader eyebrow="Seu dia no seu ritmo" title="Atividades" />
 
       <GameTabs
         id="activities"
@@ -123,7 +126,7 @@ export function ActivitiesPage() {
         }}
         items={[
           { id: 'hoje', label: 'Hoje' },
-          { id: 'lembretes', label: 'Lembretes' },
+          { id: 'notificacoes', label: 'Notificações' },
           {
             id: 'missoes',
             label: <>{'Missões'}{claimableQuests > 0 && <span className="game-tab__badge" aria-label={`${claimableQuests} missões para coletar`}>{claimableQuests}</span>}</>,
@@ -165,14 +168,8 @@ export function ActivitiesPage() {
               onFocusDailyGiftHandled={() => setFocusDailyGift(false)}
             />
           )}
-          {tab === 'lembretes' && (
-            <>
-              <ReminderCenter />
-              <section className="flex flex-col gap-3" aria-labelledby="saved-routines-title">
-                <h2 id="saved-routines-title" className="game-section-title">Rotinas salvas</h2>
-                <RoutinesTab data={data} />
-              </section>
-            </>
+          {tab === 'notificacoes' && (
+            <ReminderCenter activities={data.activities} updateActivity={data.updateActivity} />
           )}
           {tab === 'missoes' && <MissionsTab data={data} />}
         </div>

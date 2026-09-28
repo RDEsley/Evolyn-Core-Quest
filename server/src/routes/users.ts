@@ -34,7 +34,7 @@ import { parseAvatarDataUrl, removeAvatar, uploadAvatar } from '../services/avat
 import { molduraStatusForUser } from '../services/molduras.js';
 import { mergePreferencias, mergeSimulacaoDefinicao } from '../utils/user-patch.js';
 import { focoToObjetivo, sanitizePerfilTreino } from '../utils/training-profile.js';
-import { sanitizeAbTrainingProfileV2 } from '../utils/ab-training-profile.js';
+import { patchAbTrainingReminderOnly, sanitizeAbTrainingProfileV2 } from '../utils/ab-training-profile.js';
 import { buildPlanoTreino } from '../../../shared/training-plan.js';
 import { mergeDadosSalvos, resolveDadosSalvosForUser } from '../utils/user-dados.js';
 import { resolveBlocoNotas } from '../../../shared/bloco-notas.js';
@@ -783,5 +783,34 @@ usersRouter.put('/me/ab-training-profile-v2', async (req: AuthRequest, res) => {
   } catch (error) {
     console.error('PUT /api/users/me/ab-training-profile-v2 error:', error);
     res.status(500).json({ error: 'Erro ao salvar perfil abdominal.' });
+  }
+});
+
+/** Atualiza somente o aviso do plano; os dias e demais escolhas permanecem intactos. */
+usersRouter.patch('/me/ab-training-profile-v2/reminder', async (req: AuthRequest, res) => {
+  try {
+    const current = await loadCurrentUser(req.userId!);
+    if (!current?.ab_training_profile_v2) {
+      res.status(404).json({ error: 'Configure seu plano de treino antes do lembrete.' });
+      return;
+    }
+    const profile = patchAbTrainingReminderOnly(current.ab_training_profile_v2, req.body);
+    if (!profile) {
+      res.status(400).json({ error: 'Configuração de lembrete inválida.' });
+      return;
+    }
+    const updated = await User.findByIdAndUpdate(
+      req.userId!,
+      { $set: { 'ab_training_profile_v2.training_reminder': profile.training_reminder } },
+      { new: true },
+    );
+    if (!updated) {
+      res.status(404).json({ error: 'Usuário não encontrado.' });
+      return;
+    }
+    res.json(sanitizeUser(updated));
+  } catch (error) {
+    console.error('PATCH /api/users/me/ab-training-profile-v2/reminder error:', error);
+    res.status(500).json({ error: 'Erro ao salvar aviso de treino.' });
   }
 });

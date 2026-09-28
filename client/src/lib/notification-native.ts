@@ -29,8 +29,8 @@ export interface AndroidChannelSpec {
 export function getDefaultAndroidChannel(): AndroidChannelSpec {
   return {
     id: DEFAULT_CHANNEL_ID,
-    name: 'Lembretes Evolyn',
-    description: 'Alertas de rotina e lembretes personalizados',
+    name: 'Notificações Evolyn',
+    description: 'Notificações de treino, alimentação, atividades e avisos personalizados.',
     importance: 3,
     vibration: true,
   };
@@ -51,8 +51,8 @@ function channelSpecForSound(sound: ReminderSoundId): AndroidChannelSpec {
   if (sound === 'silent') {
     return {
       id: reminderSoundChannelId('silent'),
-      name: 'Lembretes silenciosos',
-      description: 'Lembretes sem som',
+      name: 'Notificações silenciosas',
+      description: 'Notificações sem som',
       importance: 2,
       vibration: false,
       sound: 'evolyn_silent',
@@ -65,7 +65,7 @@ function channelSpecForSound(sound: ReminderSoundId): AndroidChannelSpec {
   }
   return {
     id,
-    name: `Lembrete · ${sound.replace(/^som_/, '')}`,
+    name: `Notificação · ${sound.replace(/^som_/, '')}`,
     description: 'Canal estável deste som. O Android pode substituir o áudio nas configurações.',
     importance: 4,
     vibration: true,

@@ -133,7 +133,7 @@ export function buildWebPushNotificationPayload(
   }[kind];
   return {
     title: reminder.title,
-    body: reminder.message || 'Hora do seu lembrete no Evolyn.',
+    body: reminder.message || 'Você tem uma notificação no Evolyn.',
     tag: reminder.id,
     icon: EVOLYN_NOTIFICATION_ICON,
     badge: EVOLYN_NOTIFICATION_BADGE,

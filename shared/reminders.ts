@@ -21,6 +21,26 @@ export const PERSONAL_NOTIFICATION_VERSION = 2 as const;
 export const PERSONAL_NOTIFICATION_MAX_REQUESTS = 64;
 
 /**
+ * Saved routine notifications are temporarily hidden from delivery while the
+ * Activities routine editor is being retired. Routine records remain intact.
+ * Flip this single flag only when the complete routine reminder UX returns.
+ */
+export const ROUTINE_REMINDER_DELIVERY_ENABLED = false;
+
+/** Central delivery guard shared by native, web and server dispatchers. */
+export function filterRoutineRemindersForDelivery<T extends { id: string }>(
+  reminders: T[],
+): T[] {
+  if (ROUTINE_REMINDER_DELIVERY_ENABLED) return reminders;
+  return reminders.filter(
+    (reminder) =>
+      !reminder.id.startsWith('routine:') &&
+      !reminder.id.startsWith('routine-item:') &&
+      !reminder.id.startsWith('routine-followup:'),
+  );
+}
+
+/**
  * Distribui o teto de slots nativos de forma justa entre lembretes (round-robin).
  * Impede que um único reminder com muitas combinações consuma todos os 64.
  */
@@ -774,8 +794,8 @@ export function deriveWeightReminder(
   return [{
     version: PERSONAL_NOTIFICATION_VERSION,
     id: 'nutrition:weight',
-    title: 'Hora de registrar seu peso',
-    message: 'Uma medida por dia já ajuda a acompanhar sua evolução.',
+    title: 'Registrar Peso',
+    message: 'Registre a medida de hoje para acompanhar sua evolução.',
     icon: 'health',
     color: 'emerald',
     sound: DEFAULT_REMINDER_SOUND,
@@ -799,8 +819,8 @@ export function deriveTrainingReminder(
     {
       version: PERSONAL_NOTIFICATION_VERSION,
       id: `system:training:${config.time}`,
-      title: 'Seu treino está pronto',
-      message: 'Abra o Evolyn e continue sua evolução.',
+      title: 'Hora de Treinar',
+      message: 'Seu treino de hoje está esperando por você.',
       icon: 'workout',
       color: 'emerald',
       sound: DEFAULT_REMINDER_SOUND,
@@ -1025,6 +1045,37 @@ export function summarizePersonalNotificationSchedule(reminder: PersonalizedRemi
     return `${dayPart} · A cada ${minutes} min, ${start}–${end} (último horário antes do fim)`;
   }
   return `${dayPart} · ${formatTimesCompact(reminder.schedule.times)}`;
+}
+
+/** Epoch for the next scheduled occurrence, used to keep lists actionable. */
+export function getNextReminderAt(reminder: PersonalizedReminder, from = new Date()): number {
+  if (reminder.schedule.kind === 'once') return new Date(reminder.schedule.at).getTime();
+  const { weekdays, interval } = reminder.schedule;
+  const times = interval
+    ? generateReminderIntervalTimes(interval.start, interval.end, interval.minutes)
+    : reminder.schedule.times;
+  let next = Number.POSITIVE_INFINITY;
+  for (let offset = 0; offset <= 7; offset += 1) {
+    const date = new Date(from);
+    date.setDate(from.getDate() + offset);
+    if (!weekdays.includes(date.getDay())) continue;
+    for (const time of times) {
+      const [hour, minute] = time.split(':').map(Number);
+      const candidate = new Date(date);
+      candidate.setHours(hour, minute, 0, 0);
+      if (candidate.getTime() >= from.getTime() && candidate.getTime() < next) {
+        next = candidate.getTime();
+      }
+    }
+  }
+  return next;
+}
+
+export function sortRemindersByPriority<T extends PersonalizedReminder>(items: T[]): T[] {
+  return [...items].sort((a, b) => {
+    if (a.enabled !== b.enabled) return a.enabled ? -1 : 1;
+    return getNextReminderAt(a) - getNextReminderAt(b) || a.title.localeCompare(b.title, 'pt-BR');
+  });
 }
 
 /**

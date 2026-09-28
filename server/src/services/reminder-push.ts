@@ -6,6 +6,7 @@ import {
   deriveMyPlantReminder,
   deriveTrainingReminder,
   deriveWeightReminder,
+  filterRoutineRemindersForDelivery,
   derivedReminderSource,
   isFollowUpReminderId,
   isPersonalReminderId,
@@ -14,7 +15,7 @@ import {
   type PersonalizedReminder,
 } from '../../../shared/reminders.js';
 import { getTodaySaoPaulo } from '../../../shared/utils/timezone.js';
-import { Activities, ActivityLogs, Routines } from '../repositories/activities-repository.js';
+import { Activities, ActivityLogs } from '../repositories/activities-repository.js';
 import {
   NutritionDailyMealStates,
   NutritionProfiles,
@@ -110,17 +111,16 @@ export async function dispatchDuePersonalReminders(now = new Date()): Promise<{
     if (!derived) {
       try {
         const todayKey = getTodaySaoPaulo();
-        const [activities, routines, nutritionProfile, latestWeight, skippedMealsToday, plant] =
+        const [activities, nutritionProfile, latestWeight, skippedMealsToday, plant] =
           await Promise.all([
             Activities.list(user.id),
-            Routines.list(user.id),
             NutritionProfiles.getOrNull(user.id).catch(() => null),
             WeightLogs.latest(user.id).catch(() => null),
             NutritionDailyMealStates.listSkippedMealTypes(user.id, todayKey).catch(() => []),
             getMyPlantHome(user.id).catch(() => null),
           ]);
         derived = [
-          ...deriveActivityReminders(activities, routines),
+          ...deriveActivityReminders(activities, []),
           ...deriveNutritionReminders(
             nutritionProfile?.preferences?.meal_reminders,
             now.toISOString(),
@@ -141,7 +141,7 @@ export async function dispatchDuePersonalReminders(now = new Date()): Promise<{
       }
       derivedCache.set(user.id, derived);
     }
-    const reminders = [...personal, ...derived];
+    const reminders = filterRoutineRemindersForDelivery([...personal, ...derived]);
     if (reminders.length === 0) {
       skipped += 1;
       continue;

@@ -49,6 +49,13 @@ export function updateAbTrainingProfileV2(profile: AbTrainingProfileV2): Promise
   });
 }
 
+export function updateAbTrainingReminderV2(reminder: { enabled: boolean; time: string }): Promise<IUserDocument> {
+  return fetchJson('/users/me/ab-training-profile-v2/reminder', {
+    method: 'PATCH',
+    body: JSON.stringify(reminder),
+  });
+}
+
 export function changeName(nome: string): Promise<{ user: IUserDocument; custo_pago: number }> {
   return fetchJson('/users/me/name', { method: 'POST', body: JSON.stringify({ nome }) });
 }
