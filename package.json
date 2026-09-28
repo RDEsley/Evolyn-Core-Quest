@@ -22,9 +22,9 @@
     "media:validate": "node scripts/exercise-media.mjs validate",
     "audio:integrity": "node scripts/audio-integrity.mjs",
     "media:prepare": "node scripts/prepare-exercise-media.mjs",
-    "cap:sync": "npm run build --prefix client && cap sync",
-    "cap:android": "npm run cap:sync && cap open android",
-    "cap:ios": "npm run cap:sync && cap open ios"
+    "cap:sync": "npm run build --prefix client && node --experimental-strip-types node_modules/@capacitor/cli/bin/capacitor sync",
+    "cap:android": "npm run cap:sync && node --experimental-strip-types node_modules/@capacitor/cli/bin/capacitor open android",
+    "cap:ios": "npm run cap:sync && node --experimental-strip-types node_modules/@capacitor/cli/bin/capacitor open ios"
   },
   "dependencies": {
     "@capacitor/app": "8.1.1",

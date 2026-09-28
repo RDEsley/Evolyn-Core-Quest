@@ -1,27 +1,62 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MyPlantScene } from './MyPlantScene';
+import { MyPlantTreeFallback } from './tree3d/MyPlantTreeFallback';
+
+vi.mock('./tree3d/MyPlantWorld', async () => {
+  const { useEffect } = await import('react');
+
+  return {
+    MyPlantWorld: ({
+      growthDay,
+      theme,
+      quality,
+      waterAmountMl,
+      animated,
+      onCaptureReady,
+    }: {
+      growthDay?: number;
+      theme: string;
+      quality: string;
+      waterAmountMl: number;
+      animated: boolean;
+      onCaptureReady?: (capture: (() => Promise<string | null>) | null) => void;
+    }) => {
+      useEffect(() => {
+        onCaptureReady?.(async () => 'data:image/png;base64,qa');
+        return () => onCaptureReady?.(null);
+      }, [onCaptureReady]);
+
+      return <div data-testid="myplant-world" data-growth-day={growthDay} data-theme={theme} data-quality={quality} data-water-amount={waterAmountMl} data-animated={animated} />;
+    },
+  };
+});
 
 describe('MyPlantScene tree integration', () => {
-  it('renders the evolved tree and preserves deterministic watering/share state', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('loads the 3D world lazily and preserves watering and capture state', async () => {
+    const onCaptureReady = vi.fn();
     const { container } = render(
-      <MyPlantScene stage="d7" growthDay={30} seed="qa-plant" reaction="idle" waterProgress={0.5} staticRender />,
+      <MyPlantScene stage="d7" growthDay={30} seed="qa-plant" theme="summer" quality="low" className="qa-scene" reaction="idle" waterProgress={0.5} waterAmountMl={200} staticRender onCaptureReady={onCaptureReady} />,
     );
 
-    expect(screen.getByRole('img', { name: 'MyPlant Evolyn, árvore evoluída' })).toBeInTheDocument();
-    expect(screen.getByText('125 ml')).toBeInTheDocument();
+    expect(await screen.findByTestId('myplant-world')).toHaveAttribute('data-growth-day', '30');
+    expect(screen.getByTestId('myplant-world')).toHaveAttribute('data-water-amount', '200');
+    expect(screen.getByTestId('myplant-world')).toHaveAttribute('data-theme', 'summer');
+    expect(screen.getByTestId('myplant-world')).toHaveAttribute('data-quality', 'low');
+    expect(screen.getByTestId('myplant-world')).toHaveAttribute('data-animated', 'false');
+    expect(screen.getByText('100 ml')).toBeInTheDocument();
     expect(container.querySelector('.myplant-scene')).toHaveClass('myplant-scene--static');
-    expect(container.querySelector('.evolyn-plant-tree')).toHaveClass('is-static');
-    expect(container.querySelector('.evolyn-plant-tree')).toHaveAttribute('data-growth-day', '30');
-    expect(container.querySelector('.myplant-face')).not.toBeInTheDocument();
+    expect(container.querySelector('.myplant-scene')).toHaveClass('qa-scene');
+    await waitFor(() => expect(onCaptureReady).toHaveBeenCalledWith(expect.any(Function)));
   });
 
-  it('renders a clean seedling without legacy face artwork', () => {
-    const { container } = render(<MyPlantScene stage="d0" growthDay={0} reaction="idle" />);
+  it('provides a compact seedling fallback for day zero', () => {
+    const { container } = render(<MyPlantTreeFallback stage="d0" growthDay={0} />);
 
-    expect(screen.getByRole('img', { name: 'MyPlant Evolyn, árvore broto' })).toBeInTheDocument();
-    expect(container.querySelector('.evolyn-plant-tree')).toHaveAttribute('data-growth-phase', 'd0');
-    expect(container.querySelector('.myplant-face')).not.toBeInTheDocument();
+    expect(container.querySelector('.myplant-tree-fallback')).toBeInTheDocument();
+    expect(container.querySelector('.myplant-tree-fallback')).toHaveAttribute('data-growth-day', '0');
   });
 
   it('pauses the tree while the page is hidden', () => {
@@ -30,10 +65,27 @@ describe('MyPlantScene tree integration', () => {
     try {
       const { container } = render(<MyPlantScene stage="d4" growthDay={16} reaction="idle" />);
       expect(container.querySelector('.myplant-scene')).toHaveClass('myplant-scene--paused');
-      expect(container.querySelector('.evolyn-plant-tree')).toHaveClass('is-static');
+      expect(container.querySelector('.myplant-scene')).toHaveAttribute('data-motion', 'static');
     } finally {
       if (descriptor) Object.defineProperty(document, 'visibilityState', descriptor);
       else Reflect.deleteProperty(document, 'visibilityState');
     }
+  });
+
+  it('honors the operating system reduced-motion preference', async () => {
+    vi.spyOn(window, 'matchMedia').mockReturnValue({
+      matches: true,
+      media: '(prefers-reduced-motion: reduce)',
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    });
+
+    const { container } = render(<MyPlantScene stage="d3" growthDay={12} reaction="idle" />);
+    expect(container.querySelector('.myplant-scene')).toHaveAttribute('data-motion', 'static');
+    expect(await screen.findByTestId('myplant-world')).toHaveAttribute('data-animated', 'false');
   });
 });

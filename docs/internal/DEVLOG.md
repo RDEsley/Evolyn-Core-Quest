@@ -4,6 +4,15 @@ Memória curta de desenvolvimento para continuidade entre agentes e sessões.
 
 O Git continua sendo a fonte de verdade do histórico detalhado.
 
+### MyPlant world 3D (local, revisão pendente)
+
+- A cena vetorial do MyPlant foi substituída por Three.js + React Three Fiber em chunk lazy, com topologia procedural determinística ligada ao `growth_day` (0–30), tronco low-poly, copa instanciada e ilha de grama blocky.
+- Preserva backend/economia e interações DOM; o overlay de Folhas acompanha a base, o share captura um render target sob demanda e WebGL tem fallback/recuperação de contexto.
+- Gates locais: lint sem erros (5 warnings Fast Refresh já existentes), 59 testes cliente e 719 servidor verdes, build verde, três auditorias com zero vulnerabilidades, mídia (27 mapeados / 24 arquivos / zero erros), integridade de áudio, encoding e `cap:sync` Android/iOS/Web verdes.
+- Node 22.14 + Capacitor CLI 8.5.1 precisam de `--experimental-strip-types` para carregar `capacitor.config.ts`; os scripts `cap:sync`, `cap:android` e `cap:ios` passam essa flag sem alterar as configurações do app.
+- Bundle antes/depois: chunk inicial passou de 775,07 kB / 220,48 kB gzip para 774,71 kB / 220,41 kB gzip. `MyPlantWorld` fica lazy em 933,59 kB / 249,34 kB gzip; continua emitindo aviso de chunk >500 kB. Persistem também avisos de `eval` no `lottie-web` e import dinâmico inefetivo de Capacitor.
+- A aprovação visual está pendente: o browser integrado não disponibilizou navegador e `adb` não está instalado. Faltam screenshots/revisão de 320×568, 360×640, 360×800, 390×844, 412×915, 430×932, 768×1024 e 1440×900; estados de crescimento 0, 3, 6, 10, 15, 20 e 30; recuperação de contexto WebGL e verificação em dispositivo Android/iOS. Não marcar como visualmente validado até revisar esses itens.
+
 ### MyPlant hidratação UX + layout (local)
 
 - Gap TopNavbar: AppLayout MyPlant usa só `pt-[var(--top-navbar-height)]` (sem +0.75/+1rem).

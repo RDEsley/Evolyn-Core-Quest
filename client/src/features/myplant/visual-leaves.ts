@@ -1,4 +1,4 @@
-/** Visual passive leaves: 1 on-table green sprite ≈ 5 real Folhas. */
+/** Visual passive leaves: one green sprite represents about five real Folhas. */
 export const LEAVES_PER_VISUAL = 5;
 /** Cap so the shelf stays readable. */
 export const MAX_VISUAL_LEAVES = 10;
@@ -16,7 +16,7 @@ export type GroundLeafSpot = {
   scale: number;
   originXPct: number;
   fallDurationMs: number;
-  onPot: boolean;
+  onPlatform: boolean;
 };
 
 export type LeafDropBuckets = {
@@ -29,22 +29,20 @@ export type LeafDropBuckets = {
 export const EMPTY_LEAF_BUCKETS: LeafDropBuckets = { processed: 0, green: 0, golden: 0 };
 
 /**
- * Spots are % inside `.myplant-ground-leaves` (faixa baixa: mesa + vaso).
- * y baixo = superfície da mesa; y alto + x centro = em cima do vaso/planta.
+ * Spots are percentages inside the lower overlay aligned to the island platform.
  */
-const TABLE_LANES = [
-  { x: 6, y: 10 }, { x: 12, y: 18 }, { x: 18, y: 8 }, { x: 22, y: 22 },
-  { x: 8, y: 28 }, { x: 16, y: 14 }, { x: 74, y: 12 }, { x: 80, y: 20 },
-  { x: 86, y: 10 }, { x: 92, y: 24 }, { x: 78, y: 30 }, { x: 88, y: 16 },
-  { x: 10, y: 34 }, { x: 20, y: 30 }, { x: 82, y: 34 }, { x: 90, y: 28 },
-  { x: 28, y: 8 }, { x: 70, y: 8 }, { x: 14, y: 24 }, { x: 84, y: 22 },
+const GRASS_LANES = [
+  { x: 18, y: 11 }, { x: 25, y: 21 }, { x: 31, y: 12 }, { x: 36, y: 25 },
+  { x: 21, y: 30 }, { x: 29, y: 17 }, { x: 69, y: 14 }, { x: 76, y: 22 },
+  { x: 82, y: 11 }, { x: 79, y: 28 }, { x: 72, y: 31 }, { x: 64, y: 19 },
+  { x: 38, y: 9 }, { x: 62, y: 9 }, { x: 24, y: 25 }, { x: 75, y: 17 },
 ] as const;
 
-/** Em cima do vaso / pedrinhas / base da planta (efeito 3D). */
-const POT_LANES = [
-  { x: 39, y: 22 }, { x: 43, y: 25 }, { x: 46, y: 23 },
-  { x: 54, y: 23 }, { x: 57, y: 26 }, { x: 61, y: 22 },
-  { x: 41, y: 27 }, { x: 59, y: 27 },
+/** Occasional leaves resting on the grass tiles around the trunk. */
+const PLATFORM_LANES = [
+  { x: 40, y: 23 }, { x: 44, y: 27 }, { x: 47, y: 24 },
+  { x: 54, y: 24 }, { x: 57, y: 27 }, { x: 60, y: 22 },
+  { x: 42, y: 30 }, { x: 58, y: 30 },
 ] as const;
 
 function clamp(value: number, min: number, max: number): number {
@@ -91,35 +89,34 @@ export function visualLeafCount(realLeaves: number): number {
   return Math.min(MAX_VISUAL_LEAVES, Math.floor(realLeaves / LEAVES_PER_VISUAL));
 }
 
-/** Deterministic resting layout; pot-centered rolls land on the pot. */
+/** Deterministic resting layout; some leaves settle near the tree on its grass platform. */
 export function spotForSlot(
   slot: number,
   salt: number,
   greenVariantCount: number,
-  options: { golden?: boolean; preferPot?: boolean } = {},
+  options: { golden?: boolean; preferPlatform?: boolean } = {},
 ): Omit<GroundLeafSpot, 'id' | 'slot'> {
   const r0 = hashSlot(slot, salt);
   const r1 = hashSlot(slot + 17, salt + 3);
   const r2 = hashSlot(slot + 41, salt + 9);
   const r3 = hashSlot(slot + 73, salt + 13);
-  const onPot = options.preferPot ?? r0 > 0.58;
-  const lanes = onPot ? POT_LANES : TABLE_LANES;
+  const onPlatform = options.preferPlatform ?? r0 > 0.58;
+  const lanes = onPlatform ? PLATFORM_LANES : GRASS_LANES;
   const base = lanes[Math.floor(r1 * lanes.length) % lanes.length]!;
-  const wobbleX = (r2 - 0.5) * (onPot ? 6 : 10);
-  const wobbleY = (r3 - 0.5) * (onPot ? 6 : 8);
-  const rotate = (r0 - 0.5) * (onPot ? 36 : 64);
-  const scale = onPot ? 0.94 + r1 * 0.2 : 0.84 + r1 * 0.28;
+  const wobbleX = (r2 - 0.5) * (onPlatform ? 5 : 8);
+  const wobbleY = (r3 - 0.5) * (onPlatform ? 5 : 8);
+  const rotate = (r0 - 0.5) * (onPlatform ? 36 : 64);
+  const scale = onPlatform ? 0.94 + r1 * 0.2 : 0.84 + r1 * 0.28;
   const variantIndex = Math.floor(r0 * Math.max(1, greenVariantCount) * 97) % Math.max(1, greenVariantCount);
   return {
     variantIndex,
     tone: options.golden ? 'golden' : 'green',
-    xPct: clamp(base.x + wobbleX, onPot ? 36 : 4, onPot ? 64 : 96),
-    // Mesa: faixa baixa. Vaso: um pouco acima, centrado.
-    yPct: clamp(base.y + wobbleY, onPot ? 18 : 6, onPot ? 30 : 36),
+    xPct: clamp(base.x + wobbleX, onPlatform ? 36 : 14, onPlatform ? 64 : 86),
+    yPct: clamp(base.y + wobbleY, onPlatform ? 20 : 6, onPlatform ? 34 : 36),
     rotateDeg: rotate,
     scale: clamp(scale, 0.8, 1.18),
-    originXPct: clamp(onPot ? 50 + (r2 - 0.5) * 20 : 35 + (r2 - 0.5) * 55, 8, 92),
+    originXPct: clamp(onPlatform ? 50 + (r2 - 0.5) * 20 : 35 + (r2 - 0.5) * 55, 8, 92),
     fallDurationMs: 2_200 + Math.floor(r3 * 1_200),
-    onPot,
+    onPlatform,
   };
 }

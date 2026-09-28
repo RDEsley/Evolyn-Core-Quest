@@ -2,6 +2,7 @@ import { Droplets, Hexagon, LoaderCircle, Pencil, Share2, Sparkles, Sprout } fro
 import {
   isPlantDailyWaterComplete,
   plantWaterDisplayPercent,
+  type GardenTime,
   type PlantExpression,
   type PlantHomeSnapshot,
 } from '@shared/myplant';
@@ -16,6 +17,7 @@ import { WaterHoldButton } from './WaterHoldButton';
 
 interface Props {
   snapshot: PlantHomeSnapshot;
+  background: GardenTime;
   reaction: PlantExpression;
   watering: boolean;
   claiming: boolean;
@@ -37,6 +39,7 @@ interface Props {
   onBeeBoost: (active: boolean) => void;
   onBeeMessage: (message: string) => void;
   onBoostRefresh: () => Promise<void>;
+  onCaptureReady: (capture: (() => Promise<string | null>) | null) => void;
 }
 export function MyPlantGarden(props: Props) {
   const { today } = props.snapshot;
@@ -47,21 +50,17 @@ export function MyPlantGarden(props: Props) {
       className={['myplant-garden', props.boostActive ? 'myplant-garden--boost' : ''].filter(Boolean).join(' ')}
       aria-label="Jardim Evolyn"
     >
-      <div className="myplant-atmosphere" aria-hidden>
+      <div className="myplant-atmosphere" aria-hidden="true">
         <span className="myplant-orb" />
-        <span className="myplant-stars" />
-        <span className="myplant-light-beam" />
-        <span className="myplant-bokeh myplant-bokeh--one" />
-        <span className="myplant-bokeh myplant-bokeh--two" />
-        <span className="myplant-foliage myplant-foliage--left" />
-        <span className="myplant-foliage myplant-foliage--right" />
+        <span className="myplant-cloud myplant-cloud--left" />
+        <span className="myplant-cloud myplant-cloud--right" />
       </div>
 
       <div className="myplant-hud">
         <span className="myplant-hud__avatar" aria-hidden><Sprout strokeWidth={2.6} /></span>
         <div className="myplant-hud__identity">
           <span><Sparkles size={12} aria-hidden /> MyPlant · Dia {props.snapshot.growth_day} de 30</span>
-          <div><h1 id="myplant-title">{props.snapshot.display_name}</h1></div>
+          <h1 id="myplant-title">{props.snapshot.display_name}</h1>
           <div className="myplant-hud__water-row">
             <Droplets aria-hidden strokeWidth={2.75} />
             <b>
@@ -90,14 +89,17 @@ export function MyPlantGarden(props: Props) {
         seed={props.snapshot.planted_at ?? props.snapshot.plant_id}
         reaction={props.reaction}
         waterProgress={props.waterProgress}
-      />
-
-      <PassiveGroundLeaves
-        amount={props.snapshot.passive.accrued_total}
-        goldenAmount={props.snapshot.passive.accrued_golden_leaves}
-        busy={props.claiming || props.watering}
-        onCollect={props.onClaimPassive}
-      />
+        waterAmountMl={props.snapshot.settings.cup_size_ml}
+        background={props.background}
+        onCaptureReady={props.onCaptureReady}
+      >
+        <PassiveGroundLeaves
+          amount={props.snapshot.passive.accrued_total}
+          goldenAmount={props.snapshot.passive.accrued_golden_leaves}
+          busy={props.claiming || props.watering}
+          onCollect={props.onClaimPassive}
+        />
+      </MyPlantScene>
 
       <FloatingFeedbackLayer items={props.feedbacks} onExpire={props.onFeedbackExpire} />
 

@@ -7,15 +7,16 @@ import {
   type GardenTime,
   type PlantHomeSnapshot,
 } from '@shared/myplant';
-import { MyPlantScene } from './MyPlantScene';
+import { MyPlantTreeFallback } from './tree3d/MyPlantTreeFallback';
 
 interface Props {
   snapshot: PlantHomeSnapshot;
   background: GardenTime;
+  sceneImage?: string | null;
 }
 
 /** Estável, sem controles de jogo, para gerar uma imagem social vertical. */
-export const MyPlantShareCard = forwardRef<HTMLElement, Props>(function MyPlantShareCard({ snapshot, background }, ref) {
+export const MyPlantShareCard = forwardRef<HTMLElement, Props>(function MyPlantShareCard({ snapshot, background, sceneImage }, ref) {
   const ageLabel = formatPlantAgeLabel(resolvePlantAgeDays(snapshot.planted_at));
   const waterPercent = plantWaterDisplayPercent(snapshot.today);
 
@@ -29,13 +30,13 @@ export const MyPlantShareCard = forwardRef<HTMLElement, Props>(function MyPlantS
         <p>{ageLabel} · Dia {snapshot.growth_day} de 30</p>
       </header>
 
-      <MyPlantScene
-        stage={snapshot.stage}
-        growthDay={snapshot.growth_day}
-        seed={snapshot.planted_at ?? snapshot.plant_id}
-        reaction="idle"
-        staticRender
-      />
+      <div className="myplant-share-card__scene" aria-hidden="true">
+        {sceneImage ? (
+          <img src={sceneImage} alt="" />
+        ) : (
+          <MyPlantTreeFallback stage={snapshot.stage} growthDay={snapshot.growth_day} />
+        )}
+      </div>
 
       <footer className="myplant-share-card__water">
         <div><Droplets size={15} aria-hidden="true" /><span>Hidratação de hoje</span><strong>{waterPercent}%</strong></div>

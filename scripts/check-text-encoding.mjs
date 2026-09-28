@@ -1,6 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { extname, basename } from 'node:path';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 
 const textExtensions = new Set(['.css', '.html', '.js', '.jsx', '.json', '.md', '.mjs', '.ps1', '.sql', '.ts', '.tsx', '.yml', '.yaml']);
 const mojibakePattern = /\u00c3[\u0080-\u00bf]|\u00c3\u0192\u00c2|\u00e2[\u0080-\u00bf\u201a\u20ac\u201c\u201d]|\u00ef\u00bb\u00bf|\u00ef\u00bf\u00bd|\ufffd/u;
@@ -23,6 +23,7 @@ const candidates = execFileSync('git', ['ls-files', '-co', '--exclude-standard']
   .filter((file) => textExtensions.has(extname(file).toLowerCase()))
   .filter((file) => !/(?:^|\/)(?:node_modules|dist|build|coverage|\.next|\.vercel)(?:\/|$)/i.test(file))
   .filter((file) => !/(?:^|[-.])(?:package-lock|pnpm-lock|yarn\.lock)(?:\.|$)/i.test(basename(file)));
+const existingCandidates = candidates.filter((file) => existsSync(file));
 
 const findings = [];
 function isUrlToken(line, index) {
@@ -35,7 +36,7 @@ function isUrlToken(line, index) {
   const tokenEnd = tokenEnds.length ? Math.min(...tokenEnds) : line.length;
   return /^(?:https?:\/\/|\/)/iu.test(line.slice(tokenStart, tokenEnd));
 }
-for (const file of candidates) {
+for (const file of existingCandidates) {
   const lines = readFileSync(file, 'utf8').split(/\r?\n/);
   lines.forEach((line, index) => {
     const suspiciousQuestion = line.match(brokenQuestionMarkPattern);
@@ -48,5 +49,5 @@ if (findings.length) {
   console.error(`Possible mojibake found in ${findings.length} line(s):\n${findings.join('\n')}`);
   process.exitCode = 1;
 } else {
-  console.log(`Text encoding check passed (${candidates.length} source/documentation files scanned).`);
+  console.log(`Text encoding check passed (${existingCandidates.length} source/documentation files scanned).`);
 }

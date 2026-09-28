@@ -1,0 +1,47 @@
+import type { PlantStage } from '@shared/myplant';
+
+interface Props {
+  growthDay?: number;
+  stage: PlantStage;
+}
+
+const CLUSTERS = [
+  { x: 50, y: 28, size: 25 },
+  { x: 38, y: 38, size: 24 },
+  { x: 62, y: 39, size: 25 },
+  { x: 30, y: 50, size: 24 },
+  { x: 71, y: 50, size: 24 },
+  { x: 44, y: 49, size: 22 },
+  { x: 58, y: 56, size: 23 },
+  { x: 37, y: 62, size: 22 },
+  { x: 67, y: 63, size: 22 },
+  { x: 51, y: 22, size: 21 },
+  { x: 51, y: 67, size: 19 },
+] as const;
+
+const DAY_FOR_STAGE: Record<PlantStage, number> = { d0: 0, d1: 4, d2: 8, d3: 12, d4: 16, d5: 20, d6: 25, d7: 30 };
+
+export function MyPlantTreeFallback({ growthDay, stage }: Props) {
+  const day = Math.max(0, Math.min(30, growthDay ?? DAY_FOR_STAGE[stage]));
+  const clusterCount = Math.max(1, Math.min(CLUSTERS.length, 1 + Math.floor(day / 3)));
+
+  return (
+    <div className="myplant-tree-fallback" data-growth-day={day} aria-hidden="true">
+      <span className="myplant-tree-fallback__haze" />
+      <span className="myplant-tree-fallback__sun" />
+      <span className="myplant-tree-fallback__trunk" />
+      <span className="myplant-tree-fallback__branch myplant-tree-fallback__branch--left" />
+      <span className="myplant-tree-fallback__branch myplant-tree-fallback__branch--right" />
+      {CLUSTERS.slice(0, clusterCount).map((cluster, index) => (
+        <span
+          key={index}
+          className={`myplant-tree-fallback__crown myplant-tree-fallback__crown--${index % 4}`}
+          style={{ left: `${cluster.x}%`, top: `${cluster.y}%`, width: `${cluster.size}%`, height: `${cluster.size * 0.7}%` }}
+        />
+      ))}
+      <span className="myplant-tree-fallback__island">
+        <i /><i /><i /><i /><i />
+      </span>
+    </div>
+  );
+}
