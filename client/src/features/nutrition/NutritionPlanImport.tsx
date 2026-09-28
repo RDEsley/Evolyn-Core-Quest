@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { CheckCircle2, FileUp, Trash2, Upload } from 'lucide-react';
 import { GameButton } from '@/components/ui/GameButton';
-import { Modal } from '@/components/ui/Modal';
+import { AppSurface } from '@/components/ui/AppSurface';
 import { showGameToast } from '@/lib/game-toast';
 import { getErrorMessage } from '@/lib/api-errors';
 import {
@@ -287,12 +287,11 @@ export function NutritionPlanImport({
         <Upload size={14} aria-hidden /> Importar plano
       </button>
 
-      <Modal
+      <AppSurface
         open={open}
         onClose={closeModal}
         labelledBy="nutrition-import-title"
-        variant="wide"
-        autoFocus={false}
+        showCloseButton
       >
         <div className="nutrition-import-modal">
           <header className="nutrition-import-modal__header">
@@ -509,7 +508,7 @@ export function NutritionPlanImport({
             </div>
           )}
         </div>
-      </Modal>
+      </AppSurface>
     </>
   );
 }

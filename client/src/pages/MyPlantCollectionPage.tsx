@@ -43,7 +43,12 @@ export function MyPlantCollectionPage() {
       </header>
       {plant ? (
         <section className="myplant-collection-hero">
-          <MyPlantScene stage={plant.stage} reaction="happy" />
+          <MyPlantScene
+            stage={plant.stage}
+            growthDay={plant.growth_day}
+            seed={plant.planted_at ?? plant.id}
+            reaction="idle"
+          />
           <div>
             <span><Check aria-hidden /> Equipada</span>
             <h2>{plant.name}</h2>

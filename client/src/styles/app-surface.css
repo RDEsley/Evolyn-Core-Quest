@@ -1,0 +1,90 @@
+.app-surface-layer {
+  position: fixed;
+  z-index: var(--z-app-surface, 35);
+  inset: var(--top-navbar-height, 4.85rem) 0 calc(var(--bottom-nav-height, 5.25rem) + env(safe-area-inset-bottom, 0px));
+  pointer-events: none;
+}
+
+.app-surface-scrim {
+  position: absolute;
+  inset: 0;
+  background: rgb(20 39 31 / 24%);
+  pointer-events: auto;
+}
+
+.app-surface {
+  position: absolute;
+  inset: 0;
+  overflow-x: clip;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: #f8fbf9;
+  color: #26382f;
+  pointer-events: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.app-surface__content {
+  width: min(100%, 72rem);
+  min-height: 100%;
+  margin-inline: auto;
+  padding: 1rem clamp(1rem, 3vw, 2rem) 1.5rem;
+}
+
+.app-surface--with-close .app-surface__content {
+  padding-top: 3.5rem;
+}
+
+.app-surface__close {
+  position: sticky;
+  z-index: 5;
+  top: .65rem;
+  display: inline-flex;
+  min-height: 2.65rem;
+  align-items: center;
+  gap: .35rem;
+  margin: .65rem 1rem -3.25rem auto;
+  border: 1px solid #dce9df;
+  border-radius: 999px;
+  padding: .35rem .7rem;
+  color: #17664d;
+  background: #fbfffc;
+  box-shadow: 0 4px 12px rgb(26 66 48 / 9%);
+  font-size: .78rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+@media (min-width: 768px) {
+  .app-surface-layer {
+    inset: var(--top-navbar-height, 4.85rem) 0 0 16rem;
+  }
+
+  .app-surface__content {
+    padding-top: 1.5rem;
+    padding-bottom: 2rem;
+  }
+}
+
+.app-surface.game-swap-modal {
+  max-width: none;
+  max-height: none;
+  border-radius: 0;
+}
+
+.app-surface .nutrition-recipe-detail,
+.app-surface .nutrition-import-modal,
+.app-surface .nutrition-food-picker,
+.app-surface .nutrition-food-editor,
+.app-surface .nutrition-composer,
+.app-surface .game-swap-modal__body {
+  max-height: none;
+  overflow: visible;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-surface,
+  .app-surface__content {
+    scroll-behavior: auto;
+  }
+}

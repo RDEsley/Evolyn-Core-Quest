@@ -34,6 +34,8 @@
 @import './styles/nutrition.css';
 @import './styles/daily-gift.css';
 @import './styles/level-path.css';
+@import './styles/app-surface.css';
+@import './styles/scrollbars.css';
 .reminder-card--calm {
   border-color: rgb(186 230 253);
   background: linear-gradient(135deg, rgb(240 249 255), rgb(224 242 254));

@@ -127,6 +127,7 @@ export function AppLayout() {
           <GameHud />
 
           <main
+            id="app-main-content"
             ref={setSwipeNode}
             className={isMyPlantRoute
               ? 'w-full max-w-none flex-1 px-0 pb-0 pt-[var(--top-navbar-height)] md:max-w-none md:px-0 md:pb-0 md:pt-[var(--top-navbar-height)] app-main--myplant'

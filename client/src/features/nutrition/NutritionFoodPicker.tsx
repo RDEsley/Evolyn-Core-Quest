@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Check, Search, ShoppingBasket, Star, Zap } from 'lucide-react';
 import { GameButton } from '@/components/ui/GameButton';
-import { Modal } from '@/components/ui/Modal';
+import { AppSurface } from '@/components/ui/AppSurface';
 import { showGameToast } from '@/lib/game-toast';
 import { getErrorMessage } from '@/lib/api-errors';
 import {
@@ -366,12 +366,11 @@ export function NutritionFoodPicker({
 
   return (
     <>
-      <Modal
+      <AppSurface
         open={open}
         onClose={onClose}
         labelledBy="nutrition-food-picker-title"
-        variant="wide"
-        autoFocus={false}
+        showCloseButton
       >
         <h2 id="nutrition-food-picker-title" className="text-base font-extrabold text-stone-800">
           Adicionar alimento
@@ -562,7 +561,7 @@ export function NutritionFoodPicker({
             </GameButton>
           </div>
         ) : null}
-      </Modal>
+      </AppSurface>
 
       <NutritionFoodEditor
         open={createOpen}

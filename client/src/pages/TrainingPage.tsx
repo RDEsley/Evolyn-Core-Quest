@@ -52,6 +52,7 @@ import {
   isSavedPresetId,
   normalizeCicloTreinos,
   toSavedPresetId,
+  MUSCULO_TAG_LABELS,
 } from '@/types';
 
 const TREINO_TABS = ['train', 'customize'] as const;
@@ -61,6 +62,8 @@ const SaveWorkoutModal = lazy(() => import('@/components/builder/SaveWorkoutModa
 const SimilarExerciseModal = lazy(() => import('@/components/builder/SimilarExerciseModal').then((m) => ({ default: m.SimilarExerciseModal })));
 const ExercisePicker = lazy(() => import('@/components/builder/ExercisePicker').then((m) => ({ default: m.ExercisePicker })));
 const ExerciseConfigModal = lazy(() => import('@/components/builder/ExerciseConfigModal').then((m) => ({ default: m.ExerciseConfigModal })));
+const CoreJourneySection = lazy(() => import('@/components/training/CoreJourneySection').then((m) => ({ default: m.CoreJourneySection })));
+const MuscleBarChart = lazy(() => import('@/components/dashboard/MuscleBarChart').then((m) => ({ default: m.MuscleBarChart })));
 const TrainingPlaylistSheet = lazy(() => import('@/features/training-music/TrainingPlaylistSheet').then((m) => ({ default: m.TrainingPlaylistSheet })));
 
 const PLAN_INTENSITY_OPTIONS: {
@@ -107,6 +110,8 @@ export function TrainingPage() {
     customWorkoutName,
     savedWorkouts,
     stats,
+    history,
+    ensureHistory,
     loadRecommendations,
     setCustomWorkout,
     setCustomWorkoutName,
@@ -158,6 +163,10 @@ export function TrainingPage() {
   const hasCoreProfile = Boolean(authUser?.ab_training_profile_v2);
 
   useEffect(() => {
+    if (activeTab === 'train') void ensureHistory();
+  }, [activeTab, ensureHistory]);
+
+  useEffect(() => {
     const savedRest = authUser?.preferencias?.descanso_padrao_seg ?? 30;
     if (savedRest === lastRestPreferenceRef.current) return;
     lastRestPreferenceRef.current = savedRest;
@@ -169,7 +178,7 @@ export function TrainingPage() {
   }, [loadRecommendations]);
 
   const runRecommendLoad = useCallback(
-    async (mode: 'initial' | 'background' = 'background') => {
+    async (mode: 'initial' | 'background' = 'background', allowFallbackSelection = false) => {
       const selectionVersion = manualQueueSelectionRef.current;
       try {
         const loaded = await loadRecommendations({ force: true });
@@ -178,10 +187,12 @@ export function TrainingPage() {
             const fallback = await getRecommendWorkout({ shuffle: false });
             const mayApply =
               manualQueueSelectionRef.current === selectionVersion &&
-              selectedPresetId === 'custom' &&
-              draftQueue === null &&
-              customWorkout.length === 0 &&
-              !presetFromUrl;
+              (allowFallbackSelection || (
+                selectedPresetId === 'custom' &&
+                draftQueue === null &&
+                customWorkout.length === 0 &&
+                !presetFromUrl
+              ));
             if (mayApply) {
               setRecommendationOverride(fallback);
               setSelectedPresetId(fallback.preset_id);
@@ -382,6 +393,11 @@ export function TrainingPage() {
 
   const activeQueue = draftQueue ?? baseQueue;
   const sortableIds = activeQueue.map((item, i) => `${item.slug}-${i}`);
+  const sessionFocusMuscles = Array.from(new Set(
+    activeQueue
+      .map((item) => item.musculo_principal)
+      .filter((muscle): muscle is keyof typeof MUSCULO_TAG_LABELS => muscle != null && muscle in MUSCULO_TAG_LABELS),
+  ));
 
   const safeFallbackSession = useMemo(() => {
     if (!hasCoreProfile || presetFromUrl) return null;
@@ -758,15 +774,26 @@ export function TrainingPage() {
     ],
   );
 
-  const handleTabChange = (tab: BuilderTab) => {
-    if (tab === 'customize') manualQueueSelectionRef.current += 1;
-    setActiveTab(tab);
-    if (tab === 'customize' && selectedPresetId !== 'custom') {
-      setSelectedPresetId('custom');
-      setDraftQueue(null);
-      setCustomizedIndices(new Set());
-      lastAppliedQueueKeyRef.current = '';
-    }
+  const handleTabChange = (tab: BuilderTab) => setActiveTab(tab);
+
+  const beginCustomWorkout = () => {
+    manualQueueSelectionRef.current += 1;
+    setCustomWorkout(activeQueue);
+    setDraftQueue(activeQueue);
+    setSelectedPresetId('custom');
+    setCustomizedIndices(new Set());
+    lastAppliedQueueKeyRef.current = '';
+    setActiveTab('customize');
+  };
+
+  const retryRecommendation = () => {
+    setRecommendationOverride(null);
+    setSelectedPresetId('custom');
+    setDraftQueue(null);
+    setRecommendSettled(false);
+    manualQueueSelectionRef.current = 0;
+    lastSyncedSuggestedRef.current = null;
+    void runRecommendLoad('initial', true);
   };
 
   const handleDragEnd = (event: DragEndEvent) => {
@@ -967,70 +994,6 @@ export function TrainingPage() {
           aria-labelledby="builder-tab-train"
           className="flex flex-col gap-5"
         >
-          <section className="glass-card p-4" aria-labelledby="today-workout-title">
-            <div className="flex min-w-0 items-start justify-between gap-3">
-              <div className="min-w-0">
-                <p className="text-xs font-bold uppercase tracking-wide text-emerald-700">
-                  Recomendado para hoje
-                </p>
-                <h2 id="today-workout-title" className="mt-1 break-words text-lg font-extrabold leading-tight text-stone-800">
-                  {selectedSavedWorkout?.nome ?? selectedPlanWorkout?.nome ?? selectedPreset?.nome ?? suggestedWorkout?.nome ?? 'Sua próxima sessão'}
-                </h2>
-              </div>
-              <span className="shrink-0 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800">
-                {abdominalLevel === 'iniciante'
-                  ? 'Iniciante'
-                  : abdominalLevel === 'intermediario'
-                    ? 'Intermediário'
-                    : 'Avançado'}
-              </span>
-            </div>
-            <p className="mt-2 text-sm text-stone-600">
-              {activeQueue.length > 0
-                ? `${activeQueue.length} exercícios para core, compatíveis com sua experiência e restrições.`
-                : 'Montando uma sessão compatível com sua experiência e restrições.'}
-            </p>
-            <div className="mt-3 flex flex-wrap items-center gap-2 text-xs font-semibold text-stone-600">
-              <span className="rounded-full bg-stone-100 px-3 py-1">
-                {estimatedMinutes != null ? `~${estimatedMinutes} min` : 'Duração estimada ao carregar'}
-              </span>
-              <span className="rounded-full bg-stone-100 px-3 py-1">
-                {activeQueue.some((item) => exerciseMap.get(item.slug)?.equipamento)
-                  ? 'Confira o equipamento na lista'
-                  : 'Sem equipamento especial'}
-              </span>
-            </div>
-            {activeQueue.length > 0 && (
-              <div className="mt-3 rounded-lg bg-stone-50 px-3 py-2">
-                <p className="text-sm font-semibold text-stone-700">
-                  Prévia: {activeQueue.slice(0, 3).map((item) => item.nome_pt || item.nome).join(' · ')}
-                  {activeQueue.length > 3 ? ` · +${activeQueue.length - 3}` : ''}
-                </p>
-              </div>
-            )}
-            <div className={`builder-recommendation-actions mt-3${activeQueue.length > 0 && (selectedPreset || selectedSavedWorkout || selectedPlanWorkout) ? '' : ' builder-recommendation-actions--single'}`}>
-              <GameButton
-                variant="secondary"
-                className="builder-recommendation-actions__button"
-                onClick={() => handleTabChange('customize')}
-              >
-                Adaptar treino
-              </GameButton>
-              {activeQueue.length > 0 && (selectedPreset || selectedSavedWorkout || selectedPlanWorkout) && (
-                <GameButton
-                  variant="ghost"
-                  className="builder-recommendation-actions__button"
-                  disabled={swappingWorkout}
-                  aria-busy={swappingWorkout}
-                  onClick={() => void handleSwapWorkout()}
-                >
-                  <Shuffle size={16} aria-hidden />
-                  {swappingWorkout ? 'Trocando…' : 'Trocar treino'}
-                </GameButton>
-              )}
-            </div>
-          </section>
-
           <TrainPresetSection
             cicloTreinos={cicloTreinos}
             rodadaDone={rodadaDone}
@@ -1053,6 +1016,23 @@ export function TrainingPage() {
             onSelectPreset={selectPreset}
           />
 
+          <div className={`builder-recommendation-actions${activeQueue.length > 0 && (selectedPreset || selectedSavedWorkout || selectedPlanWorkout) ? '' : ' builder-recommendation-actions--single'}`}>
+            <GameButton variant="secondary" className="builder-recommendation-actions__button" onClick={beginCustomWorkout}>
+              Adaptar treino
+            </GameButton>
+            {activeQueue.length > 0 && (selectedPreset || selectedSavedWorkout || selectedPlanWorkout) ? (
+              <GameButton
+                variant="ghost"
+                className="builder-recommendation-actions__button"
+                disabled={swappingWorkout}
+                aria-busy={swappingWorkout}
+                onClick={() => void handleSwapWorkout()}
+              >
+                <Shuffle size={16} aria-hidden /> {swappingWorkout ? 'Trocando…' : 'Trocar treino'}
+              </GameButton>
+            ) : null}
+          </div>
+
           <section id="builder-queue-preview">
             {activeQueue.length === 0 &&
             (!recommendSettled || !presetsSettled || !exercisesSettled) ? (
@@ -1071,15 +1051,10 @@ export function TrainingPage() {
                   Tente de novo ou monte a fila do seu jeito.
                 </p>
                 <div className="builder-recommend-empty__actions">
-                  <GameButton
-                    onClick={() => {
-                      setRecommendSettled(false);
-                      void runRecommendLoad('initial');
-                    }}
-                  >
+                  <GameButton className="min-h-[2.9rem] flex-1 basis-0" onClick={retryRecommendation}>
                     Tentar novamente
                   </GameButton>
-                  <GameButton variant="secondary" onClick={() => handleTabChange('customize')}>
+                  <GameButton variant="secondary" className="min-h-[2.9rem] flex-1 basis-0" onClick={beginCustomWorkout}>
                     Montar meu treino
                   </GameButton>
                 </div>
@@ -1095,6 +1070,41 @@ export function TrainingPage() {
               />
             )}
           </section>
+
+          <Suspense fallback={<p className="text-sm text-stone-500">Carregando sua jornada…</p>}>
+            <CoreJourneySection workoutDates={history.map((entry) => entry.concluido_em)} />
+          </Suspense>
+
+          {activeQueue.length > 0 ? (
+            <section className="builder-session-focus glass-card p-4" aria-labelledby="builder-session-focus-title">
+              <h2 id="builder-session-focus-title" className="game-section-title !mb-1">Foco da sessão</h2>
+              <p className="mb-3 text-xs font-semibold text-stone-500">O que este treino trabalha agora.</p>
+              {sessionFocusMuscles.length > 0 ? (
+                <p className="builder-session-focus__primary">
+                  {sessionFocusMuscles.slice(0, 3).map((muscle) => MUSCULO_TAG_LABELS[muscle]).join(' · ')}
+                </p>
+              ) : null}
+              <div className="builder-session-focus__meta">
+                <span>{activeQueue.length} exercícios</span>
+                <span>{estimatedMinutes == null ? 'Duração em cálculo' : `~${estimatedMinutes} min`}</span>
+                <span>Descanso de {globalDescanso}s</span>
+              </div>
+              <div className="builder-session-focus__tags">
+                <span>Core</span>
+                <span>{activeQueue.some((item) => exerciseMap.get(item.slug)?.equipamento) ? 'Com equipamento' : 'Sem equipamento especial'}</span>
+              </div>
+            </section>
+          ) : null}
+
+          {stats ? (
+            <section className="glass-card p-4" aria-labelledby="core-balance-title">
+              <h2 id="core-balance-title" className="game-section-title !mb-1">Equilíbrio do core</h2>
+              <p className="mb-3 text-xs font-semibold text-stone-500">Como seus treinos distribuíram os estímulos nesta semana.</p>
+              <Suspense fallback={<p className="text-sm text-stone-500">Carregando equilíbrio…</p>}>
+                <MuscleBarChart muscles={stats.musculos_semana} />
+              </Suspense>
+            </section>
+          ) : null}
 
           <details className="builder-advanced glass-card glass-card--treino">
             <summary className="builder-advanced__summary">

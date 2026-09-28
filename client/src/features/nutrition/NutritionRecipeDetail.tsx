@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { Clock3, CookingPot, ListChecks, Star, UtensilsCrossed, X } from 'lucide-react';
 import { GameButton } from '@/components/ui/GameButton';
-import { Modal } from '@/components/ui/Modal';
+import { AppSurface } from '@/components/ui/AppSurface';
 import { showGameToast } from '@/lib/game-toast';
 import { getErrorMessage } from '@/lib/api-errors';
+import { RECIPE_FAVORITE_EVENT } from './recipe-filters';
 import { getRecipe, logRecipeAsMeal, setRecipeFavorite } from '@/lib/api/nutrition';
 import {
   MEAL_TYPE_LABELS,
@@ -98,12 +99,20 @@ export function NutritionRecipeDetail({
 
   const toggleFavorite = async () => {
     if (!recipe || favoriteBusy) return;
+    const previousFavorite = Boolean(recipe.favorited);
     const nextFavorite = !recipe.favorited;
     setFavoriteBusy(true);
+    setRecipe((current) => current ? { ...current, favorited: nextFavorite } : current);
+    window.dispatchEvent(new CustomEvent(RECIPE_FAVORITE_EVENT, {
+      detail: { recipeId: recipe.id, favorited: nextFavorite },
+    }));
     try {
       await setRecipeFavorite(recipe.id, nextFavorite);
-      setRecipe((current) => current ? { ...current, favorited: nextFavorite } : current);
     } catch (error) {
+      setRecipe((current) => current ? { ...current, favorited: previousFavorite } : current);
+      window.dispatchEvent(new CustomEvent(RECIPE_FAVORITE_EVENT, {
+        detail: { recipeId: recipe.id, favorited: previousFavorite },
+      }));
       showGameToast(getErrorMessage(error, 'Não foi possível atualizar o favorito.'), { variant: 'error' });
     } finally {
       setFavoriteBusy(false);
@@ -113,11 +122,10 @@ export function NutritionRecipeDetail({
   const macros = recipe?.macros_per_serving;
 
   return (
-    <Modal
+    <AppSurface
       open={Boolean(recipeId)}
       onClose={onClose}
       labelledBy="nutrition-recipe-detail-title"
-      variant="wide"
     >
       <div className="nutrition-recipe-detail">
         <header className="nutrition-recipe-detail__head">
@@ -214,6 +222,6 @@ export function NutritionRecipeDetail({
           </>
         )}
       </div>
-    </Modal>
+    </AppSurface>
   );
 }

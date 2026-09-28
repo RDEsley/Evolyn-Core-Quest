@@ -29,10 +29,13 @@ export const MyPlantShareCard = forwardRef<HTMLElement, Props>(function MyPlantS
         <p>{ageLabel} · Dia {snapshot.growth_day} de 30</p>
       </header>
 
-      <div className="myplant-share-card__ground" aria-hidden="true">
-        <img src="/media/myplant/environment/garden-table.svg" alt="" />
-      </div>
-      <MyPlantScene stage={snapshot.stage} reaction="idle" staticRender />
+      <MyPlantScene
+        stage={snapshot.stage}
+        growthDay={snapshot.growth_day}
+        seed={snapshot.planted_at ?? snapshot.plant_id}
+        reaction="idle"
+        staticRender
+      />
 
       <footer className="myplant-share-card__water">
         <div><Droplets size={15} aria-hidden="true" /><span>Hidratação de hoje</span><strong>{waterPercent}%</strong></div>

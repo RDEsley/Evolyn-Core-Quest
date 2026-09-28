@@ -127,24 +127,25 @@ describe('MyPlant polish — visual leaves + floating feedback', () => {
     expect(collection).not.toContain('ArrowLeft');
   });
 
-  it('css animates leaf fall and toast life cycle with sized sprites', () => {
+  it('keeps passive leaves/feedback and removes the old table background', () => {
     const css = read('client/src/features/myplant/myplant.css');
     expect(css).toContain('myplant-leaf-fall');
     expect(css).toContain('myplant-float-life');
-    expect(css).toContain('myplant-surface');
-    expect(css).toContain('myplant-workbench__bg');
+    expect(css).not.toContain('myplant-surface');
+    expect(css).not.toContain('myplant-workbench__bg');
     expect(css).toContain('--leaf-size-rest');
     expect(css).toContain('--leaf-size-fall');
     expect(css).toContain('myplant-leaf-shine');
     expect(css).toContain('--leaf-fall-from');
     expect(css).not.toContain('-100dvh');
     expect(css).not.toContain('.myplant-table {');
-    expect(read('client/src/pages/MyPlantPage.tsx')).toContain('garden-panel-background.png');
-    expect(css).toMatch(/\.myplant-page\{[^}]*garden-panel-background\.png/);
+    expect(read('client/src/pages/MyPlantPage.tsx')).not.toContain('garden-panel-background.png');
+    expect(css).not.toContain('garden-panel-background.png');
+    expect(css).toContain('linear-gradient(180deg, #eff9f3 0%, #f7f8e7 42%, #edf4e7 100%)');
     expect(css).toMatch(/\.myplant-workbench\{[^}]*overflow:visible/);
     expect(css).toMatch(/\.myplant-workbench\{[^}]*border-radius:1\.8rem 1\.8rem 0 0/);
-    expect(css).toContain('background-color:#6b3d22');
-    expect(css).toMatch(/\.app-main--myplant:has\(\.myplant-page\)/);
+    expect(css).not.toContain('background-color:#6b3d22');
+    expect(css).not.toContain('.app-main--myplant:has(.myplant-page)');
   });
 
   it('MyPlant layout clears TopNavbar gap and BottomNav content padding', () => {
@@ -159,8 +160,8 @@ describe('MyPlant polish — visual leaves + floating feedback', () => {
     expect(css).toContain('.myplant-route-active .game-bottom-nav');
     expect(garden).toContain('isPlantDailyWaterComplete');
     expect(garden).toContain('plantWaterDisplayPercent');
-    expect(garden).toContain('resolvePlantAgeDays');
-    expect(garden).toContain('myplant-hud__age');
+    expect(garden).toContain('growthDay={props.snapshot.growth_day}');
+    expect(garden).not.toContain('myplant-hud__age');
     expect(garden).not.toContain('growth_awarded');
     expect(page).toContain('PageLoader');
     expect(page).toContain('booting');
@@ -171,9 +172,8 @@ describe('MyPlant polish — visual leaves + floating feedback', () => {
 
   it('MyPlant surface does not use horizontal bleed that expands scrollWidth', () => {
     const css = read('client/src/features/myplant/myplant.css');
-    expect(css).toMatch(/\.myplant-surface\s*\{[^}]*inset-inline:\s*0/);
-    expect(css).not.toMatch(/\.myplant-surface\s*\{[^}]*right:\s*-5%/);
-    expect(css).not.toMatch(/\.myplant-surface\s*\{[^}]*left:\s*-5%/);
+    expect(css).not.toContain('myplant-surface');
+    expect(css).toContain('evolyn-plant-tree__terrain');
     expect(css).toMatch(/\.myplant-page\s*\{[^}]*overflow-x:\s*clip/);
     expect(css).toMatch(/\.myplant-garden\s*\{[^}]*overflow-x:\s*clip/);
   });

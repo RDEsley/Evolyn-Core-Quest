@@ -23,6 +23,7 @@
   --bottom-nav-height: 5.25rem;
   --z-content: 0;
   --z-contextual: 20;
+  --z-app-surface: 35;
   --z-navigation: 40;
   --z-popover: 60;
   --z-dialog-backdrop: 70;

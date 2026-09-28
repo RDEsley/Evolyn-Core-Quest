@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Plus, Search, Trash2, X } from 'lucide-react';
 import { GameButton } from '@/components/ui/GameButton';
-import { Modal } from '@/components/ui/Modal';
+import { AppSurface } from '@/components/ui/AppSurface';
 import { showGameToast } from '@/lib/game-toast';
 import { getErrorMessage } from '@/lib/api-errors';
 import { searchFoods } from '@/lib/api/nutrition';
@@ -156,7 +156,7 @@ export function NutritionMealComposer({
   };
 
   return (
-    <Modal open={open} onClose={onClose} labelledBy="nutrition-meal-composer-title" variant="wide" autoFocus={false}>
+    <AppSurface open={open} onClose={onClose} labelledBy="nutrition-meal-composer-title">
       <header className="nutrition-composer__head">
         <div>
           <h2 id="nutrition-meal-composer-title">{title}</h2>
@@ -282,6 +282,6 @@ export function NutritionMealComposer({
           {saving ? 'Salvando…' : confirmLabel}
         </GameButton>
       </div>
-    </Modal>
+    </AppSurface>
   );
 }
