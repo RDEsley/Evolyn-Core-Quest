@@ -13,9 +13,9 @@ import {
 } from '@shared/reminders';
 import { listUnlockedReminderPacks } from '@shared/reminder-sounds';
 import { Capacitor } from '@capacitor/core';
-import { listActivities, listRoutines } from '@/lib/api/activities';
+import { listActivities } from '@/lib/api/activities';
 import { getNutritionDay, getNutritionProfile, getWeightLogs } from '@/lib/api/nutrition';
-import type { ActivityRecord, RoutineRecord } from '@shared/activities';
+import type { ActivityRecord } from '@shared/activities';
 import type { MealType, NutritionMealReminder, NutritionWeightReminder } from '@shared/nutrition';
 import { getTodaySaoPaulo } from '@shared/utils/timezone';
 import { getMyPlantHome } from '@/lib/api/plant';
@@ -31,7 +31,6 @@ export function usePersonalizedReminders() {
     [user?.preferencias?.lembretes_personalizados],
   );
   const [activities, setActivities] = useState<ActivityRecord[]>([]);
-  const [routines, setRoutines] = useState<RoutineRecord[]>([]);
   const [mealReminders, setMealReminders] = useState<NutritionMealReminder[]>([]);
   const [weightReminder, setWeightReminder] = useState<NutritionWeightReminder>();
   const [latestWeightDay, setLatestWeightDay] = useState<string | null>(null);
@@ -45,16 +44,14 @@ export function usePersonalizedReminders() {
     const epoch = ++loadEpochRef.current;
     return Promise.all([
       listActivities().catch(() => [] as ActivityRecord[]),
-      listRoutines().catch(() => [] as RoutineRecord[]),
       getNutritionProfile().catch(() => null),
       getWeightLogs(7).catch(() => null),
       getNutritionDay(getTodaySaoPaulo()).catch(() => null),
       getMyPlantHome().catch(() => null),
     ])
-      .then(([nextActivities, nextRoutines, profile, weights, day, plantSnapshot]) => {
+      .then(([nextActivities, profile, weights, day, plantSnapshot]) => {
         if (epoch !== loadEpochRef.current) return;
         setActivities(nextActivities);
-        setRoutines(nextRoutines);
         setMealReminders(profile?.preferences?.meal_reminders ?? []);
         setWeightReminder(profile?.preferences?.weight_reminder);
         setLatestWeightDay(weights?.latest?.day_key ?? null);
@@ -70,6 +67,11 @@ export function usePersonalizedReminders() {
     if (!user) return undefined;
     void loadDerivedSources();
     const refresh = () => void loadDerivedSources();
+    const onActivityUpdated = (event: Event) => {
+      const activity = (event as CustomEvent<ActivityRecord>).detail;
+      if (!activity?.id) return;
+      setActivities((current) => current.map((item) => item.id === activity.id ? activity : item));
+    };
     const refreshOnVisibility = () => {
       if (document.visibilityState === 'visible') refresh();
     };
@@ -77,6 +79,7 @@ export function usePersonalizedReminders() {
     window.addEventListener('evolyn:nutrition-reminders-updated', refresh);
     window.addEventListener('evolyn:nutrition-meal-states-updated', refresh);
     window.addEventListener('evolyn:myplant-reminders-updated', refresh);
+    window.addEventListener('evolyn:activities-updated', onActivityUpdated);
     window.addEventListener('focus', refresh);
     document.addEventListener('visibilitychange', refreshOnVisibility);
     return () => {
@@ -85,6 +88,7 @@ export function usePersonalizedReminders() {
       window.removeEventListener('evolyn:nutrition-reminders-updated', refresh);
       window.removeEventListener('evolyn:nutrition-meal-states-updated', refresh);
       window.removeEventListener('evolyn:myplant-reminders-updated', refresh);
+      window.removeEventListener('evolyn:activities-updated', onActivityUpdated);
       window.removeEventListener('focus', refresh);
       document.removeEventListener('visibilitychange', refreshOnVisibility);
     };
@@ -108,7 +112,7 @@ export function usePersonalizedReminders() {
   const reminders = useMemo(
     () => [
       ...personal,
-      ...deriveActivityReminders(activities, routines),
+      ...deriveActivityReminders(activities, []),
       ...deriveNutritionReminders(mealReminders, undefined, skippedMealsToday),
       ...deriveWeightReminder(weightReminder, latestWeightDay, getTodaySaoPaulo()),
       ...deriveTrainingReminder(user?.ab_training_profile_v2),
@@ -117,7 +121,6 @@ export function usePersonalizedReminders() {
     [
       personal,
       activities,
-      routines,
       mealReminders,
       weightReminder,
       latestWeightDay,

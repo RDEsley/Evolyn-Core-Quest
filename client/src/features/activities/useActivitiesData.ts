@@ -342,6 +342,7 @@ export function useActivitiesData() {
   const updateActivity = useCallback(async (id: string, body: Record<string, unknown>) => {
     const updated = await updateActivityApi(id, body);
     setActivities((prev) => prev.map((item) => (item.id === id ? updated : item)));
+    window.dispatchEvent(new CustomEvent('evolyn:activities-updated', { detail: updated }));
     return updated;
   }, []);
 

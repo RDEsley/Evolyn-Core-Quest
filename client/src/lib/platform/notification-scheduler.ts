@@ -1,5 +1,6 @@
 import {
   buildNativeNotificationSchedules,
+  filterRoutineRemindersForDelivery,
   isReminderDue,
   packNativeSchedulesFairly,
   reminderDeepLinkUrl,
@@ -207,7 +208,7 @@ const webNotificationScheduler: NotificationScheduler = {
       if (options?.optOut) return;
       if (webPermissionState() !== 'granted') return;
 
-      const enabled = reminders.filter((item) => item.enabled);
+      const enabled = filterRoutineRemindersForDelivery(reminders).filter((item) => item.enabled);
       const subscribed = await ensureWebPushSubscription().catch(() => false);
       if (!subscribed) {
         await deliverFocusedWebReminders(enabled);
@@ -268,7 +269,7 @@ const nativeNotificationScheduler: NotificationScheduler = {
       const unlocked = options?.unlockedSoundPacks ?? [];
       const isAndroid = Capacitor.getPlatform() === 'android';
       const isIos = Capacitor.getPlatform() === 'ios';
-      const planned = reminders
+      const planned = filterRoutineRemindersForDelivery(reminders)
         .filter((item) => item.enabled)
         .flatMap((reminder) =>
           buildNativeNotificationSchedules(reminder)

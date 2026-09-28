@@ -1,19 +1,5 @@
-import { useNavigate } from 'react-router-dom';
-import { GamePageHeader } from '@/components/ui/GamePageHeader';
-import { ReminderCenter } from '@/components/activities/ReminderCenter';
+import { Navigate } from 'react-router-dom';
 
 export function RemindersPage() {
-  const navigate = useNavigate();
-  return (
-    <div className="flex flex-col gap-4">
-      <GamePageHeader
-        eyebrow="Alertas do seu jeito"
-        title="Lembretes"
-        onBack={() => navigate('/atividades')}
-        backIcon="x"
-        backAlign="right"
-      />
-      <ReminderCenter />
-    </div>
-  );
+  return <Navigate to="/atividades?tab=notificacoes" replace />;
 }

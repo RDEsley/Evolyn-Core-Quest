@@ -68,5 +68,34 @@ export function usePreferencesPersist() {
     return task;
   };
 
-  return { user, persist, applyServerUser };
+  /** Variant for flows whose success UI must reflect the server response. */
+  const persistStrict = (patch: Record<string, unknown>): Promise<void> => {
+    const base = sharedUser ?? user;
+    if (!base) return Promise.reject(new Error('Usuário não autenticado.'));
+
+    const preferencias = { ...base.preferencias, ...patch };
+    const optimistic = { ...base, preferencias };
+    sharedUser = optimistic;
+    applyUser(optimistic);
+    applyAppUser(optimistic);
+
+    const seq = ++persistSeq;
+    const task = persistChain
+      .catch(() => undefined)
+      .then(() => updateMe({ preferencias }))
+      .then((updated) => {
+        if (seq !== persistSeq) return;
+        sharedUser = updated;
+        applyUser(updated);
+        applyAppUser(updated);
+      })
+      .catch(async (error: unknown) => {
+        if (seq === persistSeq) await refresh();
+        throw error;
+      });
+    persistChain = task.catch(() => undefined);
+    return task;
+  };
+
+  return { user, persist, persistStrict, applyServerUser };
 }
