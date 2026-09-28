@@ -2,12 +2,14 @@
 
 MyPlant é o jardim persistente do Evolyn. Esta versão entrega um único vertical slice honesto: a espécie `sprout_01`, o vaso `default` e o cenário Jardim Evolyn. Não existe loja, preço, raridade, espécie, vaso ou desbloqueio futuro fictício.
 
+As regras de gameplay abaixo continuam server-authoritative. A representação visual atual da árvore é uma cena 3D procedural; descrições anteriores de corpos SVG, vaso em camadas e cenário CSS são históricas.
+
 ## Regras de cuidado
 
-- Cada hold completo registra exatamente 250 ml; soltar antes de 1,5 s cancela sem persistir.
-- O copo configurado é uma preferência informativa. A dose canônica da interação permanece 250 ml.
+- Cada hold completo registra o volume do copo configurado; soltar antes de 1,5 s cancela sem persistir.
+- O volume selecionado também dirige o feedback visual de água. O servidor continua validando a ação e o progresso diário.
 - Atingir 80% da meta diária libera no máximo um dia de crescimento por `day_key` de São Paulo.
-- `growth_day` vai de 0 a 30. A forma D7 permanece ativa após o dia 30; a planta nunca morre nem regride.
+- `growth_day` vai de 0 a 30; a planta nunca morre nem regride.
 - D0=0, D1=1, D2=2, D3=3, D4=4–9, D5=10–19, D6=20–29 e D7=30+.
 - Níveis conceituais: Semente (0–3), Broto (4–10), Jovem (11–20), Crescida (21–29) e Completa (30).
 - A planta equipada gera até 100 Folhas em 24 horas. A geração é linear, lazy e usa horário do servidor.
@@ -15,11 +17,13 @@ MyPlant é o jardim persistente do Evolyn. Esta versão entrega um único vertic
 
 ## Jardim e interação
 
-O cenário é montado em CSS por camadas e muda com o horário `America/Sao_Paulo`: manhã 05:00–10:59, dia 11:00–16:59, pôr do sol 17:00–18:59 e noite 19:00–04:59. A composição da planta continua `pot-back → body + Face Rig → pot-front`.
+A cena usa Three.js e React Three Fiber em um chunk carregado sob demanda na rota MyPlant. Uma geração procedural determinística recebe o ID/data de plantio e o `growth_day` (0–30); o crescimento altera altura, galhos e densidade da copa. O tema padrão usa tronco low-poly, folhas em blocos instanciados e terreno de grama/solo em blocos. `default` e `summer` são as paletas implementadas atualmente. A hora `America/Sao_Paulo` escolhe o céu da cena: manhã 05:00–10:59, dia 11:00–16:59, pôr do sol 17:00–18:59 e noite 19:00–04:59.
 
-O hold de rega exibe progresso 0–250 ml, gotas, onda, reação e feedback háptico/sonoro. Os sons de água são síntese WebAudio original e respeitam master/SFX; não há asset sonoro externo novo. D5–D7 usam o Face Rig SVG. Animações decorativas são removidas com `prefers-reduced-motion`.
+A cena é apenas visual: rega, `growth_day`, Folhas, boosts e recompensas continuam usando os contratos server-authoritative existentes. A câmera ortográfica reenquadra a árvore pelo tamanho do canvas; dispositivos compactos usam qualidade e DPR reduzidos. Se WebGL não iniciar ou perder contexto, a página mostra uma árvore DOM de fallback e permite tentar novamente. A animação idle pausa com a aba oculta e respeita `prefers-reduced-motion`.
 
-Folhas passivas usam sprites na mesa com a regra visual **1 folha na mesa = 5 Folhas reais** (`floor(accrued / 5)`, cap **10** sprites). Variantes verdes (`leaf-plant-variant-1..3`) para folhas comuns; amarelas/douradas (`4..6`) reservadas a recompensas especiais. Novos sprites caem só quando o contador visual sobe; posição/variant/rotação ficam estáveis até a coleta. Tocar qualquer um coleta o saldo agregado pela RPC existente, com rollback visual em falha e voo para a carteira. Feedbacks flutuantes (`+ml`, `+Folhas`, crescimento) nascem acima da planta, sobem e somem sozinhos (~1.8s). O modo foto esconde HUD, controles e navegação; exportação/salvamento não é oferecido porque não há captura confiável cross-platform nesta versão.
+O hold de rega exibe o volume do copo selecionado, gotas, reação e feedback háptico/sonoro. Os sons de água são síntese WebAudio original e respeitam master/SFX; não há asset sonoro externo novo. Folhas passivas continuam DOM clicável/swipe, ancoradas sobre a ilha de grama, com a regra **1 folha visual = 5 Folhas reais** (`floor(accrued / 5)`, cap **10** sprites). Variantes verdes são usadas para folhas comuns; douradas ficam reservadas a recompensas especiais. A coleta mantém a RPC existente, rollback visual em falha e voo para a carteira.
+
+Compartilhar captura o canvas 3D atual sob demanda para compor o card de compartilhamento. A captura temporária não mantém `preserveDrawingBuffer` ligado nem cria um segundo Canvas; se falhar, o card usa uma imagem de fallback. O enquadramento final e o comportamento real precisam ser confirmados em browser e dispositivo antes da aprovação visual.
 
 ## Crescimento e economia
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
   calculatePassiveLeaves,
@@ -21,6 +21,22 @@ const migration = readFileSync(
 );
 const visualManifest = readFileSync(
   resolve(process.cwd(), '../client/src/features/myplant/myplant-assets.ts'),
+  'utf8',
+);
+const treeGrowthModel = readFileSync(
+  resolve(process.cwd(), '../client/src/features/myplant/tree3d/tree-growth-model.ts'),
+  'utf8',
+);
+const treeGenerator = readFileSync(
+  resolve(process.cwd(), '../client/src/features/myplant/tree3d/tree-generator.ts'),
+  'utf8',
+);
+const voxelTree = readFileSync(
+  resolve(process.cwd(), '../client/src/features/myplant/tree3d/EvolynVoxelTree.tsx'),
+  'utf8',
+);
+const myPlantScene = readFileSync(
+  resolve(process.cwd(), '../client/src/features/myplant/MyPlantScene.tsx'),
   'utf8',
 );
 const v4Migration = readFileSync(
@@ -129,16 +145,16 @@ describe('MyPlant migration invariants', () => {
 });
 
 describe('MyPlant visual contract', () => {
-  it('mapeia os oito bodies canônicos e mostra face a partir de D3', () => {
-    for (let stage = 0; stage <= 7; stage += 1) {
-      expect(visualManifest).toContain(`d${stage}: \`${'${ROOT}'}/plants/sprout-01/stage-d${stage}.png\``);
-    }
-    for (let stage = 0; stage <= 2; stage += 1) {
-      expect(visualManifest).toMatch(new RegExp(`d${stage}: \\{[^\\n]+showFace: false`));
-    }
-    for (let stage = 5; stage <= 7; stage += 1) {
-      expect(visualManifest).toMatch(new RegExp(`d${stage}: \\{[^\\n]+showFace: true`));
-    }
+  it('uses a lazy 3D tree with deterministic gameplay growth from day zero to 30', () => {
+    expect(treeGrowthModel).toContain('MAX_PLANT_GROWTH_DAY = 30');
+    expect(treeGrowthModel).toContain('Math.min(MAX_PLANT_GROWTH_DAY, sourceDay)');
+    expect(treeGrowthModel).toContain('const height = 1.15 + Math.pow(progress, 0.88) * 3.4');
+    expect(treeGenerator).toContain('seededRandom');
+    expect(treeGenerator).toContain('unlockDay');
+    expect(voxelTree).toContain('generatePlantTree');
+    expect(voxelTree).toContain('useMemo');
+    expect(myPlantScene).toContain("lazy(() => import('./tree3d/MyPlantWorld')");
+    expect(existsSync(resolve(process.cwd(), '../client/src/features/myplant/plant-tree/EvolynPlantTree.tsx'))).toBe(false);
   });
 
   it('mantém a playlist histórica do MyPlant íntegra e explícita', () => {

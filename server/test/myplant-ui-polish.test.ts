@@ -66,21 +66,21 @@ describe('MyPlant polish — visual leaves + floating feedback', () => {
   });
 
   it('keeps resting leaf spots stable for the same slot/salt', () => {
-    const a = spotForSlot(2, 9, MYPLANT_LEAF_GREEN_VARIANTS.length, { preferPot: false });
-    const b = spotForSlot(2, 9, MYPLANT_LEAF_GREEN_VARIANTS.length, { preferPot: false });
+    const a = spotForSlot(2, 9, MYPLANT_LEAF_GREEN_VARIANTS.length, { preferPlatform: false });
+    const b = spotForSlot(2, 9, MYPLANT_LEAF_GREEN_VARIANTS.length, { preferPlatform: false });
     expect(a).toEqual(b);
     expect(a.xPct).toBeGreaterThanOrEqual(3);
     expect(a.xPct).toBeLessThanOrEqual(96);
     expect(a.fallDurationMs).toBeGreaterThanOrEqual(2_600);
   });
 
-  it('places pot-preferred spots over the pot silhouette', () => {
-    const pot = spotForSlot(1, 3, MYPLANT_LEAF_GREEN_VARIANTS.length, { preferPot: true });
-    expect(pot.onPot).toBe(true);
-    expect(pot.xPct).toBeGreaterThanOrEqual(36);
-    expect(pot.xPct).toBeLessThanOrEqual(64);
-    expect(pot.yPct).toBeGreaterThanOrEqual(18);
-    expect(pot.yPct).toBeLessThanOrEqual(30);
+  it('places platform-preferred spots near the tree on the grass island', () => {
+    const platform = spotForSlot(1, 3, MYPLANT_LEAF_GREEN_VARIANTS.length, { preferPlatform: true });
+    expect(platform.onPlatform).toBe(true);
+    expect(platform.xPct).toBeGreaterThanOrEqual(36);
+    expect(platform.xPct).toBeLessThanOrEqual(64);
+    expect(platform.yPct).toBeGreaterThanOrEqual(20);
+    expect(platform.yPct).toBeLessThanOrEqual(34);
   });
 
   it('auto-dismisses floating feedback within the target window', () => {
@@ -129,23 +129,25 @@ describe('MyPlant polish — visual leaves + floating feedback', () => {
 
   it('keeps passive leaves/feedback and removes the old table background', () => {
     const css = read('client/src/features/myplant/myplant.css');
+    const worldCss = read('client/src/features/myplant/myplant-world.css');
+    const combinedCss = `${css}\n${worldCss}`;
     expect(css).toContain('myplant-leaf-fall');
     expect(css).toContain('myplant-float-life');
-    expect(css).not.toContain('myplant-surface');
-    expect(css).not.toContain('myplant-workbench__bg');
-    expect(css).toContain('--leaf-size-rest');
-    expect(css).toContain('--leaf-size-fall');
+    expect(combinedCss).not.toContain('myplant-surface');
+    expect(combinedCss).not.toContain('myplant-workbench__bg');
+    expect(worldCss).toContain('--leaf-size-rest');
+    expect(worldCss).toContain('--leaf-size-fall');
     expect(css).toContain('myplant-leaf-shine');
-    expect(css).toContain('--leaf-fall-from');
-    expect(css).not.toContain('-100dvh');
-    expect(css).not.toContain('.myplant-table {');
+    expect(worldCss).toContain('--leaf-fall-from');
+    expect(combinedCss).not.toContain('-100dvh');
+    expect(combinedCss).not.toContain('.myplant-table {');
     expect(read('client/src/pages/MyPlantPage.tsx')).not.toContain('garden-panel-background.png');
-    expect(css).not.toContain('garden-panel-background.png');
-    expect(css).toContain('linear-gradient(180deg, #eff9f3 0%, #f7f8e7 42%, #edf4e7 100%)');
-    expect(css).toMatch(/\.myplant-workbench\{[^}]*overflow:visible/);
-    expect(css).toMatch(/\.myplant-workbench\{[^}]*border-radius:1\.8rem 1\.8rem 0 0/);
-    expect(css).not.toContain('background-color:#6b3d22');
-    expect(css).not.toContain('.app-main--myplant:has(.myplant-page)');
+    expect(combinedCss).not.toContain('garden-panel-background.png');
+    expect(worldCss).toContain('linear-gradient(180deg, var(--garden-sky), var(--garden-haze) 56%, #edf5e8 100%)');
+    expect(worldCss).toMatch(/\.myplant-workbench\s*\{[^}]*overflow:\s*visible/);
+    expect(worldCss).toContain('border-radius: 1.65rem 1.65rem 0 0');
+    expect(combinedCss).not.toContain('background-color:#6b3d22');
+    expect(combinedCss).not.toContain('.app-main--myplant:has(.myplant-page)');
   });
 
   it('MyPlant layout clears TopNavbar gap and BottomNav content padding', () => {
@@ -172,10 +174,12 @@ describe('MyPlant polish — visual leaves + floating feedback', () => {
 
   it('MyPlant surface does not use horizontal bleed that expands scrollWidth', () => {
     const css = read('client/src/features/myplant/myplant.css');
+    const worldCss = read('client/src/features/myplant/myplant-world.css');
+    const world = read('client/src/features/myplant/tree3d/VoxelGround.tsx');
     expect(css).not.toContain('myplant-surface');
-    expect(css).toContain('evolyn-plant-tree__terrain');
-    expect(css).toMatch(/\.myplant-page\s*\{[^}]*overflow-x:\s*clip/);
-    expect(css).toMatch(/\.myplant-garden\s*\{[^}]*overflow-x:\s*clip/);
+    expect(world).toContain('InstancedMesh');
+    expect(worldCss).toMatch(/\.myplant-page\s*\{[^}]*overflow-x:\s*clip/);
+    expect(worldCss).toMatch(/\.myplant-garden\s*\{[^}]*overflow:\s*clip/);
   });
 
   it('TopNavbar and BottomNav stay position fixed in canonical CSS', () => {

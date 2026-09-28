@@ -242,11 +242,11 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
 - Listas renderizam previews estáticos e o Player anima somente o exercício atual. `prefers-reduced-motion` congela a demonstração sem remover instruções textuais.
 - Holds isométricos com PNG são pose estática de primeira classe (sem Pausar e sem animação CSS). Preload via `Image()` ocorre para arquivos reais; procedural nunca busca `.svg` inexistente.
 
-## MyPlant V3
+## MyPlant V3 — contratos de gameplay
 
-- A espécie inicial usa oito corpos sem rosto (D0–D7), sendo D7 a forma final no `growth_day=30`; dias sem hidratação pausam, mas nunca matam ou fazem a planta regredir.
-- A cena é modular: `pot-back → PlantCharacterRig (body + face SVG em D5–D7) → pot-front`. Layout e paths ficam centralizados, sem coordenadas de viewport.
-- Rega é server-authoritative: dose fixa de 250 ml, threshold diário de 80%, máximo de um avanço por dia civil de São Paulo e idempotência persistida.
+- A progressão canônica permanece em `growth_day=0–30`; dias sem hidratação pausam, mas nunca matam ou fazem a planta regredir. Os antigos corpos/Face Rig SVG foram substituídos pela cena procedural 3D descrita em MyPlant V6 abaixo.
+- A renderização não altera os contratos de hidratação, economia ou recompensas; seed, growth e ações do usuário seguem as regras persistidas e server-authoritative.
+- Rega é server-authoritative: a dose é um dos volumes de copo permitidos e configurados (150/200/250/300/350/500 ml), threshold diário de 80%, máximo de um avanço por dia civil de São Paulo e idempotência persistida.
 - A planta equipada gera Folhas linearmente até o teto de 100/24h. Claims usam a economia existente, lock transacional e recibo idempotente; não existe carteira pública paralela.
 - Tabelas MyPlant têm RLS com acesso direto revogado para clientes. Inicialização lazy, progresso, rega e claim passam por RPCs service-role.
 - A música é um canal local da página, servido por assets estáticos, com mute em `localStorage`, master global prioritário, volume baixo e dois players para transição. Detalhes em `docs/internal/MYPLANT.md`.
@@ -285,11 +285,11 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
 - A Borboleta mantém janela de aproximadamente 15 horas e chance de 10% por oportunidade, sem limite diário artificial; o claim server-side adiciona 5 minutos e é idempotente entre abas.
 - Saldo passivo existente antes da migration V6 permanece comum; não há reroll retroativo. Claims preservam as chaves de idempotência.
 
-- Jardim Evolyn imersivo com quatro períodos do dia, rega em gota por hold, efeitos leves e renda passiva coletável diretamente no cenário.
-- A cena visual usa uma superfície vetorial local e preserva a composição modular `pot-back → planta/Face Rig → pot-front`; nenhum asset da planta é deformado para preencher o viewport.
+- Jardim Evolyn usa uma cena WebGL 3D lazy-loaded (Three.js + React Three Fiber) com árvore procedural determinística por planta/dia, terreno blocky, paletas Default/Summer e qualidade reduzida em telas móveis. WebGL indisponível ou perdido exibe fallback DOM; movimento contínuo pausa em aba oculta e respeita `prefers-reduced-motion`.
+- O renderer 3D é visual: rega, crescimento, rewards e renda passiva permanecem server-authoritative. A idade cronológica usa `resolvePlantAgeDays`; `growth_day` continua sendo progressão de gameplay de 0 a 30.
+- Folhas passivas continuam DOM clicável/swipe, agora ancoradas no overlay inferior da ilha de grama. O share captura a cena WebGL atual por render target sob demanda, sem manter `preserveDrawingBuffer` ligado nem montar um segundo Canvas; fallback estático cobre falhas de captura.
 - Uma folha visual representa 5 Folhas reais. A queda termina pelo `animationend` da própria sprite, sem timers concorrentes; variantes douradas permanecem reservadas para eventos especiais.
 - Vertical slice continua restrito a `sprout_01` + vaso `default`; sem catálogo, loja ou unlock fictício.
 - Trilha fixa de 30 dias usa apenas Folhas/Folhas Douradas e claims atômicos/idempotentes.
 - Coleção e personalização exibem somente itens reais; nome e lembretes de cuidado são persistidos server-side.
-- Modo foto é apenas visual nesta versão: não oferece botão falso de salvar quando captura cross-platform não é garantida.
 - Cosméticos sorteados no mesmo lote de presentes são reservados entre rolls. Em corrida ou ownership duplicado, a RPC converte o item em 1.000 Folhas em vez de conceder zero.

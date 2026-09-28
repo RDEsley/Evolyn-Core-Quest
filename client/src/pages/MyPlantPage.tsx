@@ -2,9 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { BellRing, ChevronLeft, ChevronRight, CircleHelp, Droplets, Grid2x2, Leaf, RefreshCw, Sparkles, Sprout } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
+  formatPlantAgeLabel,
   resolveGardenTime,
   resolvePlantLevel,
   resolveRecommendedWaterGoalMl,
+  resolvePlantAgeDays,
   type PlantExpression,
   type PlantHomeSnapshot,
   type PlantSettings,
@@ -47,8 +49,10 @@ import {
 } from '@/features/myplant/floating-feedback';
 import '@/features/myplant/myplant.css';
 import '@/features/myplant/myplant-workbench-mobile.css';
+import '@/features/myplant/myplant-world.css';
 
 type WorkbenchView = 'care' | 'collection' | 'reminders';
+type PlantSceneCapture = () => Promise<string | null>;
 const MYPLANT_INTRO_KEY = 'evolyn:myplant-intro:v2';
 
 function shouldShowMyPlantIntro() {
@@ -121,7 +125,9 @@ export function MyPlantPage() {
   const [feedbacks, setFeedbacks] = useState<FloatingFeedbackItem[]>([]);
   const [background, setBackground] = useState(resolveGardenTime);
   const [sharingPhoto, setSharingPhoto] = useState(false);
+  const [shareSceneImage, setShareSceneImage] = useState<string | null>(null);
   const shareCardRef = useRef<HTMLElement | null>(null);
+  const sceneCaptureRef = useRef<PlantSceneCapture | null>(null);
   const [workbenchView, setWorkbenchView] = useState<WorkbenchView>('care');
   const [boostActive, setBoostActive] = useState(false);
   const [settingsSaving, setSettingsSaving] = useState(false);
@@ -130,6 +136,10 @@ export function MyPlantPage() {
   const reactionTimer = useRef<number | undefined>(undefined);
   const globalSound = user?.preferencias?.som_habilitado ?? true;
   const music = useMyPlantMusicContext();
+
+  const registerSceneCapture = useCallback((capture: PlantSceneCapture | null) => {
+    sceneCaptureRef.current = capture;
+  }, []);
 
   const commitSnapshot = useCallback(
     (next: PlantHomeSnapshot) => {
@@ -411,6 +421,11 @@ export function MyPlantPage() {
     const plantName = snapshot.display_name;
     setSharingPhoto(true);
     try {
+      const sceneImage = await sceneCaptureRef.current?.() ?? null;
+      setShareSceneImage(sceneImage);
+      await new Promise<void>((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+      });
       const blob = await exportElementBlob(card, {
         pixelRatio: 3,
         width: 360,
@@ -424,6 +439,7 @@ export function MyPlantPage() {
     } catch {
       showGameToast('Não foi possível preparar a foto agora.', { variant: 'error' });
     } finally {
+      setShareSceneImage(null);
       setSharingPhoto(false);
     }
   };
@@ -481,6 +497,7 @@ export function MyPlantPage() {
       ) : null}
       <MyPlantGarden
         snapshot={snapshot}
+        background={background}
         reaction={reaction}
         watering={watering}
         claiming={claiming}
@@ -509,12 +526,11 @@ export function MyPlantPage() {
         onBeeBoost={setBoostActive}
         onBoostRefresh={load}
         onBeeMessage={(message) => showGameToast(message)}
+        onCaptureReady={registerSceneCapture}
       />
       <div className="myplant-share-card-export" aria-hidden="true">
-        <MyPlantShareCard ref={shareCardRef} snapshot={snapshot} background={background} />
+        <MyPlantShareCard ref={shareCardRef} snapshot={snapshot} background={background} sceneImage={shareSceneImage} />
       </div>
-
-      <div className="myplant-water-landing-zone" aria-hidden="true" />
 
       <div className={`myplant-workbench${workbenchView === 'care' ? '' : ' myplant-workbench--subview'}`}>
         <MyPlantButterfly boost={snapshot.boost} onBoost={setBoostActive} onMessage={(message) => showGameToast(message)} onRefresh={load} />
@@ -540,6 +556,7 @@ export function MyPlantPage() {
             </section>
             <GrowthTrack
               growthDay={snapshot.growth_day}
+              plantAgeLabel={formatPlantAgeLabel(resolvePlantAgeDays(snapshot.planted_at))}
               rewards={snapshot.rewards}
               claimingDay={claimingDay}
               onClaim={(day, origin) => void handleReward(day, origin)}

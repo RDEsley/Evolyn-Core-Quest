@@ -4,17 +4,21 @@ import { GameLeafIcon, GoldenLeafIcon } from '@/components/ui/CurrencyIcon';
 
 interface Props {
   growthDay: number;
+  plantAgeLabel: string;
   rewards: PlantGrowthReward[];
   claimingDay: number | null;
   onClaim: (day: number, origin: HTMLElement) => void;
 }
 
-export function GrowthTrack({ growthDay, rewards, claimingDay, onClaim }: Props) {
+export function GrowthTrack({ growthDay, plantAgeLabel, rewards, claimingDay, onClaim }: Props) {
   return (
     <section className="myplant-panel myplant-growth-panel" aria-labelledby="growth-track-title">
       <header>
         <div><span>Jornada de crescimento</span><h2 id="growth-track-title">30 dias de cuidado</h2></div>
-        <b>{growthDay}/30</b>
+        <div className="myplant-growth-panel__progress">
+          <small>{plantAgeLabel}</small>
+          <b>{growthDay}/30</b>
+        </div>
       </header>
       <div className="myplant-growth-track" role="list">
         {rewards.map((reward) => (

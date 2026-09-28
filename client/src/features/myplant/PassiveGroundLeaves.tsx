@@ -37,10 +37,10 @@ function buildLeaf(
   tone: 'green' | 'golden',
   falling: boolean,
 ): RenderLeaf {
-  const preferPot = ((salt * 17) % 100) > 48;
+  const preferPlatform = ((salt * 17) % 100) > 48;
   const spot = spotForSlot(slot, salt, MYPLANT_LEAF_GREEN_VARIANTS.length, {
     golden: tone === 'golden',
-    preferPot,
+    preferPlatform,
   });
   const variantIndex =
     tone === 'golden' ? 0 : Math.abs(salt) % MYPLANT_LEAF_GREEN_VARIANTS.length;
@@ -266,7 +266,7 @@ export function PassiveGroundLeaves({ amount, goldenAmount = 0, busy, onCollect 
             'myplant-ground-leaf',
             `myplant-ground-leaf--${leaf.phase}`,
             leaf.tone === 'golden' ? 'myplant-ground-leaf--golden' : '',
-            leaf.onPot ? 'myplant-ground-leaf--on-pot' : '',
+            leaf.onPlatform ? 'myplant-ground-leaf--on-platform' : '',
           ]
             .filter(Boolean)
             .join(' ')}
