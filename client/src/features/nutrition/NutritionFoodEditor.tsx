@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { GameButton } from '@/components/ui/GameButton';
-import { Modal } from '@/components/ui/Modal';
+import { AppSurface } from '@/components/ui/AppSurface';
 import { showGameToast } from '@/lib/game-toast';
 import { getErrorMessage } from '@/lib/api-errors';
 import { createUserFood } from '@/lib/api/nutrition';
@@ -57,11 +57,11 @@ export function NutritionFoodEditor({
   };
 
   return (
-    <Modal
+    <AppSurface
       open={open}
       onClose={onClose}
       labelledBy="nutrition-food-editor-title"
-      autoFocus={false}
+      showCloseButton
     >
       <h2 id="nutrition-food-editor-title" className="text-base font-extrabold text-stone-800">
         Novo alimento
@@ -96,6 +96,6 @@ export function NutritionFoodEditor({
           {saving ? 'Salvando…' : 'Criar'}
         </GameButton>
       </div>
-    </Modal>
+    </AppSurface>
   );
 }

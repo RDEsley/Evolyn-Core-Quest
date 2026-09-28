@@ -42,7 +42,7 @@ export function BuilderStickyBar({
             <span className="builder-start-btn__icon" aria-hidden>
               <Play size={18} fill="currentColor" />
             </span>
-            {resumeAvailable ? 'Retomar treino' : 'Começar treino'}
+            {resumeAvailable ? 'Retomar treino' : 'Treinar'}
           </button>
         </div>
       </div>

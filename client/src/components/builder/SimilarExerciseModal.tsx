@@ -3,7 +3,7 @@ import type { IExerciseDocument } from '@/types';
 import { formatExerciseName, formatExercisePrescription } from '@/types';
 import { MuscleTag } from '@/components/builder/MuscleTag';
 import { GameButton } from '@/components/ui/GameButton';
-import { Modal } from '@/components/ui/Modal';
+import { AppSurface } from '@/components/ui/AppSurface';
 import { ExerciseMediaThumbnail } from '@/components/exercises/ExerciseMediaThumbnail';
 import type { SimilarExerciseRef } from '@/components/builder/similar-exercises';
 
@@ -45,12 +45,11 @@ export function SimilarExerciseModal({
   if (!open) return null;
 
   return (
-    <Modal
+    <AppSurface
       open
       onClose={onClose}
-      variant="wide"
       labelledBy="similar-exercise-title"
-      panelClassName="game-swap-modal"
+      className="game-swap-modal"
     >
       <header className="game-swap-modal__header">
         <h2 id="similar-exercise-title" className="game-modal__title">
@@ -124,6 +123,6 @@ export function SimilarExerciseModal({
           Cancelar
         </GameButton>
       </footer>
-    </Modal>
+    </AppSurface>
   );
 }

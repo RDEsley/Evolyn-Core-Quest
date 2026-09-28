@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BellRing, ChevronLeft, ChevronRight, Grid2x2, Leaf, RefreshCw, Sprout } from 'lucide-react';
+import { BellRing, ChevronLeft, ChevronRight, CircleHelp, Droplets, Grid2x2, Leaf, RefreshCw, Sparkles, Sprout } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   resolveGardenTime,
@@ -35,11 +35,10 @@ import { CollectionShelves } from '@/features/myplant/CollectionShelves';
 import { MyPlantReminderPanel } from '@/features/myplant/MyPlantReminderPanel';
 import { MyPlantButterfly } from '@/features/myplant/MyPlantButterfly';
 import { useMyPlantMusicContext } from '@/features/myplant/MyPlantMusicContext';
-import { MYPLANT_STAGE_ASSETS } from '@/features/myplant/myplant-assets';
-import { canPlantSpeak } from '@/features/myplant/plant-speech';
 import { showGameToast } from '@/lib/game-toast';
 import { exportElementBlob, shareOrDownloadImage } from '@/lib/share-card';
 import { PageLoader } from '@/components/ui/PageLoader';
+import { Modal } from '@/components/ui/Modal';
 import {
   createFloatingFeedback,
   enqueueFloatingFeedback,
@@ -49,13 +48,16 @@ import {
 import '@/features/myplant/myplant.css';
 import '@/features/myplant/myplant-workbench-mobile.css';
 
-function nextStage(stage: PlantHomeSnapshot['stage']): PlantHomeSnapshot['stage'] | null {
-  const stages = ['d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7'] as const;
-  const index = stages.indexOf(stage);
-  return index >= 0 && index < stages.length - 1 ? stages[index + 1] : null;
-}
-
 type WorkbenchView = 'care' | 'collection' | 'reminders';
+const MYPLANT_INTRO_KEY = 'evolyn:myplant-intro:v2';
+
+function shouldShowMyPlantIntro() {
+  try {
+    return localStorage.getItem(MYPLANT_INTRO_KEY) !== 'seen';
+  } catch {
+    return false;
+  }
+}
 
 function readCachedSnapshot(cacheKey: string): PlantHomeSnapshot | null {
   try {
@@ -123,7 +125,7 @@ export function MyPlantPage() {
   const [workbenchView, setWorkbenchView] = useState<WorkbenchView>('care');
   const [boostActive, setBoostActive] = useState(false);
   const [settingsSaving, setSettingsSaving] = useState(false);
-  const [speechNonce, setSpeechNonce] = useState(0);
+  const [introOpen, setIntroOpen] = useState(shouldShowMyPlantIntro);
   const requestVersion = useRef(0);
   const reactionTimer = useRef<number | undefined>(undefined);
   const globalSound = user?.preferencias?.som_habilitado ?? true;
@@ -201,15 +203,6 @@ export function MyPlantPage() {
     return () => window.clearTimeout(sleepTimer);
   }, [background, reaction]);
 
-  useEffect(() => {
-    if (!snapshot) return;
-    const following = nextStage(snapshot.stage);
-    if (following) {
-      const image = new Image();
-      image.src = MYPLANT_STAGE_ASSETS[following];
-    }
-  }, [snapshot]);
-
   const reactFor = (next: PlantExpression, duration = 1_650) => {
     setReaction(next);
     if (reactionTimer.current) window.clearTimeout(reactionTimer.current);
@@ -249,10 +242,6 @@ export function MyPlantPage() {
       }
       playPlantWaterComplete();
       void successHaptic();
-      const confirmedStage = result.snapshot?.stage ?? previousStage;
-      if (confirmedStage && canPlantSpeak(confirmedStage)) {
-        setSpeechNonce((value) => value + 1);
-      }
       if (result.growth_advanced && result.snapshot && result.snapshot.stage !== previousStage) {
         playPlantGrowthSound(playPlantHappy);
         reactFor('growth_surprise', 1_350);
@@ -471,10 +460,18 @@ export function MyPlantPage() {
     altura_cm: user?.altura_cm,
     peso_kg: user?.peso_kg,
   });
+  const closeIntro = () => {
+    try {
+      localStorage.setItem(MYPLANT_INTRO_KEY, 'seen');
+    } catch {
+      // Intro persistence is best-effort when browser storage is unavailable.
+    }
+    setIntroOpen(false);
+  };
 
   return (
     <main
-      className={`myplant-page myplant-page--${background}${workbenchView !== 'care' ? ' myplant-page--subview' : ''}`}
+      className={`myplant-page myplant-page--${background}`}
       aria-labelledby="myplant-title"
     >
       {error ? (
@@ -488,7 +485,6 @@ export function MyPlantPage() {
         watering={watering}
         claiming={claiming}
         waterProgress={waterProgress}
-        speechNonce={speechNonce}
         feedbacks={feedbacks}
         onFeedbackExpire={expireFeedback}
         muted={music.muted}
@@ -521,17 +517,10 @@ export function MyPlantPage() {
       <div className="myplant-water-landing-zone" aria-hidden="true" />
 
       <div className={`myplant-workbench${workbenchView === 'care' ? '' : ' myplant-workbench--subview'}`}>
-        <img
-          className="myplant-workbench__bg"
-          src="/media/myplant/environment/garden-panel-background.png"
-          alt=""
-          aria-hidden
-          draggable={false}
-        />
         <MyPlantButterfly boost={snapshot.boost} onBoost={setBoostActive} onMessage={(message) => showGameToast(message)} onRefresh={load} />
         <div className="myplant-workbench__content">
         {workbenchView === 'collection' ? (
-          <CollectionShelves equippedPotName="Vaso padrão" />
+          <CollectionShelves equippedPotName="Base natural" />
         ) : workbenchView === 'reminders' ? (
           <MyPlantReminderPanel
             settings={snapshot.settings}
@@ -555,6 +544,9 @@ export function MyPlantPage() {
               claimingDay={claimingDay}
               onClaim={(day, origin) => void handleReward(day, origin)}
             />
+            <button type="button" className="myplant-intro-link" onClick={() => setIntroOpen(true)}>
+              <CircleHelp size={15} aria-hidden /> Como funciona a MyPlant
+            </button>
           </>
         )}
         <div className="myplant-secondary-actions">
@@ -589,6 +581,20 @@ export function MyPlantPage() {
         </div>
         </div>
       </div>
+      <Modal open={introOpen} onClose={closeIntro} labelledBy="myplant-intro-title">
+        <section className="myplant-intro-modal">
+          <div className="myplant-intro-modal__eyebrow"><Sprout size={16} aria-hidden /> MyPlant</div>
+          <h2 id="myplant-intro-title">Sua árvore Evolyn</h2>
+          <p>Ela cresce junto com a sua constância.</p>
+          <ul>
+            <li><Droplets size={19} aria-hidden /><span><strong>Regue todos os dias</strong><small>Complete sua meta de hidratação.</small></span></li>
+            <li><Sprout size={19} aria-hidden /><span><strong>Veja ela crescer</strong><small>O visual evolui ao longo dos dias.</small></span></li>
+            <li><Leaf size={19} aria-hidden /><span><strong>Colha Folhas</strong><small>Elas aparecem no jardim e podem ser coletadas.</small></span></li>
+            <li><Sparkles size={19} aria-hidden /><span><strong>Use Boosts</strong><small>A abelha acelera suas Folhas quando disponível.</small></span></li>
+          </ul>
+          <button type="button" className="myplant-intro-modal__action" onClick={closeIntro}>Cuidar da minha árvore</button>
+        </section>
+      </Modal>
     </main>
   );
 }

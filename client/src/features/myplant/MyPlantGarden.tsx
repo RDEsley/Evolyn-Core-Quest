@@ -1,9 +1,7 @@
-import { Droplets, Hexagon, LoaderCircle, Palette, Share2, Sparkles, Sprout } from 'lucide-react';
+import { Droplets, Hexagon, LoaderCircle, Pencil, Share2, Sparkles, Sprout } from 'lucide-react';
 import {
-  formatPlantAgeLabel,
   isPlantDailyWaterComplete,
   plantWaterDisplayPercent,
-  resolvePlantAgeDays,
   type PlantExpression,
   type PlantHomeSnapshot,
 } from '@shared/myplant';
@@ -22,7 +20,6 @@ interface Props {
   watering: boolean;
   claiming: boolean;
   waterProgress: number;
-  speechNonce?: number;
   feedbacks: FloatingFeedbackItem[];
   onFeedbackExpire: (id: string) => void;
   muted: boolean;
@@ -45,8 +42,6 @@ export function MyPlantGarden(props: Props) {
   const { today } = props.snapshot;
   const percent = plantWaterDisplayPercent(today);
   const completeToday = isPlantDailyWaterComplete(today);
-  const ageDays = resolvePlantAgeDays(props.snapshot.planted_at);
-  const ageLabel = formatPlantAgeLabel(ageDays);
   return (
     <section
       className={['myplant-garden', props.boostActive ? 'myplant-garden--boost' : ''].filter(Boolean).join(' ')}
@@ -87,22 +82,14 @@ export function MyPlantGarden(props: Props) {
             <strong>{percent}%</strong>
           </div>
         </div>
-        <div className="myplant-hud__day">
-          <span>Nível de crescimento</span>
-          <strong>{props.snapshot.level.label}</strong>
-          <small className="myplant-hud__age">{ageLabel}</small>
-        </div>
-      </div>
-
-      <div className="myplant-surface" aria-hidden>
-        <img src="/media/myplant/environment/garden-table.svg" alt="" />
       </div>
 
       <MyPlantScene
         stage={props.snapshot.stage}
+        growthDay={props.snapshot.growth_day}
+        seed={props.snapshot.planted_at ?? props.snapshot.plant_id}
         reaction={props.reaction}
         waterProgress={props.waterProgress}
-        speechNonce={props.speechNonce}
       />
 
       <PassiveGroundLeaves
@@ -122,7 +109,7 @@ export function MyPlantGarden(props: Props) {
           aria-label="Personalizar planta"
         >
           <span className="myplant-toy-button__glow" aria-hidden />
-          <Palette aria-hidden strokeWidth={2.6} />
+          <Pencil aria-hidden strokeWidth={2.6} />
         </button>
         <button
           type="button"

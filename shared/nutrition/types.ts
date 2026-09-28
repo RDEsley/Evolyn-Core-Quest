@@ -256,6 +256,6 @@ export const RECIPE_NAME_MAX = 100;
 export const RECIPE_DESC_MAX = 400;
 export const RECIPE_NOTE_MAX = 240;
 export const USER_RECIPES_MAX = 100;
-export const RECIPE_SEARCH_LIMIT = 40;
+export const RECIPE_SEARCH_LIMIT = 100;
 export const RECIPE_DIFFICULTIES: RecipeDifficulty[] = ['easy', 'medium', 'hard'];
 export const DIET_STYLES: DietStyle[] = ['omnivore', 'vegetarian', 'vegan', 'lactose_free'];

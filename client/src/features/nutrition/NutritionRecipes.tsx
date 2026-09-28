@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Clock, Flame, Plus, Search, Star } from 'lucide-react';
 import { useReducedMotion } from 'framer-motion';
 import { GameButton } from '@/components/ui/GameButton';
 import { LottieView } from '@/components/ui/LottieView';
 import { MiniErrorBoundary } from '@/components/ui/MiniErrorBoundary';
-import { Modal } from '@/components/ui/Modal';
+import { AppSurface } from '@/components/ui/AppSurface';
 import { useLottieAsset } from '@/hooks/useLottieAsset';
 import { showGameToast } from '@/lib/game-toast';
 import { getErrorMessage } from '@/lib/api-errors';
@@ -22,72 +22,35 @@ import {
   type RecipeRecord,
 } from '@shared/nutrition';
 import { FoodEmojiMark } from './FoodEmojiMark';
+import {
+  RECIPE_FAVORITE_EVENT,
+  recipeMatchesFilters,
+  toggleRecipeQuickFilter,
+  type RecipeMealFilter,
+  type RecipeQuickFilter,
+  type RecipeScope,
+} from './recipe-filters';
 
-type RecipeFilter =
-  | 'all'
-  | 'ate10'
-  | 'ate20'
-  | 'sem_fogao'
-  | 'cafe'
-  | 'almoco'
-  | 'lanches'
-  | 'outro'
-  | 'vegetariana'
-  | 'favoritas'
-  | 'minhas';
-
-const FILTERS: Array<{ id: RecipeFilter; label: string }> = [
+const RECIPE_SCOPES: Array<{ id: RecipeScope; label: string }> = [
   { id: 'all', label: 'Todas' },
-  { id: 'ate10', label: 'Até 10 min' },
-  { id: 'ate20', label: 'Até 20 min' },
-  { id: 'sem_fogao', label: 'Sem fogão' },
+  { id: 'favorites', label: 'Favoritas' },
+  { id: 'mine', label: 'Minhas receitas' },
+];
+
+const MEAL_FILTERS: Array<{ id: RecipeMealFilter; label: string }> = [
+  { id: 'all', label: 'Qualquer refeição' },
   { id: 'cafe', label: 'Café' },
   { id: 'almoco', label: 'Almoço/Jantar' },
   { id: 'lanches', label: 'Lanches' },
   { id: 'outro', label: 'Outro' },
-  { id: 'vegetariana', label: 'Vegetariana' },
-  { id: 'favoritas', label: 'Favoritas' },
-  { id: 'minhas', label: 'Minhas' },
 ];
 
-/**
- * Outro rule: recipes tagged only with `other` show under Outro / Todas.
- * They do not auto-enter Plano do dia main slots (breakfast/lunch/…).
- * They remain usable when registering free-form as Outro via the food picker.
- */
-function matchesFilter(recipe: RecipeRecord, filter: RecipeFilter): boolean {
-  if (filter === 'all') return true;
-  if (filter === 'ate10') return recipe.prep_minutes != null && recipe.prep_minutes <= 10;
-  if (filter === 'ate20') return recipe.prep_minutes != null && recipe.prep_minutes <= 20;
-  if (filter === 'sem_fogao') return recipe.tags.includes('sem_cozimento') || recipe.tags.includes('sem_fogao');
-  if (filter === 'cafe') return recipe.meal_types.includes('breakfast');
-  if (filter === 'almoco') {
-    return recipe.meal_types.includes('lunch') || recipe.meal_types.includes('dinner');
-  }
-  if (filter === 'lanches') {
-    return recipe.meal_types.includes('snack') || recipe.meal_types.includes('supper');
-  }
-  if (filter === 'outro') return recipe.meal_types.includes('other');
-  if (filter === 'vegetariana') {
-    return recipe.tags.includes('vegetariano') || recipe.tags.includes('vegano');
-  }
-  if (filter === 'favoritas') return Boolean(recipe.favorited);
-  if (filter === 'minhas') return recipe.source === 'user';
-  return true;
-}
-
-function heroMessage(filter: RecipeFilter, query: string): string {
-  const trimmed = query.trim();
-  if (trimmed) return `Resultados para “${trimmed}”.`;
-  if (filter === 'favoritas') return 'Suas favoritas, a um toque.';
-  if (filter === 'minhas') return 'Combinações que você montou com o catálogo.';
-  if (filter === 'ate10') return 'Receitas com preparo de até 10 minutos.';
-  if (filter === 'ate20') return 'Receitas com preparo de até 20 minutos.';
-  if (filter === 'sem_fogao') return 'Opções que não precisam ir ao fogão.';
-  if (filter === 'vegetariana') return 'Opções vegetarianas e veganas.';
-  if (filter === 'outro') return 'Receitas livres — use ao registrar como Outro.';
-  return 'Ideias leves para montar o prato do dia.';
-}
+const QUICK_FILTERS: Array<{ id: RecipeQuickFilter; label: string }> = [
+  { id: 'ate10', label: 'Até 10 min' },
+  { id: 'ate20', label: 'Até 20 min' },
+  { id: 'sem_fogao', label: 'Sem fogão' },
+  { id: 'vegetariana', label: 'Vegetariana' },
+];
 
 function toggleMealType(current: MealType[], meal: MealType): MealType[] {
   return current.includes(meal)
@@ -100,9 +63,12 @@ export function NutritionRecipes({
 }: {
   onOpenRecipe: (id: string) => void;
 }) {
-  const [filter, setFilter] = useState<RecipeFilter>('all');
+  const [scope, setScope] = useState<RecipeScope>('all');
+  const [mealFilter, setMealFilter] = useState<RecipeMealFilter>('all');
+  const [quickFilters, setQuickFilters] = useState<Set<RecipeQuickFilter>>(() => new Set());
   const [query, setQuery] = useState('');
   const [recipes, setRecipes] = useState<RecipeRecord[]>([]);
+  const [favoritePendingIds, setFavoritePendingIds] = useState<Set<string>>(() => new Set());
   const [loading, setLoading] = useState(true);
   const [createOpen, setCreateOpen] = useState(false);
   const [name, setName] = useState('');
@@ -119,28 +85,14 @@ export function NutritionRecipes({
     const epoch = ++requestEpoch.current;
     setLoading(true);
     try {
-      const params =
-        filter === 'favoritas'
-          ? { favorites: true as const }
-          : filter === 'minhas'
-            ? { source: 'user' as const }
-            : filter === 'cafe'
-              ? { meal_type: 'breakfast' as MealType }
-              : filter === 'lanches'
-                ? { meal_type: 'snack' as MealType }
-                : filter === 'outro'
-                  ? { meal_type: 'other' as MealType }
-                  : filter === 'vegetariana'
-                    ? { tag: 'vegetariano' }
-                    : filter === 'sem_fogao'
-                      ? { tag: 'sem_cozimento' }
-                      : query.trim()
-                        ? { q: query.trim() }
-                        : undefined;
-      if (query.trim() && params && !('q' in params)) Object.assign(params, { q: query.trim() });
+      const params = {
+        ...(scope === 'favorites' ? { favorites: true as const } : {}),
+        ...(scope === 'mine' ? { source: 'user' as const } : {}),
+        ...(query.trim() ? { q: query.trim() } : {}),
+      };
       const list = await listRecipes(params);
       if (epoch === requestEpoch.current) {
-        setRecipes(list.filter((recipe) => matchesFilter(recipe, filter)));
+        setRecipes(list);
       }
     } catch (error) {
       showGameToast(getErrorMessage(error, 'Não foi possível carregar receitas.'), {
@@ -150,7 +102,49 @@ export function NutritionRecipes({
     } finally {
       if (epoch === requestEpoch.current) setLoading(false);
     }
-  }, [filter, query]);
+  }, [scope, query]);
+
+  const visibleRecipes = useMemo(
+    () => recipes.filter((recipe) => recipeMatchesFilters(recipe, { scope, meal: mealFilter, quick: quickFilters })),
+    [recipes, scope, mealFilter, quickFilters],
+  );
+
+  useEffect(() => {
+    const onFavoriteChanged = (event: Event) => {
+      const detail = (event as CustomEvent<{ recipeId: string; favorited: boolean }>).detail;
+      if (!detail) return;
+      setRecipes((current) => current.map((recipe) => recipe.id === detail.recipeId
+        ? { ...recipe, favorited: detail.favorited }
+        : recipe));
+    };
+    window.addEventListener(RECIPE_FAVORITE_EVENT, onFavoriteChanged);
+    return () => window.removeEventListener(RECIPE_FAVORITE_EVENT, onFavoriteChanged);
+  }, []);
+
+  const toggleFavorite = async (recipe: RecipeRecord) => {
+    if (favoritePendingIds.has(recipe.id)) return;
+    const nextFavorite = !recipe.favorited;
+    const updateFavorite = (favorited: boolean) => {
+      setRecipes((current) => current.map((item) => item.id === recipe.id ? { ...item, favorited } : item));
+      window.dispatchEvent(new CustomEvent(RECIPE_FAVORITE_EVENT, {
+        detail: { recipeId: recipe.id, favorited },
+      }));
+    };
+    setFavoritePendingIds((current) => new Set(current).add(recipe.id));
+    updateFavorite(nextFavorite);
+    try {
+      await setRecipeFavorite(recipe.id, nextFavorite);
+    } catch (error) {
+      updateFavorite(Boolean(recipe.favorited));
+      showGameToast(getErrorMessage(error, 'Não foi possível atualizar o favorito.'), { variant: 'error' });
+    } finally {
+      setFavoritePendingIds((current) => {
+        const next = new Set(current);
+        next.delete(recipe.id);
+        return next;
+      });
+    }
+  };
 
   useEffect(() => {
     const handle = window.setTimeout(() => void reload(), query ? 220 : 0);
@@ -220,6 +214,23 @@ export function NutritionRecipes({
     }
   };
 
+  const trimmedQuery = query.trim();
+  const heroText = trimmedQuery
+    ? `Resultados para “${trimmedQuery}”.`
+    : scope === 'favorites'
+      ? 'Suas receitas favoritas, junto dos outros filtros.'
+      : scope === 'mine'
+        ? 'Combinações que você montou com o catálogo.'
+        : 'Escolha uma ideia simples para o prato de agora.';
+  const emptyTitle = scope === 'favorites'
+    ? (quickFilters.size || mealFilter !== 'all' || trimmedQuery ? 'Nenhuma favorita combina com estes filtros' : 'Você ainda não salvou receitas favoritas')
+    : scope === 'mine'
+      ? 'Você ainda não criou receitas'
+      : 'Nenhuma receita encontrada';
+  const emptyCopy = scope === 'favorites' && quickFilters.size === 0 && mealFilter === 'all' && !trimmedQuery
+    ? 'Toque na estrela de uma receita para encontrá-la aqui depois.'
+    : 'Tente remover um filtro ou criar uma combinação com os alimentos do catálogo.';
+
   return (
     <div className="nutrition-recipes">
       <header className="nutrition-recipes-hero">
@@ -232,7 +243,7 @@ export function NutritionRecipes({
         ) : null}
         <div className="nutrition-recipes-hero__copy">
           <h3>Receitas</h3>
-          <p>{heroMessage(filter, query)}</p>
+          <p>{heroText}</p>
         </div>
       </header>
 
@@ -246,16 +257,34 @@ export function NutritionRecipes({
         />
       </label>
 
-      <div className="nutrition-recipes-filters" role="tablist" aria-label="Filtros de receitas">
-        {FILTERS.map((item) => (
+      <div className="nutrition-recipes-scope" role="group" aria-label="Escopo das receitas">
+        {RECIPE_SCOPES.map((item) => (
           <button
             key={item.id}
             type="button"
-            role="tab"
-            aria-selected={filter === item.id}
-            className={filter === item.id ? 'is-on' : undefined}
-            onClick={() => setFilter(item.id)}
+            aria-pressed={scope === item.id}
+            className={scope === item.id ? 'is-on' : undefined}
+            onClick={() => setScope(item.id)}
           >
+            {item.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="nutrition-recipes-filters" role="group" aria-label="Tipo de refeição">
+        {MEAL_FILTERS.map((item) => (
+          <button key={item.id} type="button" aria-pressed={mealFilter === item.id}
+            className={mealFilter === item.id ? 'is-on' : undefined} onClick={() => setMealFilter(item.id)}>
+            {item.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="nutrition-recipes-quick-filters" role="group" aria-label="Filtros adicionais">
+        {QUICK_FILTERS.map((item) => (
+          <button key={item.id} type="button" aria-pressed={quickFilters.has(item.id)}
+            className={quickFilters.has(item.id) ? 'is-on' : undefined}
+            onClick={() => setQuickFilters((current) => toggleRecipeQuickFilter(current, item.id))}>
             {item.label}
           </button>
         ))}
@@ -264,19 +293,21 @@ export function NutritionRecipes({
       <div className="nutrition-recipes-results">
         {loading && <p className="nutrition-recipes-status">Carregando receitas…</p>}
 
-        {!loading && recipes.length === 0 && (
+        {!loading && visibleRecipes.length === 0 && (
           <section className="nutrition-empty nutrition-empty--recipes">
             <span className="nutrition-empty__icon" aria-hidden>
               <Plus size={20} />
             </span>
-            <strong>
-              {query ? 'Nenhuma receita encontrada' : 'Sua próxima receita começa aqui'}
-            </strong>
-            <p>
-              {query
-                ? 'Tente outro termo ou remova alguns filtros.'
-                : 'Crie uma combinação com os alimentos do catálogo.'}
-            </p>
+            <strong>{emptyTitle}</strong>
+            <p>{emptyCopy}</p>
+            {(scope !== 'all' || mealFilter !== 'all' || quickFilters.size > 0 || trimmedQuery) ? (
+              <button type="button" className="nutrition-recipes-clear" onClick={() => {
+                setScope('all');
+                setMealFilter('all');
+                setQuickFilters(new Set());
+                setQuery('');
+              }}>Limpar filtros</button>
+            ) : null}
             <GameButton
               variant="secondary"
               className="nutrition-recipes-create"
@@ -288,7 +319,7 @@ export function NutritionRecipes({
         )}
 
         <ul className="nutrition-recipe-list">
-          {recipes.map((recipe) => {
+          {visibleRecipes.map((recipe) => {
             const kcal = recipe.macros_per_serving
               ? `${Math.round(recipe.macros_per_serving.calories)} kcal`
               : null;
@@ -332,17 +363,8 @@ export function NutritionRecipes({
                     className={`nutrition-recipe-card__favorite${recipe.favorited ? ' is-on' : ''}`}
                     aria-label={recipe.favorited ? 'Remover dos favoritos' : 'Favoritar'}
                     aria-pressed={Boolean(recipe.favorited)}
-                    onClick={() => {
-                      void setRecipeFavorite(recipe.id, !recipe.favorited).then(() => {
-                        setRecipes((prev) =>
-                          prev.map((item) =>
-                            item.id === recipe.id
-                              ? { ...item, favorited: !recipe.favorited }
-                              : item,
-                          ),
-                        );
-                      });
-                    }}
+                    disabled={favoritePendingIds.has(recipe.id)}
+                    onClick={() => void toggleFavorite(recipe)}
                   >
                     <Star size={15} fill={recipe.favorited ? 'currentColor' : 'none'} />
                   </button>
@@ -361,15 +383,14 @@ export function NutritionRecipes({
         <Plus size={15} aria-hidden /> Criar receita
       </GameButton>
 
-      <Modal
+      <AppSurface
         open={createOpen}
         onClose={() => {
           setCreateOpen(false);
           resetCreateForm();
         }}
         labelledBy="nutrition-create-recipe-title"
-        variant="wide"
-        autoFocus={false}
+        showCloseButton
       >
         <h2 id="nutrition-create-recipe-title" className="text-base font-extrabold text-stone-800">
           Nova receita
@@ -487,7 +508,7 @@ export function NutritionRecipes({
             Salvar
           </GameButton>
         </div>
-      </Modal>
+      </AppSurface>
     </div>
   );
 }

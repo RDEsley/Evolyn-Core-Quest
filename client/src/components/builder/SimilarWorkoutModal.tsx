@@ -8,7 +8,7 @@ import {
 } from '@/components/builder/builder-muscles';
 import { PreferenceToggleButtons } from '@/components/library/PreferenceToggleButtons';
 import { GameButton } from '@/components/ui/GameButton';
-import { Modal } from '@/components/ui/Modal';
+import { AppSurface } from '@/components/ui/AppSurface';
 
 interface Props {
   open: boolean;
@@ -44,12 +44,10 @@ export function SimilarWorkoutModal({
   const hasOptions = similarPresets.length > 0 || similarSaved.length > 0;
 
   return (
-    <Modal
+    <AppSurface
       open
       onClose={onClose}
-      variant="wide"
       labelledBy="similar-workout-title"
-      panelClassName="max-h-[85vh] overflow-y-auto"
     >
       <button type="button" onClick={onClose} className="game-modal__close-btn" aria-label="Fechar">
         <X size={18} />
@@ -147,6 +145,6 @@ export function SimilarWorkoutModal({
           Fechar
         </GameButton>
       </div>
-    </Modal>
+    </AppSurface>
   );
 }

@@ -24,9 +24,13 @@ export async function initializeNativeRuntime(): Promise<() => void> {
   const stateListener = await App.addListener('appStateChange', ({ isActive }) =>
     window.dispatchEvent(new CustomEvent('evolyn:app-state', { detail: { isActive } })),
   );
-  const backListener = await App.addListener('backButton', ({ canGoBack }) =>
-    canGoBack ? window.history.back() : void App.minimizeApp(),
-  );
+  const backListener = await App.addListener('backButton', ({ canGoBack }) => {
+    const backEvent = new Event('evolyn:back', { cancelable: true });
+    window.dispatchEvent(backEvent);
+    if (backEvent.defaultPrevented) return;
+    if (canGoBack) window.history.back();
+    else void App.minimizeApp();
+  });
   const urlListener = await App.addListener('appUrlOpen', ({ url }) =>
     window.dispatchEvent(new CustomEvent('evolyn:deep-link', { detail: { url } })),
   );
