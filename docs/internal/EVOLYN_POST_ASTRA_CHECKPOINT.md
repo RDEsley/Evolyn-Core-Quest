@@ -258,3 +258,10 @@ Cada bloco recebe resultados, testes e limitações neste arquivo antes de avan�
 - `cap:sync` e devices não foram executados porque não houve mudança em configuração/código nativo e nenhum device/simulador foi disponibilizado. Isso não equivale a validação Android/iOS.
 - O fetch final confirmou `HEAD == origin/main == a2037f1b17487211fd516238364737798f0a49c8`, sem commits divergentes; a branch `main` não apresenta proteção de PR/status-check via endpoint consultado. O commit/push e CI serão registrados após a operação.
 - **Authenticated visual QA pending** permanece: sem browser autenticado, screenshots, inspeção das viewports 320–1440, FPS/CPU/memória/draw calls, slow/offline network ou ciclos de navegação. Estas pendências não foram substituídas por inferências da build.
+
+## Checkpoint 8G — publicação e validação remota
+
+- A entrega foi registrada no commit `3c28119ba089e8c4ff937f694e26e98a40cc7eb8` (`feat: refine MyPlant gameplay and mobile experience`) e enviada por push normal para `origin/main`; `HEAD` e `origin/main` ficaram alinhados. As exclusões locais preexistentes de `leaf-plant-variant-2.png` a `leaf-plant-variant-6.png` não entraram no commit.
+- O workflow GitHub Actions `CI` do commit terminou **success**: lint, testes e build passaram; persistem somente os cinco avisos Fast Refresh conhecidos e o aviso informativo sobre a futura imagem `ubuntu-latest`. [Execução](https://github.com/RDEsley/Evolyn-Core-Quest/actions/runs/36630907772).
+- O push para `main` acionou automaticamente a integração Git do Vercel. O deployment `evolyn-3ii1bf7yp-richards-projects-42fb7402.vercel.app` ficou **READY** no ambiente Production, e os metadados vinculam seu build ao mesmo SHA `3c28119ba089e8c4ff937f694e26e98a40cc7eb8`. Nenhum comando de deploy manual foi executado.
+- **Authenticated visual QA pending** continua sendo uma pendência real: faltam sessão QA sintética, inspeção autenticada e screenshots nas viewports/estados indicados nas seções 157–165. Nenhum login pessoal nem dados reais foram usados. O status verde de CI e Vercel não é aprovação visual.
