@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BellRing, ChevronLeft, ChevronRight, CircleHelp, Droplets, Grid2x2, Leaf, RefreshCw, Sparkles, Sprout } from 'lucide-react';
+import { BellRing, CircleHelp, Droplets, Grid2x2, Leaf, RefreshCw, Sparkles, Sprout } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   formatPlantAgeLabel,
+  resolvePlantStage,
   resolveGardenTime,
   resolvePlantLevel,
   resolveRecommendedWaterGoalMl,
@@ -16,6 +17,7 @@ import {
   claimMyPlantPassive,
   getMyPlantHome,
   updateMyPlantSettings,
+  activateMyPlantBoost,
   waterMyPlant,
 } from '@/lib/api/plant';
 import { emitWalletChanged } from '@/lib/wallet-events';
@@ -33,9 +35,7 @@ import { idempotencyKeyToUuid } from '@shared/utils/idempotency';
 import { MyPlantGarden } from '@/features/myplant/MyPlantGarden';
 import { MyPlantShareCard } from '@/features/myplant/MyPlantShareCard';
 import { GrowthTrack } from '@/features/myplant/GrowthTrack';
-import { CollectionShelves } from '@/features/myplant/CollectionShelves';
 import { MyPlantReminderPanel } from '@/features/myplant/MyPlantReminderPanel';
-import { MyPlantButterfly } from '@/features/myplant/MyPlantButterfly';
 import { useMyPlantMusicContext } from '@/features/myplant/MyPlantMusicContext';
 import { showGameToast } from '@/lib/game-toast';
 import { exportElementBlob, shareOrDownloadImage } from '@/lib/share-card';
@@ -51,7 +51,7 @@ import '@/features/myplant/myplant.css';
 import '@/features/myplant/myplant-workbench-mobile.css';
 import '@/features/myplant/myplant-world.css';
 
-type WorkbenchView = 'care' | 'collection' | 'reminders';
+type WorkbenchView = 'care' | 'reminders';
 type PlantSceneCapture = () => Promise<string | null>;
 const MYPLANT_INTRO_KEY = 'evolyn:myplant-intro:v2';
 
@@ -129,7 +129,10 @@ export function MyPlantPage() {
   const shareCardRef = useRef<HTMLElement | null>(null);
   const sceneCaptureRef = useRef<PlantSceneCapture | null>(null);
   const [workbenchView, setWorkbenchView] = useState<WorkbenchView>('care');
+  const [previewGrowthDay, setPreviewGrowthDay] = useState<number | null>(null);
   const [boostActive, setBoostActive] = useState(false);
+  const [boostActionBusy, setBoostActionBusy] = useState(false);
+  const boostActionLock = useRef(false);
   const [settingsSaving, setSettingsSaving] = useState(false);
   const [introOpen, setIntroOpen] = useState(shouldShowMyPlantIntro);
   const requestVersion = useRef(0);
@@ -415,6 +418,45 @@ export function MyPlantPage() {
     }
   };
 
+  const activateBoost = useCallback(async (action: 'free' | 'butterfly') => {
+    if (!snapshot || boostActionLock.current) return;
+    if (action === 'free' && snapshot.boost.active) {
+      showGameToast('O boost da abelhinha já está ativo.');
+      return;
+    }
+    if (action === 'free' && snapshot.boost.free_used_today) {
+      showGameToast('O boost gratuito de hoje já foi usado. Anúncios recompensados estarão disponíveis em breve.');
+      return;
+    }
+    if (action === 'butterfly' && !snapshot.boost.butterfly_available) {
+      showGameToast('A borboleta já voou para longe.');
+      void load();
+      return;
+    }
+    boostActionLock.current = true;
+    setBoostActionBusy(true);
+    try {
+      const result = await activateMyPlantBoost(action, crypto.randomUUID());
+      setBoostActive(result.active);
+      if (action === 'butterfly') {
+        showGameToast(result.status === 'butterfly_unavailable' ? 'A borboleta já voou para longe.' : 'Borboleta encontrada! +5 min de boost');
+      } else if (result.status === 'activated') {
+        showGameToast('Abelhinha! Folhas 3× por 15 min');
+      } else if (result.status === 'already_active') {
+        showGameToast('O boost da abelhinha já está ativo.');
+      } else {
+        showGameToast('O boost gratuito de hoje já foi usado.');
+      }
+      await load();
+    } catch {
+      showGameToast(action === 'butterfly' ? 'Não foi possível coletar a borboleta.' : 'Não foi possível ativar o boost agora.', { variant: 'error' });
+      void load();
+    } finally {
+      boostActionLock.current = false;
+      setBoostActionBusy(false);
+    }
+  }, [load, snapshot]);
+
   const sharePlantPhoto = async () => {
     const card = shareCardRef.current;
     if (!card || sharingPhoto || !snapshot) return;
@@ -476,6 +518,9 @@ export function MyPlantPage() {
     altura_cm: user?.altura_cm,
     peso_kg: user?.peso_kg,
   });
+  const renderedGrowthDay = previewGrowthDay ?? snapshot.growth_day;
+  const renderedStage = resolvePlantStage(renderedGrowthDay);
+  const ageLabel = formatPlantAgeLabel(resolvePlantAgeDays(snapshot.planted_at));
   const closeIntro = () => {
     try {
       localStorage.setItem(MYPLANT_INTRO_KEY, 'seen');
@@ -497,6 +542,14 @@ export function MyPlantPage() {
       ) : null}
       <MyPlantGarden
         snapshot={snapshot}
+        growthDay={renderedGrowthDay}
+        growthStage={renderedStage}
+        previewActive={previewGrowthDay !== null && user?.role === 'admin'}
+        ageLabel={ageLabel}
+        isAdmin={user?.role === 'admin'}
+        previewDay={previewGrowthDay}
+        onPreviewChange={setPreviewGrowthDay}
+        speechEnabled={workbenchView === 'care' && !sharingPhoto && !watering && !introOpen}
         background={background}
         reaction={reaction}
         watering={watering}
@@ -523,9 +576,10 @@ export function MyPlantPage() {
         onShare={() => void sharePlantPhoto()}
         onCustomize={() => navigate('/myplant/customize')}
         boostActive={boostActive}
-        onBeeBoost={setBoostActive}
-        onBoostRefresh={load}
-        onBeeMessage={(message) => showGameToast(message)}
+        onBeeBoost={() => void activateBoost('free')}
+        onBeeActiveChange={setBoostActive}
+        onButterflyCollect={() => void activateBoost('butterfly')}
+        boostActionBusy={boostActionBusy}
         onCaptureReady={registerSceneCapture}
       />
       <div className="myplant-share-card-export" aria-hidden="true">
@@ -533,11 +587,13 @@ export function MyPlantPage() {
       </div>
 
       <div className={`myplant-workbench${workbenchView === 'care' ? '' : ' myplant-workbench--subview'}`}>
-        <MyPlantButterfly boost={snapshot.boost} onBoost={setBoostActive} onMessage={(message) => showGameToast(message)} onRefresh={load} />
         <div className="myplant-workbench__content">
-        {workbenchView === 'collection' ? (
-          <CollectionShelves equippedPotName="Base natural" />
-        ) : workbenchView === 'reminders' ? (
+        <nav className="myplant-section-tabs" aria-label="Seções da MyPlant">
+          <button type="button" className={workbenchView === 'care' ? 'is-active' : ''} aria-pressed={workbenchView === 'care'} onClick={() => setWorkbenchView('care')}><Sprout size={16} aria-hidden />Cuidar</button>
+          <button type="button" className={workbenchView === 'reminders' ? 'is-active' : ''} aria-pressed={workbenchView === 'reminders'} onClick={() => setWorkbenchView((view) => view === 'reminders' ? 'care' : 'reminders')}><BellRing size={16} aria-hidden />Hidratação</button>
+          <button type="button" onClick={() => navigate('/myplant/collection')}><Grid2x2 size={16} aria-hidden />Coleção</button>
+        </nav>
+        {workbenchView === 'reminders' ? (
           <MyPlantReminderPanel
             settings={snapshot.settings}
             saving={settingsSaving}
@@ -566,36 +622,6 @@ export function MyPlantPage() {
             </button>
           </>
         )}
-        <div className="myplant-secondary-actions">
-          <button
-            type="button"
-            className={['myplant-link-card', 'myplant-link-card--collection', workbenchView === 'collection' ? 'is-active' : ''].filter(Boolean).join(' ')}
-            onClick={() => setWorkbenchView((view) => view === 'collection' ? 'care' : 'collection')}
-            aria-pressed={workbenchView === 'collection'}
-            aria-label={workbenchView === 'collection' ? 'Voltar à tela de cuidado' : 'Abrir coleção'}
-          >
-            <Grid2x2 aria-hidden strokeWidth={2.6} />
-            <span>
-              <strong>{workbenchView === 'collection' ? 'Voltar' : 'Coleção'}</strong>
-              <small>{workbenchView === 'collection' ? 'Ao cuidado' : 'Prateleiras do jardim'}</small>
-            </span>
-            {workbenchView === 'collection' ? <ChevronLeft aria-hidden /> : <ChevronRight aria-hidden />}
-          </button>
-          <button
-            type="button"
-            className={['myplant-link-card', 'myplant-link-card--reminders', workbenchView === 'reminders' ? 'is-active' : ''].filter(Boolean).join(' ')}
-            onClick={() => setWorkbenchView((view) => view === 'reminders' ? 'care' : 'reminders')}
-            aria-pressed={workbenchView === 'reminders'}
-            aria-label={workbenchView === 'reminders' ? 'Voltar à tela de cuidado' : 'Abrir hidratação'}
-          >
-            <BellRing aria-hidden strokeWidth={2.6} />
-            <span>
-              <strong>{workbenchView === 'reminders' ? 'Voltar' : 'Hidratação'}</strong>
-              <small>{workbenchView === 'reminders' ? 'Ao cuidado' : 'Meta, copo e lembretes'}</small>
-            </span>
-            {workbenchView === 'reminders' ? <ChevronLeft aria-hidden /> : <ChevronRight aria-hidden />}
-          </button>
-        </div>
         </div>
       </div>
       <Modal open={introOpen} onClose={closeIntro} labelledBy="myplant-intro-title">

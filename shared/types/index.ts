@@ -504,7 +504,7 @@ export interface Gamificacao {
   conquistas_ordem?: string[];
 }
 
-export type CosmeticKind = 'moldura_loja' | 'titulo' | 'som' | 'efeito' | 'banner';
+export type CosmeticKind = 'moldura_loja' | 'titulo' | 'som' | 'efeito' | 'banner' | 'plant_skin';
 
 export type CosmeticUnlockType =
   | 'gratis'
@@ -540,6 +540,8 @@ export interface CosmeticUnlockRule {
 export interface CosmeticDefinition {
   id: string;
   kind: CosmeticKind;
+  /** Slot visual da MyPlant; ausente para cosméticos de perfil, áudio e celebração. */
+  myplant_slot?: 'tree' | 'ground' | 'leaves';
   nome: string;
   descricao: string;
   icon: AchievementIcon;

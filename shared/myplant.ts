@@ -3,6 +3,19 @@ export const DEFAULT_DAILY_WATER_GOAL_ML = 2_000;
 export const DAILY_GROWTH_THRESHOLD = 0.8;
 export const MAX_PLANT_GROWTH_DAY = 30;
 export const PLANT_PASSIVE_CAP_LEAVES = 100;
+export const MAX_CUSTOM_PLANT_PHRASES = 5;
+export const MAX_CUSTOM_PLANT_PHRASE_LENGTH = 56;
+export const DEFAULT_MYPLANT_APPEARANCE = {
+  tree_skin_id: 'myplant_tree_classic',
+  ground_skin_id: 'myplant_ground_meadow',
+  leaf_skin_id: 'myplant_leaves_verdant',
+} as const;
+export const DEFAULT_MYPLANT_PHRASES = [
+  'Vamos crescer juntos 🌱',
+  'Mais um pouquinho de água?',
+  'Hoje está um belo dia.',
+  'Continue assim!',
+] as const;
 export const PLANT_PASSIVE_RATE_PER_DAY = 100;
 export const MYPLANT_WATER_GOAL_MIN_ML = 250;
 export const MYPLANT_WATER_GOAL_MAX_ML = 10_000;
@@ -129,6 +142,51 @@ export interface PlantSettings {
   cup_size_ml: number;
   daily_water_goal_ml: number;
   water_goal_mode: PlantWaterGoalMode;
+  tree_skin_id: string;
+  ground_skin_id: string;
+  leaf_skin_id: string;
+  custom_phrases: string[];
+}
+
+export type PlantSkinSlot = 'tree' | 'ground' | 'leaves';
+
+export interface PlantAppearance {
+  tree_skin_id: string;
+  ground_skin_id: string;
+  leaf_skin_id: string;
+}
+
+export interface PlantSkinCollectionItem {
+  id: string;
+  slot: PlantSkinSlot;
+  name: string;
+  description: string;
+  rarity: 'comum' | 'raro' | 'epico' | 'lendario' | 'mitico' | 'secreto';
+  unlock_label: string;
+  unlocked: boolean;
+  equipped: boolean;
+}
+
+export function normalizePlantPhrases(raw: unknown): string[] {
+  if (!Array.isArray(raw) || raw.length > MAX_CUSTOM_PLANT_PHRASES) {
+    throw new Error(`Escolha até ${MAX_CUSTOM_PLANT_PHRASES} frases.`);
+  }
+
+  const phrases: string[] = [];
+  const seen = new Set<string>();
+  for (const value of raw) {
+    if (typeof value !== 'string') throw new Error('Cada fala precisa ser um texto.');
+    const phrase = value.replace(/[\u0000-\u001f\u007f]/gu, ' ').replace(/\s+/gu, ' ').trim();
+    const length = Array.from(phrase).length;
+    if (length < 2 || length > MAX_CUSTOM_PLANT_PHRASE_LENGTH) {
+      throw new Error(`Cada fala deve ter de 2 a ${MAX_CUSTOM_PLANT_PHRASE_LENGTH} caracteres.`);
+    }
+    const normalized = phrase.toLocaleLowerCase('pt-BR');
+    if (seen.has(normalized)) continue;
+    seen.add(normalized);
+    phrases.push(phrase);
+  }
+  return phrases;
 }
 
 export interface PlantGrowthReward {
@@ -150,6 +208,8 @@ export interface PlantCollectionSnapshot {
     total_water_ml: number;
   }>;
   pots: Array<{ key: PlantPotKey; name: string; equipped: boolean }>;
+  skins: PlantSkinCollectionItem[];
+  appearance: PlantAppearance;
   stats: { total_water_ml: number; days_grown: number; planted_at: string };
 }
 

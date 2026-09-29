@@ -86,7 +86,44 @@ export function VoxelGround({ seed, palette }: { seed: string; palette: TreePale
         <meshBasicMaterial color="#214c36" transparent opacity={0.17} depthWrite={false} />
       </mesh>
       <GrassVoxels seed={seed} palette={palette} />
+      {palette.groundVariant === 'bloom' && palette.flowers ? <BloomFlowers seed={seed} colors={palette.flowers} /> : null}
     </group>
+  );
+}
+
+function BloomFlowers({ seed, colors }: { seed: string; colors: readonly string[] }) {
+  const meshRef = useRef<InstancedMesh>(null);
+  const blooms = useMemo(() => Array.from({ length: 9 }, (_, index) => {
+    const angle = seededValue(seed, 150 + index * 3) * Math.PI * 2;
+    const radius = 1.28 + seededValue(seed, 151 + index * 3) * 0.25;
+    return {
+      position: [Math.cos(angle) * radius, 0.31 + seededValue(seed, 152 + index * 3) * 0.05, Math.sin(angle) * radius * 0.72] as TreePoint,
+      color: Math.floor(seededValue(seed, index + 190) * colors.length),
+      size: 0.065 + seededValue(seed, index + 210) * 0.025,
+    };
+  }), [colors.length, seed]);
+
+  useLayoutEffect(() => {
+    const mesh = meshRef.current;
+    if (!mesh) return;
+    const instance = new Object3D();
+    blooms.forEach((bloom, index) => {
+      instance.position.set(...bloom.position);
+      instance.scale.set(bloom.size, bloom.size * 0.72, bloom.size);
+      instance.rotation.y = index * 0.7;
+      instance.updateMatrix();
+      mesh.setMatrixAt(index, instance.matrix);
+      mesh.setColorAt(index, new Color(colors[bloom.color]));
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  }, [blooms, colors]);
+
+  return (
+    <instancedMesh ref={meshRef} args={[undefined, undefined, blooms.length]}>
+      <dodecahedronGeometry args={[1, 0]} />
+      <meshStandardMaterial color="#fff" flatShading roughness={0.7} />
+    </instancedMesh>
   );
 }
 

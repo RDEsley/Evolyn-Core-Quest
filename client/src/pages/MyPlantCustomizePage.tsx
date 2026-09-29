@@ -1,17 +1,27 @@
 import { useEffect, useState } from 'react';
-import { Check, Sprout, X } from 'lucide-react';
+import { Check, Plus, Sprout, Trash2, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import type { PlantHomeSnapshot } from '@shared/myplant';
-import { getMyPlantHome, renameMyPlant } from '@/lib/api/plant';
+import {
+  DEFAULT_MYPLANT_PHRASES,
+  MAX_CUSTOM_PLANT_PHRASE_LENGTH,
+  MAX_CUSTOM_PLANT_PHRASES,
+  formatPlantAgeLabel,
+  resolvePlantAgeDays,
+  type PlantHomeSnapshot,
+} from '@shared/myplant';
+import { getMyPlantHome, renameMyPlant, updateMyPlantSettings } from '@/lib/api/plant';
 import { MyPlantScene } from '@/features/myplant/MyPlantScene';
 import { PageLoader } from '@/components/ui/PageLoader';
 import '@/features/myplant/myplant.css';
+import '@/features/myplant/myplant-world.css';
 
 export function MyPlantCustomizePage() {
   const navigate = useNavigate();
   const [snapshot, setSnapshot] = useState<PlantHomeSnapshot | null>(null);
   const [name, setName] = useState('');
-  const [saving, setSaving] = useState(false);
+  const [phrases, setPhrases] = useState<string[]>([...DEFAULT_MYPLANT_PHRASES]);
+  const [savingName, setSavingName] = useState(false);
+  const [savingPhrases, setSavingPhrases] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [loadError, setLoadError] = useState(false);
 
@@ -22,6 +32,7 @@ export function MyPlantCustomizePage() {
         if (!active) return;
         setSnapshot(data);
         setName(data.display_name);
+        setPhrases(data.settings.custom_phrases.length > 0 ? data.settings.custom_phrases : [...DEFAULT_MYPLANT_PHRASES]);
       })
       .catch(() => {
         if (active) setLoadError(true);
@@ -33,22 +44,42 @@ export function MyPlantCustomizePage() {
 
   useEffect(() => {
     if (!message) return undefined;
-    const timer = window.setTimeout(() => setMessage(null), 1_800);
+    const timer = window.setTimeout(() => setMessage(null), 2_400);
     return () => window.clearTimeout(timer);
   }, [message]);
 
   const saveName = async () => {
-    if (!snapshot || saving) return;
-    setSaving(true);
+    if (!snapshot || savingName) return;
+    setSavingName(true);
     try {
       const result = await renameMyPlant(snapshot.plant_id, name);
       setSnapshot((current) => current ? { ...current, display_name: result.name } : current);
       setName(result.name);
       setMessage('Nome salvo.');
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'Não foi possível salvar.');
+      setMessage(error instanceof Error ? error.message : 'Não foi possível salvar o nome.');
     } finally {
-      setSaving(false);
+      setSavingName(false);
+    }
+  };
+
+  const savePhrases = async (next = phrases) => {
+    if (!snapshot || savingPhrases) return;
+    const normalized = next.map((phrase) => phrase.trim()).filter(Boolean);
+    if (normalized.length > MAX_CUSTOM_PLANT_PHRASES || normalized.some((phrase) => Array.from(phrase).length > MAX_CUSTOM_PLANT_PHRASE_LENGTH)) {
+      setMessage(`Use até ${MAX_CUSTOM_PLANT_PHRASES} frases de até ${MAX_CUSTOM_PLANT_PHRASE_LENGTH} caracteres.`);
+      return;
+    }
+    setSavingPhrases(true);
+    try {
+      const settings = await updateMyPlantSettings({ custom_phrases: normalized });
+      setSnapshot((current) => current ? { ...current, settings } : current);
+      setPhrases(settings.custom_phrases.length > 0 ? settings.custom_phrases : [...DEFAULT_MYPLANT_PHRASES]);
+      setMessage('Frases da árvore salvas.');
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Não foi possível salvar as frases.');
+    } finally {
+      setSavingPhrases(false);
     }
   };
 
@@ -62,41 +93,90 @@ export function MyPlantCustomizePage() {
     );
   }
 
+  const ageLabel = formatPlantAgeLabel(resolvePlantAgeDays(snapshot.planted_at));
+  const phraseCount = phrases.filter((phrase) => phrase.trim().length > 0).length;
   return (
-    <main className="myplant-subpage">
+    <main className="myplant-subpage myplant-subpage--customize">
       <header className="myplant-subpage__top">
         <div>
-          <span>MyPlant</span>
+          <span>MyPlant · {ageLabel}</span>
           <h1>Personalizar árvore</h1>
+          <p>Um nome e algumas palavras para deixar o jardim com a sua cara.</p>
         </div>
-        <button type="button" className="myplant-subpage__close" onClick={() => navigate('/myplant')} aria-label="Fechar">
+        <button type="button" className="myplant-subpage__close" onClick={() => navigate('/myplant')} aria-label="Voltar para Minha Planta">
           <X aria-hidden />
         </button>
       </header>
-      <div className="myplant-custom-preview">
+
+      <section className="myplant-custom-preview" aria-label={`Prévia da árvore ${snapshot.display_name}`}>
         <MyPlantScene
           stage={snapshot.stage}
           growthDay={snapshot.growth_day}
           seed={snapshot.planted_at ?? snapshot.plant_id}
+          appearance={snapshot.settings}
           reaction="idle"
+          staticRender
         />
-      </div>
+        <div className="myplant-custom-preview__caption"><Sprout size={15} aria-hidden /> {snapshot.display_name}</div>
+      </section>
+
       <section className="myplant-name-form" aria-labelledby="myplant-name-title">
         <div className="myplant-name-form__intro">
           <Sprout size={19} aria-hidden />
           <div>
             <h2 id="myplant-name-title">Nome da sua árvore</h2>
-            <p>A aparência cresce com a sua jornada de 30 dias.</p>
+            <p>Ela já vive há {ageLabel}; o crescimento visual continua ligado à sua constância.</p>
           </div>
         </div>
         <label htmlFor="plant-name">Nome</label>
         <input id="plant-name" value={name} maxLength={24} onChange={(event) => setName(event.target.value)} />
         <small>2 a 24 caracteres. Letras, números, espaços, ponto, hífen e apóstrofo.</small>
-        <button type="button" disabled={saving || name.trim() === snapshot.display_name} onClick={() => void saveName()}>
-          <Check size={16} aria-hidden /> {saving ? 'Salvando…' : 'Salvar nome'}
+        <button type="button" disabled={savingName || name.trim() === snapshot.display_name} onClick={() => void saveName()}>
+          <Check size={16} aria-hidden /> {savingName ? 'Salvando…' : 'Salvar nome'}
         </button>
-        {message ? <p role="status">{message}</p> : null}
       </section>
+
+      <section className="myplant-phrases-form" aria-labelledby="myplant-phrases-title">
+        <div className="myplant-phrases-form__heading">
+          <div><span>Pequenas mensagens, sem áudio</span><h2 id="myplant-phrases-title">Frases da árvore</h2></div>
+          <span>{phraseCount}/{MAX_CUSTOM_PLANT_PHRASES}</span>
+        </div>
+        <p>Uma frase aparece de vez em quando durante o cuidado. Você pode trocar ou restaurar as frases padrão.</p>
+        <div className="myplant-phrase-list">
+          {phrases.map((phrase, index) => (
+            <label className="myplant-phrase-row" key={index}>
+              <span>Frase {index + 1}</span>
+              <input
+                value={phrase}
+                maxLength={MAX_CUSTOM_PLANT_PHRASE_LENGTH}
+                onChange={(event) => setPhrases((current) => current.map((item, itemIndex) => itemIndex === index ? event.target.value : item))}
+                aria-label={`Frase ${index + 1} da árvore`}
+              />
+              <small>{Array.from(phrase).length}/{MAX_CUSTOM_PLANT_PHRASE_LENGTH}</small>
+              <button type="button" onClick={() => setPhrases((current) => current.filter((_, itemIndex) => itemIndex !== index))} aria-label={`Remover frase ${index + 1}`}>
+                <Trash2 size={16} aria-hidden />
+              </button>
+            </label>
+          ))}
+        </div>
+        <div className="myplant-phrases-form__actions">
+          <button
+            type="button"
+            className="myplant-phrases-form__secondary"
+            disabled={phraseCount >= MAX_CUSTOM_PLANT_PHRASES}
+            onClick={() => setPhrases((current) => [...current, ''])}
+          >
+            <Plus size={16} aria-hidden /> Adicionar frase
+          </button>
+          <button type="button" className="myplant-phrases-form__secondary" onClick={() => setPhrases([...DEFAULT_MYPLANT_PHRASES])}>
+            Restaurar padrão
+          </button>
+          <button type="button" disabled={savingPhrases} onClick={() => void savePhrases()}>
+            <Check size={16} aria-hidden /> {savingPhrases ? 'Salvando…' : 'Salvar frases'}
+          </button>
+        </div>
+      </section>
+      {message ? <p className="myplant-subpage-status" role="status">{message}</p> : null}
     </main>
   );
 }

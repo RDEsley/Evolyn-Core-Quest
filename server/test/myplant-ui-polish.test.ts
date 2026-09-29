@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -7,11 +7,6 @@ import {
   createFloatingFeedback,
   enqueueFloatingFeedback,
 } from '../../client/src/features/myplant/floating-feedback.js';
-import {
-  MYPLANT_LEAF_GOLDEN_SRC,
-  MYPLANT_LEAF_GREEN_VARIANTS,
-  resolveMyPlantLeafVariant,
-} from '../../client/src/features/myplant/myplant-assets.js';
 import {
   EMPTY_LEAF_BUCKETS,
   LEAVES_PER_VISUAL,
@@ -39,18 +34,15 @@ describe('MyPlant polish — visual leaves + floating feedback', () => {
     expect(visualLeafCount(100)).toBe(MAX_VISUAL_LEAVES);
   });
 
-  it('ships 6 green leaf variants and leaf-golden only for golden drops', () => {
-    for (let index = 1; index <= 6; index += 1) {
-      expect(
-        existsSync(resolve(rootDir, `client/public/media/myplant/leaves/leaf-plant-variant-${index}.png`)),
-      ).toBe(true);
-    }
-    expect(existsSync(resolve(rootDir, 'client/public/media/myplant/leaves/leaf-golden.png'))).toBe(true);
-    expect(MYPLANT_LEAF_GREEN_VARIANTS).toHaveLength(6);
-    expect(MYPLANT_LEAF_GOLDEN_SRC).toContain('leaf-golden.png');
-    expect(resolveMyPlantLeafVariant('green', 0)).toContain('variant-1');
-    expect(resolveMyPlantLeafVariant('green', 5)).toContain('variant-6');
-    expect(resolveMyPlantLeafVariant('golden', 0)).toContain('leaf-golden');
+  it('renders passive leaves as procedural instances, without the old sticker image layer', () => {
+    const actors = read('client/src/features/myplant/tree3d/WorldActors.tsx');
+    const passive = read('client/src/features/myplant/PassiveGroundLeaves.tsx');
+    expect(actors).toContain('PassiveLeafVoxels');
+    expect(actors).toContain('instancedMesh');
+    expect(passive).toContain('myplant-ground-leaves__action');
+    expect(passive).not.toContain('<img');
+    expect(passive).not.toContain('Math.random');
+    expect(passive).not.toContain('onAnimationEnd');
   });
 
   it('renders server-provided golden drops while greens group by 5', () => {
@@ -66,8 +58,8 @@ describe('MyPlant polish — visual leaves + floating feedback', () => {
   });
 
   it('keeps resting leaf spots stable for the same slot/salt', () => {
-    const a = spotForSlot(2, 9, MYPLANT_LEAF_GREEN_VARIANTS.length, { preferPlatform: false });
-    const b = spotForSlot(2, 9, MYPLANT_LEAF_GREEN_VARIANTS.length, { preferPlatform: false });
+    const a = spotForSlot(2, 9, 4, { preferPlatform: false });
+    const b = spotForSlot(2, 9, 4, { preferPlatform: false });
     expect(a).toEqual(b);
     expect(a.xPct).toBeGreaterThanOrEqual(3);
     expect(a.xPct).toBeLessThanOrEqual(96);
@@ -75,7 +67,7 @@ describe('MyPlant polish — visual leaves + floating feedback', () => {
   });
 
   it('places platform-preferred spots near the tree on the grass island', () => {
-    const platform = spotForSlot(1, 3, MYPLANT_LEAF_GREEN_VARIANTS.length, { preferPlatform: true });
+    const platform = spotForSlot(1, 3, 4, { preferPlatform: true });
     expect(platform.onPlatform).toBe(true);
     expect(platform.xPct).toBeGreaterThanOrEqual(36);
     expect(platform.xPct).toBeLessThanOrEqual(64);
@@ -104,12 +96,11 @@ describe('MyPlant polish — visual leaves + floating feedback', () => {
     expect(garden).not.toContain('myplant-float-message');
     expect(read('client/src/pages/MyPlantPage.tsx')).toContain('pushFeedback');
     expect(read('client/src/pages/MyPlantPage.tsx')).not.toMatch(/setMessage\(/);
-    expect(read('client/src/features/myplant/PassiveGroundLeaves.tsx')).toContain(
-      'resolveMyPlantLeafVariant',
-    );
-    expect(read('client/src/features/myplant/PassiveGroundLeaves.tsx')).toContain(
-      'onAnimationEnd',
-    );
+    expect(garden).toContain('MyPlantTreeSpeech');
+    expect(garden).toContain('MyPlantGameButton');
+    expect(read('client/src/features/myplant/tree3d/MyPlantWorld.tsx')).toContain('PassiveLeafVoxels');
+    expect(read('client/src/features/myplant/tree3d/MyPlantWorld.tsx')).toContain('MyPlantButterflyActor');
+    expect(read('client/src/pages/MyPlantPage.tsx')).toContain('activateMyPlantBoost');
   });
 
   it('music button has no notification badge', () => {
@@ -131,14 +122,12 @@ describe('MyPlant polish — visual leaves + floating feedback', () => {
     const css = read('client/src/features/myplant/myplant.css');
     const worldCss = read('client/src/features/myplant/myplant-world.css');
     const combinedCss = `${css}\n${worldCss}`;
-    expect(css).toContain('myplant-leaf-fall');
+    expect(worldCss).toContain('myplant-tree-speech');
     expect(css).toContain('myplant-float-life');
     expect(combinedCss).not.toContain('myplant-surface');
     expect(combinedCss).not.toContain('myplant-workbench__bg');
-    expect(worldCss).toContain('--leaf-size-rest');
-    expect(worldCss).toContain('--leaf-size-fall');
-    expect(css).toContain('myplant-leaf-shine');
-    expect(worldCss).toContain('--leaf-fall-from');
+    expect(worldCss).toContain('myplant-ground-leaves__action');
+    expect(worldCss).toContain('touch-action: pan-y');
     expect(combinedCss).not.toContain('-100dvh');
     expect(combinedCss).not.toContain('.myplant-table {');
     expect(read('client/src/pages/MyPlantPage.tsx')).not.toContain('garden-panel-background.png');
@@ -162,13 +151,13 @@ describe('MyPlant polish — visual leaves + floating feedback', () => {
     expect(css).toContain('.myplant-route-active .game-bottom-nav');
     expect(garden).toContain('isPlantDailyWaterComplete');
     expect(garden).toContain('plantWaterDisplayPercent');
-    expect(garden).toContain('growthDay={props.snapshot.growth_day}');
+    expect(garden).toContain('growthDay={props.growthDay}');
     expect(garden).not.toContain('myplant-hud__age');
     expect(garden).not.toContain('growth_awarded');
     expect(page).toContain('PageLoader');
     expect(page).toContain('booting');
     expect(page).toContain('Hidratação');
-    expect(page).toContain('Meta, copo e lembretes');
+    expect(page).toContain('myplant-section-tabs');
     expect(panel).toContain('Hidratação e lembretes');
   });
 

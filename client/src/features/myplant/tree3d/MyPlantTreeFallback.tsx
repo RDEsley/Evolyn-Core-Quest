@@ -1,8 +1,9 @@
-import type { PlantStage } from '@shared/myplant';
+import type { PlantAppearance, PlantStage } from '@shared/myplant';
 
 interface Props {
   growthDay?: number;
   stage: PlantStage;
+  appearance?: PlantAppearance;
 }
 
 const CLUSTERS = [
@@ -21,12 +22,19 @@ const CLUSTERS = [
 
 const DAY_FOR_STAGE: Record<PlantStage, number> = { d0: 0, d1: 4, d2: 8, d3: 12, d4: 16, d5: 20, d6: 25, d7: 30 };
 
-export function MyPlantTreeFallback({ growthDay, stage }: Props) {
+export function MyPlantTreeFallback({ growthDay, stage, appearance }: Props) {
   const day = Math.max(0, Math.min(30, growthDay ?? DAY_FOR_STAGE[stage]));
   const clusterCount = Math.max(1, Math.min(CLUSTERS.length, 1 + Math.floor(day / 3)));
 
   return (
-    <div className="myplant-tree-fallback" data-growth-day={day} aria-hidden="true">
+    <div
+      className="myplant-tree-fallback"
+      data-growth-day={day}
+      data-tree-skin={appearance?.tree_skin_id}
+      data-ground-skin={appearance?.ground_skin_id}
+      data-leaf-skin={appearance?.leaf_skin_id}
+      aria-hidden="true"
+    >
       <span className="myplant-tree-fallback__haze" />
       <span className="myplant-tree-fallback__sun" />
       <span className="myplant-tree-fallback__trunk" />

@@ -4,7 +4,15 @@ Memória curta de desenvolvimento para continuidade entre agentes e sessões.
 
 O Git continua sendo a fonte de verdade do histórico detalhado.
 
-### MyPlant world 3D (local, revisão pendente)
+### MyPlant 3D Polish V4 (28/09/2026; visual QA pendente)
+
+- Mantém a árvore procedural 3D e integra skins persistidas de árvore/terreno/folhas, personalização de frases e catálogo via cosméticos existentes; sem nova carteira ou recompensa client-side.
+- Jardim recebeu controles game-like, hidratação, abas internas, Tree Lab visual apenas para admin, e atores 3D de abelha/borboleta/pólen/Folhas instanciadas. Tap e swipe compartilham coleta e origens do voo de recompensa; yaw retorna ao centro após soltar.
+- Migration aditiva `20260928232228_myplant_v4_personalization.sql` aplicada no Supabase `Evolyn Core Quest`; migration list alinhada, dry-run final vazio e schema/constraints conferidos.
+- Gates: 62 testes cliente e 721 servidor, lint sem erros (5 warnings Fast Refresh conhecidos), build, `cap:sync`, mídia, encoding, áudio e três audits de produção (zero vulnerabilidades) passaram. Main bundle 773.52 kB; MyPlantWorld 946.41 kB minificado / 252.76 kB gzip.
+- Visual QA autenticado e screenshots não executados: runtime sem browser disponível; CDP/Vite/API locais indisponíveis. Revisão nos viewports 320/360/390/412/430/768/1440, em device e de INP real segue como follow-up antes de aprovação visual.
+
+### V3 MyPlant world 3D (baseline; seção histórica, atualizada pela entrada V4 acima)
 
 - A cena vetorial do MyPlant foi substituída por Three.js + React Three Fiber em chunk lazy, com topologia procedural determinística ligada ao `growth_day` (0–30), tronco low-poly, copa instanciada e ilha de grama blocky.
 - Preserva backend/economia e interações DOM; o overlay de Folhas acompanha a base, o share captura um render target sob demanda e WebGL tem fallback/recuperação de contexto.

@@ -81,7 +81,7 @@ function moedasUnlockLabel(item: CosmeticDefinition): string {
   return 'Em breve — nova forma de desbloquear';
 }
 
-function buildUnlockLabel(item: CosmeticDefinition): string {
+export function buildUnlockLabel(item: CosmeticDefinition): string {
   switch (item.unlock.tipo) {
     case 'gratis':
       return 'Grátis para todos';
