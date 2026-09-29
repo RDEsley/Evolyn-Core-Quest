@@ -15,7 +15,7 @@
 | 1 | Add appearance and custom-phrase contracts with server validation | Complete | Migration reviewed as additive; local SQL transaction smoke used rollback; focused server tests passed |
 | 2 | Integrate tree/ground/leaf appearance, 3D actors, collection gestures and responsive scene | Complete | Deterministic tree tests cover growth days 0–30; focused client tests pass; static gesture/accessibility audit |
 | 3 | Rebuild MyPlant controls, Customize, Collection and hydration; add admin preview | Complete | Focused client/server tests pass; no separate canvas per catalog item; no economy path added |
-| 4 | Apply migration, run gates, update docs, commit and push | In progress | Migration applied and aligned; final code gates green; commit/push and remote CI/Vercel confirmation remain |
+| 4 | Apply migration, run gates, update docs, commit and push | Complete | Migration applied and aligned; gates green; implementation commit pushed; GitHub CI green; Vercel production deployment READY. Authenticated visual review remains pending. |
 
 ## Implemented
 
@@ -49,4 +49,5 @@
 - Browser runtime listed no available browsers; CDP `localhost:9222`, local Vite `localhost:5173` and API `localhost:3001` were unavailable. Therefore no authenticated interaction, screenshots, visual review of growth stages, or visual checks at 320/360/390/412/430/768/1440 px were performed.
 - Device frame rate, WebGL context-loss recovery in a live browser, and Android/iOS device behavior remain unverified. `cap:sync` validates native project synchronization only.
 - INP and real-user performance are not measured. Review animation, crop/overlap, 320px layout, Tree Lab states, hydration hold, boost, butterfly, passive/golden leaves and all three subpages on an authenticated QA device before visual sign-off.
-- No manual production deployment was performed. A push to `main` may trigger configured automation; report its actual CI/Vercel result after push.
+- No manual production deployment was performed. The push to `main` triggered the configured automation: GitHub CI passed for implementation commit `cf433bfa6c35a7ca37e1b511645b184898810500`; Vercel reported its automatic production deployment READY for that commit. Supabase Preview was skipped because `main` is not associated with a Preview branch.
+- Delivery: implementation commit `cf433bfa6c35a7ca37e1b511645b184898810500` (`feat: complete immersive MyPlant 3d experience`) is on `main` and `origin/main`. Authenticated visual review and screenshots remain an explicit follow-up; this checkpoint does not claim visual sign-off.
