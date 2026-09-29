@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Check, Flame, Search, Share2, Trophy, UserPlus, X } from 'lucide-react';
 import { UserAvatar } from '@/components/profile/UserAvatar';
@@ -57,9 +57,12 @@ export function FriendsPage() {
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<SocialUserEntry[] | null>(null);
   const [searching, setSearching] = useState(false);
+  const listEpoch = useRef(0);
+  const searchEpoch = useRef(0);
 
-  const load = useCallback(async (activeTab: Tab) => {
-    setLoading(true);
+  const load = useCallback(async (activeTab: Tab, background = false) => {
+    const epoch = ++listEpoch.current;
+    if (!background) setLoading(true);
     try {
       const data =
         activeTab === 'amigos'
@@ -67,22 +70,25 @@ export function FriendsPage() {
           : activeTab === 'seguindo'
             ? await getFollowing()
             : await getFollowers();
-      setItems(data.items);
+      if (epoch === listEpoch.current) setItems(data.items);
     } catch (err) {
+      if (epoch !== listEpoch.current) return;
       showGameToast(getErrorMessage(err, 'Não foi possível carregar a lista.'), {
         variant: 'error',
       });
     } finally {
-      setLoading(false);
+      if (epoch === listEpoch.current) setLoading(false);
     }
   }, []);
 
   useEffect(() => {
     void load(tab);
+    return () => { listEpoch.current += 1; };
   }, [tab, load]);
 
   // Busca por nome com debounce — mínimo 2 caracteres.
   useEffect(() => {
+    const epoch = ++searchEpoch.current;
     const q = query.trim();
     if (q.length < 2) {
       setResults(null);
@@ -92,11 +98,11 @@ export function FriendsPage() {
     setSearching(true);
     const timer = window.setTimeout(() => {
       searchUsers(q)
-        .then((data) => setResults(data.items))
-        .catch(() => setResults([]))
-        .finally(() => setSearching(false));
+        .then((data) => { if (epoch === searchEpoch.current) setResults(data.items); })
+        .catch(() => { if (epoch === searchEpoch.current) setResults([]); })
+        .finally(() => { if (epoch === searchEpoch.current) setSearching(false); });
     }, 350);
-    return () => window.clearTimeout(timer);
+    return () => { searchEpoch.current += 1; window.clearTimeout(timer); };
   }, [query]);
 
   const setTab = (next: Tab) => {
@@ -111,12 +117,14 @@ export function FriendsPage() {
   const runAction = async (userId: string, action: () => Promise<unknown>) => {
     if (busyId) return;
     setBusyId(userId);
+    const currentList = listEpoch.current;
+    const currentSearch = searchEpoch.current;
     try {
       await action();
-      await load(tab);
-      if (results) {
+      if (currentList === listEpoch.current) await load(tab, true);
+      if (results && currentSearch === searchEpoch.current) {
         const data = await searchUsers(query.trim());
-        setResults(data.items);
+        if (currentSearch === searchEpoch.current) setResults(data.items);
       }
     } catch (err) {
       showGameToast(getErrorMessage(err, 'Não foi possível concluir.'), { variant: 'error' });

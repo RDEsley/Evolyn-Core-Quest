@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MyPlantScene } from './MyPlantScene';
 import { MyPlantTreeFallback } from './tree3d/MyPlantTreeFallback';
@@ -60,6 +60,26 @@ describe('MyPlantScene tree integration', () => {
 
     expect(container.querySelector('.myplant-tree-fallback')).toBeInTheDocument();
     expect(container.querySelector('.myplant-tree-fallback')).toHaveAttribute('data-growth-day', '0');
+  });
+
+  it('pauses outside the viewport, resumes on return and disconnects the observer', async () => {
+    let notify!: IntersectionObserverCallback;
+    const disconnect = vi.fn();
+    vi.stubGlobal('IntersectionObserver', class {
+      constructor(callback: IntersectionObserverCallback) { notify = callback; }
+      observe = vi.fn();
+      disconnect = disconnect;
+    });
+    try {
+      const { unmount } = render(<MyPlantScene stage="d3" growthDay={12} reaction="idle" />);
+      const tree = await screen.findByTestId('myplant-world');
+      act(() => notify([{ isIntersecting: false } as IntersectionObserverEntry], {} as IntersectionObserver));
+      expect(tree).toHaveAttribute('data-animated', 'false');
+      act(() => notify([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver));
+      expect(tree).toHaveAttribute('data-animated', 'true');
+      unmount();
+      expect(disconnect).toHaveBeenCalledOnce();
+    } finally { vi.unstubAllGlobals(); }
   });
 
   it('pauses the tree while the page is hidden', () => {

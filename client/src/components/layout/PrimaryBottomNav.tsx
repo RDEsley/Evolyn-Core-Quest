@@ -47,8 +47,9 @@ export function PrimaryBottomNav() {
                   {isActive && (
                     <motion.span
                       className="game-bottom-nav__leaf"
-                      layoutId={reduceMotion ? undefined : 'primary-nav-leaf'}
-                      transition={{ type: 'spring', stiffness: 440, damping: 30 }}
+                      initial={reduceMotion ? false : { opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      transition={{ duration: reduceMotion ? 0 : 0.15 }}
                       aria-hidden
                     />
                   )}

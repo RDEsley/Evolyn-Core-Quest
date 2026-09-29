@@ -34,6 +34,10 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
 
 ## Plataforma
 
+- Fontes de lembretes derivadas compartilham `reminder-sources.ts`: cache em memória por conta, TTL de 60 s, invalidação por domínio e descarte no logout. Não duplicar os quatro fetches no editor/agendador nem persistir esse snapshot no SW.
+- Three 0.186.1: a LUT compartilhada pode reter listeners de renderers desmontados. `renderer-texture-scope.ts` captura o uniform público e descarta a textura ao sair do MyPlant; reavaliar ao atualizar Three. Não importar outra cópia de `three/src` para tentar liberar o singleton.
+- Evitar `layoutId` global em cards que atravessam remounts de rota: profiling encontrou cadeias `resumeFrom` retidas. Cards de atividade usam layout local; destaques de navegação usam opacity.
+
 - O produto é mobile-first, mas desktop deve continuar responsivo e funcional.
 - Mudanças nativas devem considerar Capacitor, Android e iOS quando aplicável.
 - A splash nativa (`launchAutoHide: false`) permanece visível até a hidratação inicial em `AppBootGate`, que também cobre PWA/web com o mesmo fundo `#f4faf7`.

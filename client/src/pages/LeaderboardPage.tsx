@@ -111,20 +111,24 @@ export function LeaderboardPage() {
   const adminVisivel = user?.preferencias?.admin_visivel_ranking === true;
 
   useEffect(() => {
+    let live = true;
     setLoading(true);
     void Promise.all([getLeaderboard(metric), getMyLeaderboardRank(metric)])
       .then(([list, myRank]) => {
+        if (!live) return;
         setEntries(list);
         setMe(myRank);
       })
       .catch((err: unknown) => {
+        if (!live) return;
         setEntries([]);
         setMe(null);
         showGameToast(getErrorMessage(err, 'Não foi possível carregar o ranking.'), {
           variant: 'error',
         });
       })
-      .finally(() => setLoading(false));
+      .finally(() => { if (live) setLoading(false); });
+    return () => { live = false; };
   }, [metric, reloadTick]);
 
   useEffect(() => {

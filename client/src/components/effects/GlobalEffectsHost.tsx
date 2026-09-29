@@ -34,11 +34,6 @@ const TransientRewardHud = recoverEffect('TransientRewardHud', () =>
 const LevelUpOverlay = lazy(() =>
   import('@/components/effects/LevelUpOverlay').then((module) => ({ default: module.LevelUpOverlay })),
 );
-const CursorEffects = recoverEffect('CursorEffects', () =>
-  import('@/components/effects/CursorEffects').then((module) => ({
-    default: module.CursorEffects as ComponentType<unknown>,
-  })),
-);
 const CosmeticUnlockCelebration = recoverEffect('CosmeticUnlockCelebration', () =>
   import('@/components/cosmetics/CosmeticUnlockCelebration').then((module) => ({
     default: module.CosmeticUnlockCelebration as ComponentType<unknown>,
@@ -127,9 +122,6 @@ export function GlobalEffectsHost() {
           )}
         </AnimatePresence>
 
-        <MiniErrorBoundary>
-          <CursorEffects />
-        </MiniErrorBoundary>
         <MiniErrorBoundary>
           <TransientRewardHud />
         </MiniErrorBoundary>

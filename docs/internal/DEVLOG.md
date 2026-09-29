@@ -4,6 +4,15 @@ Memória curta de desenvolvimento para continuidade entre agentes e sessões.
 
 O Git continua sendo a fonte de verdade do histórico detalhado.
 
+## 2026-09-29
+
+### Performance e carregamento
+
+- Cursor trail/ripple global removidos; Lottie lazy, animações em loop e MyPlant pausados fora da tela; prewarm de celebração condicionado a evento.
+- Notificações compartilham snapshots por conta: três retornos à aba passaram de 12 GETs derivados/3 loaders para zero dentro do TTL. Respostas antigas protegidas em Amigos/Ranking.
+- Profiling em produção identificou retenção da LUT do Three e de projeções compartilhadas do Framer Motion. Corrigidas; 30 ciclos finais mantiveram DOM/listeners constantes após aquecimento e heap próximo de platô.
+- Overflow de MyPlant/Admin a 768 px corrigido. Chunk principal caiu de 774,10 para aproximadamente 399 kB; 3D continua lazy. Detalhes, limitações e evidências locais em `EVOLYN_PERFORMANCE_CHECKPOINT.md`.
+
 ## 2026-09-28
 
 ### Admin Control Center

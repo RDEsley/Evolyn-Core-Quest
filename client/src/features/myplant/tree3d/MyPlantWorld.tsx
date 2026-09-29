@@ -4,6 +4,7 @@ import { OrthographicCamera, type Group } from 'three';
 import { EvolynVoxelTree } from './EvolynVoxelTree';
 import { frameMyPlantCamera, stepPlantCameraYawReturn } from './camera-framing';
 import { capturePlantWorld } from './capture-plant-world';
+import { trackRendererLookupTexture } from './renderer-texture-scope';
 import { MyPlantTreeFallback } from './MyPlantTreeFallback';
 import { AmbientTreeParticles, FloatingLeafVoxels, WateringParticles } from './TreeParticles';
 import { VoxelGround } from './VoxelGround';
@@ -49,6 +50,7 @@ function WorldScene({ stage, growthDay, seed, theme = 'default', appearance, qua
   const camera = useThree((state) => state.camera);
   const size = useThree((state) => state.size);
   const gl = useThree((state) => state.gl);
+  const scene = useThree((state) => state.scene);
   const invalidate = useThree((state) => state.invalidate);
   const worldRef = useRef<Group>(null);
   const collectPassiveClaimRef = useRef<(() => void) | null>(null);
@@ -58,6 +60,8 @@ function WorldScene({ stage, growthDay, seed, theme = 'default', appearance, qua
   }, []);
   const palette = useMemo(() => resolvePlantPalette(theme, appearance), [appearance, theme]);
   const growth = useMemo(() => resolvePlantTreeGrowth(growthDay, stage), [growthDay, stage]);
+
+  useLayoutEffect(() => trackRendererLookupTexture(scene), [scene]);
 
   useLayoutEffect(() => {
     frameMyPlantCamera(camera as OrthographicCamera, size.width, size.height, growth.height);

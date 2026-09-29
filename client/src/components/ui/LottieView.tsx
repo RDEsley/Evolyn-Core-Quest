@@ -1,42 +1,20 @@
-import { useEffect } from 'react';
-import { useLottie } from 'lottie-react';
+import { Suspense } from 'react';
+import { lazyWithRecovery } from '@/lib/lazy-with-recovery';
 
-/** Renderiza um JSON Lottie já carregado (ver `useLottieAsset`) — fonte única pro app inteiro. */
-export function LottieView({
-  data,
-  loop,
-  cover = false,
-  speed = 1,
-  contain = false,
-  onComplete,
-}: {
+const LottieRenderer = lazyWithRecovery('LottieRenderer', () => import('./LottieRenderer'));
+
+export interface LottieViewProps {
   data: unknown | null;
   loop: boolean;
   cover?: boolean;
   contain?: boolean;
   speed?: number;
   onComplete?: () => void;
-}) {
-  const { View, setSpeed, animationItem } = useLottie(
-    {
-      animationData: data ?? undefined,
-      loop,
-      rendererSettings: cover
-        ? { preserveAspectRatio: 'xMidYMin slice' }
-        : contain
-          ? { preserveAspectRatio: 'xMidYMid meet' }
-          : undefined,
-    },
-    { width: '100%', height: '100%' },
-  );
-  useEffect(() => {
-    setSpeed(speed);
-  }, [setSpeed, speed]);
-  useEffect(() => {
-    if (!animationItem || !onComplete || loop) return undefined;
-    const handler = () => onComplete();
-    animationItem.addEventListener('complete', handler);
-    return () => animationItem.removeEventListener('complete', handler);
-  }, [animationItem, loop, onComplete]);
-  return View;
+}
+
+/** Keep the animation engine out of the shell until an actual animation is shown. */
+export function LottieView(props: LottieViewProps) {
+  const placeholder = <div aria-hidden style={{ width: '100%', height: '100%' }} />;
+  if (!props.data) return placeholder;
+  return <Suspense fallback={placeholder}><LottieRenderer {...props} /></Suspense>;
 }

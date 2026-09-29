@@ -1,10 +1,11 @@
-import { lazy, Suspense, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
+import { Suspense, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { lazyWithRecovery } from '@/lib/lazy-with-recovery';
 import type { GardenTime, PlantAppearance, PlantExpression, PlantStage } from '@shared/myplant';
 import type { LeafFlightSpawn } from '@/lib/leaf-flight';
-import type { EvolynTreeQuality, EvolynTreeTheme } from './tree3d/tree3d.types';
+import type { EvolynTreeQuality, EvolynTreeTheme, MyPlantWorldProps } from './tree3d/tree3d.types';
 import { MyPlantTreeFallback } from './tree3d/MyPlantTreeFallback';
 
-const MyPlantWorld = lazy(() => import('./tree3d/MyPlantWorld').then((module) => ({ default: module.MyPlantWorld })));
+const MyPlantWorld = lazyWithRecovery<MyPlantWorldProps>('MyPlantWorld', () => import('./tree3d/MyPlantWorld').then((module) => ({ default: module.MyPlantWorld })));
 
 interface Props {
   stage: PlantStage;
@@ -55,6 +56,8 @@ export function MyPlantScene({
   onCaptureReady,
   children,
 }: Props) {
+  const sceneRef = useRef<HTMLDivElement>(null);
+  const [inViewport, setInViewport] = useState(true);
   const [documentVisible, setDocumentVisible] = useState(
     () => typeof document === 'undefined' || document.visibilityState !== 'hidden',
   );
@@ -76,11 +79,19 @@ export function MyPlantScene({
     return () => query.removeEventListener('change', syncMotion);
   }, []);
 
-  const animated = !staticRender && documentVisible && !reducedMotion;
+  useEffect(() => {
+    if (!sceneRef.current || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(([entry]) => setInViewport(entry.isIntersecting));
+    observer.observe(sceneRef.current);
+    return () => observer.disconnect();
+  }, []);
+
+  const animated = !staticRender && documentVisible && inViewport && !reducedMotion;
   const day = Math.max(0, Math.min(30, growthDay ?? 0));
 
   return (
     <div
+      ref={sceneRef}
       className={['myplant-scene', `myplant-scene--${reaction}`, staticRender && 'myplant-scene--static', !documentVisible && 'myplant-scene--paused', className].filter(Boolean).join(' ')}
       data-growth-day={day}
       data-motion={animated ? 'animated' : 'static'}
