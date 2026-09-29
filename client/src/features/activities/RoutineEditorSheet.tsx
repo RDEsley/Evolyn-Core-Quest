@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Check, Clock3, X } from 'lucide-react';
-import { Modal } from '@/components/ui/Modal';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Check, Clock3 } from 'lucide-react';
+import { AppSurface } from '@/components/ui/AppSurface';
 import { GameButton } from '@/components/ui/GameButton';
 import { PickerField } from '@/components/ui/PickerField';
 import {
@@ -31,7 +31,7 @@ const SCHEDULE_OPTIONS: ReadonlyArray<{ id: ActivityScheduleKind; label: string 
   { id: 'daily', label: 'Todos os dias' },
   { id: 'weekdays', label: 'Dias da semana' },
   { id: 'once', label: 'Data específica' },
-  { id: 'unscheduled', label: 'Quando eu quiser' },
+  { id: 'unscheduled', label: 'Qualquer horário' },
 ];
 
 const CREATE_STEPS = ['Montar rotina', 'Agenda', 'Revisar'] as const;
@@ -55,7 +55,7 @@ function describeAgenda(
   weekdays: number[],
   onceDate: string,
 ): string {
-  if (kind === 'unscheduled') return 'Quando eu quiser';
+  if (kind === 'unscheduled') return 'Qualquer horário';
   if (kind === 'daily') return 'Todos os dias';
   if (kind === 'once') return formatOnceLabel(onceDate);
   if (weekdays.length === 0) return 'Dias da semana';
@@ -103,16 +103,24 @@ export function RoutineEditorSheet({
   const [busy, setBusy] = useState(false);
   const [archiving, setArchiving] = useState(false);
   const [staleRemovedCount, setStaleRemovedCount] = useState(0);
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const editorDataRef = useRef({ routine, initialDraft, activities });
+  const editorKey = `${open ? 'open' : 'closed'}:${routine?.id ?? 'create'}:${initialDraft?.id ?? 'manual'}`;
+
+  useEffect(() => {
+    editorDataRef.current = { routine, initialDraft, activities };
+  }, [routine, initialDraft, activities]);
 
   useEffect(() => {
     if (!open) return;
-    const liveIds = new Set(activities.map((activity) => activity.id));
-    if (routine) {
-      setName(routine.name);
-      const health = resolveRoutineHealth(routine, liveIds);
+    const { routine: currentRoutine, initialDraft: currentDraft, activities: currentActivities } = editorDataRef.current;
+    const liveIds = new Set(currentActivities.map((activity) => activity.id));
+    if (currentRoutine) {
+      setName(currentRoutine.name);
+      const health = resolveRoutineHealth(currentRoutine, liveIds);
       setStaleRemovedCount(health.unavailableItems);
       setItems(
-        (routine.items ?? [])
+        (currentRoutine.items ?? [])
           .slice()
           .sort((a, b) => a.position - b.position)
           .filter((item) => liveIds.has(item.activity_id))
@@ -122,34 +130,35 @@ export function RoutineEditorSheet({
             reminder_enabled: item.reminder_enabled ?? false,
           })),
       );
-      const schedule = routine.schedule;
+      const schedule = currentRoutine.schedule;
       setScheduleKind(schedule.kind);
       setWeekdays(schedule.weekdays ?? []);
       setOnceDate(schedule.once_at ? schedule.once_at.slice(0, 10) : '');
       setTime(schedule.times?.[0] ?? '');
-      setReminderEnabled(routine.reminder?.enabled ?? false);
+      setReminderEnabled(currentRoutine.reminder?.enabled ?? false);
       setEditTab('rotina');
     } else {
-      setName(initialDraft?.name ?? '');
+      setName(currentDraft?.name ?? '');
       setItems(
-        (initialDraft?.activityIds ?? []).map((activityId) => ({
+        (currentDraft?.activityIds ?? []).map((activityId) => ({
           activity_id: activityId,
           scheduled_time: null,
           reminder_enabled: false,
         })),
       );
       setStaleRemovedCount(0);
-      setScheduleKind(initialDraft?.schedule.kind ?? 'daily');
-      setWeekdays(initialDraft?.schedule.weekdays ?? []);
+      setScheduleKind(currentDraft?.schedule.kind ?? 'daily');
+      setWeekdays(currentDraft?.schedule.weekdays ?? []);
       setOnceDate('');
-      setTime(initialDraft?.schedule.times?.[0] ?? '');
-      setReminderEnabled(initialDraft?.reminderEnabled ?? false);
+      setTime(currentDraft?.schedule.times?.[0] ?? '');
+      setReminderEnabled(currentDraft?.reminderEnabled ?? false);
       setCreateStep(0);
     }
     setExpandedItemId(null);
     setBusy(false);
     setArchiving(false);
-  }, [open, routine, initialDraft, activities]);
+    setHasUnsavedChanges(false);
+  }, [editorKey, open]);
 
   const activityById = useMemo(
     () => new Map(activities.map((activity) => [activity.id, activity])),
@@ -167,6 +176,11 @@ export function RoutineEditorSheet({
   const canAdvanceStep0 = name.trim().length > 0 && selectedActivities.length > 0 && !busy;
   const canSubmit = name.trim().length > 0 && selectedActivities.length > 0 && !busy;
   const scheduled = scheduleKind !== 'unscheduled';
+  const requestClose = () => {
+    if (busy || archiving) return;
+    if (hasUnsavedChanges && !window.confirm('Descartar a rotina que ainda não foi salva?')) return;
+    onClose();
+  };
 
   const reminderCount = (() => {
     if (!scheduled) return 0;
@@ -187,6 +201,7 @@ export function RoutineEditorSheet({
   })();
 
   const toggleActivity = (activityId: string) => {
+    setHasUnsavedChanges(true);
     setItems((current) => {
       const exists = current.some((item) => item.activity_id === activityId);
       if (exists) {
@@ -201,6 +216,7 @@ export function RoutineEditorSheet({
   };
 
   const updateItem = (activityId: string, patch: Partial<RoutineItemInput>) => {
+    setHasUnsavedChanges(true);
     setItems((current) =>
       current.map((item) => (item.activity_id === activityId ? { ...item, ...patch } : item)),
     );
@@ -239,6 +255,7 @@ export function RoutineEditorSheet({
   };
 
   const skipSchedule = () => {
+    setHasUnsavedChanges(true);
     setScheduleKind('unscheduled');
     setTime('');
     setReminderEnabled(false);
@@ -412,6 +429,7 @@ export function RoutineEditorSheet({
               type="button"
               className={`activity-template${selected ? ' activity-template--on' : ''}`}
               onClick={() => {
+                setHasUnsavedChanges(true);
                 setScheduleKind(option.id);
                 if (option.id === 'unscheduled') {
                   setReminderEnabled(false);
@@ -432,6 +450,7 @@ export function RoutineEditorSheet({
                       aria-pressed={weekdays.includes(value)}
                       onClick={() => {
                         void selectionHaptic();
+                        setHasUnsavedChanges(true);
                         setWeekdays((current) =>
                           current.includes(value)
                             ? current.filter((day) => day !== value)
@@ -451,7 +470,10 @@ export function RoutineEditorSheet({
                 label="Data da rotina"
                 emptyLabel="Selecionar data"
                 value={onceDate}
-                onChange={(event) => setOnceDate(event.target.value)}
+                onChange={(event) => {
+                  setHasUnsavedChanges(true);
+                  setOnceDate(event.target.value);
+                }}
               />
             )}
           </div>
@@ -466,7 +488,10 @@ export function RoutineEditorSheet({
             emptyLabel="Selecionar horário"
             icon={<Clock3 size={14} aria-hidden />}
             value={time}
-            onChange={(event) => setTime(event.target.value)}
+            onChange={(event) => {
+              setHasUnsavedChanges(true);
+              setTime(event.target.value);
+            }}
           />
           {time && (
             <label className="flex flex-col gap-1 text-sm font-bold text-stone-700">
@@ -477,11 +502,15 @@ export function RoutineEditorSheet({
                   onChange={(event) => {
                     const next = event.target.checked;
                     if (!next) {
+                      setHasUnsavedChanges(true);
                       setReminderEnabled(false);
                       return;
                     }
                     void ensureCanEnableReminder().then((ok) => {
-                      if (ok) setReminderEnabled(true);
+                      if (ok) {
+                        setHasUnsavedChanges(true);
+                        setReminderEnabled(true);
+                      }
                     });
                   }}
                 />
@@ -502,7 +531,7 @@ export function RoutineEditorSheet({
   );
 
   return (
-    <Modal open={open} onClose={onClose} labelledBy="routine-editor-title" autoFocus={false}>
+    <AppSurface open={open} onClose={requestClose} labelledBy="routine-editor-title" className="routine-editor-workspace" showCloseButton>
       <div className="routine-editor p-4">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
@@ -515,9 +544,6 @@ export function RoutineEditorSheet({
               {title}
             </h2>
           </div>
-          <button type="button" className="game-icon-btn" aria-label="Fechar" onClick={onClose}>
-            <X size={18} aria-hidden />
-          </button>
         </div>
 
         {isEdit && (
@@ -559,7 +585,10 @@ export function RoutineEditorSheet({
               maxLength={40}
               placeholder="Ex.: Segunda-feira, Manhã, Pós-treino"
               value={name}
-              onChange={(event) => setName(event.target.value)}
+              onChange={(event) => {
+                setHasUnsavedChanges(true);
+                setName(event.target.value);
+              }}
             />
             <p className="mt-3 text-[0.7rem] font-extrabold uppercase tracking-wide text-stone-400">
               Atividades
@@ -650,7 +679,7 @@ export function RoutineEditorSheet({
             </>
           ) : createStep === 0 ? (
             <>
-              <GameButton variant="secondary" disabled={busy} onClick={onClose}>
+              <GameButton variant="secondary" disabled={busy} onClick={requestClose}>
                 Cancelar
               </GameButton>
               <GameButton
@@ -685,6 +714,6 @@ export function RoutineEditorSheet({
           )}
         </div>
       </div>
-    </Modal>
+    </AppSurface>
   );
 }

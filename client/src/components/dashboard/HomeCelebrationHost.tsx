@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
+import { useLocation } from 'react-router-dom';
 import { LottieView } from '@/components/ui/LottieView';
 import { useLottieAsset } from '@/hooks/useLottieAsset';
 import {
@@ -29,15 +30,18 @@ import { Capacitor } from '@capacitor/core';
 const FIRE_STREAK_URL = '/assets/fire-streak.json';
 
 /**
- * Timeline streak_up (~5s normal). Número antigo visível → flip → impacto → novo.
- * Sem dismiss por toque.
+ * Timeline streak_up (~5s): número anterior, saída atenuada, novo número e fogo.
+ * Não é dismissível pelo toque.
  */
-const STREAK_HOLD_FROM_MS = 700;
-const STREAK_SPIN_MS = 780;
-const STREAK_IMPACT_MS = STREAK_HOLD_FROM_MS + STREAK_SPIN_MS;
-const STREAK_HOLD_AFTER_MS = 3400;
-const STREAK_TOTAL_MS = STREAK_IMPACT_MS + STREAK_HOLD_AFTER_MS + 280;
-const STREAK_REDUCED_MS = 1100;
+const STREAK_HOLD_FROM_MS = 720;
+const STREAK_FADE_MS = 320;
+const STREAK_EXIT_MS = 320;
+const STREAK_IMPACT_MS = STREAK_HOLD_FROM_MS + STREAK_FADE_MS + STREAK_EXIT_MS;
+const STREAK_SETTLE_MS = 420;
+const STREAK_HOLD_AFTER_MS = 3100;
+const STREAK_TOTAL_MS = STREAK_IMPACT_MS + STREAK_SETTLE_MS + STREAK_HOLD_AFTER_MS + 280;
+const STREAK_REDUCED_CHANGE_MS = 620;
+const STREAK_REDUCED_MS = 1550;
 const HOLD_FROZEN_MS = 3400;
 
 async function startCelebration(
@@ -46,6 +50,7 @@ async function startCelebration(
   showingRef: { current: boolean },
 ) {
   showingRef.current = true;
+  consumeHomeCelebration(next.id);
   const slot = next.kind === 'frozen' ? 'frozen' : 'streak';
   preloadEventSounds([next.kind === 'streak_up' ? 'streakUp' : 'frozenStreak']);
   await acquireFullscreenCelebration(slot);
@@ -63,9 +68,11 @@ async function startCelebration(
  */
 export function HomeCelebrationHost() {
   const reduceMotion = Boolean(useReducedMotion());
+  const { pathname } = useLocation();
+  const isHome = pathname === '/';
   const [event, setEvent] = useState<HomeCelebration | null>(null);
   const showingRef = useRef(false);
-  const streakBlocking = event?.kind === 'streak_up';
+  const streakBlocking = isHome && event?.kind === 'streak_up';
 
   useEffect(() => {
     setCelebrationNavLocked(streakBlocking);
@@ -123,17 +130,21 @@ export function HomeCelebrationHost() {
   }, [streakBlocking]);
 
   useEffect(() => {
+    if (!isHome) return undefined;
     const tryStart = () => {
-      if (showingRef.current) return;
+      if (!isHome || showingRef.current) return;
       const next = peekNextHomeCelebration();
       if (!next) return;
-      startCelebration(next, setEvent, showingRef);
+      void startCelebration(next, setEvent, showingRef);
     };
     tryStart();
     window.addEventListener(HOME_CELEBRATION_QUEUED_EVENT, tryStart);
 
+    return () => window.removeEventListener(HOME_CELEBRATION_QUEUED_EVENT, tryStart);
+  }, [isHome]);
+
+  useEffect(() => {
     return () => {
-      window.removeEventListener(HOME_CELEBRATION_QUEUED_EVENT, tryStart);
       setCelebrationNavLocked(false);
       stopStreakUpCeremonySound(80);
       stopFrozenStreakCeremonySound(80);
@@ -146,8 +157,7 @@ export function HomeCelebrationHost() {
   }, []);
 
   useEffect(() => {
-    if (!event) return;
-
+    if (!event || !isHome) return undefined;
     const timers: number[] = [];
     const finish = (holdMs: number) => {
       timers.push(
@@ -155,12 +165,11 @@ export function HomeCelebrationHost() {
           const slot = event.kind === 'frozen' ? 'frozen' : 'streak';
           if (event.kind === 'streak_up') stopStreakUpCeremonySound(140);
           else stopFrozenStreakCeremonySound(140);
-          consumeHomeCelebration(event.id);
           releaseFullscreenCelebration(slot);
           showingRef.current = false;
           setEvent(null);
           const leftover = peekNextHomeCelebration();
-          if (leftover) void startCelebration(leftover, setEvent, showingRef);
+          if (leftover && isHome) void startCelebration(leftover, setEvent, showingRef);
         }, holdMs),
       );
     };
@@ -174,12 +183,11 @@ export function HomeCelebrationHost() {
     return () => {
       for (const timer of timers) window.clearTimeout(timer);
     };
-  }, [event, reduceMotion]);
+  }, [event, isHome, reduceMotion]);
 
   const dismissFrozen = () => {
     if (!event || event.kind !== 'frozen') return;
     stopFrozenStreakCeremonySound(120);
-    consumeHomeCelebration(event.id);
     releaseFullscreenCelebration('frozen');
     showingRef.current = false;
     setEvent(null);
@@ -187,10 +195,10 @@ export function HomeCelebrationHost() {
 
   return (
     <AnimatePresence mode="wait">
-      {event?.kind === 'streak_up' && (
+      {isHome && event?.kind === 'streak_up' && (
         <StreakUpOverlay key={event.id} event={event} reduceMotion={reduceMotion} />
       )}
-      {event?.kind === 'frozen' && (
+      {isHome && event?.kind === 'frozen' && (
         <FrozenOverlay
           key={event.id}
           event={event}
@@ -209,22 +217,32 @@ interface StreakUpOverlayProps {
 
 function StreakUpOverlay({ event, reduceMotion }: StreakUpOverlayProps) {
   const fireData = useLottieAsset(FIRE_STREAK_URL, !reduceMotion);
-  const [phase, setPhase] = useState<'from' | 'spin' | 'impact' | 'to'>('from');
+  const [phase, setPhase] = useState<'from' | 'fade' | 'exit' | 'impact' | 'to'>('from');
   const hapticDone = useRef(false);
 
   useEffect(() => {
     if (reduceMotion) {
-      setPhase('to');
-      playStreakUpCeremonySound(playStreak);
-      if (!hapticDone.current) {
-        hapticDone.current = true;
-        void successHaptic();
-      }
-      return () => stopStreakUpCeremonySound(160);
+      setPhase('from');
+      const reveal = window.setTimeout(() => {
+        setPhase('to');
+        playStreakUpCeremonySound(playStreak);
+        if (!hapticDone.current) {
+          hapticDone.current = true;
+          void successHaptic();
+        }
+      }, STREAK_REDUCED_CHANGE_MS);
+      return () => {
+        window.clearTimeout(reveal);
+        stopStreakUpCeremonySound(160);
+      };
     }
 
     setPhase('from');
-    const spin = window.setTimeout(() => setPhase('spin'), STREAK_HOLD_FROM_MS);
+    const fade = window.setTimeout(() => setPhase('fade'), STREAK_HOLD_FROM_MS);
+    const exit = window.setTimeout(
+      () => setPhase('exit'),
+      STREAK_HOLD_FROM_MS + STREAK_FADE_MS,
+    );
     const impact = window.setTimeout(() => {
       setPhase('impact');
       playStreakUpCeremonySound(playStreak);
@@ -233,12 +251,16 @@ function StreakUpOverlay({ event, reduceMotion }: StreakUpOverlayProps) {
         void successHaptic();
       }
     }, STREAK_IMPACT_MS);
-    const to = window.setTimeout(() => setPhase('to'), STREAK_IMPACT_MS + 60);
+    const settle = window.setTimeout(
+      () => setPhase('to'),
+      STREAK_IMPACT_MS + STREAK_SETTLE_MS,
+    );
 
     return () => {
-      window.clearTimeout(spin);
+      window.clearTimeout(fade);
+      window.clearTimeout(exit);
       window.clearTimeout(impact);
-      window.clearTimeout(to);
+      window.clearTimeout(settle);
       stopStreakUpCeremonySound(160);
     };
   }, [event.id, reduceMotion]);
@@ -266,29 +288,40 @@ function StreakUpOverlay({ event, reduceMotion }: StreakUpOverlayProps) {
           className={`streak-cinema__fire${phase === 'to' ? ' streak-cinema__fire--rise' : ''}`}
           aria-hidden
         >
-          <LottieView data={fireData} loop contain />
+          <LottieView data={fireData} loop={false} contain />
         </div>
       ) : null}
       <motion.p
         key={`${phase}-${display}`}
-        className={`streak-cinema__number${phase === 'spin' ? ' streak-cinema__number--spin' : ''}${phase === 'impact' || phase === 'to' ? ' streak-cinema__number--burst' : ''}`}
+        className={`streak-cinema__number${phase === 'fade' || phase === 'exit' ? ' streak-cinema__number--fade' : ''}${reduceMotion && phase === 'from' ? ' streak-cinema__number--quiet-from' : ''}${phase === 'impact' || phase === 'to' ? ' streak-cinema__number--burst' : ''}`}
         initial={
-          reduceMotion
-            ? false
-            : phase === 'spin'
-              ? { scale: 1.06, rotateX: -28, filter: 'blur(1px)' }
-              : phase === 'impact' || phase === 'to'
-                ? { scale: 1.42, opacity: 0.88, rotateX: 18 }
-                : { scale: 0.94, opacity: 0.95 }
+          reduceMotion ? false : phase === 'fade'
+            ? { opacity: 1, scale: 1, filter: 'grayscale(0)' }
+            : phase === 'exit'
+              ? { opacity: 0.72, y: 0, scale: 1 }
+              : phase === 'impact'
+                ? { opacity: 0, y: -64, scale: 0.72, rotateX: -24 }
+                : phase === 'to'
+                  ? { opacity: 1, y: 0, scale: 1.12 }
+                  : { scale: 0.94, opacity: 0.95 }
         }
-        animate={{ scale: phase === 'spin' ? 1.1 : 1, opacity: 1, rotateX: 0, filter: 'blur(0px)' }}
+        animate={
+          reduceMotion ? { opacity: 1, scale: 1, y: 0 } : phase === 'fade'
+            ? { opacity: 0.72, scale: 0.98, filter: 'grayscale(1)' }
+            : phase === 'exit'
+              ? { opacity: 0, y: 26, scale: 0.82 }
+              : phase === 'impact'
+                ? { opacity: 1, y: 0, scale: 1.12, rotateX: 0 }
+                : { opacity: 1, y: 0, scale: 1, rotateX: 0 }
+        }
         transition={
-          reduceMotion
-            ? { duration: 0.2 }
-            : phase === 'spin'
-              ? { duration: STREAK_SPIN_MS / 1000, ease: 'easeInOut' }
-              : { type: 'spring', stiffness: 380, damping: 16 }
+          reduceMotion ? { duration: 0 } : phase === 'fade' || phase === 'exit'
+            ? { duration: 0.28, ease: 'easeOut' }
+            : phase === 'impact'
+              ? { type: 'spring', stiffness: 340, damping: 18 }
+              : { type: 'spring', stiffness: 220, damping: 20 }
         }
+        data-phase={phase}
       >
         {display}
       </motion.p>

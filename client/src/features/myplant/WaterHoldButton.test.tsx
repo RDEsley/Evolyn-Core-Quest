@@ -35,6 +35,7 @@ describe('WaterHoldButton', () => {
 
     const button = screen.getByRole('button', { name: `Segure para regar com ${amountMl} mililitros` });
     expect(button).toHaveTextContent(`${amountMl} ml`);
+    expect(button).toHaveTextContent(/segure/i);
 
     fireEvent.keyDown(button, { key: ' ' });
     act(() => frame?.(1_500));

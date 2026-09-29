@@ -8,6 +8,7 @@ import {
 } from '@shared/myplant';
 
 interface MyPlantReminderPanelProps {
+  id?: string;
   settings: PlantSettings;
   saving: boolean;
   recommendedGoalMl: number;
@@ -18,6 +19,7 @@ interface MyPlantReminderPanelProps {
 const STANDARD_GOALS = [1000, 1500, 2000, 2500, 3000, 3500];
 
 export function MyPlantReminderPanel({
+  id,
   settings,
   saving,
   recommendedGoalMl,
@@ -52,7 +54,7 @@ export function MyPlantReminderPanel({
   };
 
   return (
-    <section className="myplant-reminders-view" aria-labelledby="myplant-reminders-title">
+    <section id={id} className="myplant-reminders-view" aria-labelledby="myplant-reminders-title">
       <header className="myplant-reminders-view__head">
         <span aria-hidden><BellRing strokeWidth={2.7} /></span>
         <div>

@@ -8,9 +8,10 @@ interface Props {
   rewards: PlantGrowthReward[];
   claimingDay: number | null;
   onClaim: (day: number, origin: HTMLElement) => void;
+  onOpenGift: (day: number, origin: HTMLElement) => void;
 }
 
-export function GrowthTrack({ growthDay, plantAgeLabel, rewards, claimingDay, onClaim }: Props) {
+export function GrowthTrack({ growthDay, plantAgeLabel, rewards, claimingDay, onClaim, onOpenGift }: Props) {
   return (
     <section className="myplant-panel myplant-growth-panel" aria-labelledby="growth-track-title">
       <header>
@@ -22,22 +23,36 @@ export function GrowthTrack({ growthDay, plantAgeLabel, rewards, claimingDay, on
       </header>
       <div className="myplant-growth-track" role="list">
         {rewards.map((reward) => (
-          <button
-            key={reward.day}
-            type="button"
-            role="listitem"
-            className={`myplant-growth-day myplant-growth-day--${reward.status}`}
-            disabled={reward.status !== 'claimable' || claimingDay !== null}
-            onClick={(event) => onClaim(reward.day, event.currentTarget)}
-            aria-label={`Dia ${reward.day}. ${reward.status === 'claimable' ? 'Recompensa disponível, coletar' : reward.status === 'claimed' ? 'Recompensa coletada' : 'Recompensa bloqueada'}`}
-          >
-            <span>{reward.status === 'claimed' ? <Check aria-hidden /> : reward.status === 'locked' ? <LockKeyhole aria-hidden /> : <Gift aria-hidden />}</span>
-            <strong>Dia {reward.day}</strong>
-            <small>
-              {reward.leaves > 0 ? <><GameLeafIcon size={13} /> {reward.leaves}</> : null}
-              {reward.golden_leaves > 0 ? <><GoldenLeafIcon size={13} /> {reward.golden_leaves}</> : null}
-            </small>
-          </button>
+          (() => {
+            const isMega = reward.day === 30;
+            const label = isMega ? 'Mega Gift' : `Dia ${reward.day}`;
+            const state = reward.status === 'claimable'
+              ? 'presente liberado, toque para colocar no jardim'
+              : reward.status === 'gift_pending'
+                ? 'presente disponível no jardim, toque para abrir'
+                : reward.status === 'claimed' ? 'presente aberto' : 'presente bloqueado';
+            return (
+              <div key={reward.day} role="listitem" className="myplant-growth-track__item">
+                <button
+                  type="button"
+                  className={`myplant-growth-day myplant-growth-day--${reward.status}`}
+                  disabled={reward.status === 'claimed' || reward.status === 'locked' || claimingDay !== null}
+                  onClick={(event) => reward.status === 'gift_pending'
+                    ? onOpenGift(reward.day, event.currentTarget)
+                    : onClaim(reward.day, event.currentTarget)}
+                  aria-label={`${label}. ${state}`}
+                >
+                  <span>{reward.status === 'claimed' ? <Check aria-hidden /> : reward.status === 'locked' ? <LockKeyhole aria-hidden /> : <Gift aria-hidden />}</span>
+                  <strong>{label}</strong>
+                  <small>
+                    {reward.status === 'gift_pending' ? <em>No jardim</em> : null}
+                    {reward.leaves > 0 ? <><GameLeafIcon size={13} /> {reward.leaves}</> : null}
+                    {reward.golden_leaves > 0 ? <><GoldenLeafIcon size={13} /> {reward.golden_leaves}</> : null}
+                  </small>
+                </button>
+              </div>
+            );
+          })()
         ))}
       </div>
       {growthDay >= 30 ? <p className="myplant-growth-complete">Sua planta está completa e continua ativa. O cuidado não termina aqui.</p> : null}

@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
-import { CalendarDays, Clock3, Pencil, Tag, Trash2, X } from 'lucide-react';
-import { Modal } from '@/components/ui/Modal';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { CalendarDays, Clock3, Pencil, Tag, Trash2 } from 'lucide-react';
+import { AppSurface } from '@/components/ui/AppSurface';
 import { GameButton } from '@/components/ui/GameButton';
 import { showGameToast } from '@/lib/game-toast';
 import { PickerField } from '@/components/ui/PickerField';
@@ -19,7 +19,7 @@ const WEEKDAYS = [
 
 function scheduleLabel(activity: ActivityRecord): string {
   const schedule = activity.schedule;
-  if (!schedule || schedule.kind === 'unscheduled') return 'Quando eu quiser';
+  if (!schedule || schedule.kind === 'unscheduled') return 'Qualquer horário';
   if (schedule.kind === 'daily') return 'Todos os dias';
   if (schedule.weekdays?.length) {
     const labels = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
@@ -57,23 +57,29 @@ export function ActivityDetailsSheet({
   const [timeChanged, setTimeChanged] = useState(false);
   const [scheduleChanged, setScheduleChanged] = useState(false);
   const [saving, setSaving] = useState(false);
+  const activityRef = useRef(activity);
 
   useEffect(() => {
-    if (!open || !activity) return;
+    activityRef.current = activity;
+  }, [activity]);
+
+  useEffect(() => {
+    const currentActivity = activityRef.current;
+    if (!open || !currentActivity) return;
     setMode('view');
     setNote('');
     setValue('');
     setMinimum(false);
-    setName(activity.name);
-    setCategory(activity.category);
-    const schedule = activity.schedule;
+    setName(currentActivity.name);
+    setCategory(currentActivity.category);
+    const schedule = currentActivity.schedule;
     const isFlex = !schedule || schedule.kind === 'unscheduled';
     setFlexible(isFlex);
     setDays(schedule?.weekdays?.length ? [...schedule.weekdays] : schedule?.kind === 'daily' ? [0, 1, 2, 3, 4, 5, 6] : []);
     setTime(schedule?.times?.[0] ?? '');
     setTimeChanged(false);
     setScheduleChanged(false);
-  }, [open, activity]);
+  }, [open, activity?.id]);
 
   const categoryLabel = useMemo(
     () => ACTIVITY_CATEGORIES.find((entry) => entry.id === activity?.category)?.label ?? 'Outro',
@@ -82,7 +88,34 @@ export function ActivityDetailsSheet({
 
   if (!occurrence || !activity) return null;
 
+  const editHasChanges =
+    name !== activity.name ||
+    category !== activity.category ||
+    scheduleChanged ||
+    timeChanged;
+  const hasUnsubmittedLog = Boolean(note.trim() || value.trim() || minimum);
+  const requestClose = () => {
+    if (saving) return;
+    if ((mode === 'edit' && editHasChanges) || (mode === 'view' && hasUnsubmittedLog)) {
+      if (!window.confirm('Descartar as alterações não salvas?')) return;
+    }
+    onClose();
+  };
+  const cancelEdit = () => {
+    if (editHasChanges && !window.confirm('Descartar as alterações desta atividade?')) return;
+    setName(activity.name);
+    setCategory(activity.category);
+    const schedule = activity.schedule;
+    setFlexible(!schedule || schedule.kind === 'unscheduled');
+    setDays(schedule?.weekdays?.length ? [...schedule.weekdays] : schedule?.kind === 'daily' ? [0, 1, 2, 3, 4, 5, 6] : []);
+    setTime(schedule?.times?.[0] ?? '');
+    setTimeChanged(false);
+    setScheduleChanged(false);
+    setMode('view');
+  };
+
   const submitEdit = async () => {
+    if (saving) return;
     setSaving(true);
     try {
       const scheduled = !flexible && days.length > 0;
@@ -112,6 +145,10 @@ export function ActivityDetailsSheet({
       });
       setMode('view');
       onClose();
+    } catch (error) {
+      showGameToast(error instanceof Error ? error.message : 'Não foi possível salvar a atividade.', {
+        variant: 'error',
+      });
     } finally {
       setSaving(false);
     }
@@ -120,20 +157,12 @@ export function ActivityDetailsSheet({
   const timeLabel = activity.schedule?.times?.length ? activity.schedule.times.join(' · ') : 'Sem horário fixo';
 
   return (
-    <Modal open={open} onClose={onClose} labelledBy="activity-details-title" autoFocus={false}>
-      <div className="p-4">
+    <AppSurface open={open} onClose={requestClose} labelledBy="activity-details-title" className="activity-details-workspace" showCloseButton closeButtonLabel="Fechar detalhes">
+      <div className="activity-details-workspace__content">
         <div className="activity-details-header">
           <h2 id="activity-details-title" className="game-section-title activity-details-header__title">
             {mode === 'edit' ? 'Editar atividade' : occurrence.name}
           </h2>
-          <button
-            type="button"
-            className="activity-details-header__close"
-            aria-label="Fechar detalhes"
-            onClick={onClose}
-          >
-            <X size={18} aria-hidden />
-          </button>
         </div>
 
         {mode === 'view' ? (
@@ -239,7 +268,7 @@ export function ActivityDetailsSheet({
             )}
           </>
         ) : (
-          <div className="mt-2 flex flex-col gap-3">
+          <div className="activity-details-edit-form mt-2 flex flex-col gap-3">
             <input
               className="game-input w-full"
               maxLength={ACTIVITY_NAME_MAX}
@@ -289,7 +318,7 @@ export function ActivityDetailsSheet({
                 setScheduleChanged(true);
               }}
             >
-              Quando eu quiser
+              Qualquer horário
             </button>
             <PickerField
               type="time"
@@ -302,8 +331,8 @@ export function ActivityDetailsSheet({
                 setScheduleChanged(true);
               }}
             />
-            <div className="flex gap-2">
-              <GameButton variant="secondary" onClick={() => setMode('view')}>
+            <div className="activity-details-edit-form__actions flex gap-2">
+              <GameButton variant="secondary" onClick={cancelEdit}>
                 Cancelar
               </GameButton>
               <GameButton className="flex-1" disabled={saving} onClick={() => void submitEdit()}>
@@ -313,6 +342,6 @@ export function ActivityDetailsSheet({
           </div>
         )}
       </div>
-    </Modal>
+    </AppSurface>
   );
 }

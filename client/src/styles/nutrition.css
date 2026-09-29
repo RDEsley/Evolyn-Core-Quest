@@ -1918,6 +1918,48 @@
   min-width: 0;
 }
 
+.nutrition-refresh-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border: 1px solid #d9c58e;
+  border-radius: 0.85rem;
+  padding: 0.7rem 0.85rem;
+  color: #514322;
+  background: #fff9e9;
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+.nutrition-refresh-notice button {
+  flex: none;
+  min-height: 2.5rem;
+  border: 1px solid #b89b50;
+  border-radius: 0.65rem;
+  padding: 0.4rem 0.65rem;
+  color: #433617;
+  background: #fffdf7;
+  font-weight: 750;
+}
+
+.nutrition-refresh-notice button:focus-visible {
+  outline: 3px solid #087c66;
+  outline-offset: 2px;
+}
+
+.nutrition-refresh-notice button:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+@media (max-width: 390px) {
+  .nutrition-refresh-notice {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}
+
 @media (max-width: 350px) {
   .nutrition-tabs { gap: 0.15rem; padding: 0.2rem; }
   .nutrition-tabs button { gap: 0.2rem; padding-inline: 0.3rem; font-size: 0.8125rem; }

@@ -8,7 +8,7 @@
 import { getTodaySaoPaulo, getWeekStartSaoPaulo } from '../utils/timezone.js';
 
 export type QuestScope = 'daily' | 'weekly' | 'monthly';
-export type QuestDomain = 'training' | 'activity' | 'nutrition' | 'general';
+export type QuestDomain = 'training' | 'activity' | 'nutrition' | 'myplant' | 'general';
 
 export interface QuestDefinition {
   id: string;
@@ -70,6 +70,9 @@ export interface QuestContext {
   recipesLoggedThisWeek: number;
   /** Eventos de receita logados neste mês. */
   recipesLoggedThisMonth: number;
+  /** Planta equipada existente; a rega é derivada do agregado diário persistido. */
+  hasMyPlant: boolean;
+  wateredMyPlantToday: boolean;
 }
 
 export const QUEST_DAILY_XP_BUDGET = 30;
@@ -228,6 +231,17 @@ export const QUEST_TEMPLATE_POOL: readonly QuestDefinition[] = [
     xp: 10,
     eligible: (ctx) => ctx.nutritionSetup,
     progress: (ctx) => Math.min(ctx.mealsLoggedToday, 1),
+  },
+  {
+    id: 'daily_myplant_care',
+    scope: 'daily',
+    domain: 'myplant',
+    title: 'Cuidado vivo',
+    description: 'Regue sua MyPlant uma vez hoje',
+    goal: 1,
+    xp: 10,
+    eligible: (ctx) => ctx.hasMyPlant,
+    progress: (ctx) => (ctx.wateredMyPlantToday ? 1 : 0),
   },
 
   // ——— Weekly ———
@@ -492,7 +506,7 @@ function stablePick<T extends { id: string }>(
 
 /**
  * Seleção diária: ranking estável + preferência por misturar domínios
- * (training / activity / nutrition) quando há opções elegíveis — sem forçar
+ * (training / activity / nutrition / myplant) quando há opções elegíveis — sem forçar
  * domínio ausente no pool.
  */
 function stablePickDaily(

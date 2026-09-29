@@ -23,6 +23,9 @@ export interface AppContextValue {
   exercises: IExerciseDocument[];
   stats: DashboardStats | null;
   daySnapshot: DaySnapshot | null;
+  daySnapshotLoading: boolean;
+  daySnapshotError: boolean;
+  refreshDaySnapshot: () => Promise<void>;
   history: IWorkoutHistoryDocument[];
   customWorkout: WorkoutQueueItem[];
   customWorkoutName: string;
@@ -47,7 +50,7 @@ export interface AppContextValue {
   setCustomWorkoutName: (nome: string) => void;
   setSelectedRepSchemeId: (nivel: NivelUsuario, schemeId: string) => void;
   flushPendingUserDados: () => Promise<void>;
-  saveWorkoutPreset: (preset: SavedWorkoutPreset) => SavedWorkoutPreset[];
+  saveWorkoutPreset: (preset: SavedWorkoutPreset) => Promise<boolean>;
   getRepSchemes: (nivel: NivelUsuario) => StoredRepScheme[];
   saveRepSchemes: (nivel: NivelUsuario, schemes: StoredRepScheme[]) => StoredRepScheme[];
   setRepSchemeConfiguration: (

@@ -11,13 +11,14 @@ const HOLD_MS = 1_500;
 
 interface Props {
   busy: boolean;
+  previewOnly?: boolean;
   amountMl: number;
   completeToday?: boolean;
   onComplete: (amountMl: number) => Promise<void>;
   onHoldingChange?: (holding: boolean, progress: number, amountMl: number) => void;
 }
 
-export function WaterHoldButton({ amountMl, busy, completeToday = false, onComplete, onHoldingChange }: Props) {
+export function WaterHoldButton({ amountMl, busy, previewOnly = false, completeToday = false, onComplete, onHoldingChange }: Props) {
   const [progress, setProgress] = useState(0);
   const [progressAmountMl, setProgressAmountMl] = useState(amountMl);
   const frame = useRef<number | undefined>(undefined);
@@ -126,20 +127,22 @@ export function WaterHoldButton({ amountMl, busy, completeToday = false, onCompl
     frame.current = requestAnimationFrame(tick);
   };
 
-  const label = busy
+  const label = previewOnly
+    ? 'Prévia QA'
+    : busy
     ? 'Regando…'
     : completeToday
       ? 'Cuidado feito'
       : progress > 0.02
         ? `${Math.round(progress * progressAmountMl)} ml`
-        : 'Segure';
+        : 'Regar';
   const displayedAmountMl = progress > 0 ? progressAmountMl : amountMl;
 
   return (
     <button
       type="button"
       className={['myplant-water-button', progress > 0 ? 'is-filling' : ''].filter(Boolean).join(' ')}
-      disabled={busy || completeToday}
+      disabled={busy || completeToday || previewOnly}
       onPointerDown={(event) => {
         if (event.button !== 0) return;
         event.preventDefault();
@@ -161,14 +164,16 @@ export function WaterHoldButton({ amountMl, busy, completeToday = false, onCompl
         if (event.key === ' ' || event.key === 'Enter') cancel();
       }}
       style={{ '--hold-progress': progress } as React.CSSProperties}
-      aria-label={`Segure para regar com ${displayedAmountMl} mililitros`}
+      aria-label={previewOnly ? 'Rega desativada durante a prévia visual de administrador' : `Segure para regar com ${displayedAmountMl} mililitros`}
     >
       <span className="myplant-water-button__fill" aria-hidden />
       <span className="myplant-water-button__shine" aria-hidden />
       <span className="myplant-water-button__content">
         <Droplets size={30} strokeWidth={2.75} aria-hidden />
         <strong>{label}</strong>
-        <small>{completeToday ? 'Volte amanhã' : `${displayedAmountMl} ml`}</small>
+        <small>
+          {previewOnly ? 'Sem gravação' : completeToday ? 'Volte amanhã' : <>{displayedAmountMl} ml<br />Segure</>}
+        </small>
       </span>
     </button>
   );

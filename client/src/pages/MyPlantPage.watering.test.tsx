@@ -1,0 +1,302 @@
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter, useSearchParams } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { PlantPendingLeaf } from '@shared/myplant';
+import { MyPlantPage } from './MyPlantPage';
+
+const originalScrollIntoView = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollIntoView');
+
+const mocks = vi.hoisted(() => ({
+  getHome: vi.fn(),
+  water: vi.fn(),
+  claimGift: vi.fn(),
+  userId: 'synthetic-qa',
+  userRole: 'member' as 'member' | 'admin',
+}));
+
+vi.mock('@/lib/api/plant', () => ({
+  claimMyPlantGrowthReward: vi.fn(),
+  claimMyPlantGift: mocks.claimGift,
+  getMyPlantHome: mocks.getHome,
+  harvestMyPlantLeaves: vi.fn(),
+  updateMyPlantSettings: vi.fn(),
+  activateMyPlantBoost: vi.fn(),
+  waterMyPlant: mocks.water,
+}));
+
+vi.mock('@/hooks/useAuth', () => ({
+  useAuth: () => ({ user: { id: mocks.userId, role: mocks.userRole, preferencias: {} }, applyUser: vi.fn() }),
+}));
+
+vi.mock('@shared/utils/idempotency', () => ({
+  idempotencyKeyToUuid: vi.fn().mockResolvedValue('00000000-0000-4000-8000-000000000001'),
+}));
+
+vi.mock('@/features/myplant/MyPlantGarden', () => ({
+  MyPlantGarden: (props: {
+    snapshot: { today: { water_ml: number }; pending_gifts: Array<{ id: string }> };
+    feedbacks: Array<{ id: string; text: string }>;
+    isAdmin: boolean;
+    onAdminPreviewModeChange: (active: boolean) => void;
+    onAdminPreviewGiftOpen: (kind: 'mega') => void;
+    onGiftCollect: (giftId: string, origin: HTMLElement) => void;
+  }) => (
+    <section>
+      <output data-testid="water-ml">{props.snapshot.today.water_ml}</output>
+      <output data-testid="feedbacks">{props.feedbacks.map((item) => item.text).join('|')}</output>
+      {props.snapshot.pending_gifts[0] ? (
+        <button type="button" onClick={(event) => props.onGiftCollect(props.snapshot.pending_gifts[0]!.id, event.currentTarget)}>Abrir presente QA</button>
+      ) : null}
+      {props.isAdmin ? (
+        <>
+          <button type="button" onClick={() => props.onAdminPreviewModeChange(true)}>Ativar prévia local</button>
+          <button type="button" onClick={() => props.onAdminPreviewGiftOpen('mega')}>Abrir recibo local</button>
+          <button type="button" onClick={(event) => props.onGiftCollect('qa-preview-gift:mega', event.currentTarget)}>Abrir gift QA local</button>
+        </>
+      ) : null}
+    </section>
+  ),
+}));
+
+vi.mock('@/features/myplant/MyPlantShareCard', async () => {
+  const { forwardRef } = await import('react');
+  return { MyPlantShareCard: forwardRef(() => null) };
+});
+vi.mock('@/features/myplant/GrowthTrack', () => ({ GrowthTrack: () => null }));
+vi.mock('@/features/myplant/MyPlantReminderPanel', () => ({
+  MyPlantReminderPanel: ({ id }: { id?: string }) => <section id={id} data-testid="hydration-panel" />,
+}));
+vi.mock('@/features/myplant/MyPlantMusicContext', () => ({
+  useMyPlantMusicContext: () => ({ muted: true, available: false, blocked: false, toggle: vi.fn() }),
+}));
+vi.mock('@/lib/sounds/engine', () => ({
+  playPlantGrowthSound: vi.fn(),
+  playPlantHappy: vi.fn(),
+  playPlantWaterComplete: vi.fn(),
+  preloadEventSounds: vi.fn(),
+  stopPlantGrowthSound: vi.fn(),
+}));
+vi.mock('@/hooks/useLottieAsset', () => ({ useLottieAsset: vi.fn(() => null) }));
+vi.mock('@/lib/platform/native-runtime', () => ({ successHaptic: vi.fn() }));
+vi.mock('@/lib/game-toast', () => ({ showGameToast: vi.fn() }));
+vi.mock('@/lib/share-card', () => ({ exportElementBlob: vi.fn(), shareOrDownloadImage: vi.fn() }));
+vi.mock('@/components/ui/PageLoader', () => ({ PageLoader: () => <div>Carregando</div> }));
+vi.mock('@/components/ui/Modal', () => ({
+  Modal: ({ open, children }: { open: boolean; children: React.ReactNode }) => open ? <div>{children}</div> : null,
+}));
+
+function LocationProbe() {
+  const [params] = useSearchParams();
+  return <output data-testid="water-action-query">{params.get('notification_action') ?? 'cleared'}</output>;
+}
+
+function makeSnapshot(waterMl: number, pendingGifts: Array<{ id: string; kind: 'watering'; source: 'watering'; reward_day: null; created_at: string }> = []) {
+  return {
+    plant_id: 'plant-qa',
+    display_name: 'Jardim QA',
+    planted_at: '2026-09-01T12:00:00.000Z',
+    growth_day: 1,
+    stage: 'seedling',
+    level: 1,
+    today: { day_key: '2026-09-29', water_ml: waterMl, goal_ml: 2000, percent: waterMl / 20, growth_awarded: false },
+    settings: {
+      reminders_enabled: false,
+      reminder_start: '08:00',
+      reminder_end: '20:00',
+      reminder_interval_minutes: 120,
+      cup_size_ml: 250,
+      daily_water_goal_ml: 2000,
+      water_goal_mode: 'standard',
+      custom_phrases: [],
+      custom_phrase_capacity: 5,
+      tree_skin_id: 'default',
+      ground_skin_id: 'default',
+      leaf_skin_id: 'default',
+    },
+    passive: { claimable: false, accrued_total: 0, accrued_golden_leaves: 0, pending_leaves: [] as PlantPendingLeaf[] },
+    boost: {
+      active: false,
+      boost_until: null,
+      multiplier: 1,
+      free_used_today: false,
+      rewarded_ads_used: 0,
+      rewarded_ads_remaining: 0,
+      rewarded_ads_available: false,
+      butterfly_available: false,
+      butterfly_next_check_at: null,
+      golden_bonus_pp: 0,
+    },
+    rewards: [],
+    pending_gifts: pendingGifts,
+  };
+}
+
+describe('MyPlantPage watering notification', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    if (originalScrollIntoView) {
+      Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', originalScrollIntoView);
+    } else {
+      Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView');
+    }
+  });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.userId = 'synthetic-qa';
+    mocks.userRole = 'member';
+    localStorage.clear();
+  });
+
+  it('renders this user\'s cached snapshot while the server refresh is still pending', () => {
+    localStorage.setItem('evolyn:myplant:snapshot:synthetic-qa', JSON.stringify(makeSnapshot(750)));
+    mocks.getHome.mockReturnValue(new Promise(() => undefined));
+
+    render(<MemoryRouter><MyPlantPage /></MemoryRouter>);
+
+    expect(screen.getByTestId('water-ml')).toHaveTextContent('750');
+  });
+
+  it('does not mark the personal intro as seen when it is closed during admin preview', async () => {
+    mocks.userRole = 'admin';
+    mocks.getHome.mockResolvedValue(makeSnapshot(0));
+    render(<MemoryRouter><MyPlantPage /></MemoryRouter>);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Ativar prévia local' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cuidar da minha árvore' }));
+
+    expect(localStorage.getItem('evolyn:myplant-intro:v2')).toBeNull();
+  });
+
+  it('does not reuse the previous account cache when the signed-in user changes', async () => {
+    localStorage.setItem('evolyn:myplant:snapshot:synthetic-qa', JSON.stringify(makeSnapshot(1000)));
+    localStorage.setItem('evolyn:myplant:snapshot:synthetic-qa-2', JSON.stringify(makeSnapshot(500)));
+    mocks.getHome.mockReturnValue(new Promise(() => undefined));
+    const view = render(<MemoryRouter><MyPlantPage /></MemoryRouter>);
+    expect(screen.getByTestId('water-ml')).toHaveTextContent('1000');
+
+    mocks.userId = 'synthetic-qa-2';
+    view.rerender(<MemoryRouter><MyPlantPage /></MemoryRouter>);
+
+    expect(await screen.findByTestId('water-ml')).toHaveTextContent('500');
+    expect(screen.getByTestId('water-ml')).not.toHaveTextContent('1000');
+  });
+
+  it('scrolls to hydration only after the user selects its tab', async () => {
+    mocks.getHome.mockResolvedValue(makeSnapshot(0));
+    let queuedFrame: FrameRequestCallback | null = null;
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+      queuedFrame = callback;
+      return 1;
+    });
+    const scrollIntoView = vi.fn();
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
+      configurable: true,
+      value: scrollIntoView,
+    });
+
+    render(<MemoryRouter><MyPlantPage /></MemoryRouter>);
+    fireEvent.click(await screen.findByRole('button', { name: /Hidratação/ }));
+    expect(screen.getByTestId('hydration-panel')).toBeInTheDocument();
+
+    act(() => queuedFrame?.(0));
+    expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
+  });
+
+  it('shows real pending leaf and gift counts in the Cuidar summary', async () => {
+    const snapshot = makeSnapshot(0, [
+      { id: 'gift-1', kind: 'watering', source: 'watering', reward_day: null, created_at: '2026-09-29T12:00:00.000Z' },
+      { id: 'gift-2', kind: 'watering', source: 'watering', reward_day: null, created_at: '2026-09-29T12:00:00.000Z' },
+    ]);
+    snapshot.passive.pending_leaves = [
+      { id: 'leaf-1', tone: 'common', created_at: '2026-09-29T12:00:00.000Z' },
+      { id: 'leaf-2', tone: 'golden', created_at: '2026-09-29T12:01:00.000Z' },
+    ];
+    mocks.getHome.mockResolvedValue(snapshot);
+
+    render(<MemoryRouter><MyPlantPage /></MemoryRouter>);
+
+    const summary = await screen.findByRole('region', { name: 'Esperando no jardim' });
+    expect(within(summary).getAllByText('2', { selector: 'strong' })).toHaveLength(2);
+    expect(within(summary).getByText('Folhas para colher')).toBeInTheDocument();
+    expect(within(summary).getByText('presentes para abrir')).toBeInTheDocument();
+  });
+
+  it('confirms one notification action despite snapshot refresh and unavailable local cache', async () => {
+    const initialSnapshot = makeSnapshot(0);
+    const confirmedSnapshot = makeSnapshot(250);
+    mocks.getHome.mockResolvedValue(initialSnapshot);
+    mocks.water.mockResolvedValue({
+      status: 'watered',
+      amount_ml: 250,
+      growth_advanced: false,
+      snapshot: confirmedSnapshot,
+    });
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('storage is unavailable', 'QuotaExceededError');
+    });
+
+    render(
+      <MemoryRouter initialEntries={['/myplant?notification_action=water&occurrence_key=qa-water-occurrence']}>
+        <MyPlantPage />
+        <LocationProbe />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => expect(screen.getByTestId('water-ml')).toHaveTextContent('250'));
+    await waitFor(() => expect(screen.getByTestId('water-action-query')).toHaveTextContent('cleared'));
+    await act(async () => new Promise((resolve) => window.setTimeout(resolve, 40)));
+
+    expect(mocks.water).toHaveBeenCalledTimes(1);
+    expect(mocks.water).toHaveBeenCalledWith(
+      '00000000-0000-4000-8000-000000000001',
+      250,
+    );
+    expect(screen.getByTestId('feedbacks')).toHaveTextContent('+250 ml');
+    expect(screen.getByTestId('feedbacks')).not.toHaveTextContent('Não foi possível confirmar a rega');
+    expect(setItem).toHaveBeenCalled();
+    setItem.mockRestore();
+  });
+
+  it('opens a persistent gift from the server receipt and shows the actual reward amounts', async () => {
+    const gift = { id: 'gift-qa', kind: 'watering' as const, source: 'watering' as const, reward_day: null, created_at: '2026-09-29T12:00:00.000Z' };
+    const initialSnapshot = makeSnapshot(250, [gift]);
+    const claimedSnapshot = makeSnapshot(250);
+    mocks.getHome.mockResolvedValue(initialSnapshot);
+    mocks.claimGift.mockResolvedValue({
+      status: 'claimed',
+      gift,
+      reward: { leaves: 17, golden_leaves: 2 },
+      snapshot: claimedSnapshot,
+      user: { id: 'synthetic-qa' },
+      wallet_events: [
+        { currency: 'leaves', delta: 17, balanceAfter: 17, source: 'myplant_gift' },
+        { currency: 'golden_leaves', delta: 2, balanceAfter: 2, source: 'myplant_gift' },
+      ],
+    });
+
+    render(<MemoryRouter><MyPlantPage /></MemoryRouter>);
+    fireEvent.click(await screen.findByRole('button', { name: 'Abrir presente QA' }));
+
+    await waitFor(() => expect(mocks.claimGift).toHaveBeenCalledWith('gift-qa', expect.any(String)));
+    expect(await screen.findByRole('heading', { name: 'Presente aberto!' })).toBeInTheDocument();
+    expect(screen.getByText('+17 Folhas')).toBeInTheDocument();
+    expect(screen.getByText('+2 Folhas douradas')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Continuar cuidando' })).toBeInTheDocument();
+  });
+
+  it('opens a local admin gift preview without calling the claim API or crediting the wallet', async () => {
+    mocks.userRole = 'admin';
+    mocks.getHome.mockResolvedValue(makeSnapshot(0));
+    render(<MemoryRouter><MyPlantPage /></MemoryRouter>);
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Abrir recibo local' }));
+
+    expect(await screen.findByRole('heading', { name: 'Mega Gift aberto!' })).toBeInTheDocument();
+    expect(screen.getByText('Prévia local · sem gravação')).toBeInTheDocument();
+    expect(screen.getByText('Este recibo é apenas visual. Nenhum saldo foi alterado.')).toBeInTheDocument();
+    expect(screen.getByText('+120 Folhas')).toBeInTheDocument();
+    expect(screen.getByText('+2 Folhas douradas')).toBeInTheDocument();
+    expect(mocks.claimGift).not.toHaveBeenCalled();
+  });
+});

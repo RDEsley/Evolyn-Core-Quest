@@ -47,7 +47,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<IUserDocument | null>(authenticatedUser);
   const [exercises, setExercises] = useState<IExerciseDocument[]>([]);
   const [stats, setStats] = useState<DashboardStats | null>(null);
-  const [daySnapshot, setDaySnapshot] = useState<DaySnapshot | null>(null);
+  const [daySnapshotRecord, setDaySnapshotRecord] = useState<{
+    userId: string;
+    value: DaySnapshot;
+  } | null>(null);
+  const [daySnapshotStatus, setDaySnapshotStatus] = useState<{
+    userId: string | null;
+    loading: boolean;
+    error: boolean;
+  }>({ userId: authenticatedUser?.id ?? null, loading: Boolean(authenticatedUser), error: false });
   const [history, setHistory] = useState<IWorkoutHistoryDocument[]>([]);
   const [userDados, setUserDados] = useState<UserDadosSalvos>(() => resolveUserDadosSalvos());
   const [loading, setLoading] = useState(true);
@@ -64,12 +72,66 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const userDadosRef = useRef(userDados);
   const recommendationsLoaded = useRef(false);
   const statsRequestVersion = useRef(0);
+  const daySnapshotRequestVersion = useRef(0);
+  const activeAccountId = useRef(authenticatedUser?.id ?? null);
   const frozenNoticeShown = useRef(false);
   const initialHydrationFor = useRef<string | null>(null);
+
+  const daySnapshot =
+    daySnapshotRecord && authenticatedUser && daySnapshotRecord.userId === authenticatedUser.id
+      ? daySnapshotRecord.value
+      : null;
+  const daySnapshotLoading = Boolean(authenticatedUser) && (
+    daySnapshotStatus.userId === authenticatedUser?.id ? daySnapshotStatus.loading : true
+  );
+  const daySnapshotError = Boolean(authenticatedUser) &&
+    daySnapshotStatus.userId === authenticatedUser?.id && daySnapshotStatus.error;
+
+  const refreshDaySnapshot = useCallback(async () => {
+    const requestUserId = authenticatedUser?.id;
+    if (!requestUserId) {
+      setDaySnapshotStatus({ userId: null, loading: false, error: false });
+      return;
+    }
+
+    const requestVersion = ++daySnapshotRequestVersion.current;
+    setDaySnapshotStatus({ userId: requestUserId, loading: true, error: false });
+    try {
+      const nextDay = await getDaySnapshot();
+      if (
+        requestVersion === daySnapshotRequestVersion.current &&
+        activeAccountId.current === requestUserId
+      ) {
+        setDaySnapshotRecord({ userId: requestUserId, value: nextDay });
+      }
+    } catch {
+      if (
+        requestVersion === daySnapshotRequestVersion.current &&
+        activeAccountId.current === requestUserId
+      ) {
+        setDaySnapshotStatus({ userId: requestUserId, loading: false, error: true });
+      }
+    } finally {
+      if (
+        requestVersion === daySnapshotRequestVersion.current &&
+        activeAccountId.current === requestUserId
+      ) {
+        setDaySnapshotStatus((current) =>
+          current.userId === requestUserId
+            ? { userId: requestUserId, loading: false, error: current.error }
+            : current,
+        );
+      }
+    }
+  }, [authenticatedUser?.id]);
 
   useEffect(() => {
     userDadosRef.current = userDados;
   }, [userDados]);
+
+  useEffect(() => {
+    activeAccountId.current = authenticatedUser?.id ?? null;
+  }, [authenticatedUser?.id]);
 
   const applyUserDados = useCallback(
     (next: UserDadosSalvos, syncedUser?: IUserDocument) => {
@@ -146,30 +208,38 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [applyUser],
   );
 
-  const flushPersist = useCallback(async () => {
+  const flushPersist = useCallback(async (): Promise<boolean> => {
     const snapshot = pendingPersist.current;
-    if (!snapshot) return;
+    if (!snapshot) return true;
 
+    let result: Awaited<ReturnType<typeof updateUserDados>>;
     try {
-      const result = await updateUserDados(snapshot);
+      result = await updateUserDados(snapshot);
       if (pendingPersist.current === snapshot) {
         pendingPersist.current = null;
       }
       applyUserDados(hydrateUserDadosFromAccount(result.user), result.user);
-      if (result.xp_ganho_habilidades > 0) {
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Erro ao salvar dados da conta');
+      return false;
+    }
+
+    if (result.xp_ganho_habilidades > 0) {
+      try {
         const requestVersion = ++statsRequestVersion.current;
         const statsRes = await getDashboardStats();
         if (commitStats(statsRes, requestVersion)) {
           recommendationsLoaded.current = false;
         }
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Dados salvos; não foi possível atualizar as estatísticas.');
       }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erro ao salvar dados da conta');
     }
+    return true;
   }, [applyUserDados, commitStats]);
 
   const schedulePersist = useCallback(
-    (patch: Partial<UserDadosSalvos>, immediate = false) => {
+    (patch: Partial<UserDadosSalvos>, immediate = false): Promise<boolean> | null => {
       pendingPersist.current = {
         ...pendingPersist.current,
         ...patch,
@@ -190,14 +260,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
 
       if (immediate) {
-        void flushPersist();
-        return;
+        return flushPersist();
       }
 
       persistTimer.current = window.setTimeout(() => {
         persistTimer.current = null;
         void flushPersist();
       }, PERSIST_DEBOUNCE_MS);
+      return null;
     },
     [flushPersist],
   );
@@ -242,15 +312,20 @@ export function AppProvider({ children }: { children: ReactNode }) {
     [applyUserDados],
   );
 
+  const authenticatedUserId = authenticatedUser?.id;
+  useEffect(() => {
+    if (authenticatedUserId) void refreshDaySnapshot();
+  }, [authenticatedUserId, refreshDaySnapshot]);
+
   const refresh = useCallback(async () => {
     const errors: string[] = [];
     recommendationsLoaded.current = false;
     const statsVersion = ++statsRequestVersion.current;
+    void refreshDaySnapshot();
 
-    const [userRes, statsRes, dayRes] = await Promise.allSettled([
+    const [userRes, statsRes] = await Promise.allSettled([
       getMe(),
       getDashboardStats(),
-      getDaySnapshot(),
     ]);
 
     if (userRes.status === 'fulfilled') {
@@ -273,12 +348,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
           : 'Erro ao carregar estatísticas',
       );
 
-    if (dayRes.status === 'fulfilled') setDaySnapshot(dayRes.value);
-    else setDaySnapshot(null);
-
     setError(errors.length > 0 ? errors.join(' · ') : null);
     setLoading(false);
-  }, [applyUser, applyUserDados, commitStats, hydrateAccountData]);
+  }, [applyUser, applyUserDados, commitStats, hydrateAccountData, refreshDaySnapshot]);
 
   const ensureExercises = useCallback(async (options?: { force?: boolean }) => {
     if (exercisesLoaded.current && !options?.force) return;
@@ -314,7 +386,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     if (!authenticatedUser) {
       setUser(null);
       setLoading(false);
-      setDaySnapshot(null);
+      setDaySnapshotRecord(null);
+      setDaySnapshotStatus({ userId: null, loading: false, error: false });
+      daySnapshotRequestVersion.current += 1;
       initialHydrationFor.current = null;
       return;
     }
@@ -334,12 +408,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const statsVersion = ++statsRequestVersion.current;
       try {
         await hydrateAccountData(authenticatedUser);
-        const [nextStats, nextDay] = await Promise.all([
-          getDashboardStats(),
-          getDaySnapshot().catch(() => null),
-        ]);
+        const nextStats = await getDashboardStats();
         commitStats(nextStats, statsVersion);
-        setDaySnapshot(nextDay);
         setError(null);
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Erro ao carregar estatisticas');
@@ -426,15 +496,14 @@ export function AppProvider({ children }: { children: ReactNode }) {
   );
 
   const saveWorkoutPreset = useCallback(
-    (preset: SavedWorkoutPreset) => {
+    async (preset: SavedWorkoutPreset): Promise<boolean> => {
       const list = userDadosRef.current.treinos_salvos;
       const index = list.findIndex((entry) => entry.id === preset.id);
       const treinos_salvos =
         index >= 0 ? list.map((entry, i) => (i === index ? preset : entry)) : [preset, ...list];
       const next = mergeUserDadosSalvos(userDadosRef.current, { treinos_salvos });
       applyUserDados(next);
-      schedulePersist({ treinos_salvos }, true);
-      return treinos_salvos;
+      return (await schedulePersist({ treinos_salvos }, true)) ?? false;
     },
     [applyUserDados, schedulePersist],
   );
@@ -605,6 +674,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       exercises,
       stats,
       daySnapshot,
+      daySnapshotLoading,
+      daySnapshotError,
+      refreshDaySnapshot,
       history,
       customWorkout: userDados.treino_personalizado,
       customWorkoutName: userDados.treino_personalizado_nome,
@@ -643,6 +715,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       exercises,
       stats,
       daySnapshot,
+      daySnapshotLoading,
+      daySnapshotError,
       history,
       userDados,
       unlockedExercises,
@@ -654,6 +728,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       applyUser,
       markStreakSecuredToday,
       refresh,
+      refreshDaySnapshot,
       loadRecommendations,
       ensureExercises,
       ensureHistory,

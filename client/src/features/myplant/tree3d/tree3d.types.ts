@@ -1,5 +1,6 @@
-import type { GardenTime, PlantAppearance, PlantExpression, PlantStage } from '@shared/myplant';
+import type { GardenTime, PlantAppearance, PlantExpression, PlantPendingLeaf, PlantStage } from '@shared/myplant';
 import type { LeafFlightSpawn } from '@/lib/leaf-flight';
+import type { PlantPendingGift } from '@shared/myplant';
 
 export type EvolynTreeTheme = 'default' | 'summer';
 export type EvolynTreeQuality = 'auto' | 'low' | 'medium' | 'high';
@@ -61,6 +62,11 @@ export interface ProceduralTreeModel {
   leaves: TreeLeafVoxel[];
 }
 
+export interface MyPlantTreeAnchor {
+  x: number;
+  y: number;
+}
+
 export interface MyPlantWorldProps {
   stage: PlantStage;
   growthDay?: number;
@@ -72,14 +78,22 @@ export interface MyPlantWorldProps {
   reaction: PlantExpression;
   waterProgress: number;
   waterAmountMl: number;
-  passiveTotal?: number;
-  passiveGolden?: number;
+  pendingLeaves?: PlantPendingLeaf[];
+  pendingGifts?: PlantPendingGift[];
   passiveBusy?: boolean;
+  giftBusy?: boolean;
+  rakeActive?: boolean;
   boostActive?: boolean;
   butterflyAvailable?: boolean;
-  onCollectPassive?: (origins: LeafFlightSpawn[]) => void;
-  onActivateBee?: () => void;
+  onCollectPassive?: (leafIds: string[], origins: LeafFlightSpawn[]) => void;
+  onRakeFinished?: () => void;
+  onRakeCursorChange?: (point: { x: number; y: number } | null) => void;
+  onRakeSelectionChange?: (count: number) => void;
   onCollectButterfly?: () => void;
+  onCollectGift?: (giftId: string, origin: HTMLElement) => void;
   animated: boolean;
+  cameraOffsetY?: number;
+  cameraResetKey?: number;
   onCaptureReady?: (capture: (() => Promise<string | null>) | null) => void;
+  onTreeAnchorChange?: (anchor: MyPlantTreeAnchor | null) => void;
 }

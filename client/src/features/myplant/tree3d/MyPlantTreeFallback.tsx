@@ -24,11 +24,12 @@ const DAY_FOR_STAGE: Record<PlantStage, number> = { d0: 0, d1: 4, d2: 8, d3: 12,
 
 export function MyPlantTreeFallback({ growthDay, stage, appearance }: Props) {
   const day = Math.max(0, Math.min(30, growthDay ?? DAY_FOR_STAGE[stage]));
-  const clusterCount = Math.max(1, Math.min(CLUSTERS.length, 1 + Math.floor(day / 3)));
+  const seedling = day < 3;
+  const clusterCount = seedling ? 1 : Math.max(1, Math.min(CLUSTERS.length, 1 + Math.floor(day / 3)));
 
   return (
     <div
-      className="myplant-tree-fallback"
+      className={`myplant-tree-fallback${seedling ? ' myplant-tree-fallback--seedling' : ''}`}
       data-growth-day={day}
       data-tree-skin={appearance?.tree_skin_id}
       data-ground-skin={appearance?.ground_skin_id}
@@ -38,13 +39,21 @@ export function MyPlantTreeFallback({ growthDay, stage, appearance }: Props) {
       <span className="myplant-tree-fallback__haze" />
       <span className="myplant-tree-fallback__sun" />
       <span className="myplant-tree-fallback__trunk" />
-      <span className="myplant-tree-fallback__branch myplant-tree-fallback__branch--left" />
-      <span className="myplant-tree-fallback__branch myplant-tree-fallback__branch--right" />
+      {!seedling ? <>
+        <span className="myplant-tree-fallback__branch myplant-tree-fallback__branch--left" />
+        <span className="myplant-tree-fallback__branch myplant-tree-fallback__branch--right" />
+      </> : null}
+      {seedling ? <>
+        <span className="myplant-tree-fallback__sprout-leaf myplant-tree-fallback__sprout-leaf--left" />
+        <span className="myplant-tree-fallback__sprout-leaf myplant-tree-fallback__sprout-leaf--right" />
+      </> : null}
       {CLUSTERS.slice(0, clusterCount).map((cluster, index) => (
         <span
           key={index}
-          className={`myplant-tree-fallback__crown myplant-tree-fallback__crown--${index % 4}`}
-          style={{ left: `${cluster.x}%`, top: `${cluster.y}%`, width: `${cluster.size}%`, height: `${cluster.size * 0.7}%` }}
+          className={`myplant-tree-fallback__crown myplant-tree-fallback__crown--${index % 4}${seedling ? ' myplant-tree-fallback__crown--seedling' : ''}`}
+          style={seedling
+            ? { left: '50%', top: '54%', width: '18%', height: '12%' }
+            : { left: `${cluster.x}%`, top: `${cluster.y}%`, width: `${cluster.size}%`, height: `${cluster.size * 0.7}%` }}
         />
       ))}
       <span className="myplant-tree-fallback__island">

@@ -335,7 +335,7 @@ export function ActivityQuickCard({
               ? 'Fora de hoje'
               : occurrence.scheduled_times?.length
                 ? occurrence.scheduled_times.join(' · ')
-                : 'Quando eu quiser'}
+                : 'Qualquer horário'}
           </small>
         </button>
         {done ? (

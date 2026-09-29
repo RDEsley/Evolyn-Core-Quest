@@ -1,6 +1,15 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Bookmark, Check, Cloud, Cog, Flame, GraduationCap, Leaf, Shuffle } from 'lucide-react';
+import {
+  Check,
+  Cloud,
+  Cog,
+  Flame,
+  GraduationCap,
+  Leaf,
+  Shuffle,
+  SlidersHorizontal,
+} from 'lucide-react';
 import { arrayMove } from '@dnd-kit/sortable';
 import type { DragEndEvent } from '@dnd-kit/core';
 import { MAX_REP_SCHEMES } from '@/components/builder/RepSchemeCarousel';
@@ -249,11 +258,17 @@ export function TrainingPage() {
   const [planOverride, setPlanOverride] = useState<TreinoSugerido | null>(null);
   const [recommendationOverride, setRecommendationOverride] = useState<TreinoSugerido | null>(null);
   const [swappingWorkout, setSwappingWorkout] = useState(false);
+  const saveAttemptIdRef = useRef<string | null>(null);
   const activePlanWorkout =
     planOverride ?? (suggestedWorkout?.plano_dia_indice != null ? suggestedWorkout : null);
   const isPlanSelected =
     typeof selectedPresetId === 'string' && selectedPresetId.startsWith('plano-dia-');
   const selectedPlanWorkout = isPlanSelected ? activePlanWorkout : null;
+  const displayedWorkout = selectedPlanWorkout ?? (
+    recommendationOverride?.preset_id === selectedPresetId
+      ? recommendationOverride
+      : suggestedWorkout
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -870,12 +885,14 @@ export function TrainingPage() {
     }
   };
 
-  const handleSaveWorkout = (nome: string) => {
-    if (activeQueue.length === 0) return;
+  const handleSaveWorkout = async (nome: string): Promise<boolean> => {
+    if (activeQueue.length === 0) return false;
 
     const existingId = selectedSavedWorkout?.id;
+    const stableId = existingId ?? saveAttemptIdRef.current ?? `saved-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    saveAttemptIdRef.current = stableId;
     const preset: SavedWorkoutPreset = {
-      id: existingId ?? `saved-${Date.now()}`,
+      id: stableId,
       nome,
       queue: activeQueue.map((item) => ({
         ...item,
@@ -885,16 +902,20 @@ export function TrainingPage() {
       savedAt: new Date().toISOString(),
     };
 
-    saveWorkoutPreset(preset);
+    const persisted = await saveWorkoutPreset(preset);
+    if (!persisted) return false;
+
+    saveAttemptIdRef.current = null;
     setCustomWorkoutName(nome);
     setSelectedPresetId(toSavedPresetId(preset.id));
     setDraftQueue(null);
     setCustomizedIndices(new Set());
     setActiveTab('train');
     showGameToast(
-      existingId ? 'Treino atualizado em Treinos salvos.' : 'Treino salvo em Treinos salvos.',
+      selectedSavedWorkout ? 'Treino atualizado em Treinos salvos.' : 'Treino salvo em Treinos salvos.',
       { variant: 'success' },
     );
+    return true;
   };
 
   const proceedToWorkout = () => {
@@ -940,8 +961,17 @@ export function TrainingPage() {
     return Math.max(1, Math.round(estimateWorkoutDurationSeconds(payload) / 60));
   }, [activeQueue, globalDescanso]);
 
+  const hasUnsavedQueueChanges =
+    draftQueue !== null && JSON.stringify(draftQueue) !== JSON.stringify(baseQueue);
+
   const handleSwapWorkout = async () => {
     if (swappingWorkout) return;
+    if (
+      hasUnsavedQueueChanges &&
+      !window.confirm('Descartar as alterações feitas na sequência e trocar o treino?')
+    ) {
+      return;
+    }
     setSwappingWorkout(true);
     try {
       if (selectedPlanWorkout?.plano_dia_indice != null) {
@@ -997,8 +1027,8 @@ export function TrainingPage() {
           <TrainPresetSection
             cicloTreinos={cicloTreinos}
             rodadaDone={rodadaDone}
-            suggestedWorkout={suggestedWorkout}
-            suggestedPresetId={suggestedPresetId}
+            suggestedWorkout={displayedWorkout}
+            suggestedPresetId={displayedWorkout?.preset_id ?? suggestedPresetId}
             selectedPresetId={selectedPresetId}
             selectedPreset={selectedPreset}
             plan={
@@ -1018,7 +1048,8 @@ export function TrainingPage() {
 
           <div className={`builder-recommendation-actions${activeQueue.length > 0 && (selectedPreset || selectedSavedWorkout || selectedPlanWorkout) ? '' : ' builder-recommendation-actions--single'}`}>
             <GameButton variant="secondary" className="builder-recommendation-actions__button" onClick={beginCustomWorkout}>
-              Adaptar treino
+              <SlidersHorizontal size={17} aria-hidden />
+              <span>Adaptar treino</span>
             </GameButton>
             {activeQueue.length > 0 && (selectedPreset || selectedSavedWorkout || selectedPlanWorkout) ? (
               <GameButton
@@ -1028,7 +1059,8 @@ export function TrainingPage() {
                 aria-busy={swappingWorkout}
                 onClick={() => void handleSwapWorkout()}
               >
-                <Shuffle size={16} aria-hidden /> {swappingWorkout ? 'Trocando…' : 'Trocar treino'}
+                <Shuffle size={17} aria-hidden />
+                <span>{swappingWorkout ? 'Trocando…' : 'Trocar treino'}</span>
               </GameButton>
             ) : null}
           </div>
@@ -1246,16 +1278,6 @@ export function TrainingPage() {
             />
           </section>
 
-          {canSaveWorkout && (
-            <GameButton
-              variant="secondary"
-              className="flex w-full items-center justify-center gap-2"
-              onClick={() => setShowSaveWorkout(true)}
-            >
-              <Bookmark size={18} />
-              {selectedSavedWorkout ? 'Atualizar treino salvo' : 'Salvar treino'}
-            </GameButton>
-          )}
         </div>
       )}
 
@@ -1345,9 +1367,12 @@ export function TrainingPage() {
       <BuilderStickyBar
         exerciseCount={activeQueue.length}
         estimatedMinutes={estimatedMinutes}
-        disabled={activeQueue.length === 0}
+        disabled={activeTab === 'customize' ? !canSaveWorkout : activeQueue.length === 0}
         onStart={proceedToWorkout}
-        resumeAvailable={Boolean(resumableSnapshot)}
+        mode={activeTab === 'customize' ? 'save' : 'start'}
+        onSave={() => setShowSaveWorkout(true)}
+        saveLabel={selectedSavedWorkout ? 'Atualizar treino salvo' : 'Salvar treino'}
+        resumeAvailable={activeTab === 'train' && Boolean(resumableSnapshot)}
         onResume={() => navigate('/player', { state: { resumingWorkout: true } })}
       />
     </div>

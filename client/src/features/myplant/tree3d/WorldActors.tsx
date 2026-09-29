@@ -1,14 +1,13 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
-import { useFrame, useThree } from '@react-three/fiber';
+import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { Color, InstancedMesh, Object3D, Vector3, type Group } from 'three';
-import {
-  EMPTY_LEAF_BUCKETS,
-  spotForSlot,
-  syncLeafDropBuckets,
-  visualSpritePlan,
-} from '../visual-leaves';
+import type { PlantPendingLeaf } from '@shared/myplant';
 import type { LeafFlightSpawn } from '@/lib/leaf-flight';
-import type { TreePalette, TreePoint } from './tree3d.types';
+import type { TreePalette } from './tree3d.types';
+import { isBeeActorVisible, stepBeeRevealProgress } from '../bee-boost';
+import { projectNdcToScreen } from './screen-projection';
+import { findLeavesTouchedBySweep } from '../rake-collision';
+import { buildPassiveLeaves, type PassiveLeafVisual } from '../pending-leaf-layout';
 
 function stableHash(seed: string) {
   let value = 2166136261;
@@ -23,20 +22,23 @@ export function MyPlantBeeActor({
   treeHeight,
   animated,
   pollenActive,
-  onActivate,
 }: {
   seed: string;
   treeHeight: number;
   animated: boolean;
   pollenActive: boolean;
-  onActivate?: () => void;
 }) {
   const groupRef = useRef<Group>(null);
+  const revealProgress = useRef(0);
   const phase = useMemo(() => (stableHash(seed) / 0xffffffff) * Math.PI * 2, [seed]);
 
-  useFrame(({ clock }) => {
+  useFrame(({ clock }, delta) => {
     const group = groupRef.current;
     if (!group) return;
+    revealProgress.current = stepBeeRevealProgress(revealProgress.current, pollenActive, delta, animated);
+    group.visible = isBeeActorVisible(revealProgress.current);
+    group.scale.setScalar(revealProgress.current);
+    if (!group.visible) return;
     const time = animated ? clock.elapsedTime : 0;
     const angle = phase + time * 0.62;
     const x = Math.sin(angle) * 1.22;
@@ -47,13 +49,11 @@ export function MyPlantBeeActor({
   });
 
   return (
-    <group
-      ref={groupRef}
-      onClick={(event) => {
-        event.stopPropagation();
-        onActivate?.();
-      }}
-    >
+    <group ref={groupRef} visible={false}>
+      <mesh scale={1.7}>
+        <sphereGeometry args={[0.075, 8, 6]} />
+        <meshBasicMaterial color="#ffe184" transparent opacity={0.22} depthWrite={false} />
+      </mesh>
       <mesh castShadow>
         <dodecahedronGeometry args={[0.075, 0]} />
         <meshStandardMaterial color="#f3c644" flatShading roughness={0.75} />
@@ -108,21 +108,20 @@ export function MyPlantButterflyActor({
   seed,
   treeHeight,
   animated,
-  available,
-  accent,
-  onCollect,
+  onScreenPositionChange,
 }: {
   seed: string;
   treeHeight: number;
   animated: boolean;
-  available: boolean;
-  accent: string;
-  onCollect?: () => void;
+  onScreenPositionChange?: (point: { x: number; y: number } | null) => void;
 }) {
   const groupRef = useRef<Group>(null);
+  const projected = useMemo(() => new Vector3(), []);
   const phase = useMemo(() => (stableHash(`${seed}:butterfly`) / 0xffffffff) * Math.PI * 2, [seed]);
 
-  useFrame(({ clock }) => {
+  useEffect(() => () => onScreenPositionChange?.(null), [onScreenPositionChange]);
+
+  useFrame(({ clock, camera, size }) => {
     const group = groupRef.current;
     if (!group) return;
     const time = animated ? clock.elapsedTime : 0;
@@ -134,95 +133,110 @@ export function MyPlantButterflyActor({
     );
     group.rotation.y = Math.sin(angle) * 0.25;
     group.rotation.z = animated ? Math.sin(time * 1.8 + phase) * 0.12 : 0;
-    group.visible = available;
+    group.updateWorldMatrix(true, false);
+    group.getWorldPosition(projected).project(camera);
+    onScreenPositionChange?.(projectNdcToScreen(projected, size));
   });
 
-  if (!available) return null;
+  return <group ref={groupRef} />;
+}
+
+export function MyPlantGiftActor({
+  onScreenPositionChange,
+}: {
+  onScreenPositionChange?: (point: { x: number; y: number } | null) => void;
+}) {
+  const groupRef = useRef<Group>(null);
+  const projected = useMemo(() => new Vector3(), []);
+  const anchorOffset = useMemo(() => new Vector3(0, 0.34, 0), []);
+  const lastPosition = useRef<{ x: number; y: number } | null>(null);
+
+  useEffect(() => () => {
+    lastPosition.current = null;
+    onScreenPositionChange?.(null);
+  }, [onScreenPositionChange]);
+
+  useFrame(({ camera, size }) => {
+    const group = groupRef.current;
+    if (!group) return;
+    group.updateWorldMatrix(true, false);
+    group.getWorldPosition(projected).add(anchorOffset).project(camera);
+    const position = projectNdcToScreen(projected, size);
+    if (!position) {
+      if (lastPosition.current) {
+        lastPosition.current = null;
+        onScreenPositionChange?.(null);
+      }
+      return;
+    }
+    const previous = lastPosition.current;
+    if (!previous || Math.abs(position.x - previous.x) > 1.5 || Math.abs(position.y - previous.y) > 1.5) {
+      lastPosition.current = position;
+      onScreenPositionChange?.(position);
+    }
+  });
+
   return (
-    <group
-      ref={groupRef}
-      onClick={(event) => {
-        event.stopPropagation();
-        onCollect?.();
-      }}
-    >
-      <mesh>
-        <sphereGeometry args={[0.38, 8, 8]} />
-        <meshBasicMaterial transparent opacity={0} colorWrite={false} depthWrite={false} />
+    <group ref={groupRef} position={[1.08, 0.24, 0.68]} rotation={[0, -0.22, 0]}>
+      <mesh position={[0, 0.16, 0]} castShadow>
+        <boxGeometry args={[0.32, 0.28, 0.29]} />
+        <meshStandardMaterial color="#f4d982" flatShading roughness={0.76} />
       </mesh>
-      <mesh>
-        <dodecahedronGeometry args={[0.035, 0]} />
-        <meshStandardMaterial color="#433a56" flatShading roughness={0.8} />
+      <mesh position={[0, 0.31, 0]} castShadow>
+        <boxGeometry args={[0.37, 0.08, 0.34]} />
+        <meshStandardMaterial color="#e7b847" flatShading roughness={0.72} />
       </mesh>
-      <mesh position={[-0.07, 0.035, 0]} rotation={[0, 0, 0.15]} scale={[1, 1.18, 0.32]}>
-        <icosahedronGeometry args={[0.075, 0]} />
-        <meshStandardMaterial color={accent} flatShading roughness={0.72} />
+      <mesh position={[0, 0.17, 0.151]}>
+        <boxGeometry args={[0.065, 0.29, 0.012]} />
+        <meshStandardMaterial color="#f7f0cf" flatShading roughness={0.72} />
       </mesh>
-      <mesh position={[0.07, 0.035, 0]} rotation={[0, 0, -0.15]} scale={[1, 1.18, 0.32]}>
-        <icosahedronGeometry args={[0.075, 0]} />
-        <meshStandardMaterial color="#e4a6c6" flatShading roughness={0.72} />
+      <mesh position={[0, 0.17, 0]}>
+        <boxGeometry args={[0.32, 0.055, 0.31]} />
+        <meshStandardMaterial color="#f7f0cf" flatShading roughness={0.72} />
       </mesh>
-      <mesh position={[-0.055, -0.045, 0.005]} rotation={[0, 0, -0.2]} scale={[1, 0.78, 0.25]}>
-        <icosahedronGeometry args={[0.047, 0]} />
-        <meshStandardMaterial color="#d1e8b0" flatShading roughness={0.72} />
+      <mesh position={[0, 0.39, 0]}>
+        <dodecahedronGeometry args={[0.075, 0]} />
+        <meshStandardMaterial color="#dc805a" flatShading roughness={0.72} />
       </mesh>
-      <mesh position={[0.055, -0.045, 0.005]} rotation={[0, 0, 0.2]} scale={[1, 0.78, 0.25]}>
-        <icosahedronGeometry args={[0.047, 0]} />
-        <meshStandardMaterial color="#f2c66c" flatShading roughness={0.72} />
+      <mesh position={[-0.06, 0.41, 0]} rotation={[0, 0, 0.5]}>
+        <torusGeometry args={[0.055, 0.014, 4, 6]} />
+        <meshStandardMaterial color="#dc805a" flatShading roughness={0.72} />
+      </mesh>
+      <mesh position={[0.06, 0.41, 0]} rotation={[0, 0, -0.5]}>
+        <torusGeometry args={[0.055, 0.014, 4, 6]} />
+        <meshStandardMaterial color="#dc805a" flatShading roughness={0.72} />
       </mesh>
     </group>
   );
 }
 
-interface PassiveLeaf {
-  id: string;
-  position: TreePoint;
-  rotation: TreePoint;
-  size: number;
-  tone: 'leaf' | 'golden';
-}
-
-function buildPassiveLeaves(seed: string, total: number, golden: number): PassiveLeaf[] {
-  const buckets = syncLeafDropBuckets(total, EMPTY_LEAF_BUCKETS, undefined, golden);
-  const plan = visualSpritePlan(buckets);
-  const salt = stableHash(seed);
-  const leaves: PassiveLeaf[] = [];
-  for (let index = 0; index < plan.greenCount + plan.goldenCount; index += 1) {
-    const isGolden = index >= plan.greenCount;
-    const spot = spotForSlot(index, salt, 4, { golden: isGolden, preferPlatform: index % 3 === 0 });
-    const x = ((spot.xPct - 50) / 50) * 1.72;
-    const z = (20 - spot.yPct) * 0.045;
-    leaves.push({
-      id: `ground-leaf-${seed}-${index}`,
-      position: [x, 0.28 + index * 0.002, z],
-      rotation: [0.03, (spot.rotateDeg * Math.PI) / 180, (spot.rotateDeg * Math.PI) / 340],
-      size: 0.09 * spot.scale,
-      tone: isGolden ? 'golden' : 'leaf',
-    });
-  }
-  return leaves;
-}
-
 export function PassiveLeafVoxels({
   seed,
-  total,
-  golden,
+  leaves: pendingLeaves,
   busy,
+  rakeActive,
   palette,
   onCollect,
-  onRegisterCollect,
+  onRakeFinished,
+  onRakeCursorChange,
+  onSelectionChange,
 }: {
   seed: string;
-  total: number;
-  golden: number;
+  leaves: PlantPendingLeaf[];
   busy: boolean;
+  rakeActive: boolean;
   palette: TreePalette;
-  onCollect?: (origins: LeafFlightSpawn[]) => void;
-  onRegisterCollect?: (claim: (() => void) | null) => void;
+  onCollect?: (leafIds: string[], origins: LeafFlightSpawn[]) => void;
+  onRakeFinished?: () => void;
+  onRakeCursorChange?: (point: { x: number; y: number } | null) => void;
+  onSelectionChange?: (count: number) => void;
 }) {
   const meshRef = useRef<InstancedMesh>(null);
-  const claimedRef = useRef(false);
-  const leaves = useMemo(() => buildPassiveLeaves(seed, total, golden), [golden, seed, total]);
+  const selectedIdsRef = useRef(new Set<string>());
+  const pointerIdRef = useRef<number | null>(null);
+  const lastPointerRef = useRef<{ x: number; y: number } | null>(null);
+  const leaves = useMemo(() => buildPassiveLeaves(seed, pendingLeaves), [pendingLeaves, seed]);
+  const indexById = useMemo(() => new Map(leaves.map((leaf, index) => [leaf.id, index])), [leaves]);
   const { camera, gl } = useThree();
 
   useLayoutEffect(() => {
@@ -242,47 +256,135 @@ export function PassiveLeafVoxels({
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   }, [leaves, palette.accent, palette.leaves]);
 
-  useEffect(() => {
-    claimedRef.current = false;
-  }, [total, golden]);
-
-  const claimAll = useCallback(() => {
-    if (busy || claimedRef.current || leaves.length === 0 || !onCollect) return;
-    claimedRef.current = true;
+  const projectedLeaves = useCallback(() => {
+    const mesh = meshRef.current;
+    if (!mesh) return [];
+    mesh.updateWorldMatrix(true, false);
     const bounds = gl.domElement.getBoundingClientRect();
-    const origins = leaves.map((leaf) => {
-      const screen = new Vector3(...leaf.position).project(camera);
-      const size = Math.max(9, Math.round(leaf.size * bounds.width * 0.06));
+    return leaves.map((leaf) => {
+      const point = mesh.localToWorld(new Vector3(...leaf.position)).project(camera);
       return {
+        id: leaf.id,
+        x: bounds.left + ((point.x + 1) * bounds.width) / 2,
+        y: bounds.top + ((1 - point.y) * bounds.height) / 2,
+        radius: 6,
+      };
+    });
+  }, [camera, gl, leaves]);
+
+  const markSelected = useCallback((ids: string[]) => {
+    const mesh = meshRef.current;
+    if (!mesh || ids.length === 0) return;
+    let changed = false;
+    for (const id of ids) {
+      if (selectedIdsRef.current.has(id)) continue;
+      const index = indexById.get(id);
+      if (index === undefined) continue;
+      selectedIdsRef.current.add(id);
+      mesh.setColorAt(index, new Color('#fff0a6'));
+      changed = true;
+    }
+    if (changed && mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    if (changed) onSelectionChange?.(selectedIdsRef.current.size);
+  }, [indexById, onSelectionChange]);
+
+  const updateRakePath = useCallback((point: { x: number; y: number }) => {
+    const previous = lastPointerRef.current ?? point;
+    const newlyTouched = findLeavesTouchedBySweep(projectedLeaves(), previous, point, 18);
+    markSelected(newlyTouched);
+    lastPointerRef.current = point;
+    onRakeCursorChange?.(point);
+  }, [markSelected, onRakeCursorChange, projectedLeaves]);
+
+  const onPointerDown = useCallback((event: ThreeEvent<PointerEvent>) => {
+    if (!rakeActive || busy || pointerIdRef.current !== null || event.button !== 0) return;
+    event.stopPropagation();
+    pointerIdRef.current = event.pointerId;
+    selectedIdsRef.current.clear();
+    lastPointerRef.current = { x: event.clientX, y: event.clientY };
+    updateRakePath({ x: event.clientX, y: event.clientY });
+  }, [busy, rakeActive, updateRakePath]);
+
+  const completeSweep = useCallback((pointerId: number, cancelled: boolean, finalPoint?: { x: number; y: number }) => {
+    if (pointerIdRef.current !== pointerId) return;
+    if (!cancelled && finalPoint) updateRakePath(finalPoint);
+    const ids = [...selectedIdsRef.current];
+    const mesh = meshRef.current;
+    const bounds = gl.domElement.getBoundingClientRect();
+    const origins = ids.flatMap((id) => {
+      const index = indexById.get(id);
+      const leaf: PassiveLeafVisual | undefined = leaves[index ?? -1];
+      if (!leaf || !mesh) return [];
+      const point = mesh.localToWorld(new Vector3(...leaf.position)).project(camera);
+      const size = 22;
+      return [{
         rect: {
-          left: bounds.left + ((screen.x + 1) * bounds.width) / 2 - size / 2,
-          top: bounds.top + ((1 - screen.y) * bounds.height) / 2 - size / 2,
+          left: bounds.left + ((point.x + 1) * bounds.width) / 2 - size / 2,
+          top: bounds.top + ((1 - point.y) * bounds.height) / 2 - size / 2,
           width: size,
           height: size,
         },
         tone: leaf.tone,
-      } satisfies LeafFlightSpawn;
+      } satisfies LeafFlightSpawn];
     });
-    onCollect(origins);
-  }, [busy, camera, gl, leaves, onCollect]);
+    pointerIdRef.current = null;
+    lastPointerRef.current = null;
+    onRakeCursorChange?.(null);
+    if (!cancelled && ids.length > 0) onCollect?.(ids, origins);
+    onRakeFinished?.();
+  }, [camera, gl, indexById, leaves, onCollect, onRakeCursorChange, onRakeFinished, updateRakePath]);
 
   useEffect(() => {
-    onRegisterCollect?.(claimAll);
-    return () => onRegisterCollect?.(null);
-  }, [claimAll, onRegisterCollect]);
+    if (!rakeActive) return;
+    const onMove = (event: PointerEvent) => {
+      if (pointerIdRef.current !== event.pointerId) return;
+      updateRakePath({ x: event.clientX, y: event.clientY });
+    };
+    const onUp = (event: PointerEvent) => completeSweep(event.pointerId, false, { x: event.clientX, y: event.clientY });
+    const onCancel = (event: PointerEvent) => completeSweep(event.pointerId, true);
+    window.addEventListener('pointermove', onMove, { passive: true });
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onCancel);
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onCancel);
+    };
+  }, [completeSweep, rakeActive, updateRakePath]);
+
+  useEffect(() => {
+    if (rakeActive) return;
+    pointerIdRef.current = null;
+    lastPointerRef.current = null;
+    selectedIdsRef.current.clear();
+    const mesh = meshRef.current;
+    if (mesh) {
+      leaves.forEach((leaf, index) => {
+        mesh.setColorAt(index, new Color(leaf.tone === 'golden' ? palette.accent : palette.leaves[2]));
+      });
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    }
+    onRakeCursorChange?.(null);
+    onSelectionChange?.(0);
+  }, [leaves, onRakeCursorChange, onSelectionChange, palette.accent, palette.leaves, rakeActive]);
 
   if (leaves.length === 0) return null;
   return (
-    <instancedMesh
-      ref={meshRef}
-      args={[undefined, undefined, Math.max(1, leaves.length)]}
-      onClick={(event) => {
-        event.stopPropagation();
-        claimAll();
-      }}
-    >
-      <boxGeometry args={[1, 1, 1]} />
-      <meshStandardMaterial color="#ffffff" flatShading roughness={0.72} />
-    </instancedMesh>
+    <group>
+      <instancedMesh ref={meshRef} args={[undefined, undefined, Math.max(1, leaves.length)]}>
+        <boxGeometry args={[1, 1, 1]} />
+        <meshStandardMaterial color="#ffffff" flatShading roughness={0.72} />
+      </instancedMesh>
+      {rakeActive && !busy ? (
+        <mesh
+          position={[0, 0.34, 0]}
+          rotation={[-Math.PI / 2, 0, 0]}
+          onPointerDown={onPointerDown}
+        >
+          <planeGeometry args={[3.5, 2.05]} />
+          <meshBasicMaterial transparent opacity={0} colorWrite={false} depthWrite={false} />
+        </mesh>
+      ) : null}
+    </group>
   );
 }

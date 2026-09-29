@@ -2,8 +2,11 @@ import type { IUserDocument } from '@/types';
 import type {
   PlantCollectionSnapshot,
   PlantHomeSnapshot,
+  PlantPhraseSlotCatalog,
   PlantPassiveClaimResult,
+  PlantPassiveHarvestResult,
   PlantRewardClaimResult,
+  PlantGiftClaimResult,
   PlantSettings,
   PlantWaterResult,
   PlantBoostState,
@@ -27,7 +30,33 @@ export function getMyPlantSettings(): Promise<PlantSettings> {
   return fetchJson('/plant/settings');
 }
 
-export function updateMyPlantSettings(patch: Partial<PlantSettings>): Promise<PlantSettings> {
+export function getMyPlantPhraseSlotCatalog(): Promise<PlantPhraseSlotCatalog> {
+  return fetchJson('/plant/phrase-slots');
+}
+
+export function purchaseMyPlantPhraseSlot(idempotencyKey: string): Promise<{
+  status: 'purchased' | 'already_applied' | 'insufficient_balance' | 'max_capacity';
+  slot?: number;
+  currency?: 'leaves' | 'golden_leaves';
+  amount?: number;
+  balance_after?: number;
+  phrase_capacity: number;
+  settings: PlantSettings;
+  user?: IUserDocument;
+  wallet_event?: {
+    currency: 'leaves' | 'golden_leaves';
+    delta: number;
+    balanceAfter: number;
+    source: 'myplant_phrase_slot';
+  };
+}> {
+  return fetchJson('/plant/phrase-slots/purchase', {
+    method: 'POST',
+    body: JSON.stringify({ idempotency_key: idempotencyKey }),
+  });
+}
+
+export function updateMyPlantSettings(patch: Partial<Omit<PlantSettings, 'custom_phrase_capacity'>>): Promise<PlantSettings> {
   return fetchJson('/plant/settings', { method: 'PATCH', body: JSON.stringify(patch) });
 }
 
@@ -45,6 +74,23 @@ export function claimMyPlantGrowthReward(day: number, idempotencyKey: string): P
   return fetchJson('/plant/reward/claim', {
     method: 'POST',
     body: JSON.stringify({ day, idempotency_key: idempotencyKey }),
+  });
+}
+
+export function claimMyPlantGift(giftId: string, idempotencyKey: string): Promise<
+  PlantGiftClaimResult & {
+    user: IUserDocument;
+    wallet_events: Array<{
+      currency: 'leaves' | 'golden_leaves';
+      delta: number;
+      balanceAfter: number;
+      source: 'myplant_gift';
+    }>;
+  }
+> {
+  return fetchJson(`/plant/gifts/${encodeURIComponent(giftId)}/claim`, {
+    method: 'POST',
+    body: JSON.stringify({ idempotency_key: idempotencyKey }),
   });
 }
 
@@ -73,6 +119,23 @@ export function claimMyPlantPassive(idempotencyKey: string): Promise<
   return fetchJson('/plant/passive/claim', {
     method: 'POST',
     body: JSON.stringify({ idempotency_key: idempotencyKey }),
+  });
+}
+
+export function harvestMyPlantLeaves(leafIds: string[], idempotencyKey: string): Promise<
+  PlantPassiveHarvestResult & {
+    user: IUserDocument;
+    wallet_event: Array<{
+      currency: 'leaves' | 'golden_leaves';
+      delta: number;
+      balanceAfter: number;
+      source: 'myplant_passive';
+    }>;
+  }
+> {
+  return fetchJson('/plant/passive/harvest', {
+    method: 'POST',
+    body: JSON.stringify({ leaf_ids: leafIds, idempotency_key: idempotencyKey }),
   });
 }
 

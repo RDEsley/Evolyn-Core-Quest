@@ -48,6 +48,10 @@ const customizationMigration = readFileSync(
   resolve(process.cwd(), '../supabase/migrations/20260928232228_myplant_v4_personalization.sql'),
   'utf8',
 );
+const giftsMigration = readFileSync(
+  resolve(process.cwd(), '../supabase/migrations/20260929182656_myplant_persistent_gifts.sql'),
+  'utf8',
+);
 const plantRoutes = readFileSync(resolve(process.cwd(), 'src/routes/plant.ts'), 'utf8');
 const plantClient = readFileSync(resolve(process.cwd(), '../client/src/lib/api/plant.ts'), 'utf8');
 
@@ -153,7 +157,9 @@ describe('MyPlant visual contract', () => {
   it('uses a lazy 3D tree with deterministic gameplay growth from day zero to 30', () => {
     expect(treeGrowthModel).toContain('MAX_PLANT_GROWTH_DAY = 30');
     expect(treeGrowthModel).toContain('Math.min(MAX_PLANT_GROWTH_DAY, sourceDay)');
-    expect(treeGrowthModel).toContain('const height = 1.15 + Math.pow(progress, 0.88) * 3.4');
+    expect(treeGrowthModel).toContain('const TREE_HEIGHT_MILESTONES = [');
+    expect(treeGrowthModel).toContain('[0, 0.78]');
+    expect(treeGrowthModel).toContain('[30, MAX_TREE_HEIGHT]');
     expect(treeGenerator).toContain('seededRandom');
     expect(treeGenerator).toContain('unlockDay');
     expect(voxelTree).toContain('generatePlantTree');
@@ -210,6 +216,46 @@ describe('MyPlant V4 rewards and settings', () => {
   });
 });
 
+describe('MyPlant persistent gifts', () => {
+  it('keeps milestone gifts as unpaid entitlements and leaves historical paid claims intact', () => {
+    expect(giftsMigration).toContain("'gift_pending'");
+    expect(giftsMigration).toContain("case when p_reward_day = 30 then 'mega' else 'evolution' end");
+    expect(giftsMigration).toContain("'golden_leaves', v_reward.golden_leaves");
+    expect(giftsMigration).not.toContain('create or replace function public.claim_myplant_growth_reward_atomic');
+    expect(giftsMigration).toContain('unique (user_plant_id, source_kind, source_key)');
+  });
+
+  it('draws watering gifts server-side only after the idempotent water replay check', () => {
+    expect(giftsMigration).toContain("values ('watering', 100, 10, 30)");
+    const duplicateCheck = giftsMigration.indexOf('from public.plant_water_logs');
+    const giftRoll = giftsMigration.indexOf('pg_catalog.random() * 10000');
+    expect(duplicateCheck).toBeGreaterThan(-1);
+    expect(giftRoll).toBeGreaterThan(duplicateCheck);
+    expect(giftsMigration).toContain("'gift_created', v_gift_created");
+  });
+
+  it('credits only through the shared economy RPC and makes claims idempotent', () => {
+    expect(giftsMigration).toContain('public.evolyn_apply_economy_delta(');
+    expect(giftsMigration).toContain('unique (user_id, create_idempotency_key)');
+    expect(giftsMigration).toContain('plant_gifts_claim_idempotency_idx');
+    expect(giftsMigration).toContain("'already_claimed'");
+    expect(giftsMigration).toContain('enable row level security');
+    expect(giftsMigration).toContain('from public, anon, authenticated');
+    expect(giftsMigration).toContain('to service_role');
+  });
+
+  it('routes owner-scoped gift claims through authenticated API without accepting amounts', () => {
+    expect(plantRoutes).toContain('plantRouter.use(requireAuth)');
+    expect(plantRoutes).toContain("plantRouter.post('/gifts/:id/claim'");
+    expect(plantRoutes).toContain('claimMyPlantGift(req.userId!, giftId, idempotencyKey)');
+    expect(plantClient).toContain('export function claimMyPlantGift');
+    const start = plantClient.indexOf('export function claimMyPlantGift');
+    const end = plantClient.indexOf('export function waterMyPlant', start);
+    expect(plantClient.slice(start, end)).not.toMatch(/leaves\s*:/);
+    expect(plantClient.slice(start, end)).not.toMatch(/golden_leaves\s*:/);
+  });
+});
+
 describe('MyPlant naming', () => {
   it('normalizes valid names without changing accents', () => {
     expect(normalizePlantName('  Lírio   Verde  ')).toBe('Lírio Verde');
@@ -224,7 +270,7 @@ describe('MyPlant customization', () => {
   it('normalizes, deduplicates and limits user phrases safely', () => {
     expect(normalizePlantPhrases(['  Vamos   crescer 🌱 ', 'vamos crescer 🌱', 'Mais água?']))
       .toEqual(['Vamos crescer 🌱', 'Mais água?']);
-    expect(() => normalizePlantPhrases(Array.from({ length: 6 }, () => 'Fala válida'))).toThrow();
+    expect(() => normalizePlantPhrases(Array.from({ length: 16 }, (_, index) => `Fala válida ${index}`))).toThrow();
     expect(() => normalizePlantPhrases(['x'.repeat(57)])).toThrow();
     expect(() => normalizePlantPhrases(['<script>']))
       .not.toThrow(); // Rendered as text, never interpreted as HTML.

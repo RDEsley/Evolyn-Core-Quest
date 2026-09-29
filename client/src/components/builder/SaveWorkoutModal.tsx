@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Bookmark, X } from 'lucide-react';
 import { GameButton } from '@/components/ui/GameButton';
@@ -8,7 +8,7 @@ interface Props {
   defaultName?: string;
   isUpdate?: boolean;
   onClose: () => void;
-  onSave: (nome: string) => void;
+  onSave: (nome: string) => Promise<boolean> | boolean | void;
 }
 
 export function SaveWorkoutModal({
@@ -19,6 +19,9 @@ export function SaveWorkoutModal({
   onSave,
 }: Props) {
   const [nome, setNome] = useState(defaultName);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const saveInFlight = useRef(false);
 
   useEffect(() => {
     if (open) setNome(defaultName);
@@ -26,18 +29,32 @@ export function SaveWorkoutModal({
 
   if (!open) return null;
 
-  const handleSave = () => {
+  const handleSave = async () => {
     const trimmed = nome.trim();
-    if (!trimmed) return;
-    onSave(trimmed);
-    onClose();
+    if (!trimmed || saveInFlight.current) return;
+    saveInFlight.current = true;
+    setSaving(true);
+    setSaveError(null);
+    try {
+      const saved = await onSave(trimmed);
+      if (saved === false) {
+        setSaveError('Não foi possível sincronizar o treino. Tente novamente; sua sequência foi mantida.');
+        return;
+      }
+      onClose();
+    } catch (error) {
+      setSaveError(error instanceof Error ? error.message : 'Não foi possível salvar. Tente novamente.');
+    } finally {
+      saveInFlight.current = false;
+      setSaving(false);
+    }
   };
 
   return (
     <div
       className="fixed inset-0 z-[70] flex items-end justify-center bg-stone-900/50 p-4 sm:items-center"
       role="presentation"
-      onClick={onClose}
+      onClick={() => { if (!saveInFlight.current) onClose(); }}
     >
       <motion.div
         initial={{ opacity: 0, y: 24 }}
@@ -52,6 +69,7 @@ export function SaveWorkoutModal({
           type="button"
           className="game-modal__close-btn"
           onClick={onClose}
+          disabled={saving}
           aria-label="Fechar"
         >
           <X size={18} />
@@ -72,21 +90,24 @@ export function SaveWorkoutModal({
         <input
           className="game-input mt-2 w-full"
           value={nome}
-          onChange={(e) => setNome(e.target.value)}
+          disabled={saving}
+          onChange={(e) => { setNome(e.target.value); setSaveError(null); }}
           placeholder="Ex.: Treino em casa"
           autoFocus
           onKeyDown={(e) => {
-            if (e.key === 'Enter') handleSave();
+            if (e.key === 'Enter') void handleSave();
           }}
         />
 
+        {saveError ? <p className="mt-3 text-sm font-semibold text-red-700" role="alert">{saveError}</p> : null}
+
         <GameButton
           className="mt-4 flex w-full items-center justify-center gap-2"
-          disabled={!nome.trim()}
-          onClick={handleSave}
+          disabled={!nome.trim() || saving}
+          onClick={() => void handleSave()}
         >
           <Bookmark size={18} />
-          {isUpdate ? 'Atualizar treino' : 'Salvar treino'}
+          {saving ? 'Salvando…' : saveError ? 'Tentar novamente' : isUpdate ? 'Atualizar treino' : 'Salvar treino'}
         </GameButton>
       </motion.div>
     </div>

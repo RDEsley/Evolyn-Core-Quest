@@ -1,9 +1,11 @@
-import { Droplets, LoaderCircle, Pencil, Share2, Sparkles, Sprout } from 'lucide-react';
+import { ArrowDown, ArrowUp, Camera, Droplets, LoaderCircle, LocateFixed, Pencil, Share2, Sparkles, Sprout } from 'lucide-react';
+import { useState } from 'react';
 import {
   isPlantDailyWaterComplete,
   plantWaterDisplayPercent,
   type GardenTime,
   type PlantExpression,
+  type PlantGiftKind,
   type PlantHomeSnapshot,
   type PlantStage,
 } from '@shared/myplant';
@@ -11,6 +13,8 @@ import type { LeafFlightSpawn } from '@/lib/leaf-flight';
 import { BeeBoostButton } from './BeeBoostButton';
 import { FloatingFeedbackLayer } from './FloatingFeedbackLayer';
 import type { FloatingFeedbackItem } from './floating-feedback';
+import { resolvePlantCameraOffset } from './tree3d/camera-framing';
+import { resolvePlantTreeGrowth } from './tree3d/tree-growth-model';
 import { MyPlantMusicButton } from './MyPlantMusicButton';
 import { MyPlantGameButton } from './MyPlantGameButton';
 import { MyPlantScene } from './MyPlantScene';
@@ -18,6 +22,7 @@ import { MyPlantTreeSpeech } from './MyPlantTreeSpeech';
 import { PassiveGroundLeaves } from './PassiveGroundLeaves';
 import { WaterHoldButton } from './WaterHoldButton';
 import { MyPlantTreeLab } from './MyPlantTreeLab';
+import type { MyPlantQaPreview } from './myplant-qa-preview';
 
 interface Props {
   snapshot: PlantHomeSnapshot;
@@ -28,11 +33,19 @@ interface Props {
   isAdmin: boolean;
   previewDay: number | null;
   onPreviewChange: (day: number | null) => void;
+  adminPreview: MyPlantQaPreview;
+  onAdminPreviewPatch: (patch: Partial<MyPlantQaPreview>) => void;
+  onAdminPreviewReset: () => void;
+  onAdminPreviewModeChange: (active: boolean) => void;
+  onAdminPreviewGiftOpen: (kind: PlantGiftKind) => void;
+  onAdminPreviewGrowthReplay: () => void;
   speechEnabled: boolean;
   background: GardenTime;
   reaction: PlantExpression;
   watering: boolean;
+  settingsSaving: boolean;
   claiming: boolean;
+  giftClaiming: boolean;
   waterProgress: number;
   feedbacks: FloatingFeedbackItem[];
   onFeedbackExpire: (id: string) => void;
@@ -44,23 +57,63 @@ interface Props {
   onMusicToggle: () => void;
   onWater: (amountMl: number) => Promise<void>;
   onHoldingChange: (holding: boolean, progress: number, amountMl: number) => void;
-  onClaimPassive: (origins: LeafFlightSpawn[]) => void;
+  onClaimPassive: (leafIds: string[], origins: LeafFlightSpawn[]) => void;
   sharingPhoto: boolean;
   onShare: () => void;
   onCustomize: () => void;
   onBeeBoost: () => void;
   onBeeActiveChange: (active: boolean) => void;
   onButterflyCollect: () => void;
+  onGiftCollect: (giftId: string, origin: HTMLElement) => void;
   boostActionBusy: boolean;
   onCaptureReady: (capture: (() => Promise<string | null>) | null) => void;
 }
 export function MyPlantGarden(props: Props) {
+  const [cameraOffsetY, setCameraOffsetY] = useState(0);
+  const [cameraResetKey, setCameraResetKey] = useState(0);
+  const [cameraToolsOpen, setCameraToolsOpen] = useState(false);
+  const [treeLabOpen, setTreeLabOpen] = useState(false);
+  const [rakeActive, setRakeActive] = useState(false);
+  const [rakeSelectionCount, setRakeSelectionCount] = useState(0);
   const { today } = props.snapshot;
+  const preview = props.adminPreview;
   const percent = plantWaterDisplayPercent(today);
   const completeToday = isPlantDailyWaterComplete(today);
+  const previewOnly = props.previewActive;
+  const cameraTreeHeight = resolvePlantTreeGrowth(props.growthDay, props.growthStage).height;
+  const gardenTime = preview.gardenTime ?? props.background;
+  const previewAppearance = {
+    tree_skin_id: preview.appearance.tree_skin_id ?? props.snapshot.settings.tree_skin_id,
+    ground_skin_id: preview.appearance.ground_skin_id ?? props.snapshot.settings.ground_skin_id,
+    leaf_skin_id: preview.appearance.leaf_skin_id ?? props.snapshot.settings.leaf_skin_id,
+  };
+  const pendingLeaves = preview.pendingLeaves ?? (previewOnly ? [] : props.snapshot.passive.pending_leaves);
+  const pendingGifts = preview.pendingGifts ?? (previewOnly ? [] : props.snapshot.pending_gifts);
+  const boostActive = preview.beeBoostActive ?? props.boostActive;
+  const butterflyAvailable = preview.butterflyAvailable ?? props.snapshot.boost.butterfly_available;
+  const waterProgress = preview.hydrationProgress ?? props.waterProgress;
+  const adjustCamera = (direction: -1 | 1) => {
+    setCameraOffsetY((current) => resolvePlantCameraOffset(current + direction * 0.18, cameraTreeHeight));
+  };
+  const resetCamera = () => {
+    setCameraOffsetY(0);
+    setCameraResetKey((current) => current + 1);
+    setCameraToolsOpen(false);
+  };
+  const collectLeaves = (leafIds: string[], origins: LeafFlightSpawn[]) => {
+    if (preview.pendingLeaves !== null && leafIds.length > 0 && leafIds.every((id) => id.startsWith('qa-preview-leaf-'))) {
+      props.onAdminPreviewPatch({ pendingLeaves: [] });
+      return;
+    }
+    if (previewOnly) return;
+    props.onClaimPassive(leafIds, origins);
+  };
   return (
     <section
-      className={['myplant-garden', props.boostActive ? 'myplant-garden--boost' : ''].filter(Boolean).join(' ')}
+      className={['myplant-garden', boostActive ? 'myplant-garden--boost' : ''].filter(Boolean).join(' ')}
+      data-garden-time={gardenTime}
+      data-qa-preview={previewOnly ? 'active' : 'real'}
+      data-qa-pending-evolution={preview.pendingEvolution ? 'true' : 'false'}
       aria-label="Jardim Evolyn"
     >
       <div className="myplant-atmosphere" aria-hidden="true">
@@ -74,7 +127,7 @@ export function MyPlantGarden(props: Props) {
         <div className="myplant-hud__identity">
           <span><Sparkles size={12} aria-hidden /> MyPlant · Dia {props.growthDay} de 30</span>
           <h1 id="myplant-title">{props.snapshot.display_name}</h1>
-          <div className="myplant-hud__meta"><span>{props.ageLabel} de vida</span>{props.previewActive ? <b>Prévia admin · Dia {props.growthDay}</b> : null}</div>
+          <div className="myplant-hud__meta"><span>{props.ageLabel} de vida</span>{props.previewActive ? <b>Prévia admin · Dia {props.growthDay}</b> : null}{preview.pendingEvolution ? <b>evolução pendente</b> : null}</div>
           <div className="myplant-hud__water-row">
             <Droplets aria-hidden strokeWidth={2.75} />
             <b>
@@ -101,34 +154,59 @@ export function MyPlantGarden(props: Props) {
         stage={props.growthStage}
         growthDay={props.growthDay}
         seed={props.snapshot.planted_at ?? props.snapshot.plant_id}
-        appearance={props.snapshot.settings}
-        passiveTotal={props.snapshot.passive.accrued_total}
-        passiveGolden={props.snapshot.passive.accrued_golden_leaves}
-        passiveBusy={props.claiming || props.watering}
-        boostActive={props.boostActive}
-        butterflyAvailable={props.snapshot.boost.butterfly_available}
-        onCollectPassive={props.onClaimPassive}
-        onActivateBee={props.onBeeBoost}
-        onCollectButterfly={props.onButterflyCollect}
+        theme={preview.theme ?? 'default'}
+        appearance={previewAppearance}
+        pendingLeaves={pendingLeaves}
+        pendingGifts={pendingGifts}
+        passiveBusy={props.claiming || props.watering || props.giftClaiming}
+        giftBusy={props.giftClaiming}
+        rakeActive={rakeActive}
+        boostActive={boostActive}
+        butterflyAvailable={butterflyAvailable}
+        onCollectPassive={collectLeaves}
+        onRakeFinished={() => {
+          setRakeActive(false);
+          setRakeSelectionCount(0);
+        }}
+        onRakeSelectionChange={setRakeSelectionCount}
+        onCollectButterfly={previewOnly ? undefined : props.onButterflyCollect}
+        onCollectGift={props.onGiftCollect}
         reaction={props.reaction}
-        waterProgress={props.waterProgress}
+        waterProgress={waterProgress}
         waterAmountMl={props.snapshot.settings.cup_size_ml}
-        background={props.background}
+        cameraOffsetY={cameraOffsetY}
+        cameraResetKey={cameraResetKey}
+        background={gardenTime}
         onCaptureReady={props.onCaptureReady}
       >
         <PassiveGroundLeaves
-          amount={props.snapshot.passive.accrued_total}
-          goldenAmount={props.snapshot.passive.accrued_golden_leaves}
-          busy={props.claiming || props.watering}
-          onCollect={props.onClaimPassive}
+          leaves={pendingLeaves}
+          busy={props.claiming || props.watering || props.giftClaiming}
+          raking={rakeActive}
+          selectedCount={rakeSelectionCount}
+          onStartRaking={() => setRakeActive(true)}
+          onCancelRaking={() => {
+            setRakeActive(false);
+            setRakeSelectionCount(0);
+          }}
+          onCollectAll={collectLeaves}
         />
-        <MyPlantTreeSpeech phrases={props.snapshot.settings.custom_phrases} enabled={props.speechEnabled} />
+        <MyPlantTreeSpeech
+          phrases={props.snapshot.settings.custom_phrases}
+          enabled={Boolean(preview.phraseBubble ?? props.speechEnabled)
+            && !rakeActive
+            && !treeLabOpen
+            && !props.sharingPhoto
+            && !props.giftClaiming
+            && !preview.pendingEvolution
+            && props.reaction !== 'growth_surprise'}
+        />
       </MyPlantScene>
 
       <FloatingFeedbackLayer items={props.feedbacks} onExpire={props.onFeedbackExpire} />
 
       <div className="myplant-garden-controls myplant-garden-controls--top">
-        <MyPlantGameButton variant="violet" icon={Pencil} label="Personalizar planta" onClick={props.onCustomize} />
+        <MyPlantGameButton variant="violet" icon={Pencil} label="Personalizar planta" onClick={props.onCustomize} disabled={previewOnly} />
         <MyPlantGameButton
           variant="blue"
           icon={props.sharingPhoto ? LoaderCircle : Share2}
@@ -146,20 +224,50 @@ export function MyPlantGarden(props: Props) {
           blocked={props.musicBlocked}
           onToggle={props.onMusicToggle}
         />
+        <button
+          type="button"
+          className="myplant-camera-toggle"
+          aria-label="Abrir controles de enquadramento"
+          aria-expanded={cameraToolsOpen}
+          aria-controls="myplant-camera-panel"
+          onClick={() => setCameraToolsOpen((open) => !open)}
+        >
+          <Camera size={17} aria-hidden="true" />
+        </button>
+        {cameraToolsOpen ? (
+          <div id="myplant-camera-panel" className="myplant-camera-panel" role="group" aria-label="Enquadramento da árvore">
+            <button type="button" onClick={() => adjustCamera(1)}><ArrowUp size={16} aria-hidden="true" />Olhar mais alto</button>
+            <button type="button" onClick={() => adjustCamera(-1)}><ArrowDown size={16} aria-hidden="true" />Olhar mais baixo</button>
+            <button type="button" onClick={resetCamera}><LocateFixed size={16} aria-hidden="true" />Recentralizar árvore</button>
+          </div>
+        ) : null}
       </div>
-      {props.isAdmin ? <div className="myplant-tree-lab-anchor"><MyPlantTreeLab isAdmin realGrowthDay={props.snapshot.growth_day} ageLabel={props.ageLabel} previewDay={props.previewDay} onPreviewChange={props.onPreviewChange} /></div> : null}
+      {props.isAdmin ? <div className="myplant-tree-lab-anchor"><MyPlantTreeLab
+        isAdmin
+        realGrowthDay={props.snapshot.growth_day}
+        ageLabel={props.ageLabel}
+        previewDay={props.previewDay}
+        onPreviewChange={props.onPreviewChange}
+        preview={preview}
+        onOpenChange={setTreeLabOpen}
+        onPreviewPatch={props.onAdminPreviewPatch}
+        onPreviewReset={props.onAdminPreviewReset}
+        onPreviewModeChange={props.onAdminPreviewModeChange}
+        onPreviewGiftOpen={props.onAdminPreviewGiftOpen}
+        onReplayGrowth={props.onAdminPreviewGrowthReplay}
+      /></div> : null}
       <BeeBoostButton
         boost={props.snapshot.boost}
-        disabled={props.boostActionBusy}
+        disabled={props.boostActionBusy || previewOnly}
         onActivate={props.onBeeBoost}
         onActiveChange={props.onBeeActiveChange}
       />
-      {props.snapshot.boost.butterfly_available ? (
+      {butterflyAvailable ? (
         <button
           type="button"
           className="myplant-butterfly-action"
           onClick={props.onButterflyCollect}
-          disabled={props.boostActionBusy}
+          disabled={props.boostActionBusy || previewOnly}
           aria-label="Coletar borboleta e receber cinco minutos de boost"
         >
           Borboleta · +5 min
@@ -167,7 +275,8 @@ export function MyPlantGarden(props: Props) {
       ) : null}
 
       <WaterHoldButton
-        busy={props.watering || props.claiming}
+        busy={props.watering || props.claiming || props.settingsSaving}
+        previewOnly={previewOnly}
         amountMl={props.snapshot.settings.cup_size_ml}
         completeToday={completeToday}
         onComplete={props.onWater}

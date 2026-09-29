@@ -93,9 +93,13 @@ describe('DerivedNotificationCenter', () => {
     mocks.ensureCanEnableReminder.mockResolvedValue(true);
     mocks.updateAbTrainingReminderV2.mockClear();
     mocks.updateAbTrainingReminderV2.mockResolvedValue(trainingUser());
+    mocks.getNutritionProfile.mockClear();
     mocks.getNutritionProfile.mockResolvedValue(null);
+    mocks.getWeightLogs.mockClear();
     mocks.getWeightLogs.mockResolvedValue({ latest: null });
+    mocks.getNutritionDay.mockClear();
     mocks.getNutritionDay.mockResolvedValue({ skipped_meals: [] });
+    mocks.getMyPlantHome.mockClear();
     mocks.getMyPlantHome.mockResolvedValue(null);
   });
 
@@ -108,7 +112,7 @@ describe('DerivedNotificationCenter', () => {
 
     const toggle = await screen.findByRole('switch', { name: 'Ativar Caminhar' });
     expect(toggle).not.toBeChecked();
-    expect(screen.getByText('Do Evolyn')).toBeInTheDocument();
+    expect(screen.getByText('Notificações do Evolyn')).toBeInTheDocument();
     expect(screen.getByText(/permissão foi negada/i)).toBeInTheDocument();
     expect(screen.queryByText(/rotinas salvas/i)).not.toBeInTheDocument();
     expect(screen.queryByText('Filtros')).not.toBeInTheDocument();
@@ -117,6 +121,20 @@ describe('DerivedNotificationCenter', () => {
     await waitFor(() => expect(mocks.ensureCanEnableReminder).toHaveBeenCalled());
     expect(toggle).not.toBeChecked();
     expect(updateActivity).not.toHaveBeenCalled();
+  });
+
+  it('keeps reminder source requests cached across parent updates', async () => {
+    const view = render(<DerivedNotificationCenter activities={[]} updateActivity={vi.fn(async () => activity)} />);
+    await screen.findByRole('heading', { name: 'Notificações do Evolyn' });
+    await waitFor(() => expect(mocks.getMyPlantHome).toHaveBeenCalledTimes(1));
+
+    view.rerender(<DerivedNotificationCenter activities={[activity]} updateActivity={vi.fn(async () => activity)} />);
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Editar Caminhar' })).toBeInTheDocument());
+    expect(mocks.getNutritionProfile).toHaveBeenCalledTimes(1);
+    expect(mocks.getWeightLogs).toHaveBeenCalledTimes(1);
+    expect(mocks.getNutritionDay).toHaveBeenCalledTimes(1);
+    expect(mocks.getMyPlantHome).toHaveBeenCalledTimes(1);
   });
 
   it('updates only the activity notification object when enabling its switch', async () => {
@@ -200,6 +218,7 @@ describe('DerivedNotificationCenter', () => {
     mocks.updateMyPlantSettings.mockResolvedValue(plant.settings);
     render(<MemoryRouter><DerivedNotificationCenter activities={[]} updateActivity={vi.fn(async () => activity)} /></MemoryRouter>);
 
+    expect(await screen.findByText('Todos os dias · A cada 120 min, 08:00–20:00 (último horário antes do fim)')).toBeInTheDocument();
     fireEvent.click(await screen.findByRole('button', { name: 'Editar Cuidar da MyPlant' }));
     fireEvent.change(screen.getByLabelText('Início da janela'), { target: { value: '09:00' } });
     fireEvent.change(screen.getByLabelText('Intervalo'), { target: { value: '60' } });
@@ -272,6 +291,9 @@ describe('DerivedNotificationCenter', () => {
     expect(screen.queryByText('Filtros')).not.toBeInTheDocument();
     expect(screen.queryByText('Rotinas salvas')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Excluir Beber água' })).not.toBeInTheDocument();
+    const personalHeading = screen.getByRole('heading', { name: 'Minhas notificações' });
+    const derivedHeading = await screen.findByRole('heading', { name: 'Notificações do Evolyn' });
+    expect(personalHeading.compareDocumentPosition(derivedHeading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Editar Beber água' }));
     expect(screen.getByRole('button', { name: /excluir notificação/i })).toBeInTheDocument();

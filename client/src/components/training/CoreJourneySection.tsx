@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { Sprout } from 'lucide-react';
+import { Check, Sprout } from 'lucide-react';
 import { toLocalDateKey } from '@/lib/utils';
 
 const JOURNEY_LENGTH = 30;
@@ -76,13 +76,14 @@ export function CoreJourneySection({ workoutDates, includeToday = false }: Props
       <div
         className="core-journey__trail"
         role="img"
-        aria-label={`${completedDays} de ${JOURNEY_LENGTH} dias com treino`}
+        aria-label={`${completedDays} de ${JOURNEY_LENGTH} dias com treino. Marcadores 10, 20 e 30 são marcos. Os dias concluídos têm check, o dia atual tem contorno e os futuros ficam vazios.`}
       >
         {Array.from({ length: JOURNEY_LENGTH }, (_, index) => {
           const day = index + 1;
           const complete = day <= completedDays;
           const current = !done && completedDays > 0 && day === completedDays;
           const milestone = MILESTONES.has(day);
+          const state = current ? 'current' : complete ? 'complete' : 'future';
           const classes = [
             'core-journey__seed',
             complete ? 'is-complete' : '',
@@ -97,12 +98,21 @@ export function CoreJourneySection({ workoutDates, includeToday = false }: Props
               key={day}
               className={classes}
               data-day={day}
+              data-state={state}
+              aria-current={current ? 'step' : undefined}
               title={milestone ? `Marco ${day}` : `Dia ${day}`}
             >
-              {milestone ? <em>{day}</em> : null}
+              {milestone ? <em>{day}</em> : complete ? <Check aria-hidden="true" /> : null}
             </span>
           );
         })}
+      </div>
+
+      <div className="core-journey__legend" aria-label="Legenda dos marcadores">
+        <span><i className="is-complete"><Check size={10} aria-hidden="true" /></i>Concluído</span>
+        <span><i className="is-current" />Atual</span>
+        <span><i className="is-future" />Futuro</span>
+        <span><i className="is-milestone">10</i>Marcos 10 · 20 · 30</span>
       </div>
 
       <p className="core-journey__hint">

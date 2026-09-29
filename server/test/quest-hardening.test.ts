@@ -48,6 +48,8 @@ function ctx(partial: Partial<QuestContext> = {}): QuestContext {
     nutritionDaysThisMonth: 0,
     recipesLoggedThisWeek: 0,
     recipesLoggedThisMonth: 0,
+    hasMyPlant: false,
+    wateredMyPlantToday: false,
     ...partial,
   };
 }

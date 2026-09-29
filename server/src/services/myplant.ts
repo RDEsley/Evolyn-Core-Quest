@@ -2,14 +2,20 @@ import { getSupabase } from '../db.js';
 import { User, sanitizeUser } from '../domain/User.js';
 import { getTodaySaoPaulo } from '../../../shared/utils/timezone.js';
 import {
+  DEFAULT_CUSTOM_PLANT_PHRASE_CAPACITY,
   DEFAULT_MYPLANT_APPEARANCE,
+  MAX_CUSTOM_PLANT_PHRASES,
   normalizePlantPhrases,
   resolvePlantLevel,
   resolvePlantStage,
   type PlantCollectionSnapshot,
+  type PlantGiftClaimResult,
   type PlantGrowthReward,
   type PlantHomeSnapshot,
+  type PlantPendingGift,
+  type PlantPhraseSlotCatalog,
   type PlantPassiveClaimResult,
+  type PlantPassiveHarvestResult,
   type PlantRewardClaimResult,
   type PlantSettings,
   type PlantWaterGoalMode,
@@ -18,7 +24,7 @@ import {
 import { COSMETIC_BY_ID, MYPLANT_SKIN_COSMETICS } from '../../../shared/cosmetics.js';
 import { buildUnlockLabel, syncShopUnlocks } from './shop.js';
 
-type RawPlantSnapshot = Omit<PlantHomeSnapshot, 'stage' | 'display_name' | 'level' | 'settings' | 'rewards'>;
+type RawPlantSnapshot = Omit<PlantHomeSnapshot, 'stage' | 'display_name' | 'level' | 'settings' | 'rewards' | 'pending_gifts'>;
 
 const DEFAULT_SETTINGS: PlantSettings = {
   reminders_enabled: false,
@@ -28,14 +34,19 @@ const DEFAULT_SETTINGS: PlantSettings = {
   cup_size_ml: 250,
   daily_water_goal_ml: 2_000,
   water_goal_mode: 'standard',
+  custom_phrase_capacity: DEFAULT_CUSTOM_PLANT_PHRASE_CAPACITY,
   ...DEFAULT_MYPLANT_APPEARANCE,
   custom_phrases: [],
 };
 
 function normalizeSettings(raw: Partial<PlantSettings> | null | undefined): PlantSettings {
+  const phraseCapacity = Math.max(
+    DEFAULT_CUSTOM_PLANT_PHRASE_CAPACITY,
+    Math.min(MAX_CUSTOM_PLANT_PHRASES, Math.floor(Number(raw?.custom_phrase_capacity) || DEFAULT_CUSTOM_PLANT_PHRASE_CAPACITY)),
+  );
   const customPhrases = (() => {
     try {
-      return normalizePlantPhrases(raw?.custom_phrases ?? []);
+      return normalizePlantPhrases((raw?.custom_phrases ?? []).slice(0, phraseCapacity));
     } catch {
       return [];
     }
@@ -50,6 +61,7 @@ function normalizeSettings(raw: Partial<PlantSettings> | null | undefined): Plan
     water_goal_mode: raw?.water_goal_mode === 'custom' || raw?.water_goal_mode === 'recommended'
       ? raw.water_goal_mode
       : 'standard',
+    custom_phrase_capacity: phraseCapacity,
     tree_skin_id: String(raw?.tree_skin_id ?? DEFAULT_MYPLANT_APPEARANCE.tree_skin_id),
     ground_skin_id: String(raw?.ground_skin_id ?? DEFAULT_MYPLANT_APPEARANCE.ground_skin_id),
     leaf_skin_id: String(raw?.leaf_skin_id ?? DEFAULT_MYPLANT_APPEARANCE.leaf_skin_id),
@@ -59,7 +71,7 @@ function normalizeSettings(raw: Partial<PlantSettings> | null | undefined): Plan
 
 function normalizeSnapshot(
   raw: RawPlantSnapshot,
-  extras: { displayName?: string; settings?: Partial<PlantSettings>; rewards?: PlantGrowthReward[] } = {},
+  extras: { displayName?: string; settings?: Partial<PlantSettings>; rewards?: PlantGrowthReward[]; pendingGifts?: PlantPendingGift[] } = {},
 ): PlantHomeSnapshot {
   const growthDay = Math.max(0, Math.min(30, Number(raw.growth_day) || 0));
   return {
@@ -78,6 +90,11 @@ function normalizeSnapshot(
       accrued_leaves: Math.max(0, Math.floor(Number(raw.passive.accrued_leaves) || 0)),
       accrued_golden_leaves: Math.max(0, Math.floor(Number(raw.passive.accrued_golden_leaves) || 0)),
       accrued_total: Math.max(0, Math.floor(Number(raw.passive.accrued_total) || Number(raw.passive.accrued_leaves) || 0)),
+      pending_leaves: Array.isArray(raw.passive.pending_leaves)
+        ? raw.passive.pending_leaves.filter((leaf) => typeof leaf?.id === 'string'
+          && (leaf.tone === 'common' || leaf.tone === 'golden')
+          && typeof leaf.created_at === 'string')
+        : [],
       cap: Math.max(1, Number(raw.passive.cap) || 100),
     },
     boost: {
@@ -90,12 +107,13 @@ function normalizeSnapshot(
       rewarded_ads_available: raw.boost?.rewarded_ads_available === true,
       butterfly_available: raw.boost?.butterfly_available === true,
       butterfly_next_check_at: typeof raw.boost?.butterfly_next_check_at === 'string' ? raw.boost.butterfly_next_check_at : null,
-      golden_bonus_pp: raw.boost?.active === true ? 2 : 0,
+      golden_bonus_pp: 0,
     },
     display_name: extras.displayName?.trim() || 'Broto Evolyn',
     level: resolvePlantLevel(growthDay),
     settings: normalizeSettings(extras.settings),
     rewards: extras.rewards ?? [],
+    pending_gifts: extras.pendingGifts ?? [],
   };
 }
 
@@ -107,33 +125,48 @@ export async function getMyPlantHome(userId: string): Promise<PlantHomeSnapshot>
   });
   if (error) throw error;
   const raw = data as RawPlantSnapshot;
-  const [plantResult, settingsResult, rewardsResult, claimsResult] = await Promise.all([
+  const [plantResult, settingsResult, rewardsResult, claimsResult, giftsResult] = await Promise.all([
     db.from('user_plants').select('display_name').eq('id', raw.plant_id).eq('user_id', userId).maybeSingle(),
     db.from('user_plant_settings').select('*').eq('user_id', userId).maybeSingle(),
     db.from('plant_growth_rewards').select('reward_day, leaves, golden_leaves').order('reward_day'),
-    db.from('plant_growth_reward_claims').select('reward_day').eq('user_plant_id', raw.plant_id),
+    db.from('plant_growth_reward_claims').select('reward_day, reward_snapshot').eq('user_plant_id', raw.plant_id),
+    db.from('plant_gifts').select('id, gift_kind, source_kind, growth_reward_day, created_at')
+      .eq('user_id', userId).eq('user_plant_id', raw.plant_id).eq('status', 'pending').order('created_at'),
   ]);
-  for (const result of [plantResult, settingsResult, rewardsResult, claimsResult]) {
+  for (const result of [plantResult, settingsResult, rewardsResult, claimsResult, giftsResult]) {
     if (result.error) throw result.error;
   }
   const plant = plantResult.data;
   const settings = settingsResult.data;
   const rewardRows = rewardsResult.data;
   const claims = claimsResult.data;
-  const claimed = new Set((claims ?? []).map((row) => Number(row.reward_day)));
+  const claimByDay = new Map((claims ?? []).map((row) => [
+    Number(row.reward_day),
+    row.reward_snapshot as { status?: string } | null,
+  ]));
   const growthDay = Number(raw.growth_day) || 0;
   const rewards: PlantGrowthReward[] = (rewardRows ?? []).map((row) => ({
     day: Number(row.reward_day),
     leaves: Number(row.leaves) || 0,
     golden_leaves: Number(row.golden_leaves) || 0,
-    status: claimed.has(Number(row.reward_day))
-      ? 'claimed'
-      : Number(row.reward_day) <= growthDay ? 'claimable' : 'locked',
+    status: claimByDay.get(Number(row.reward_day))?.status === 'gift_pending'
+      ? 'gift_pending'
+      : claimByDay.has(Number(row.reward_day))
+        ? 'claimed'
+        : Number(row.reward_day) <= growthDay ? 'claimable' : 'locked',
+  }));
+  const pendingGifts: PlantPendingGift[] = (giftsResult.data ?? []).map((row) => ({
+    id: String(row.id),
+    kind: row.gift_kind as PlantPendingGift['kind'],
+    source: row.source_kind as PlantPendingGift['source'],
+    reward_day: row.growth_reward_day === null ? null : Number(row.growth_reward_day),
+    created_at: String(row.created_at),
   }));
   return normalizeSnapshot(raw, {
     displayName: typeof plant?.display_name === 'string' ? plant.display_name : undefined,
     settings: (settings as Partial<PlantSettings> | null) ?? undefined,
     rewards,
+    pendingGifts,
   });
 }
 
@@ -142,6 +175,65 @@ export async function getMyPlantSettings(userId: string): Promise<PlantSettings>
   const { data, error } = await getSupabase().from('user_plant_settings').select('*').eq('user_id', userId).single();
   if (error) throw error;
   return normalizeSettings(data as Partial<PlantSettings>);
+}
+
+export async function getMyPlantPhraseSlotCatalog(userId: string): Promise<PlantPhraseSlotCatalog> {
+  const settings = await getMyPlantSettings(userId);
+  const { data, error } = await getSupabase()
+    .from('plant_phrase_slot_prices')
+    .select('slot, currency, amount')
+    .order('slot');
+  if (error) throw error;
+  return {
+    capacity: settings.custom_phrase_capacity,
+    max_capacity: MAX_CUSTOM_PLANT_PHRASES,
+    prices: (data ?? []).map((row) => ({
+      slot: Number(row.slot),
+      currency: row.currency as 'leaves' | 'golden_leaves',
+      amount: Number(row.amount),
+    })),
+  };
+}
+
+export async function purchaseMyPlantPhraseSlot(userId: string, idempotencyKey: string) {
+  const { data, error } = await getSupabase().rpc('purchase_myplant_phrase_slot_atomic', {
+    p_user_id: userId,
+    p_idempotency_key: idempotencyKey,
+  });
+  if (error) throw error;
+  const result = data as {
+    status: 'purchased' | 'already_applied' | 'insufficient_balance' | 'max_capacity';
+    slot?: number;
+    currency?: 'leaves' | 'golden_leaves';
+    amount?: number;
+    balance_after?: number;
+    phrase_capacity: number;
+  };
+  if (!result || !['purchased', 'already_applied', 'insufficient_balance', 'max_capacity'].includes(result.status)) {
+    throw new Error('Resposta inválida ao liberar espaço para frases.');
+  }
+
+  const settings = await getMyPlantSettings(userId);
+  if (result.status === 'max_capacity' || result.status === 'insufficient_balance') {
+    return { ...result, settings };
+  }
+
+  const user = await User.findById(userId);
+  if (!user) throw Object.assign(new Error('Usuário não encontrado.'), { status: 404 });
+  const balanceAfter = result.currency === 'leaves' ? user.cosmeticos.moedas : (user.gems ?? 0);
+  return {
+    ...result,
+    settings,
+    user: sanitizeUser(user),
+    ...(result.status === 'purchased' && result.currency && result.amount !== undefined
+      ? { wallet_event: {
+          currency: result.currency,
+          delta: -result.amount,
+          balanceAfter,
+          source: 'myplant_phrase_slot' as const,
+        } }
+      : {}),
+  };
 }
 
 function validateClock(value: unknown): string | undefined {
@@ -206,14 +298,26 @@ export async function updateMyPlantSettings(userId: string, raw: unknown): Promi
     }
     patch[field] = skinId;
   }
+  await getMyPlantHome(userId);
   if (input.custom_phrases !== undefined) {
     try {
-      patch.custom_phrases = normalizePlantPhrases(input.custom_phrases);
+      const { data: capacityRow, error: capacityError } = await getSupabase()
+        .from('user_plant_settings')
+        .select('custom_phrase_capacity')
+        .eq('user_id', userId)
+        .single();
+      if (capacityError) throw capacityError;
+      const capacity = Number(capacityRow.custom_phrase_capacity) || DEFAULT_CUSTOM_PLANT_PHRASE_CAPACITY;
+      const phrases = normalizePlantPhrases(input.custom_phrases);
+      if (phrases.length > capacity) {
+        throw Object.assign(new Error(`Sua árvore tem ${capacity} espaços para frases. Libere mais um para adicionar outras.`), { status: 400 });
+      }
+      patch.custom_phrases = phrases;
     } catch (error) {
-      throw Object.assign(error instanceof Error ? error : new Error('Falas inválidas.'), { status: 400 });
+      if (error && typeof error === 'object' && 'status' in error) throw error;
+      throw Object.assign(error instanceof Error ? error : new Error('Falas inv\u00e1lidas.'), { status: 400 });
     }
   }
-  await getMyPlantHome(userId);
   const { data, error } = await getSupabase().from('user_plant_settings').update(patch).eq('user_id', userId).select('*').single();
   if (error) throw error;
   return normalizeSettings(data as Partial<PlantSettings>);
@@ -304,30 +408,63 @@ export async function claimMyPlantGrowthReward(
   user: ReturnType<typeof sanitizeUser>;
   wallet_events: Array<{ currency: 'leaves' | 'golden_leaves'; delta: number; balanceAfter: number; source: 'reward' }>;
 }> {
-  const { data, error } = await getSupabase().rpc('claim_myplant_growth_reward_atomic', {
+  const { data, error } = await getSupabase().rpc('claim_myplant_growth_gift_atomic', {
     p_user_id: userId,
     p_day_key: getTodaySaoPaulo(),
     p_reward_day: rewardDay,
     p_idempotency_key: idempotencyKey,
   });
   if (error) throw error;
-  const result = data as { status: 'claimed' | 'already_claimed'; reward: { day: number; leaves: number; golden_leaves: number } };
+  const result = data as {
+    status: 'created' | 'already_created' | 'already_claimed';
+    gift?: PlantPendingGift;
+  };
+  const snapshot = await getMyPlantHome(userId);
+  const reward = snapshot.rewards.find((entry) => entry.day === rewardDay);
+  if (!reward) throw new Error('Recompensa de crescimento ausente no snapshot.');
+  const account = await User.findById(userId);
+  if (!account) throw Object.assign(new Error('Usuario nao encontrado.'), { status: 404 });
+  const user = sanitizeUser(account);
+  const gift = result.gift
+    ?? snapshot.pending_gifts.find((entry) => entry.source === 'growth' && entry.reward_day === rewardDay)
+    ?? null;
+  return {
+    status: result.status,
+    reward,
+    gift,
+    snapshot,
+    user,
+    wallet_events: [],
+  };
+}
+
+export async function claimMyPlantGift(
+  userId: string,
+  giftId: string,
+  idempotencyKey: string,
+): Promise<PlantGiftClaimResult & {
+  user: ReturnType<typeof sanitizeUser>;
+  wallet_events: Array<{ currency: 'leaves' | 'golden_leaves'; delta: number; balanceAfter: number; source: 'myplant_gift' }>;
+}> {
+  const { data, error } = await getSupabase().rpc('claim_myplant_gift_atomic', {
+    p_user_id: userId,
+    p_day_key: getTodaySaoPaulo(),
+    p_gift_id: giftId,
+    p_idempotency_key: idempotencyKey,
+  });
+  if (error) throw error;
+  const result = data as Omit<PlantGiftClaimResult, 'snapshot'>;
   const account = await User.findById(userId);
   if (!account) throw Object.assign(new Error('Usuario nao encontrado.'), { status: 404 });
   const user = sanitizeUser(account);
   const leavesBalance = Number((account.cosmeticos as { moedas?: number } | undefined)?.moedas ?? 0);
   const goldenBalance = Number(account.gems ?? 0);
-  const isNew = result.status === 'claimed';
-  return {
-    status: result.status,
-    reward: { ...result.reward, status: 'claimed' },
-    snapshot: await getMyPlantHome(userId),
-    user,
-    wallet_events: isNew ? [
-      ...(result.reward.leaves > 0 ? [{ currency: 'leaves' as const, delta: result.reward.leaves, balanceAfter: leavesBalance, source: 'reward' as const }] : []),
-      ...(result.reward.golden_leaves > 0 ? [{ currency: 'golden_leaves' as const, delta: result.reward.golden_leaves, balanceAfter: goldenBalance, source: 'reward' as const }] : []),
-    ] : [],
-  };
+  const snapshot = await getMyPlantHome(userId);
+  const wallet_events = result.status === 'claimed' ? [
+    ...(result.reward.leaves > 0 ? [{ currency: 'leaves' as const, delta: result.reward.leaves, balanceAfter: leavesBalance, source: 'myplant_gift' as const }] : []),
+    ...(result.reward.golden_leaves > 0 ? [{ currency: 'golden_leaves' as const, delta: result.reward.golden_leaves, balanceAfter: goldenBalance, source: 'myplant_gift' as const }] : []),
+  ] : [];
+  return { ...result, snapshot, user, wallet_events };
 }
 
 export async function waterMyPlant(
@@ -384,6 +521,44 @@ export async function claimMyPlantPassive(
     snapshot: await getMyPlantHome(userId),
     user,
     golden_leaves: goldenLeaves,
+    wallet_event: result.status === 'claimed'
+      ? [
+        ...(leaves > 0 ? [{ currency: 'leaves' as const, delta: leaves, balanceAfter, source: 'myplant_passive' as const }] : []),
+        ...(goldenLeaves > 0 ? [{ currency: 'golden_leaves' as const, delta: goldenLeaves, balanceAfter: goldenBalance, source: 'myplant_passive' as const }] : []),
+      ]
+      : [],
+  };
+}
+
+export async function harvestMyPlantLeaves(
+  userId: string,
+  leafIds: string[],
+  idempotencyKey: string,
+): Promise<PlantPassiveHarvestResult & {
+  user: ReturnType<typeof sanitizeUser>;
+  wallet_event: { currency: 'leaves' | 'golden_leaves'; delta: number; balanceAfter: number; source: 'myplant_passive' }[];
+}> {
+  const { data, error } = await getSupabase().rpc('harvest_myplant_pending_leaves_atomic', {
+    p_user_id: userId,
+    p_day_key: getTodaySaoPaulo(),
+    p_leaf_ids: leafIds,
+    p_idempotency_key: idempotencyKey,
+  });
+  if (error) throw error;
+  const result = data as Omit<PlantPassiveHarvestResult, 'snapshot'>;
+  const [account, snapshot] = await Promise.all([User.findById(userId), getMyPlantHome(userId)]);
+  if (!account) throw Object.assign(new Error('Usuário não encontrado.'), { status: 404 });
+  const leaves = Math.max(0, Number(result.leaves) || 0);
+  const goldenLeaves = Math.max(0, Number(result.golden_leaves) || 0);
+  const balanceAfter = Number((account.cosmeticos as { moedas?: number } | undefined)?.moedas ?? 0);
+  const goldenBalance = Number(account.gems ?? 0);
+  return {
+    ...result,
+    claimed_leaf_ids: Array.isArray(result.claimed_leaf_ids) ? result.claimed_leaf_ids : [],
+    leaves,
+    golden_leaves: goldenLeaves,
+    snapshot,
+    user: sanitizeUser(account),
     wallet_event: result.status === 'claimed'
       ? [
         ...(leaves > 0 ? [{ currency: 'leaves' as const, delta: leaves, balanceAfter, source: 'myplant_passive' as const }] : []),

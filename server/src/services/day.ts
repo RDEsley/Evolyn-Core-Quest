@@ -27,6 +27,7 @@ import { buildDeterministicInsights } from '../../../shared/activities/insights.
 import { periodFromHour } from '../../../shared/activities/schedule.js';
 import { selectQuestsForUser, type QuestContext } from '../../../shared/quests/catalog.js';
 import { FoodLogs, NutritionProfiles } from '../repositories/nutrition-repository.js';
+import { readMyPlantQuestProgress } from './quest-myplant-progress.js';
 import { ACTIVITY_DAILY_XP_CAP } from '../../../shared/economy/activity-xp.js';
 import { getDailyGiftClaim, maybeUnlockDailyGift } from './daily-gift.js';
 import { readActivityXpToday } from './economy.js';
@@ -84,6 +85,8 @@ function baseQuestContext(partial: Partial<QuestContext>): QuestContext {
     nutritionDaysThisMonth: 0,
     recipesLoggedThisWeek: 0,
     recipesLoggedThisMonth: 0,
+    hasMyPlant: false,
+    wateredMyPlantToday: false,
     ...partial,
   };
 }
@@ -456,7 +459,7 @@ export async function buildQuestContext(userId: string): Promise<QuestContext> {
   const monthFromIso = startOfDayKeySaoPaulo(monthStart).toISOString();
   const tomorrowIso = startOfDayKeySaoPaulo(addDaysSaoPaulo(today, 1)).toISOString();
 
-  const [user, activities, routines, logs, treinoHoje, weekDays, monthDays, weekWorkouts, monthWorkouts, nutritionProfile, foodLogsMonth] =
+  const [user, activities, routines, logs, treinoHoje, weekDays, monthDays, weekWorkouts, monthWorkouts, nutritionProfile, foodLogsMonth, myPlantQuestProgress] =
     await Promise.all([
       User.findById(userId),
       Activities.list(userId),
@@ -477,6 +480,10 @@ export async function buildQuestContext(userId: string): Promise<QuestContext> {
       }),
       NutritionProfiles.getOrNull(userId).catch(() => null),
       FoodLogs.listBetween(userId, monthStart, today).catch(() => []),
+      readMyPlantQuestProgress(userId, today).catch((error) => {
+        console.warn('buildQuestContext MyPlant progress unavailable:', error);
+        return { hasMyPlant: false, wateredToday: false };
+      }),
     ]);
 
   const todayLogs = logs.filter((log) => log.day_key === today);
@@ -631,5 +638,7 @@ export async function buildQuestContext(userId: string): Promise<QuestContext> {
     nutritionDaysThisMonth,
     recipesLoggedThisWeek: recipeEventsWeek.size,
     recipesLoggedThisMonth: recipeEventsMonth.size,
+    hasMyPlant: myPlantQuestProgress.hasMyPlant,
+    wateredMyPlantToday: myPlantQuestProgress.wateredToday,
   });
 }

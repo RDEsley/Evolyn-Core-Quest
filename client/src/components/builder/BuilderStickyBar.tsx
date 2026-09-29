@@ -1,10 +1,13 @@
-import { Dumbbell, Play, Timer } from 'lucide-react';
+import { Bookmark, Dumbbell, Play, Timer } from 'lucide-react';
 
 interface Props {
   exerciseCount: number;
   estimatedMinutes: number | null;
   disabled: boolean;
   onStart: () => void;
+  mode?: 'start' | 'save';
+  onSave?: () => void;
+  saveLabel?: string;
   resumeAvailable?: boolean;
   onResume?: () => void;
 }
@@ -14,13 +17,22 @@ export function BuilderStickyBar({
   estimatedMinutes,
   disabled,
   onStart,
+  mode = 'start',
+  onSave,
+  saveLabel = 'Salvar treino',
   resumeAvailable = false,
   onResume,
 }: Props) {
   const hasTime = estimatedMinutes !== null && exerciseCount > 0;
+  const savingMode = mode === 'save';
+  const actionLabel = savingMode ? saveLabel : resumeAvailable ? 'Retomar treino' : 'Treinar';
 
   return (
-    <div className="builder-action-shelf" role="region" aria-label="Iniciar treino">
+    <div
+      className="builder-action-shelf"
+      role="region"
+      aria-label={savingMode ? 'Salvar treino personalizado' : 'Iniciar treino'}
+    >
       <div className="builder-action-shelf__inner">
         <div className="flex items-center gap-2 sm:gap-3">
           <div className="builder-start-pills flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto">
@@ -35,14 +47,14 @@ export function BuilderStickyBar({
           </div>
           <button
             type="button"
-            className="builder-start-btn"
-            onClick={resumeAvailable && onResume ? onResume : onStart}
-            disabled={resumeAvailable ? !onResume : disabled}
+            className={`builder-start-btn${savingMode ? ' builder-start-btn--save' : ''}`}
+            onClick={savingMode ? onSave : resumeAvailable && onResume ? onResume : onStart}
+            disabled={savingMode ? disabled || !onSave : resumeAvailable ? !onResume : disabled}
           >
             <span className="builder-start-btn__icon" aria-hidden>
-              <Play size={18} fill="currentColor" />
+              {savingMode ? <Bookmark size={17} /> : <Play size={18} fill="currentColor" />}
             </span>
-            {resumeAvailable ? 'Retomar treino' : 'Treinar'}
+            <span className="builder-start-btn__label">{actionLabel}</span>
           </button>
         </div>
       </div>

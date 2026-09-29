@@ -448,9 +448,12 @@
     animation: none;
   }
 
-  .streak-cinema__number--spin,
   .streak-cinema__fire--rise {
     animation: none !important;
+  }
+
+  .streak-cinema__fire {
+    transition: none;
   }
 }
 
@@ -461,7 +464,7 @@
   z-index: 80;
   display: grid;
   place-items: center;
-  pointer-events: none;
+  pointer-events: auto;
 }
 
 .streak-cinema__veil {
@@ -502,26 +505,12 @@
     0 3px 0 rgb(67 20 7 / 40%);
 }
 
-.streak-cinema__number--spin {
-  animation: streak-cinema-spin 0.78s ease-in-out;
-  transform-style: preserve-3d;
-}
-
 .streak-cinema__number--burst {
   filter: drop-shadow(0 0 18px rgb(251 146 60 / 65%));
 }
 
-@keyframes streak-cinema-spin {
-  0% {
-    transform: scale(1) rotate(0deg);
-  }
-  40% {
-    transform: scale(1.14) rotate(14deg);
-  }
-  70% {
-    transform: scale(1.08) rotate(-10deg);
-  }
-  100% {
-    transform: scale(1.12) rotate(0deg);
-  }
+.streak-cinema__number--fade,
+.streak-cinema__number--quiet-from {
+  color: #cbd5e1;
+  text-shadow: 0 2px 0 rgb(30 41 59 / 45%);
 }

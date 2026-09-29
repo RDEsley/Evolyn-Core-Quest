@@ -51,7 +51,8 @@ describe('card structural namespaces', () => {
   it('Activity details expose explicit close control', () => {
     const source = readSrc('client/src/features/activities/ActivityDetailsSheet.tsx');
     expect(source).toContain('Fechar detalhes');
-    expect(source).toContain('activity-details-header__close');
+    expect(source).toContain('closeButtonLabel="Fechar detalhes"');
+    expect(readSrc('client/src/components/ui/AppSurface.tsx')).toContain('className="app-surface__close"');
   });
 
   it('renders a full done surface and restores it after optimistic completion settles', () => {

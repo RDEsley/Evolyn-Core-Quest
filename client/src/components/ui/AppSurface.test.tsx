@@ -1,13 +1,13 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useState } from 'react';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AppSurface } from './AppSurface';
 
 function AppSurfaceHarness() {
   const [open, setOpen] = useState(false);
   return (
     <div className="game-app">
-      <nav aria-label="Navegação principal"><button type="button">Início</button></nav>
+      <nav aria-label="Navegação principal"><button type="button" onClick={onNavigate}>Início</button></nav>
       <main><button type="button">Ação da página</button></main>
       <button type="button" onClick={() => setOpen(true)}>Abrir superfície</button>
       <AppSurface open={open} onClose={() => setOpen(false)} labelledBy="surface-title">
@@ -18,7 +18,15 @@ function AppSurfaceHarness() {
   );
 }
 
+const onNavigate = vi.fn();
+
 describe('AppSurface', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    window.history.replaceState(null, '', window.location.href);
+    onNavigate.mockClear();
+  });
+
   it('inertiza somente o conteúdo da página e restaura foco ao fechar', () => {
     render(<AppSurfaceHarness />);
     const opener = screen.getByRole('button', { name: 'Abrir superfície' });
@@ -54,6 +62,30 @@ describe('AppSurface', () => {
     fireEvent(window, backEvent);
 
     expect(backEvent.defaultPrevented).toBe(true);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('fecha com o botão Voltar do navegador sem navegar para fora da página', () => {
+    render(<AppSurfaceHarness />);
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir superfície' }));
+    expect(window.history.state).toMatchObject({ __evolynSurfaceEntry: expect.any(String) });
+
+    fireEvent.popState(window);
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('fecha o workspace antes de executar a navegação persistente', async () => {
+    const back = vi.spyOn(window.history, 'back').mockImplementation(() => {});
+    render(<AppSurfaceHarness />);
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir superfície' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Início' }));
+    expect(back).toHaveBeenCalledOnce();
+    expect(onNavigate).not.toHaveBeenCalled();
+
+    fireEvent.popState(window);
+    await waitFor(() => expect(onNavigate).toHaveBeenCalledOnce());
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 });

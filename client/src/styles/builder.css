@@ -314,6 +314,10 @@
   border: 1.5px solid rgba(255, 255, 255, 0.4);
 }
 
+.builder-start-btn__label {
+  min-width: 0;
+}
+
 @keyframes builder-start-shine {
   0%,
   55% {
@@ -887,7 +891,15 @@
 .builder-recommendation-actions__button {
   width: 100%;
   min-width: 0;
+  min-height: 3.1rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
   justify-content: center;
   white-space: normal;
   text-align: center;
+}
+
+.builder-recommendation-actions__button > svg {
+  flex: 0 0 auto;
 }

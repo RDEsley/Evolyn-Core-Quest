@@ -330,7 +330,7 @@ export function TodayTab({
 
       <LayoutGroup id="today-activities">
         {renderList('Agora', groups.now)}
-        {renderList('Quando eu quiser', groups.anytime)}
+        {renderList('Qualquer horário', groups.anytime)}
         {renderList('Mais tarde', groups.later)}
         {renderList('Outras atividades', backlogPending)}
         {renderList('Concluídas', completed)}
