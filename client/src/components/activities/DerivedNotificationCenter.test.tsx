@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DerivedNotificationCenter } from './DerivedNotificationCenter';
+import { clearReminderSources } from '@/lib/reminder-sources';
 import { ReminderCenter } from './ReminderCenter';
 import type { ActivityRecord } from '@shared/activities';
 import { MemoryRouter } from 'react-router-dom';
@@ -84,6 +85,7 @@ function trainingUser() {
 
 describe('DerivedNotificationCenter', () => {
   beforeEach(() => {
+    clearReminderSources();
     mocks.authUser = trainingUser();
     mocks.canDeliver = true;
     mocks.capability = 'granted';

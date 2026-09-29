@@ -158,7 +158,8 @@ describe('MyPlant visual contract', () => {
     expect(treeGenerator).toContain('unlockDay');
     expect(voxelTree).toContain('generatePlantTree');
     expect(voxelTree).toContain('useMemo');
-    expect(myPlantScene).toContain("lazy(() => import('./tree3d/MyPlantWorld')");
+    expect(myPlantScene).toContain("lazyWithRecovery<MyPlantWorldProps>('MyPlantWorld'");
+    expect(myPlantScene).toContain("import('./tree3d/MyPlantWorld')");
     expect(existsSync(resolve(process.cwd(), '../client/src/features/myplant/plant-tree/EvolynPlantTree.tsx'))).toBe(false);
   });
 

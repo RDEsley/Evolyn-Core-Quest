@@ -232,7 +232,6 @@ export function ActivityQuickCard({
     <motion.article
       ref={containerRef}
       layout="position"
-      layoutId={`activity-occurrence-${occurrence.activity_id}-${occurrence.occurrence_key}`}
       transition={{
         layout: {
           type: 'spring',

@@ -14,9 +14,11 @@ import { removeWebPushSubscription } from '@/lib/platform/web-push';
 import type { IUserDocument } from '@/types';
 import { AuthContext } from '@/context/auth-context';
 import { webWorkoutSessionStorage } from '@/lib/workout-session-storage';
+import { clearReminderSources } from '@/lib/reminder-sources';
 import { clearWorkoutDurationSession } from '@/lib/workout-duration';
 
 function clearAccountScopedClientState() {
+  clearReminderSources();
   webWorkoutSessionStorage.clear();
   clearWorkoutDurationSession();
 }
@@ -87,6 +89,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await clearDeliveredSystemNotifications();
       })();
       clearToken();
+      clearAccountScopedClientState();
       setUser(null);
     };
     window.addEventListener('abdoria:unauthorized', handler);

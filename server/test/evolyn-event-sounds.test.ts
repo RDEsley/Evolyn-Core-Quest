@@ -82,7 +82,8 @@ describe('Evolyn event sound wiring', () => {
     expect(host).toContain('stopStreakUpCeremonySound');
     expect(host).toContain('playFrozenStreakCeremonySound');
     expect(host).toContain('stopFrozenStreakCeremonySound');
-    expect(host).toContain("preloadEventSounds(['streakUp', 'frozenStreak'])");
+    expect(host).toContain("preloadEventSounds([next.kind === 'streak_up' ? 'streakUp' : 'frozenStreak'])");
+    expect(host).not.toContain("preloadEventSounds(['streakUp', 'frozenStreak'])");
   });
 
   it('gift opening starts the opening MP3 and stops before reveal', () => {

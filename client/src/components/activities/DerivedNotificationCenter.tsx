@@ -1,11 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { BellRing, Pencil } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Modal } from '@/components/ui/Modal';
 import { useAuth } from '@/hooks/useAuth';
 import { useEnsureReminderPermission } from '@/hooks/useEnsureReminderPermission';
-import { getNutritionDay, getNutritionProfile, getWeightLogs, upsertNutritionProfile } from '@/lib/api/nutrition';
-import { getMyPlantHome, updateMyPlantSettings } from '@/lib/api/plant';
+import { upsertNutritionProfile } from '@/lib/api/nutrition';
+import { updateMyPlantSettings } from '@/lib/api/plant';
 import { updateAbTrainingReminderV2 } from '@/lib/api/users';
 import { showGameToast } from '@/lib/game-toast';
 import {
@@ -21,10 +21,11 @@ import {
 } from '@shared/reminders';
 import { DEFAULT_REMINDER_SOUND } from '@shared/reminder-sounds';
 import { normalizeTrainingReminder } from '@shared/ab-training-profile';
-import { normalizeWeightReminder, MEAL_TYPE_LABELS, type MealType, type NutritionMealReminder, type NutritionWeightReminder, type WeightReminderCadence } from '@shared/nutrition';
+import { normalizeWeightReminder, MEAL_TYPE_LABELS, type NutritionMealReminder, type NutritionWeightReminder, type WeightReminderCadence } from '@shared/nutrition';
 import { getTodaySaoPaulo } from '@shared/utils/timezone';
 import type { ActivityRecord } from '@shared/activities';
-import type { PlantHomeSnapshot } from '@shared/myplant';
+import { useReminderSources } from '@/hooks/useReminderSources';
+import type { ReminderSources as ProfileSnapshot } from '@/lib/reminder-sources';
 import type { IUserDocument } from '@/types';
 import { ReminderIcon } from './reminder-icons';
 
@@ -43,15 +44,6 @@ type DerivedEntry = {
   hint?: string;
   activity?: ActivityRecord;
   meal?: NutritionMealReminder;
-};
-
-type ProfileSnapshot = {
-  hasNutritionProfile: boolean;
-  mealReminders: NutritionMealReminder[];
-  weightReminder?: NutritionWeightReminder;
-  latestWeightDay: string | null;
-  skippedMeals: MealType[];
-  plant: PlantHomeSnapshot | null;
 };
 
 function safeReminder(
@@ -238,10 +230,7 @@ export function DerivedNotificationCenter({
 }) {
   const { user, applyUser } = useAuth();
   const { canDeliverReminders, capability, ensureCanEnableReminder, openSettings } = useEnsureReminderPermission();
-  const [snapshot, setSnapshot] = useState<ProfileSnapshot>({
-    hasNutritionProfile: false, mealReminders: [], weightReminder: undefined, latestWeightDay: null, skippedMeals: [], plant: null,
-  });
-  const [loading, setLoading] = useState(true);
+  const { snapshot, setSnapshot, loading, error, retry } = useReminderSources(user?.id ?? '');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
   const [time, setTime] = useState('19:00');
@@ -251,40 +240,6 @@ export function DerivedNotificationCenter({
   const [start, setStart] = useState('08:00');
   const [end, setEnd] = useState('20:00');
   const [interval, setInterval] = useState(120);
-
-  useEffect(() => {
-    let live = true;
-    const load = async () => {
-      const [profile, weights, day, plant] = await Promise.all([
-        getNutritionProfile().catch(() => null),
-        getWeightLogs(7).catch(() => null),
-        getNutritionDay(getTodaySaoPaulo()).catch(() => null),
-        getMyPlantHome().catch(() => null),
-      ]);
-      if (!live) return;
-      setSnapshot({
-        hasNutritionProfile: Boolean(profile),
-        mealReminders: profile?.preferences?.meal_reminders ?? [],
-        weightReminder: profile?.preferences?.weight_reminder,
-        latestWeightDay: weights?.latest?.day_key ?? null,
-        skippedMeals: day?.skipped_meals ?? [],
-        plant,
-      });
-      setLoading(false);
-    };
-    void load();
-    window.addEventListener('evolyn:nutrition-weight-updated', load);
-    window.addEventListener('evolyn:nutrition-reminders-updated', load);
-    window.addEventListener('evolyn:nutrition-meal-states-updated', load);
-    window.addEventListener('evolyn:myplant-reminders-updated', load);
-    return () => {
-      live = false;
-      window.removeEventListener('evolyn:nutrition-weight-updated', load);
-      window.removeEventListener('evolyn:nutrition-reminders-updated', load);
-      window.removeEventListener('evolyn:nutrition-meal-states-updated', load);
-      window.removeEventListener('evolyn:myplant-reminders-updated', load);
-    };
-  }, []);
 
   const entries = useMemo(() => buildEntries(activities, snapshot, user), [activities, snapshot, user]);
 
@@ -405,6 +360,12 @@ export function DerivedNotificationCenter({
           <p>Avisos ligados às atividades e preferências das suas áreas.</p>
         </div>
       </header>
+      {error && (
+        <div className="notification-permission-banner" role="status">
+          <div><p>Não foi possível atualizar todos os avisos. Os dados anteriores foram mantidos.</p></div>
+          <button type="button" onClick={() => void retry()}>Tentar novamente</button>
+        </div>
+      )}
       {!canDeliverReminders ? (
         <aside className="notification-permission-banner">
           <div><strong>Ative as notificações</strong><p>{capability === 'denied' ? 'A permissão foi negada. Libere o Evolyn nas configurações do dispositivo.' : capability === 'opt_out' ? 'As notificações estão desativadas nas configurações do Evolyn.' : 'Escolha receber avisos para acompanhar o seu dia.'}</p></div>

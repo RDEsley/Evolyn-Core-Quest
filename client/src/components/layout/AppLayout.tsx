@@ -95,8 +95,9 @@ export function AppLayout() {
                     {isActive && (
                       <motion.span
                         className="game-nav-item__blob"
-                        layoutId={reduceMotion ? undefined : 'sidebar-nav-blob'}
-                        transition={{ type: 'spring', stiffness: 380, damping: 28 }}
+                        initial={reduceMotion ? false : { opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        transition={{ duration: reduceMotion ? 0 : 0.15 }}
                         aria-hidden
                       />
                     )}
@@ -123,7 +124,7 @@ export function AppLayout() {
           <div className="game-sidebar__grass" aria-hidden />
         </aside>
 
-        <div className="relative flex min-h-screen flex-1 flex-col md:ml-64">
+        <div className="relative flex min-h-screen min-w-0 flex-1 flex-col md:ml-64">
           <GameHud />
 
           <main

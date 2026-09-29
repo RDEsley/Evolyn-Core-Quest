@@ -5,16 +5,16 @@ import {
   shouldReloadForChunkError,
 } from '@shared/lazy/chunk-recovery';
 
-type ModuleFactory<T extends ComponentType<unknown>> = () => Promise<{ default: T }>;
+type ModuleFactory<Props> = () => Promise<{ default: ComponentType<Props> }>;
 
 /**
  * React.lazy com recovery único para chunk/deploy mismatch.
  * Build ≠ Release: isto NÃO dispara banner de versão — só evita tela branca.
  */
-export function lazyWithRecovery<T extends ComponentType<unknown>>(
+export function lazyWithRecovery<Props>(
   moduleId: string,
-  factory: ModuleFactory<T>,
-): LazyExoticComponent<T> {
+  factory: ModuleFactory<Props>,
+): LazyExoticComponent<ComponentType<Props>> {
   return lazy(async () => {
     try {
       const mod = await factory();

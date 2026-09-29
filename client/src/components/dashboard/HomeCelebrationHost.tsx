@@ -47,6 +47,7 @@ async function startCelebration(
 ) {
   showingRef.current = true;
   const slot = next.kind === 'frozen' ? 'frozen' : 'streak';
+  preloadEventSounds([next.kind === 'streak_up' ? 'streakUp' : 'frozenStreak']);
   await acquireFullscreenCelebration(slot);
   if (next.kind === 'streak_up') void prewarmLottieAsset(FIRE_STREAK_URL);
   setEvent(next);
@@ -131,14 +132,8 @@ export function HomeCelebrationHost() {
     tryStart();
     window.addEventListener(HOME_CELEBRATION_QUEUED_EVENT, tryStart);
 
-    const idleTimer = window.setTimeout(() => {
-      void prewarmLottieAsset(FIRE_STREAK_URL);
-      preloadEventSounds(['streakUp', 'frozenStreak']);
-    }, 2500);
-
     return () => {
       window.removeEventListener(HOME_CELEBRATION_QUEUED_EVENT, tryStart);
-      window.clearTimeout(idleTimer);
       setCelebrationNavLocked(false);
       stopStreakUpCeremonySound(80);
       stopFrozenStreakCeremonySound(80);

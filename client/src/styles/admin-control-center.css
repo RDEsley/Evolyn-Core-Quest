@@ -264,10 +264,13 @@
 .admin-access-blocked__icon { display: grid; width: 2.5rem; height: 2.5rem; place-items: center; border-radius: 50%; background: #f0f3f1; color: #718077; font-weight: 900; }
 
 @media (min-width: 640px) {
-  .admin-overview__cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .admin-control-center { gap: 1.1rem; }
   .admin-control-header__copy h1 { font-size: 1.5rem; }
   .admin-user-row { padding: .55rem .7rem .55rem .85rem; }
+}
+
+@media (min-width: 1024px) {
+  .admin-overview__cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
 @media (max-width: 520px) {
