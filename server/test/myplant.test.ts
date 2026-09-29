@@ -5,6 +5,7 @@ import {
   calculatePassiveLeaves,
   formatPlantAgeLabel,
   isPlantDailyWaterComplete,
+  normalizePlantPhrases,
   plantWaterDisplayPercent,
   PLANT_WATER_DOSE_ML,
   resolveGardenTime,
@@ -41,6 +42,10 @@ const myPlantScene = readFileSync(
 );
 const v4Migration = readFileSync(
   resolve(process.cwd(), '../supabase/migrations/20260914192945_myplant_v4_experience.sql'),
+  'utf8',
+);
+const customizationMigration = readFileSync(
+  resolve(process.cwd(), '../supabase/migrations/20260928232228_myplant_v4_personalization.sql'),
   'utf8',
 );
 const plantRoutes = readFileSync(resolve(process.cwd(), 'src/routes/plant.ts'), 'utf8');
@@ -211,6 +216,26 @@ describe('MyPlant naming', () => {
 
   it.each(['', 'A', 'nome com <tag>', 'x'.repeat(25)])('rejects invalid name %s', (name) => {
     expect(() => normalizePlantName(name)).toThrow();
+  });
+});
+
+describe('MyPlant customization', () => {
+  it('normalizes, deduplicates and limits user phrases safely', () => {
+    expect(normalizePlantPhrases(['  Vamos   crescer 🌱 ', 'vamos crescer 🌱', 'Mais água?']))
+      .toEqual(['Vamos crescer 🌱', 'Mais água?']);
+    expect(() => normalizePlantPhrases(Array.from({ length: 6 }, () => 'Fala válida'))).toThrow();
+    expect(() => normalizePlantPhrases(['x'.repeat(57)])).toThrow();
+    expect(() => normalizePlantPhrases(['<script>']))
+      .not.toThrow(); // Rendered as text, never interpreted as HTML.
+  });
+
+  it('adds only server-owned visual preferences and bounded phrase storage', () => {
+    expect(customizationMigration).toContain("tree_skin_id text not null default 'myplant_tree_classic'");
+    expect(customizationMigration).toContain("ground_skin_id text not null default 'myplant_ground_meadow'");
+    expect(customizationMigration).toContain("leaf_skin_id text not null default 'myplant_leaves_verdant'");
+    expect(customizationMigration).toContain("custom_phrases jsonb not null default '[]'::jsonb");
+    expect(customizationMigration).toContain('jsonb_array_length(custom_phrases) <= 5');
+    expect(customizationMigration).not.toMatch(/\b(drop|truncate|delete from)\b/i);
   });
 });
 

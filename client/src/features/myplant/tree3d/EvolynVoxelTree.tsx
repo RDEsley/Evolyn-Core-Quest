@@ -37,11 +37,27 @@ export function EvolynVoxelTree({ stage, growthDay, seed = 'evolyn', reaction, w
 
   return (
     <group position={[0, 0.19, 0]} scale={model.growth.scale}>
-      <VoxelTrunk trunk={model.trunk} branches={[]} colors={palette.bark} />
+      <group scale={palette.treeVariant === 'ancient' ? [1.1, 1, 1.08] : [1, 1, 1]}>
+        <VoxelTrunk trunk={model.trunk} branches={[]} colors={palette.bark} />
+        {palette.treeVariant === 'ancient' ? (
+          <>
+            <mesh position={[0.12, 0.48, 0.015]} rotation={[0.1, 0.24, -0.18]} scale={[0.16, 0.1, 0.11]}>
+              <dodecahedronGeometry args={[1, 0]} />
+              <meshStandardMaterial color={palette.treeAccent} flatShading roughness={0.92} />
+            </mesh>
+            <mesh position={[-0.1, 0.78, -0.025]} rotation={[0.08, -0.3, 0.2]} scale={[0.12, 0.08, 0.1]}>
+              <dodecahedronGeometry args={[1, 0]} />
+              <meshStandardMaterial color={palette.bark[0]} flatShading roughness={0.92} />
+            </mesh>
+          </>
+        ) : null}
+      </group>
       <group ref={canopyRef} position={[0, pivot, 0]}>
-        <group position={[0, -pivot, 0]}>
-          <VoxelTrunk trunk={[]} branches={model.branches} colors={palette.bark} />
-          <VoxelCanopy leaves={model.leaves} clusters={model.canopy} colors={palette.leaves} quality={quality} />
+        <group scale={palette.canopyVariant === 'broad' ? [1.08, 0.94, 1.08] : [1, 1, 1]}>
+          <group position={[0, -pivot, 0]}>
+            <VoxelTrunk trunk={[]} branches={model.branches} colors={palette.bark} />
+            <VoxelCanopy leaves={model.leaves} clusters={model.canopy} colors={palette.leaves} quality={quality} />
+          </group>
         </group>
       </group>
     </group>

@@ -208,6 +208,9 @@
 .myplant-tree-fallback__island i:nth-child(3) { left: 67%; top: -.8rem; }
 .myplant-tree-fallback__island i:nth-child(4) { left: 85%; top: -.55rem; }
 .myplant-tree-fallback__island i:nth-child(5) { left: 52%; top: -.62rem; }
+.myplant-tree-fallback[data-tree-skin="myplant_tree_ancient"] .myplant-tree-fallback__trunk { background: linear-gradient(90deg, #503a2d 0 40%, #9d7652 41% 72%, #75543b 73%); }
+.myplant-tree-fallback[data-leaf-skin="myplant_leaves_autumn"] .myplant-tree-fallback__crown { background: linear-gradient(145deg, #f0c86a, #bc6338 68%, #8f4b2d); }
+.myplant-tree-fallback[data-ground-skin="myplant_ground_bloom"] .myplant-tree-fallback__island { border-color: #725343; border-top-color: #73b77a; background: #73b77a; }
 
 .myplant-water-progress-label {
   position: absolute;
@@ -486,4 +489,177 @@
   .myplant-bee-flight,
   .myplant-boost-aura { animation: none !important; }
   .myplant-water-track span { transition: none; }
+}
+
+.myplant-section-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .28rem; margin-bottom: .72rem; border: 1px solid #dce9db; border-radius: 1rem; padding: .27rem; background: rgb(227 239 225 / 86%); }
+.myplant-section-tabs button { display: flex; min-width: 0; min-height: 2.65rem; align-items: center; justify-content: center; gap: .26rem; border: 1px solid transparent; border-radius: .72rem; padding: .35rem .2rem; color: #52705f; background: transparent; font: inherit; font-size: .65rem; font-weight: 830; white-space: nowrap; }
+.myplant-section-tabs button svg { flex: 0 0 auto; width: .9rem; height: .9rem; }
+.myplant-section-tabs button.is-active { border-color: #fff; color: #176847; background: linear-gradient(180deg, #fff, #edf8ed); box-shadow: 0 3px 8px rgb(36 81 53 / 9%), inset 0 1px 0 #fff; }
+.myplant-section-tabs button:focus-visible { outline: 3px solid #15835f; outline-offset: 2px; }
+
+.myplant-page .myplant-reminders-view { display: grid; gap: .72rem; color: #244438; text-shadow: none; }
+.myplant-page .myplant-reminders-view__head { grid-template-columns: 2.65rem minmax(0, 1fr) auto; gap: .55rem; padding: .1rem 0 .25rem; }
+.myplant-page .myplant-reminders-view__head > span { width: 2.65rem; height: 2.65rem; border: 1px solid #d6ead9; color: #18805f; background: linear-gradient(145deg, #f1fff2, #d6f2df); box-shadow: 0 4px 10px rgb(34 102 65 / 9%); }
+.myplant-page .myplant-reminders-view__head h2 { color: #244438; font-size: 1.05rem; }
+.myplant-page .myplant-reminders-view__head p { color: #687e71; font-size: .66rem; font-weight: 600; }
+.myplant-page .myplant-reminders-view__head > b { border: 1px solid #dbe9d9; color: #647b68; background: #f4f7ef; }
+.myplant-page .myplant-reminders-view__head > b.is-on { border-color: #bce1c8; color: #176b49; background: #e7f8e9; }
+.myplant-page .myplant-reminders-view .myplant-settings { gap: .58rem; margin: 0; padding: 0; }
+.myplant-page .myplant-reminders-view .myplant-settings label { color: #315243; font-size: .73rem; }
+.myplant-page .myplant-settings__toggle,
+.myplant-page .myplant-settings__pair > label,
+.myplant-page .myplant-settings__goal { border-color: #dce8dc; border-radius: 1rem; padding: .7rem; color: #315243; background: linear-gradient(145deg, #fff, #f6fbf3); box-shadow: 0 4px 11px rgb(42 90 61 / 5%), inset 0 1px 0 #fff; backdrop-filter: none; }
+.myplant-page .myplant-settings__toggle > span > svg { color: #24916b; }
+.myplant-page .myplant-settings__toggle small { color: #73857a; }
+.myplant-page .myplant-reminders-view .myplant-settings input[type='time'],
+.myplant-page .myplant-reminders-view .myplant-settings select { min-height: 2.65rem; border-color: #d1e1d4; border-radius: .75rem; color: #294b3a; background: #fff; box-shadow: inset 0 1px 2px rgb(29 65 45 / 5%); font-size: .72rem; }
+.myplant-page .myplant-reminders-view .myplant-settings input[type='checkbox'] { accent-color: #17815e; filter: none; }
+.myplant-page .myplant-water-goal { border-color: #dceadd; border-radius: 1rem; padding: .78rem; color: #254538; background: #f8fcf6; box-shadow: 0 5px 13px rgb(42 91 60 / 6%); }
+.myplant-page .myplant-water-goal legend { color: #345b46; font-size: .74rem; font-weight: 850; }
+.myplant-page .myplant-water-goal__modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .35rem; }
+.myplant-page .myplant-water-goal__modes button { display: flex; min-width: 0; min-height: 2.6rem; align-items: center; justify-content: center; gap: .18rem; border-radius: .7rem; padding: .35rem .22rem; font-size: .62rem; font-weight: 780; }
+.myplant-page .myplant-water-goal__modes button svg { flex: 0 0 auto; width: .85rem; height: .85rem; }
+.myplant-page .myplant-water-goal__custom input,
+.myplant-page .myplant-water-goal__standard select { min-height: 2.65rem; border: 1px solid #d1e1d4; border-radius: .75rem; padding: .45rem .55rem; background: #fff; }
+.myplant-page .myplant-settings__status { color: #65806f; font-size: .62rem; text-shadow: none; }
+
+@media (max-width: 370px) {
+  .myplant-section-tabs { gap: .16rem; padding: .2rem; }
+  .myplant-section-tabs button { min-height: 2.45rem; gap: .16rem; font-size: .58rem; }
+  .myplant-section-tabs button svg { width: .82rem; height: .82rem; }
+  .myplant-page .myplant-reminders-view { gap: .5rem; }
+  .myplant-page .myplant-reminders-view__head { grid-template-columns: 2.3rem minmax(0,1fr) auto; gap: .4rem; }
+  .myplant-page .myplant-reminders-view__head > span { width: 2.3rem; height: 2.3rem; }
+  .myplant-page .myplant-reminders-view__head p { font-size: .58rem; }
+  .myplant-page .myplant-settings__toggle, .myplant-page .myplant-settings__pair > label, .myplant-page .myplant-settings__goal { padding: .52rem; }
+  .myplant-page .myplant-reminders-view .myplant-settings input[type='time'], .myplant-page .myplant-reminders-view .myplant-settings select { min-height: 2.35rem; font-size: .62rem; }
+  .myplant-page .myplant-water-goal__modes { gap: .22rem; }
+  .myplant-page .myplant-water-goal__modes button { font-size: .55rem; }
+}
+
+/* V4 interactive mini-world and consistent game controls. */
+.myplant-scene .myplant-world__canvas,
+.myplant-scene .myplant-world__canvas canvas {
+  pointer-events: auto !important;
+  touch-action: pan-y;
+}
+.myplant-garden-controls { top: 5.65rem; gap: .5rem; }
+.myplant-garden-controls--top { right: .8rem; }
+.myplant-garden-controls--music { left: .8rem; }
+.myplant-garden-controls button,
+.myplant-music-button {
+  position: relative;
+  display: grid;
+  box-sizing: border-box;
+  width: 3.15rem;
+  height: 3.15rem;
+  place-items: center;
+  overflow: hidden;
+  border: 2px solid rgb(255 255 255 / 94%);
+  border-radius: 50%;
+  color: #fff;
+  box-shadow: 0 5px 0 rgb(18 59 46 / 42%), 0 9px 18px rgb(24 74 55 / 20%), inset 0 1px 0 rgb(255 255 255 / 52%);
+  backdrop-filter: blur(7px);
+  touch-action: manipulation;
+  transition: transform .16s ease, filter .16s ease;
+}
+.myplant-toy-button--customize { background: linear-gradient(145deg, #bd93fa, #8451d4 65%, #693cba); }
+.myplant-toy-button--camera { background: linear-gradient(145deg, #73d9f1, #338bbb 65%, #246b9e); }
+.myplant-garden-controls--music .myplant-music-button { background: linear-gradient(145deg, #67d8ac, #198962 65%, #0c6b50); }
+.myplant-game-button--emerald { background: linear-gradient(145deg, #67d8ac, #198962 65%, #0c6b50); }
+.myplant-game-button--violet { background: linear-gradient(145deg, #bd93fa, #8451d4 65%, #693cba); }
+.myplant-game-button--blue { background: linear-gradient(145deg, #73d9f1, #338bbb 65%, #246b9e); }
+.myplant-game-button--amber { background: linear-gradient(145deg, #ffe992, #d9a93d 65%, #a97d23); }
+.myplant-game-button__glow { position: absolute; display: block; inset: 10%; border: 1px solid rgb(255 255 255 / 25%); border-radius: 50%; background: radial-gradient(circle at 32% 24%, rgb(255 255 255 / 48%), transparent 47%); pointer-events: none; }
+.myplant-garden-controls button svg,
+.myplant-music-button svg { position: relative; z-index: 1; width: 1.16rem; height: 1.16rem; filter: drop-shadow(0 1px 1px rgb(15 42 32 / 22%)); }
+.myplant-garden-controls button:active,
+.myplant-music-button:active { transform: translateY(2px) scale(.96); filter: brightness(.97); }
+.myplant-garden-controls button:focus-visible,
+.myplant-music-button:focus-visible,
+.myplant-bee-fab:focus-visible,
+.myplant-butterfly-action:focus-visible,
+.myplant-tree-lab-trigger:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+
+.myplant-bee-fab {
+  position: absolute;
+  z-index: 20;
+  right: .8rem;
+  bottom: 1.05rem;
+  display: flex;
+  min-width: 5.7rem;
+  min-height: 3.15rem;
+  align-items: center;
+  gap: .4rem;
+  border: 2px solid #fff;
+  border-radius: 1.05rem;
+  padding: .32rem .58rem;
+  color: #725210;
+  background: linear-gradient(145deg, #fff5bd, #f0cd68);
+  box-shadow: 0 4px 0 #806016, 0 8px 15px rgb(97 71 17 / 19%), inset 0 1px 0 #fff;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+.myplant-bee-fab__icon { display: grid; width: 1.95rem; height: 1.95rem; flex: 0 0 auto; place-items: center; border: 1px solid rgb(255 255 255 / 70%); border-radius: .72rem; color: #876115; background: linear-gradient(145deg, #fffceb, #ffe594); box-shadow: inset 0 1px 0 #fff; }
+.myplant-bee-fab__label { display: grid; gap: .06rem; text-align: left; }
+.myplant-bee-fab__label strong { font-size: .7rem; font-weight: 950; line-height: 1; }
+.myplant-bee-fab__label small { color: #795d25; font-size: .53rem; font-weight: 780; }
+.myplant-bee-fab.is-active { color: #145f42; background: linear-gradient(145deg, #e5ffcb, #a9df88); }
+.myplant-bee-fab:active { transform: translateY(2px) scale(.98); }
+.myplant-bee-fab:disabled { opacity: .76; }
+.myplant-butterfly-action { position: absolute; z-index: 20; top: 8.15rem; left: .8rem; min-height: 2.75rem; border: 1px solid #fff; border-radius: 999px; padding: .4rem .7rem; color: #5d4a7e; background: rgb(252 242 255 / 94%); box-shadow: 0 4px 11px rgb(54 38 72 / 14%); font: inherit; font-size: .59rem; font-weight: 850; pointer-events: auto; }
+.myplant-butterfly-action:disabled { opacity: .65; }
+.myplant-bee-flight, .myplant-bee-flight--returning, .myplant-bee-fab__lottie, .myplant-butterfly { display: none !important; }
+.myplant-boost-aura { display: none; }
+
+.myplant-ground-leaves { top: auto; right: auto; bottom: 1.05rem; left: .8rem; width: auto; height: auto; pointer-events: none; }
+.myplant-ground-leaves__action { display: flex; min-height: 3.15rem; align-items: center; gap: .35rem; border: 2px solid #fff; border-radius: 1.05rem; padding: .3rem .55rem; color: #fff; background: linear-gradient(145deg, #62c888, #258254 68%, #176943); box-shadow: 0 4px 0 #16583a, 0 8px 15px rgb(34 85 53 / 17%), inset 0 1px 0 rgb(255 255 255 / 48%); font: inherit; font-size: .65rem; font-weight: 850; pointer-events: auto; touch-action: manipulation; }
+.myplant-ground-leaves__action b { min-width: 1.35rem; border-radius: 999px; padding: .15rem .3rem; color: #186444; background: #efffe8; text-align: center; }
+.myplant-ground-leaves__action i { color: #fff1b7; font-size: .52rem; font-style: normal; }
+.myplant-ground-leaves__action:active { transform: translateY(2px) scale(.98); }
+.myplant-ground-leaves__action:disabled { opacity: .7; }
+
+.myplant-water-button {
+  bottom: .78rem;
+  width: 5.2rem;
+  height: 5.2rem;
+  border: 3px solid #fff;
+  background: linear-gradient(150deg, #5bd3e6, #168fb0 64%, #087b9e);
+  box-shadow: 0 5px 0 #07566f, 0 10px 20px rgb(12 83 101 / 24%), inset 0 1px 0 rgb(255 255 255 / 58%);
+}
+.myplant-water-button__shine { position: absolute; z-index: 1; top: 8%; left: 17%; display: block; width: 38%; height: 20%; transform: rotate(-25deg); border-radius: 50%; background: rgb(255 255 255 / 40%); filter: blur(1px); pointer-events: none; }
+.myplant-water-button__content { gap: .07rem; }
+.myplant-water-button__content svg { width: 1.45rem; height: 1.45rem; }
+.myplant-water-button__content strong { font-size: .62rem; }
+.myplant-water-button small { font-size: .5rem; }
+.myplant-water-button:disabled { color: #f4ffff; background: linear-gradient(145deg, #65bcc2, #448f99); box-shadow: 0 4px 0 #426d71, 0 8px 16px rgb(12 83 101 / 15%); }
+.myplant-tree-speech { position: absolute; z-index: 18; top: 44%; left: 50%; width: max-content; max-width: min(78%, 19rem); transform: translate(-50%, -100%); border: 1px solid rgb(255 255 255 / 91%); border-radius: 1rem 1rem 1rem .35rem; padding: .5rem .72rem; color: #315643; background: rgb(251 255 246 / 92%); box-shadow: 0 7px 20px rgb(32 76 48 / 13%); font-size: .68rem; font-weight: 780; line-height: 1.35; text-align: center; pointer-events: none; animation: myplant-speech-in .3s ease-out both; }
+@keyframes myplant-speech-in { from { opacity: 0; transform: translate(-50%, calc(-100% + .35rem)) scale(.97); } to { opacity: 1; transform: translate(-50%, -100%) scale(1); } }
+
+@media (max-width: 370px) {
+  .myplant-garden-controls { top: 5.2rem; gap: .36rem; }
+  .myplant-garden-controls--top { right: .48rem; }
+  .myplant-garden-controls--music { left: .48rem; }
+  .myplant-garden-controls button, .myplant-music-button { width: 2.8rem; height: 2.8rem; }
+  .myplant-ground-leaves { bottom: .72rem; left: .45rem; }
+  .myplant-ground-leaves__action { min-width: 5.3rem; min-height: 2.8rem; gap: .25rem; padding: .25rem .4rem; font-size: .58rem; }
+  .myplant-ground-leaves__action i { display: none; }
+  .myplant-bee-fab { right: .45rem; bottom: .72rem; min-width: 5.25rem; min-height: 2.8rem; gap: .28rem; padding: .24rem .38rem; }
+  .myplant-bee-fab__icon { width: 1.7rem; height: 1.7rem; }
+  .myplant-water-button { bottom: .55rem; width: 4.6rem; height: 4.6rem; }
+  .myplant-butterfly-action { top: 7.75rem; left: .45rem; }
+  .myplant-tree-lab-anchor { top: 8.15rem; right: .45rem; }
+}
+@media (min-width: 768px) {
+  .myplant-garden-controls { top: 5.85rem; }
+  .myplant-garden-controls--top { right: 1rem; }
+  .myplant-garden-controls--music { left: 1rem; }
+  .myplant-bee-fab { right: 1rem; bottom: 1rem; }
+  .myplant-ground-leaves { left: 1rem; bottom: 1rem; }
+  .myplant-water-button { bottom: .75rem; }
+  .myplant-butterfly-action { top: 8.4rem; left: 1rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .myplant-tree-speech { animation: none; }
+  .myplant-garden-controls button, .myplant-music-button, .myplant-bee-fab, .myplant-ground-leaves__action { transition: none; }
 }

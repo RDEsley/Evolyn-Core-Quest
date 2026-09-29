@@ -34,7 +34,7 @@ export const MyPlantShareCard = forwardRef<HTMLElement, Props>(function MyPlantS
         {sceneImage ? (
           <img src={sceneImage} alt="" />
         ) : (
-          <MyPlantTreeFallback stage={snapshot.stage} growthDay={snapshot.growth_day} />
+          <MyPlantTreeFallback stage={snapshot.stage} growthDay={snapshot.growth_day} appearance={snapshot.settings} />
         )}
       </div>
 

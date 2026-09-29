@@ -35,6 +35,19 @@ describe('procedural MyPlant tree', () => {
     expect(mature.growth.height).toBeCloseTo(4.55);
   });
 
+  it('keeps a finite, non-empty tree model at every supported growth day', () => {
+    for (let day = 0; day <= 30; day += 1) {
+      const tree = generatePlantTree('plant-qa-seed', day, 'd0');
+      expect(tree.growth.height).toBeGreaterThan(0);
+      expect(Number.isFinite(tree.growth.height)).toBe(true);
+      expect(tree.canopy.length).toBeGreaterThan(0);
+      expect(tree.canopy).toHaveLength(tree.growth.canopyCount);
+      expect(tree.branches).toHaveLength(tree.growth.branchCount);
+      expect(tree.leaves).toHaveLength(tree.growth.leafCount);
+      expect(tree.trunk.every((segment) => segment.radius > 0 && segment.from.every(Number.isFinite) && segment.to.every(Number.isFinite))).toBe(true);
+    }
+  });
+
   it('clamps explicit growth days and uses stage only when the day is unavailable', () => {
     expect(resolvePlantTreeGrowth(-5, 'd7').day).toBe(0);
     expect(resolvePlantTreeGrowth(45, 'd0').day).toBe(30);

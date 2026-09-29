@@ -67,6 +67,168 @@
 @media(max-width:370px){.myplant-workbench__content{padding-inline:.55rem}.myplant-secondary-actions{gap:.42rem}.myplant-link-card{grid-template-columns:1.6rem minmax(0,1fr) .75rem;padding:.55rem}}
 @media(prefers-reduced-motion:reduce){.myplant-growth-day--claimable, .myplant-float-toast, .myplant-loading__scene span, .myplant-loading__scene i, .myplant-loading__track span{animation:none}.myplant-water-track span{transition:none}.myplant-float-toast{opacity:1}.myplant-loading__track span{width:100%}}
 
+/* V4: o mini-mundo continua visualmente presente sob as superfícies inferiores. */
+.myplant-page {
+  position: relative;
+  isolation: isolate;
+  background-color: #f3faf2;
+  background-image:
+    radial-gradient(ellipse at 8% 34%, rgb(169 222 177 / 18%), transparent 31%),
+    radial-gradient(ellipse at 92% 59%, rgb(202 233 192 / 23%), transparent 34%),
+    repeating-linear-gradient(135deg, transparent 0 22px, rgb(47 119 77 / 2.2%) 22px 23px, transparent 23px 44px),
+    linear-gradient(180deg, var(--garden-sky), #f2faf0 53%, #edf6e8);
+}
+.myplant-page--night { background-image: radial-gradient(ellipse at 12% 22%, rgb(150 202 180 / 15%), transparent 32%), linear-gradient(180deg, #244955 0, #e9f3e9 34%, #eff7eb 100%); }
+.myplant-workbench {
+  width: min(100%, 52rem);
+  margin-top: -1.45rem;
+  border: 1px solid rgb(255 255 255 / 88%);
+  border-bottom: 0;
+  border-radius: 1.85rem 1.85rem 0 0;
+  background: transparent;
+  box-shadow: none;
+}
+.myplant-workbench__content {
+  min-height: 31rem;
+  padding: 1.35rem .75rem calc(var(--bottom-nav-height, 5.25rem) + env(safe-area-inset-bottom, 0px) + 1.5rem);
+  border-radius: inherit;
+  background:
+    radial-gradient(ellipse at 12% 0%, rgb(193 231 183 / 28%), transparent 34%),
+    radial-gradient(ellipse at 90% 38%, rgb(228 241 202 / 30%), transparent 39%),
+    linear-gradient(180deg, rgb(246 251 240 / 98%), rgb(239 247 232 / 98%));
+  box-shadow: 0 -9px 28px rgb(52 99 68 / 8%);
+}
+.myplant-workbench--subview .myplant-workbench__content { background: linear-gradient(180deg, #f4faf0, #edf6e9); }
+.myplant-page .myplant-secondary-actions { gap: .65rem; margin-top: .9rem; }
+.myplant-page .myplant-link-card {
+  min-height: 4.65rem;
+  grid-template-columns: 2.15rem minmax(0, 1fr) auto;
+  border: 1px solid #d2e5d7;
+  border-radius: 1.1rem;
+  background: linear-gradient(145deg, #fff, #eff9ef);
+  box-shadow: 0 4px 0 rgb(30 91 62 / 10%), 0 9px 18px rgb(40 89 61 / 7%), inset 0 1px 0 #fff;
+}
+.myplant-page .myplant-link-card > span:last-child { color: #43836b; font-size: 1.2rem; font-weight: 800; }
+.myplant-hud__meta { display: flex; align-items: center; gap: .38rem; min-width: 0; color: #688075; font-size: .54rem; line-height: 1.15; }
+.myplant-hud__meta b { overflow: hidden; border-radius: 999px; padding: .15rem .36rem; color: #695018; background: #fff0bf; font-size: .5rem; text-overflow: ellipsis; white-space: nowrap; }
+
+.myplant-subpage {
+  box-sizing: border-box;
+  width: min(100%, 46rem);
+  min-height: calc(100dvh - var(--top-navbar-height, 4rem));
+  margin-inline: auto;
+  padding: .75rem .75rem calc(var(--bottom-nav-height, 5.25rem) + env(safe-area-inset-bottom, 0px) + 1rem);
+  background:
+    radial-gradient(ellipse at 8% 20%, rgb(190 232 196 / 30%), transparent 34%),
+    radial-gradient(ellipse at 95% 58%, rgb(211 237 197 / 28%), transparent 38%),
+    linear-gradient(180deg, #f5fbf4, #eff7ed 50%, #f5faf1);
+}
+.myplant-subpage__top { align-items: center; margin-bottom: .75rem; }
+.myplant-subpage__top p { max-width: 32rem; margin: .14rem 0 0; color: #65796e; font-size: .73rem; line-height: 1.45; }
+.myplant-custom-preview {
+  position: relative;
+  height: clamp(13.5rem, 39vw, 20rem);
+  margin-bottom: .72rem;
+  border: 1px solid #cee5d3;
+  border-radius: 1.45rem;
+  background: radial-gradient(circle at 75% 20%, #fff3b3 0 6%, transparent 18%), linear-gradient(180deg, #c8efdf, #f0efd0 70%, #a5cf91);
+  box-shadow: 0 12px 25px rgb(50 101 68 / 10%), inset 0 1px 0 #fff;
+}
+.myplant-custom-preview__caption { position: absolute; right: .75rem; bottom: .65rem; display: flex; align-items: center; gap: .3rem; border: 1px solid rgb(255 255 255 / 85%); border-radius: 999px; padding: .38rem .62rem; color: #225d45; background: rgb(255 255 255 / 85%); box-shadow: 0 5px 13px rgb(28 77 51 / 10%); font-size: .68rem; font-weight: 850; }
+.myplant-custom-preview .myplant-scene { pointer-events: none; }
+.myplant-name-form, .myplant-phrases-form { display: grid; gap: .58rem; margin-top: .7rem; border: 1px solid #d9e8da; border-radius: 1.25rem; padding: .9rem; color: #244438; background: rgb(255 255 255 / 92%); box-shadow: 0 7px 20px rgb(38 84 56 / 6%), inset 0 1px 0 #fff; }
+.myplant-name-form__intro { margin-bottom: .15rem; }
+.myplant-name-form__intro p { line-height: 1.4; }
+.myplant-name-form input, .myplant-phrase-row input { box-sizing: border-box; width: 100%; min-width: 0; min-height: 2.85rem; border: 1px solid #cddfd1; border-radius: .8rem; padding: .62rem .7rem; color: #233d32; background: #fbfef9; font: inherit; font-size: .88rem; }
+.myplant-name-form small, .myplant-phrases-form p { color: #6b7e72; font-size: .69rem; line-height: 1.45; }
+.myplant-name-form > button, .myplant-phrases-form__actions > button:not(.myplant-phrases-form__secondary), .myplant-skin-card__body > button {
+  display: inline-flex; align-items: center; justify-content: center; gap: .35rem; min-height: 2.75rem; border: 1px solid #0b805e; border-radius: .85rem; padding: .58rem .86rem; color: #fff; background: linear-gradient(180deg, #21a479, #087c5a); box-shadow: 0 4px 0 #075c45, inset 0 1px 0 rgb(255 255 255 / 35%); font: inherit; font-size: .78rem; font-weight: 850;
+}
+.myplant-name-form > button:disabled, .myplant-phrases-form button:disabled, .myplant-skin-card button:disabled { cursor: wait; opacity: .58; }
+.myplant-phrases-form__heading { display: flex; align-items: center; justify-content: space-between; gap: .6rem; }
+.myplant-phrases-form__heading > div { display: grid; gap: .1rem; }
+.myplant-phrases-form__heading h2 { margin: 0; font-size: 1rem; }
+.myplant-phrases-form__heading span { color: #198062; font-size: .64rem; font-weight: 850; }
+.myplant-phrases-form > p { margin: -.12rem 0 .1rem; }
+.myplant-phrase-list { display: grid; gap: .45rem; }
+.myplant-phrase-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: .25rem .45rem; border: 1px solid #e0ebe0; border-radius: .9rem; padding: .5rem; background: #f8fcf6; }
+.myplant-phrase-row > span { grid-column: 1 / -1; color: #648072; font-size: .62rem; font-weight: 800; }
+.myplant-phrase-row input { min-height: 2.55rem; font-size: .78rem; }
+.myplant-phrase-row small { color: #789084; font-size: .58rem; white-space: nowrap; }
+.myplant-phrase-row > button { display: grid; width: 2.45rem; height: 2.45rem; place-items: center; border: 1px solid #f0d9d2; border-radius: .72rem; color: #a34e3c; background: #fff7f4; }
+.myplant-phrases-form__actions { display: flex; flex-wrap: wrap; gap: .45rem; align-items: center; }
+.myplant-phrases-form__actions > button { flex: 1 1 auto; }
+.myplant-phrases-form__actions .myplant-phrases-form__secondary { min-height: 2.65rem; border: 1px solid #d5e6d8; border-radius: .8rem; padding: .5rem .65rem; color: #34644e; background: #f5faf3; font: inherit; font-size: .69rem; font-weight: 780; }
+.myplant-subpage-status { position: sticky; z-index: 10; bottom: calc(var(--bottom-nav-height, 5.25rem) + env(safe-area-inset-bottom, 0px) + .6rem); width: fit-content; max-width: 100%; margin: .7rem auto; border: 1px solid #cfe7d4; border-radius: 999px; padding: .55rem .82rem; color: #166044; background: #f8fff7; box-shadow: 0 7px 18px rgb(24 73 47 / 12%); font-size: .72rem; font-weight: 800; text-align: center; }
+
+.myplant-collection-hero { grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); min-height: 12.5rem; border-radius: 1.35rem; background: linear-gradient(145deg, #d9f4e3, #fff7d9); }
+.myplant-collection-hero > .myplant-scene { position: relative; min-width: 0; min-height: 12.5rem; inset: auto; }
+.myplant-collection-hero > div:last-child { min-width: 0; padding: .75rem; }
+.myplant-collection-hero h2 { overflow-wrap: anywhere; }
+.myplant-skin-catalog { display: grid; gap: .7rem; margin-top: .85rem; }
+.myplant-skin-catalog__heading { display: flex; justify-content: space-between; align-items: end; gap: .5rem; }
+.myplant-skin-catalog__heading > div { display: grid; gap: .1rem; }
+.myplant-skin-catalog__heading > div > span { color: #258263; font-size: .58rem; font-weight: 850; letter-spacing: .07em; text-transform: uppercase; }
+.myplant-skin-catalog__heading h2 { margin: 0; font-size: 1rem; }
+.myplant-skin-catalog__heading > small { border-radius: 999px; padding: .3rem .5rem; color: #386b52; background: #e4f4e4; font-size: .6rem; font-weight: 800; white-space: nowrap; }
+.myplant-skin-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .35rem; border-radius: .95rem; padding: .27rem; background: #e6f1e5; }
+.myplant-skin-tabs button { min-width: 0; min-height: 2.55rem; border: 1px solid transparent; border-radius: .7rem; color: #526f5e; background: transparent; font: inherit; font-size: .72rem; font-weight: 800; }
+.myplant-skin-tabs button[aria-selected="true"] { border-color: #cde5d2; color: #176546; background: #fff; box-shadow: 0 3px 8px rgb(29 79 51 / 8%); }
+.myplant-skin-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .55rem; }
+.myplant-skin-card { min-width: 0; overflow: hidden; border: 1px solid #d6e6d7; border-radius: 1rem; background: rgb(255 255 255 / 94%); box-shadow: 0 5px 14px rgb(44 89 61 / 6%); }
+.myplant-skin-card.is-equipped { border-color: #73c99a; box-shadow: 0 0 0 2px rgb(70 183 122 / 12%), 0 6px 14px rgb(44 89 61 / 7%); }
+.myplant-skin-card.is-locked .myplant-skin-preview { filter: saturate(.5); }
+.myplant-skin-preview { position: relative; height: 5.8rem; overflow: hidden; background: linear-gradient(180deg, #d9f0e7 0, #f8f1d5 69%, #a5ce90 70%); }
+.myplant-skin-preview__trunk { position: absolute; bottom: 17%; left: 49%; width: .42rem; height: 2.9rem; transform: skew(-7deg); border-radius: .3rem; background: linear-gradient(90deg, #78513a, #ba8a5d 60%, #77513a); box-shadow: .35rem -.6rem 0 -.13rem #926747; }
+.myplant-skin-preview__leaves { position: absolute; top: 12%; left: 50%; width: 3.5rem; height: 3rem; transform: translateX(-50%); border-radius: 48% 52% 42% 58%; background: radial-gradient(circle at 30% 25%, #b6e49c 0 16%, transparent 17%), radial-gradient(circle at 67% 28%, #74bd79 0 23%, transparent 24%), radial-gradient(circle at 42% 55%, #53a76a 0 31%, transparent 32%), radial-gradient(circle at 72% 64%, #78c17a 0 25%, transparent 26%); filter: drop-shadow(0 3px 2px rgb(46 104 61 / 16%)); }
+.myplant-skin-preview__ground { position: absolute; right: 17%; bottom: 10%; left: 17%; height: .65rem; transform: perspective(3rem) rotateX(22deg); border: 2px solid #755540; border-top: 4px solid #7eb86e; border-radius: .4rem; background: #87be77; box-shadow: 0 .22rem 0 #755540; }
+.myplant-skin-preview__crown { position: absolute; top: 14%; left: 50%; z-index: 1; width: 3.4rem; height: 2.55rem; transform: translateX(-50%); }
+.myplant-skin-preview--myplant_tree_ancient .myplant-skin-preview__trunk { background: linear-gradient(90deg, #4b382b, #92704f 60%, #523d30); }
+.myplant-skin-preview--myplant_ground_bloom .myplant-skin-preview__ground::before { position: absolute; top: -.3rem; left: 12%; width: .28rem; height: .28rem; border-radius: 50%; background: #f3cb70; box-shadow: .8rem -.12rem #f3a6aa, 1.5rem .05rem #fff1a8, 2.2rem -.14rem #dfa9d1; content: ''; }
+.myplant-skin-preview--myplant_leaves_autumn .myplant-skin-preview__leaves { filter: sepia(.8) saturate(1.8) hue-rotate(330deg); }
+.myplant-skin-card__body { display: grid; gap: .36rem; padding: .6rem; }
+.myplant-skin-card__title { display: flex; align-items: flex-start; justify-content: space-between; gap: .3rem; }
+.myplant-skin-card h3 { min-width: 0; margin: 0; color: #244538; font-size: .72rem; line-height: 1.3; }
+.myplant-rarity { flex: 0 0 auto; border-radius: 999px; padding: .17rem .34rem; color: #4a7059; background: #eaf4e7; font-size: .48rem; font-weight: 850; text-transform: capitalize; }
+.myplant-rarity--raro { color: #4b5c9b; background: #e9edff; }.myplant-rarity--epico { color: #7c4f95; background: #f4e8fb; }.myplant-rarity--lendario,.myplant-rarity--mitico { color: #8a5b10; background: #fff0cb; }
+.myplant-skin-card p { min-height: 2.25em; margin: 0; color: #6c8073; font-size: .6rem; line-height: 1.4; }
+.myplant-skin-card__status { min-height: 1rem; color: #397453; font-size: .58rem; font-weight: 800; }
+.myplant-skin-card__status span { display: flex; align-items: center; gap: .2rem; }
+.myplant-skin-card.is-locked .myplant-skin-card__status { color: #7a735d; }
+.myplant-skin-card__body > button { min-height: 2.25rem; padding: .35rem .55rem; font-size: .67rem; }
+.myplant-skin-empty { grid-column: 1 / -1; margin: 0; padding: .9rem; color: #63796c; text-align: center; font-size: .72rem; }
+
+.myplant-tree-lab-anchor { position: absolute; z-index: 25; top: 8.5rem; right: .7rem; pointer-events: auto; }
+.myplant-tree-lab-trigger { display: inline-flex; align-items: center; gap: .3rem; min-height: 2.25rem; border: 1px solid rgb(255 255 255 / 85%); border-radius: 999px; padding: .35rem .58rem; color: #765414; background: rgb(255 248 220 / 92%); box-shadow: 0 4px 11px rgb(73 59 22 / 12%); font: inherit; font-size: .62rem; font-weight: 850; }
+.myplant-tree-lab-modal { box-sizing: border-box; width: min(calc(100vw - 1.2rem), 29rem); border: 1px solid #dce9d7; border-radius: 1.25rem; padding: .95rem; color: #264637; background: linear-gradient(155deg, #fbfff7, #edf7e9); box-shadow: 0 20px 50px rgb(24 62 43 / 25%); }
+.myplant-tree-lab { display: grid; gap: .7rem; }
+.myplant-tree-lab > header { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+.myplant-tree-lab > header div { display: grid; gap: .08rem; }.myplant-tree-lab > header span { color: #8b6a20; font-size: .57rem; font-weight: 850; letter-spacing: .06em; text-transform: uppercase; }.myplant-tree-lab h2 { margin: 0; font-size: 1.15rem; }.myplant-tree-lab > header button { display: grid; width: 2.4rem; height: 2.4rem; place-items: center; border: 1px solid #d9e5d6; border-radius: 50%; color: #476454; background: #fff; }
+.myplant-tree-lab > p { margin: 0; color: #64796b; font-size: .72rem; line-height: 1.45; }
+.myplant-tree-lab__current { display: grid; gap: .18rem; border: 1px solid #e8d89d; border-radius: .88rem; padding: .65rem; background: #fff9e7; }.myplant-tree-lab__current strong { color: #73571c; font-size: .78rem; }.myplant-tree-lab__current span,.myplant-tree-lab__current small { color: #7e755b; font-size: .66rem; }
+.myplant-tree-lab > label { display: flex; justify-content: space-between; align-items: center; color: #315542; font-size: .72rem; font-weight: 800; }.myplant-tree-lab > input { width: 100%; accent-color: #12845e; }.myplant-tree-lab__chips { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: .3rem; }.myplant-tree-lab__chips button { min-width: 0; min-height: 2.1rem; border: 1px solid #d1e2d2; border-radius: .65rem; color: #50705b; background: #fff; font: inherit; font-size: .64rem; font-weight: 800; }.myplant-tree-lab__chips button.is-selected { border-color: #79bf90; color: #176344; background: #e4f5e4; }.myplant-tree-lab__reset { min-height: 2.6rem; border: 1px solid #258363; border-radius: .78rem; color: #fff; background: #168764; font: inherit; font-size: .74rem; font-weight: 850; }
+
+@media (min-width: 768px) {
+  .myplant-workbench { margin-top: -1.8rem; }
+  .myplant-workbench__content { padding-inline: 1rem; }
+  .myplant-subpage { margin-top: .4rem; border: 1px solid #e1eddf; border-radius: 1.6rem; padding: 1rem 1.1rem calc(var(--bottom-nav-height, 1rem) + 1rem); box-shadow: 0 14px 34px rgb(37 84 58 / 8%); }
+  .myplant-custom-preview { height: 18rem; }
+  .myplant-skin-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 370px) {
+  .myplant-workbench { margin-top: -1.2rem; }
+  .myplant-workbench__content { padding-inline: .55rem; }
+  .myplant-page .myplant-secondary-actions { gap: .42rem; }
+  .myplant-page .myplant-link-card { grid-template-columns: 1.7rem minmax(0, 1fr) auto; min-height: 4.2rem; padding: .5rem; }
+  .myplant-skin-grid { gap: .38rem; }
+  .myplant-skin-card__body { padding: .48rem; }
+  .myplant-skin-preview { height: 5rem; }
+  .myplant-tree-lab-anchor { top: 8.25rem; right: .45rem; }
+  .myplant-tree-lab-trigger { min-height: 2rem; padding-inline: .44rem; font-size: .55rem; }
+  .myplant-tree-lab__chips { gap: .18rem; }
+  .myplant-tree-lab__chips button { min-height: 1.9rem; font-size: .58rem; }
+}
+
 /* Camadas e transições do jardim: a HUD global permanece sempre acima do jogo. */
 .myplant-route-active .top-navbar{z-index:var(--z-navigation,40)!important}
 

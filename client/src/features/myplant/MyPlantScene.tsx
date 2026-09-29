@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState, type CSSProperties, type ReactNode } from 'react';
-import type { GardenTime, PlantExpression, PlantStage } from '@shared/myplant';
+import type { GardenTime, PlantAppearance, PlantExpression, PlantStage } from '@shared/myplant';
+import type { LeafFlightSpawn } from '@/lib/leaf-flight';
 import type { EvolynTreeQuality, EvolynTreeTheme } from './tree3d/tree3d.types';
 import { MyPlantTreeFallback } from './tree3d/MyPlantTreeFallback';
 
@@ -10,11 +11,20 @@ interface Props {
   growthDay?: number;
   seed?: string;
   theme?: EvolynTreeTheme;
+  appearance?: PlantAppearance;
   quality?: EvolynTreeQuality;
   className?: string;
   reaction: PlantExpression;
   waterProgress?: number;
   waterAmountMl?: number;
+  passiveTotal?: number;
+  passiveGolden?: number;
+  passiveBusy?: boolean;
+  boostActive?: boolean;
+  butterflyAvailable?: boolean;
+  onCollectPassive?: (origins: LeafFlightSpawn[]) => void;
+  onActivateBee?: () => void;
+  onCollectButterfly?: () => void;
   staticRender?: boolean;
   background?: GardenTime;
   onCaptureReady?: (capture: (() => Promise<string | null>) | null) => void;
@@ -26,11 +36,20 @@ export function MyPlantScene({
   growthDay,
   seed,
   theme = 'default',
+  appearance,
   quality = 'auto',
   className,
   reaction,
   waterProgress = 0,
   waterAmountMl = 250,
+  passiveTotal = 0,
+  passiveGolden = 0,
+  passiveBusy = false,
+  boostActive = false,
+  butterflyAvailable = false,
+  onCollectPassive,
+  onActivateBee,
+  onCollectButterfly,
   staticRender = false,
   background = 'day',
   onCaptureReady,
@@ -67,17 +86,26 @@ export function MyPlantScene({
       data-motion={animated ? 'animated' : 'static'}
       style={{ '--water-progress': Math.max(0, Math.min(1, waterProgress)) } as CSSProperties}
     >
-      <Suspense fallback={<MyPlantTreeFallback growthDay={growthDay} stage={stage} />}>
+      <Suspense fallback={<MyPlantTreeFallback growthDay={growthDay} stage={stage} appearance={appearance} />}>
         <MyPlantWorld
           stage={stage}
           growthDay={growthDay}
           seed={seed}
           theme={theme}
+          appearance={appearance}
           quality={quality}
           background={background}
           reaction={reaction}
           waterProgress={waterProgress}
           waterAmountMl={waterAmountMl}
+          passiveTotal={passiveTotal}
+          passiveGolden={passiveGolden}
+          passiveBusy={passiveBusy}
+          boostActive={boostActive}
+          butterflyAvailable={butterflyAvailable}
+          onCollectPassive={onCollectPassive}
+          onActivateBee={onActivateBee}
+          onCollectButterfly={onCollectButterfly}
           animated={animated}
           onCaptureReady={onCaptureReady}
         />

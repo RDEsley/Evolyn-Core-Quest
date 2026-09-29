@@ -2,6 +2,8 @@ import { getSupabase } from '../db.js';
 import { User, sanitizeUser } from '../domain/User.js';
 import { getTodaySaoPaulo } from '../../../shared/utils/timezone.js';
 import {
+  DEFAULT_MYPLANT_APPEARANCE,
+  normalizePlantPhrases,
   resolvePlantLevel,
   resolvePlantStage,
   type PlantCollectionSnapshot,
@@ -13,6 +15,8 @@ import {
   type PlantWaterGoalMode,
   type PlantWaterResult,
 } from '../../../shared/myplant.js';
+import { COSMETIC_BY_ID, MYPLANT_SKIN_COSMETICS } from '../../../shared/cosmetics.js';
+import { buildUnlockLabel, syncShopUnlocks } from './shop.js';
 
 type RawPlantSnapshot = Omit<PlantHomeSnapshot, 'stage' | 'display_name' | 'level' | 'settings' | 'rewards'>;
 
@@ -24,9 +28,18 @@ const DEFAULT_SETTINGS: PlantSettings = {
   cup_size_ml: 250,
   daily_water_goal_ml: 2_000,
   water_goal_mode: 'standard',
+  ...DEFAULT_MYPLANT_APPEARANCE,
+  custom_phrases: [],
 };
 
 function normalizeSettings(raw: Partial<PlantSettings> | null | undefined): PlantSettings {
+  const customPhrases = (() => {
+    try {
+      return normalizePlantPhrases(raw?.custom_phrases ?? []);
+    } catch {
+      return [];
+    }
+  })();
   return {
     reminders_enabled: raw?.reminders_enabled === true,
     reminder_start: String(raw?.reminder_start ?? DEFAULT_SETTINGS.reminder_start).slice(0, 5),
@@ -37,6 +50,10 @@ function normalizeSettings(raw: Partial<PlantSettings> | null | undefined): Plan
     water_goal_mode: raw?.water_goal_mode === 'custom' || raw?.water_goal_mode === 'recommended'
       ? raw.water_goal_mode
       : 'standard',
+    tree_skin_id: String(raw?.tree_skin_id ?? DEFAULT_MYPLANT_APPEARANCE.tree_skin_id),
+    ground_skin_id: String(raw?.ground_skin_id ?? DEFAULT_MYPLANT_APPEARANCE.ground_skin_id),
+    leaf_skin_id: String(raw?.leaf_skin_id ?? DEFAULT_MYPLANT_APPEARANCE.leaf_skin_id),
+    custom_phrases: customPhrases,
   };
 }
 
@@ -141,6 +158,15 @@ export async function updateMyPlantSettings(userId: string, raw: unknown): Promi
   }
   const input = raw as Record<string, unknown>;
   const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
+  const skinFields = [
+    ['tree_skin_id', 'tree'],
+    ['ground_skin_id', 'ground'],
+    ['leaf_skin_id', 'leaves'],
+  ] as const;
+  const hasSkinUpdate = skinFields.some(([field]) => input[field] !== undefined);
+  const account = hasSkinUpdate ? await User.findById(userId) : null;
+  if (hasSkinUpdate && !account) throw Object.assign(new Error('Usuário não encontrado.'), { status: 404 });
+  if (account) syncShopUnlocks(account);
   if (input.reminders_enabled !== undefined) patch.reminders_enabled = input.reminders_enabled === true;
   const start = validateClock(input.reminder_start);
   const end = validateClock(input.reminder_end);
@@ -168,6 +194,25 @@ export async function updateMyPlantSettings(userId: string, raw: unknown): Promi
     }
     patch.water_goal_mode = mode;
   }
+  for (const [field, slot] of skinFields) {
+    if (input[field] === undefined) continue;
+    const skinId = typeof input[field] === 'string' ? input[field].trim() : '';
+    const cosmetic = COSMETIC_BY_ID[skinId];
+    if (cosmetic?.kind !== 'plant_skin' || cosmetic.myplant_slot !== slot) {
+      throw Object.assign(new Error('Aparência inválida para este espaço.'), { status: 400 });
+    }
+    if (!account?.cosmeticos.desbloqueados.includes(skinId)) {
+      throw Object.assign(new Error('Desbloqueie esta aparência antes de equipar.'), { status: 403 });
+    }
+    patch[field] = skinId;
+  }
+  if (input.custom_phrases !== undefined) {
+    try {
+      patch.custom_phrases = normalizePlantPhrases(input.custom_phrases);
+    } catch (error) {
+      throw Object.assign(error instanceof Error ? error : new Error('Falas inválidas.'), { status: 400 });
+    }
+  }
   await getMyPlantHome(userId);
   const { data, error } = await getSupabase().from('user_plant_settings').update(patch).eq('user_id', userId).select('*').single();
   if (error) throw error;
@@ -193,7 +238,9 @@ export async function renameMyPlant(userId: string, plantId: string, rawName: un
 }
 
 export async function getMyPlantCollection(userId: string): Promise<PlantCollectionSnapshot> {
-  await getMyPlantHome(userId);
+  const [home, account] = await Promise.all([getMyPlantHome(userId), User.findById(userId)]);
+  if (!account) throw Object.assign(new Error('Usuário não encontrado.'), { status: 404 });
+  syncShopUnlocks(account);
   const db = getSupabase();
   const [{ data: plants, error: plantError }, { data: pots, error: potError }] = await Promise.all([
     db.from('user_plants').select('id, display_name, growth_day, total_water_ml, equipped, planted_at, plant_species!inner(slug)').eq('user_id', userId).order('created_at'),
@@ -212,12 +259,35 @@ export async function getMyPlantCollection(userId: string): Promise<PlantCollect
     };
   });
   const equipped = normalizedPlants.find((plant) => plant.equipped) ?? normalizedPlants[0];
+  const unlockedSkins = new Set(account.cosmeticos.desbloqueados);
+  const appearance = {
+    tree_skin_id: home.settings.tree_skin_id,
+    ground_skin_id: home.settings.ground_skin_id,
+    leaf_skin_id: home.settings.leaf_skin_id,
+  };
   return {
     plants: normalizedPlants,
     pots: (pots ?? []).map((row) => {
       const pot = Array.isArray(row.plant_pots) ? row.plant_pots[0] : row.plant_pots;
       return { key: String(pot?.slug ?? 'default') as 'default', name: String(pot?.name ?? 'Vaso natural'), equipped: row.equipped === true };
     }),
+    skins: MYPLANT_SKIN_COSMETICS.map((item) => {
+      const slot = item.myplant_slot!;
+      const equippedId = slot === 'tree'
+        ? appearance.tree_skin_id
+        : slot === 'ground' ? appearance.ground_skin_id : appearance.leaf_skin_id;
+      return {
+        id: item.id,
+        slot,
+        name: item.nome,
+        description: item.descricao,
+        rarity: item.raridade,
+        unlock_label: buildUnlockLabel(item),
+        unlocked: unlockedSkins.has(item.id),
+        equipped: equippedId === item.id,
+      };
+    }),
+    appearance,
     stats: {
       total_water_ml: equipped?.total_water_ml ?? 0,
       days_grown: equipped?.growth_day ?? 0,

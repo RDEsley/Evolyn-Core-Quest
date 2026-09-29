@@ -1,4 +1,5 @@
-import type { GardenTime, PlantExpression, PlantStage } from '@shared/myplant';
+import type { GardenTime, PlantAppearance, PlantExpression, PlantStage } from '@shared/myplant';
+import type { LeafFlightSpawn } from '@/lib/leaf-flight';
 
 export type EvolynTreeTheme = 'default' | 'summer';
 export type EvolynTreeQuality = 'auto' | 'low' | 'medium' | 'high';
@@ -11,6 +12,11 @@ export interface TreePalette {
   soil: readonly [string, string, string];
   stone: string;
   accent: string;
+  treeAccent: string;
+  treeVariant: 'classic' | 'ancient';
+  canopyVariant: 'balanced' | 'broad';
+  flowers?: readonly string[];
+  groundVariant?: 'meadow' | 'bloom';
 }
 
 export interface TreeBranchSegment {
@@ -60,11 +66,20 @@ export interface MyPlantWorldProps {
   growthDay?: number;
   seed?: string;
   theme?: EvolynTreeTheme;
+  appearance?: PlantAppearance;
   quality?: EvolynTreeQuality;
   background: GardenTime;
   reaction: PlantExpression;
   waterProgress: number;
   waterAmountMl: number;
+  passiveTotal?: number;
+  passiveGolden?: number;
+  passiveBusy?: boolean;
+  boostActive?: boolean;
+  butterflyAvailable?: boolean;
+  onCollectPassive?: (origins: LeafFlightSpawn[]) => void;
+  onActivateBee?: () => void;
+  onCollectButterfly?: () => void;
   animated: boolean;
   onCaptureReady?: (capture: (() => Promise<string | null>) | null) => void;
 }
