@@ -56,7 +56,7 @@ export function EvolynVoxelTree({ stage, growthDay, seed = 'evolyn', reaction, w
         <group scale={palette.canopyVariant === 'broad' ? [1.08, 0.94, 1.08] : [1, 1, 1]}>
           <group position={[0, -pivot, 0]}>
             <VoxelTrunk trunk={[]} branches={model.branches} colors={palette.bark} />
-            <VoxelCanopy leaves={model.leaves} clusters={model.canopy} colors={palette.leaves} quality={quality} />
+            <VoxelCanopy leaves={model.leaves} clusters={model.canopy} colors={palette.leaves} quality={quality} sprouting={model.growth.day < 3} />
           </group>
         </group>
       </group>

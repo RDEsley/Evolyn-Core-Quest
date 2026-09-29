@@ -163,6 +163,11 @@ export function clearAdminTestHomeCelebrations() {
     PENDING_KEY,
     readPending().filter((item) => !item.id.startsWith('qa:')),
   );
+  const seen = readSeen();
+  for (const id of Object.keys(seen)) {
+    if (id.startsWith('qa:')) delete seen[id];
+  }
+  writeJson(SEEN_KEY, seen);
 }
 
 /** Compat: chamadas antigas do Player/Activities. */

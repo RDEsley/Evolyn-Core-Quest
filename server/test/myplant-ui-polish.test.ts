@@ -7,74 +7,52 @@ import {
   createFloatingFeedback,
   enqueueFloatingFeedback,
 } from '../../client/src/features/myplant/floating-feedback.js';
-import {
-  EMPTY_LEAF_BUCKETS,
-  LEAVES_PER_VISUAL,
-  MAX_VISUAL_LEAVES,
-  spotForSlot,
-  syncLeafDropBuckets,
-  visualLeafCount,
-  visualSpritePlan,
-} from '../../client/src/features/myplant/visual-leaves.js';
+import { buildPassiveLeaves } from '../../client/src/features/myplant/pending-leaf-layout.js';
 
 const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const read = (path: string) => readFileSync(resolve(rootDir, path), 'utf8');
 
 describe('MyPlant polish — visual leaves + floating feedback', () => {
-  it('maps real Folhas to visual sprites as floor(real / 5) with cap', () => {
-    expect(LEAVES_PER_VISUAL).toBe(5);
-    expect(MAX_VISUAL_LEAVES).toBe(10);
-    expect(visualLeafCount(0)).toBe(0);
-    expect(visualLeafCount(4)).toBe(0);
-    expect(visualLeafCount(5)).toBe(1);
-    expect(visualLeafCount(9)).toBe(1);
-    expect(visualLeafCount(10)).toBe(2);
-    expect(visualLeafCount(11)).toBe(2);
-    expect(visualLeafCount(15)).toBe(3);
-    expect(visualLeafCount(100)).toBe(MAX_VISUAL_LEAVES);
+  it('keeps one deterministic visual per server-owned pending leaf', () => {
+    const leaves = [
+      { id: 'leaf-01', tone: 'common' as const, created_at: '2026-09-29T10:00:00Z' },
+      { id: 'leaf-02', tone: 'golden' as const, created_at: '2026-09-29T10:01:00Z' },
+      { id: 'leaf-03', tone: 'common' as const, created_at: '2026-09-29T10:02:00Z' },
+    ];
+    const first = buildPassiveLeaves('plant-seed', leaves);
+    const reloaded = buildPassiveLeaves('plant-seed', [...leaves].reverse());
+    const byId = new Map(reloaded.map((leaf) => [leaf.id, leaf]));
+
+    expect(first).toHaveLength(leaves.length);
+    expect(first.map((leaf) => leaf.id)).toEqual(['leaf-01', 'leaf-02', 'leaf-03']);
+    for (const leaf of first) expect(leaf).toEqual(byId.get(leaf.id));
+    expect(first.map((leaf) => leaf.tone)).toEqual(['leaf', 'golden', 'leaf']);
   });
 
-  it('renders passive leaves as procedural instances, without the old sticker image layer', () => {
+  it('keeps the 100-leaf cap in a single deterministic visual batch', () => {
+    const leaves = Array.from({ length: 100 }, (_, index) => ({
+      id: `leaf-${index}`,
+      tone: index === 0 ? 'golden' as const : 'common' as const,
+      created_at: `2026-09-29T10:${String(index % 60).padStart(2, '0')}:00Z`,
+    }));
+    const visuals = buildPassiveLeaves('plant-seed', leaves);
+
+    expect(visuals).toHaveLength(100);
+    expect(new Set(visuals.map((leaf) => leaf.id)).size).toBe(100);
+    expect(visuals.filter((leaf) => leaf.tone === 'golden')).toHaveLength(1);
+  });
+
+  it('renders passive leaves as procedural instances with a keyboard collection action', () => {
     const actors = read('client/src/features/myplant/tree3d/WorldActors.tsx');
     const passive = read('client/src/features/myplant/PassiveGroundLeaves.tsx');
     expect(actors).toContain('PassiveLeafVoxels');
     expect(actors).toContain('instancedMesh');
     expect(passive).toContain('myplant-ground-leaves__action');
-    expect(passive).not.toContain('<img');
+    expect(passive).toContain('aria-label={`Colher ${label}');
+    expect(passive).toContain('event.detail === 0');
     expect(passive).not.toContain('Math.random');
     expect(passive).not.toContain('onAnimationEnd');
   });
-
-  it('renders server-provided golden drops while greens group by 5', () => {
-    const alwaysGreen = syncLeafDropBuckets(10, EMPTY_LEAF_BUCKETS, undefined, 0);
-    expect(alwaysGreen).toEqual({ processed: 10, green: 10, golden: 0 });
-    expect(visualSpritePlan(alwaysGreen)).toEqual({ greenCount: 2, goldenCount: 0 });
-
-    const withGolden = syncLeafDropBuckets(5, EMPTY_LEAF_BUCKETS, undefined, 5);
-    expect(withGolden).toEqual({ processed: 5, green: 0, golden: 5 });
-    expect(visualSpritePlan(withGolden)).toEqual({ greenCount: 0, goldenCount: 5 });
-
-    expect(syncLeafDropBuckets(0, withGolden)).toEqual(EMPTY_LEAF_BUCKETS);
-  });
-
-  it('keeps resting leaf spots stable for the same slot/salt', () => {
-    const a = spotForSlot(2, 9, 4, { preferPlatform: false });
-    const b = spotForSlot(2, 9, 4, { preferPlatform: false });
-    expect(a).toEqual(b);
-    expect(a.xPct).toBeGreaterThanOrEqual(3);
-    expect(a.xPct).toBeLessThanOrEqual(96);
-    expect(a.fallDurationMs).toBeGreaterThanOrEqual(2_600);
-  });
-
-  it('places platform-preferred spots near the tree on the grass island', () => {
-    const platform = spotForSlot(1, 3, 4, { preferPlatform: true });
-    expect(platform.onPlatform).toBe(true);
-    expect(platform.xPct).toBeGreaterThanOrEqual(36);
-    expect(platform.xPct).toBeLessThanOrEqual(64);
-    expect(platform.yPct).toBeGreaterThanOrEqual(20);
-    expect(platform.yPct).toBeLessThanOrEqual(34);
-  });
-
   it('auto-dismisses floating feedback within the target window', () => {
     expect(FLOATING_FEEDBACK_MS).toBeGreaterThanOrEqual(1_400);
     expect(FLOATING_FEEDBACK_MS).toBeLessThanOrEqual(2_200);

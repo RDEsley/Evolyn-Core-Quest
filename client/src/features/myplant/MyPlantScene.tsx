@@ -1,8 +1,8 @@
-import { Suspense, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { lazyWithRecovery } from '@/lib/lazy-with-recovery';
-import type { GardenTime, PlantAppearance, PlantExpression, PlantStage } from '@shared/myplant';
+import type { GardenTime, PlantAppearance, PlantExpression, PlantPendingGift, PlantPendingLeaf, PlantStage } from '@shared/myplant';
 import type { LeafFlightSpawn } from '@/lib/leaf-flight';
-import type { EvolynTreeQuality, EvolynTreeTheme, MyPlantWorldProps } from './tree3d/tree3d.types';
+import type { EvolynTreeQuality, EvolynTreeTheme, MyPlantTreeAnchor, MyPlantWorldProps } from './tree3d/tree3d.types';
 import { MyPlantTreeFallback } from './tree3d/MyPlantTreeFallback';
 
 const MyPlantWorld = lazyWithRecovery<MyPlantWorldProps>('MyPlantWorld', () => import('./tree3d/MyPlantWorld').then((module) => ({ default: module.MyPlantWorld })));
@@ -18,16 +18,22 @@ interface Props {
   reaction: PlantExpression;
   waterProgress?: number;
   waterAmountMl?: number;
-  passiveTotal?: number;
-  passiveGolden?: number;
+  pendingLeaves?: PlantPendingLeaf[];
+  pendingGifts?: PlantPendingGift[];
   passiveBusy?: boolean;
+  giftBusy?: boolean;
+  rakeActive?: boolean;
   boostActive?: boolean;
   butterflyAvailable?: boolean;
-  onCollectPassive?: (origins: LeafFlightSpawn[]) => void;
-  onActivateBee?: () => void;
+  onCollectPassive?: (leafIds: string[], origins: LeafFlightSpawn[]) => void;
+  onRakeFinished?: () => void;
+  onRakeSelectionChange?: (count: number) => void;
   onCollectButterfly?: () => void;
+  onCollectGift?: (giftId: string, origin: HTMLElement) => void;
   staticRender?: boolean;
   background?: GardenTime;
+  cameraOffsetY?: number;
+  cameraResetKey?: number;
   onCaptureReady?: (capture: (() => Promise<string | null>) | null) => void;
   children?: ReactNode;
 }
@@ -43,20 +49,28 @@ export function MyPlantScene({
   reaction,
   waterProgress = 0,
   waterAmountMl = 250,
-  passiveTotal = 0,
-  passiveGolden = 0,
+  pendingLeaves = [],
+  pendingGifts = [],
   passiveBusy = false,
+  giftBusy = false,
+  rakeActive = false,
   boostActive = false,
   butterflyAvailable = false,
   onCollectPassive,
-  onActivateBee,
+  onRakeFinished,
+  onRakeSelectionChange,
   onCollectButterfly,
+  onCollectGift,
   staticRender = false,
   background = 'day',
+  cameraOffsetY = 0,
+  cameraResetKey = 0,
   onCaptureReady,
   children,
 }: Props) {
   const sceneRef = useRef<HTMLDivElement>(null);
+  const rakeCursorRef = useRef<HTMLDivElement>(null);
+  const lastTreeAnchor = useRef<MyPlantTreeAnchor | null>(null);
   const [inViewport, setInViewport] = useState(true);
   const [documentVisible, setDocumentVisible] = useState(
     () => typeof document === 'undefined' || document.visibilityState !== 'hidden',
@@ -88,11 +102,40 @@ export function MyPlantScene({
 
   const animated = !staticRender && documentVisible && inViewport && !reducedMotion;
   const day = Math.max(0, Math.min(30, growthDay ?? 0));
+  const updateRakeCursor = useCallback((point: { x: number; y: number } | null) => {
+    const cursor = rakeCursorRef.current;
+    const scene = sceneRef.current;
+    if (!cursor || !scene) return;
+    if (!point) {
+      cursor.style.display = 'none';
+      return;
+    }
+    const bounds = scene.getBoundingClientRect();
+    cursor.style.display = 'block';
+    cursor.style.transform = `translate3d(${point.x - bounds.left}px, ${point.y - bounds.top}px, 0) translate(-50%, -50%)`;
+  }, []);
+  const updateTreeAnchor = useCallback((anchor: MyPlantTreeAnchor | null) => {
+    const scene = sceneRef.current;
+    if (!scene) return;
+    const previous = lastTreeAnchor.current;
+    if (anchor && previous && Math.abs(anchor.x - previous.x) < 1.5 && Math.abs(anchor.y - previous.y) < 1.5) return;
+    if (!anchor && !previous) return;
+
+    lastTreeAnchor.current = anchor;
+    if (anchor) {
+      scene.style.setProperty('--myplant-tree-anchor-x', `${anchor.x}px`);
+      scene.style.setProperty('--myplant-tree-anchor-y', `${anchor.y}px`);
+    } else {
+      scene.style.removeProperty('--myplant-tree-anchor-x');
+      scene.style.removeProperty('--myplant-tree-anchor-y');
+    }
+    scene.dispatchEvent(new Event('myplanttreeanchor'));
+  }, []);
 
   return (
     <div
       ref={sceneRef}
-      className={['myplant-scene', `myplant-scene--${reaction}`, staticRender && 'myplant-scene--static', !documentVisible && 'myplant-scene--paused', className].filter(Boolean).join(' ')}
+      className={['myplant-scene', `myplant-scene--${reaction}`, staticRender && 'myplant-scene--static', !documentVisible && 'myplant-scene--paused', rakeActive && 'myplant-scene--raking', className].filter(Boolean).join(' ')}
       data-growth-day={day}
       data-motion={animated ? 'animated' : 'static'}
       style={{ '--water-progress': Math.max(0, Math.min(1, waterProgress)) } as CSSProperties}
@@ -106,19 +149,27 @@ export function MyPlantScene({
           appearance={appearance}
           quality={quality}
           background={background}
+          cameraOffsetY={cameraOffsetY}
+          cameraResetKey={cameraResetKey}
           reaction={reaction}
           waterProgress={waterProgress}
           waterAmountMl={waterAmountMl}
-          passiveTotal={passiveTotal}
-          passiveGolden={passiveGolden}
+          pendingLeaves={pendingLeaves}
+          pendingGifts={pendingGifts}
           passiveBusy={passiveBusy}
+          giftBusy={giftBusy}
+          rakeActive={rakeActive}
           boostActive={boostActive}
           butterflyAvailable={butterflyAvailable}
           onCollectPassive={onCollectPassive}
-          onActivateBee={onActivateBee}
+          onRakeFinished={onRakeFinished}
+          onRakeCursorChange={updateRakeCursor}
+          onRakeSelectionChange={onRakeSelectionChange}
           onCollectButterfly={onCollectButterfly}
+          onCollectGift={onCollectGift}
           animated={animated}
           onCaptureReady={onCaptureReady}
+          onTreeAnchorChange={updateTreeAnchor}
         />
       </Suspense>
       {waterProgress > 0 ? (
@@ -126,6 +177,13 @@ export function MyPlantScene({
           {Math.round(waterProgress * waterAmountMl).toLocaleString('pt-BR')} ml
         </span>
       ) : null}
+      <div ref={rakeCursorRef} className="myplant-rake-cursor" aria-hidden="true">
+        <svg viewBox="0 0 56 56" focusable="false">
+          <path d="M16 9 41 34" className="myplant-rake-cursor__handle" />
+          <path d="m32 35 12-12M36 39l12-12M40 43l12-12" className="myplant-rake-cursor__teeth" />
+          <path d="M29 32 42 45" className="myplant-rake-cursor__head" />
+        </svg>
+      </div>
       {children}
     </div>
   );

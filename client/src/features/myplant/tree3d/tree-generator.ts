@@ -9,7 +9,7 @@ import type {
 import type { PlantStage } from '@shared/myplant';
 
 const CANOPY_LAYOUT = [
-  { x: 0, y: 0.98, z: 0, radius: 0.29, unlockDay: 0 },
+  { x: 0, y: 0.82, z: 0, radius: 0.29, unlockDay: 0 },
   { x: -0.49, y: 0.82, z: 0.12, radius: 0.4, unlockDay: 3 },
   { x: 0.53, y: 0.82, z: -0.04, radius: 0.42, unlockDay: 6 },
   { x: -0.94, y: 0.69, z: -0.1, radius: 0.44, unlockDay: 9 },
@@ -42,7 +42,7 @@ function trunkCenterAt(heightRatio: number, leanX: number, leanZ: number): TreeP
   return [leanX * curve, heightRatio, leanZ * curve];
 }
 
-function makeTrunk(height: number, leanX: number, leanZ: number): TreeBranchSegment[] {
+function makeTrunk(height: number, leanX: number, leanZ: number, progress: number): TreeBranchSegment[] {
   const segments: TreeBranchSegment[] = [];
   const sectionCount = 5;
   for (let index = 0; index < sectionCount; index += 1) {
@@ -50,7 +50,7 @@ function makeTrunk(height: number, leanX: number, leanZ: number): TreeBranchSegm
     const endRatio = (index + 1) / sectionCount;
     const [fromX, , fromZ] = trunkCenterAt(startRatio, leanX, leanZ);
     const [toX, , toZ] = trunkCenterAt(endRatio, leanX, leanZ);
-    const radius = 0.19 * (1 - startRatio * 0.76);
+    const radius = (0.05 + progress * 0.14) * (1 - startRatio * 0.76);
     segments.push({
       id: `trunk-${index}`,
       from: [fromX, startRatio * height, fromZ],
@@ -75,7 +75,7 @@ function makeClusters(seed: string, height: number, day: number): TreeCanopyClus
         layout.y * height + jitterY,
         layout.z * height * 0.34 + jitterZ,
       ],
-      radius: Math.max(0.18, height * layout.radius * 0.245),
+      radius: Math.max(0.1, height * layout.radius * 0.245),
       unlockDay: layout.unlockDay,
     };
   });
@@ -95,7 +95,7 @@ function makeBranches(clusters: TreeCanopyCluster[], height: number, leanX: numb
       originZ + (targetZ - originZ) * 0.56,
     ];
     const to: TreePoint = [targetX * 0.86, targetY - cluster.radius * 0.18, targetZ * 0.86];
-    const radius = Math.max(0.045, 0.105 * (1 - index * 0.055));
+    const radius = Math.max(0.035, (0.05 + (height / 4.55) * 0.055) * (1 - index * 0.055));
     branches.push({ id: `branch-${index}-a`, from, to: middle, radius, tone: index % 3 });
     branches.push({ id: `branch-${index}-b`, from: middle, to, radius: radius * 0.72, tone: (index + 1) % 3 });
   });
@@ -111,7 +111,7 @@ function makeLeaves(seed: string, clusters: TreeCanopyCluster[], progress: numbe
       const angle = random() * Math.PI * 2;
       const radialDistance = Math.sqrt(random()) * cluster.radius;
       const vertical = (random() * 2 - 1) * cluster.radius * 0.78;
-      const size = Math.max(0.075, cluster.radius * (0.23 + random() * 0.13));
+      const size = Math.max(0.04, cluster.radius * (0.23 + random() * 0.13));
       leaves.push({
         id: `${cluster.id}-leaf-${index}`,
         position: [
@@ -137,7 +137,7 @@ export function generatePlantTree(seed: string, growthDay: number | undefined, s
 
   return {
     growth,
-    trunk: makeTrunk(growth.height, leanX, leanZ),
+    trunk: makeTrunk(growth.height, leanX, leanZ, growth.progress),
     branches: makeBranches(canopy, growth.height, leanX, leanZ),
     canopy,
     leaves: makeLeaves(seed, canopy, growth.progress),

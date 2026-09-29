@@ -2,6 +2,8 @@
   --garden-sky: #c9eeeb;
   --garden-haze: #f5f1dc;
   --garden-ground: #d9ebd7;
+  --workbench-wash: #edf5e7;
+  --workbench-bloom: rgb(203 235 210 / 52%);
   --garden-ink: #18382f;
   min-height: 100%;
   overflow-x: clip;
@@ -14,6 +16,8 @@
   --garden-haze: #faf1d6;
   --garden-ground: #e1efdc;
   --garden-orb: #fff0a6;
+  --workbench-wash: #eef7e8;
+  --workbench-bloom: rgb(205 239 215 / 58%);
 }
 
 .myplant-page--day {
@@ -21,6 +25,8 @@
   --garden-haze: #f3f0d5;
   --garden-ground: #d4eacb;
   --garden-orb: #fff2a6;
+  --workbench-wash: #eff6e7;
+  --workbench-bloom: rgb(195 232 205 / 57%);
 }
 
 .myplant-page--sunset {
@@ -28,6 +34,8 @@
   --garden-haze: #f4e9d4;
   --garden-ground: #d8e8ca;
   --garden-orb: #ffc17c;
+  --workbench-wash: #f8efe3;
+  --workbench-bloom: rgb(239 211 184 / 58%);
 }
 
 .myplant-page--night {
@@ -36,6 +44,8 @@
   --garden-ground: #c8d9bc;
   --garden-ink: #effaf2;
   --garden-orb: #fff0c3;
+  --workbench-wash: #e8f0e4;
+  --workbench-bloom: rgb(182 218 197 / 58%);
   background: linear-gradient(180deg, var(--garden-sky), var(--garden-haze) 58%, #dce9d3 100%);
 }
 
@@ -118,6 +128,11 @@
 .myplant-cloud--right { top: 38%; right: -1rem; transform: scale(.65); opacity: .4; }
 .myplant-page--night .myplant-cloud { opacity: .15; }
 
+.myplant-garden[data-garden-time='morning'] { --garden-sky: #d8f2ea; --garden-haze: #faf1d6; --garden-ground: #e1efdc; --garden-orb: #fff0a6; }
+.myplant-garden[data-garden-time='day'] { --garden-sky: #c6eeee; --garden-haze: #f3f0d5; --garden-ground: #d4eacb; --garden-orb: #fff2a6; }
+.myplant-garden[data-garden-time='sunset'] { --garden-sky: #f0d9ca; --garden-haze: #f4e9d4; --garden-ground: #d8e8ca; --garden-orb: #ffc17c; }
+.myplant-garden[data-garden-time='night'] { --garden-sky: #244955; --garden-haze: #49696a; --garden-ground: #c8d9bc; --garden-orb: #fff0c3; }
+
 .myplant-hud {
   position: absolute;
   z-index: 12;
@@ -180,6 +195,11 @@
   height: 100%;
 }
 
+.myplant-world__butterfly-hit-target { position: absolute; z-index: 4; display: grid; width: 3.25rem; height: 3.25rem; transform: translate(-50%, -50%); place-items: center; border: 0; border-radius: 50%; padding: .16rem; background: transparent; filter: drop-shadow(0 3px 5px rgb(54 38 72 / 24%)); pointer-events: auto; touch-action: manipulation; }
+.myplant-world__butterfly-hit-target > div, .myplant-world__butterfly-hit-target svg { width: 100%; height: 100%; }
+.myplant-world__butterfly-fallback { font-size: 1.65rem; line-height: 1; }
+.myplant-world__butterfly-hit-target:disabled { pointer-events: none; }
+
 .myplant-world__canvas,
 .myplant-world__canvas canvas { display: block; width: 100% !important; height: 100% !important; pointer-events: none !important; }
 .myplant-world__recovery { position: absolute; z-index: 3; inset: 0; }
@@ -191,6 +211,8 @@
   background: linear-gradient(180deg, transparent 0 55%, rgb(244 248 216 / 30%) 80%, transparent 100%);
 }
 
+.myplant-world__loading-fallback { position: absolute; z-index: 2; inset: 0; overflow: hidden; pointer-events: none; }
+
 .myplant-tree-fallback__haze { position: absolute; top: 35%; left: 50%; width: 74%; height: 46%; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(ellipse, rgb(226 243 183 / 45%), transparent 70%); }
 .myplant-tree-fallback__sun { position: absolute; top: 17%; right: 14%; width: 2.8rem; aspect-ratio: 1; border-radius: 50%; background: var(--garden-orb, #fff0a8); opacity: .7; }
 .myplant-tree-fallback__trunk { position: absolute; z-index: 2; bottom: 20%; left: 50%; width: 1rem; height: 42%; transform: translateX(-50%) skewY(-5deg); clip-path: polygon(18% 0, 82% 0, 100% 100%, 0 100%); background: linear-gradient(90deg, #76523a 0 40%, #aa7d54 41% 72%, #8e6446 73%); }
@@ -201,6 +223,11 @@
 .myplant-tree-fallback__crown--1 { background: linear-gradient(145deg, #a2d98a, #5aab69 70%, #317b4f); }
 .myplant-tree-fallback__crown--2 { background: linear-gradient(145deg, #8bc977, #438b59 70%, #286c47); }
 .myplant-tree-fallback__crown--3 { background: linear-gradient(145deg, #b0db91, #60a768 70%, #34774e); }
+.myplant-tree-fallback--seedling .myplant-tree-fallback__trunk { width: .72rem; height: 27%; }
+.myplant-tree-fallback__crown--seedling { border-radius: 48%; }
+.myplant-tree-fallback__sprout-leaf { position: absolute; z-index: 4; top: 54%; width: 12%; height: 6%; border: 1px solid rgb(255 255 255 / 58%); border-radius: 95% 12% 90% 12%; background: linear-gradient(145deg, #b8e78c, #53a863 74%); box-shadow: inset -.16rem -.08rem 0 rgb(34 111 64 / 20%); }
+.myplant-tree-fallback__sprout-leaf--left { left: 39%; transform: rotate(28deg); }
+.myplant-tree-fallback__sprout-leaf--right { right: 39%; transform: rotate(62deg) scaleX(-1); }
 .myplant-tree-fallback__island { position: absolute; right: 15%; bottom: 11%; left: 15%; height: 12%; transform: perspective(6rem) rotateX(23deg); border: .5rem solid #775940; border-top: .55rem solid #82bf70; border-radius: 13%; background: #70aa64; box-shadow: 0 .6rem 0 #634a37, 0 1.1rem 1.8rem rgb(33 69 46 / 20%); }
 .myplant-tree-fallback__island i { position: absolute; top: -.7rem; width: .35rem; height: .8rem; background: #80bb6d; transform: rotate(20deg); }
 .myplant-tree-fallback__island i:nth-child(1) { left: 10%; }
@@ -388,7 +415,7 @@
 .myplant-water-button__content { position: relative; z-index: 2; display: grid; place-items: center; gap: .03rem; text-shadow: 0 1px 3px rgb(4 68 96 / 30%); }
 .myplant-water-button__content svg { width: 1.45rem; height: 1.45rem; }
 .myplant-water-button__content strong { font-size: .67rem; font-weight: 900; letter-spacing: .01em; }
-.myplant-water-button small { font-size: .52rem; font-weight: 800; }
+.myplant-water-button small { font-size: .52rem; font-weight: 800; line-height: 1.05; }
 .myplant-water-button:active { transform: translateX(-50%) translateY(1px) scale(.98); }
 .myplant-water-button:disabled { filter: saturate(.75); opacity: .9; }
 .myplant-water-button:focus-visible { outline: 3px solid #efffff; outline-offset: 4px; }
@@ -404,7 +431,10 @@
   border-bottom: 0;
   border-radius: 1.65rem 1.65rem 0 0;
   color: #18382f;
-  background: linear-gradient(180deg, rgb(250 255 248 / 97%), #f2f7ed 72%);
+  background:
+    radial-gradient(ellipse 24rem 6rem at 12% 0%, var(--workbench-bloom), transparent 74%),
+    radial-gradient(ellipse 20rem 6rem at 90% 2%, rgb(255 247 219 / 48%), transparent 76%),
+    linear-gradient(180deg, rgb(250 255 248 / 97%), var(--workbench-wash) 72%, #f2f7ed);
   box-shadow: 0 -7px 24px rgb(34 77 48 / 7%);
   overscroll-behavior-y: auto;
   touch-action: pan-y;
@@ -416,6 +446,15 @@
 .myplant-page .myplant-panel { border-color: #dceadd; color: #18382f; background: rgb(255 255 255 / 91%); box-shadow: 0 7px 20px rgb(34 77 48 / 7%); backdrop-filter: blur(9px); }
 .myplant-page .myplant-next-card { border: 1px solid #dcefe2; color: #f7fff7; background: linear-gradient(135deg, #23815d, #3c9a67); box-shadow: 0 6px 17px rgb(30 103 69 / 16%); text-shadow: 0 1px 3px rgb(21 62 41 / 20%); }
 .myplant-page .myplant-growth-panel { border-radius: 1.3rem; color: #244438; background: transparent; box-shadow: none; text-shadow: none; }
+.myplant-care-summary { display: grid; gap: .65rem; border: 1px solid #dceadd; border-radius: 1.2rem; padding: .85rem; background: linear-gradient(145deg, rgb(255 255 255 / 92%), rgb(246 251 242 / 92%)); box-shadow: 0 6px 16px rgb(34 77 48 / 6%); }
+.myplant-care-summary__heading h2 { margin: 0; color: #244438; font-size: .9rem; font-weight: 900; }
+.myplant-care-summary__heading p { margin: .16rem 0 0; color: #6b7e70; font-size: .74rem; }
+.myplant-care-summary ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; margin: 0; padding: 0; list-style: none; }
+.myplant-care-summary li { display: grid; grid-template-columns: 1.1rem minmax(0, 1fr); align-content: center; column-gap: .38rem; min-width: 0; border: 1px solid #e1eee2; border-radius: .9rem; padding: .55rem; color: #18805f; background: #fbfef9; }
+.myplant-care-summary li svg { grid-row: span 2; align-self: center; width: 1.05rem; }
+.myplant-care-summary li strong { color: #214a38; font-size: .92rem; line-height: 1.1; }
+.myplant-care-summary li span { color: #65796c; font-size: .68rem; line-height: 1.25; overflow-wrap: anywhere; }
+.myplant-care-summary__hint { margin: 0; color: #5d7668; font-size: .72rem; line-height: 1.4; }
 .myplant-page .myplant-growth-panel header span { color: #258363; }
 .myplant-page .myplant-growth-panel__progress { display: grid; justify-items: end; gap: .2rem; }
 .myplant-page .myplant-growth-panel__progress small { color: #698176; font-size: .58rem; font-weight: 750; }
@@ -522,6 +561,7 @@
 .myplant-page .myplant-water-goal__custom input,
 .myplant-page .myplant-water-goal__standard select { min-height: 2.65rem; border: 1px solid #d1e1d4; border-radius: .75rem; padding: .45rem .55rem; background: #fff; }
 .myplant-page .myplant-settings__status { color: #65806f; font-size: .62rem; text-shadow: none; }
+.myplant-page .myplant-reminders-view { scroll-margin-top: calc(var(--top-navbar-height, 4.4rem) + .8rem); scroll-margin-bottom: calc(var(--bottom-nav-height, 5.25rem) + 1rem); }
 
 @media (max-width: 370px) {
   .myplant-section-tabs { gap: .16rem; padding: .2rem; }
@@ -535,6 +575,10 @@
   .myplant-page .myplant-reminders-view .myplant-settings input[type='time'], .myplant-page .myplant-reminders-view .myplant-settings select { min-height: 2.35rem; font-size: .62rem; }
   .myplant-page .myplant-water-goal__modes { gap: .22rem; }
   .myplant-page .myplant-water-goal__modes button { font-size: .55rem; }
+  .myplant-care-summary { gap: .5rem; padding: .65rem; }
+  .myplant-care-summary ul { gap: .35rem; }
+  .myplant-care-summary li { column-gap: .28rem; padding: .45rem; }
+  .myplant-care-summary li span { font-size: .62rem; }
 }
 
 /* V4 interactive mini-world and consistent game controls. */
@@ -601,6 +645,8 @@
   touch-action: manipulation;
 }
 .myplant-bee-fab__icon { display: grid; width: 1.95rem; height: 1.95rem; flex: 0 0 auto; place-items: center; border: 1px solid rgb(255 255 255 / 70%); border-radius: .72rem; color: #876115; background: linear-gradient(145deg, #fffceb, #ffe594); box-shadow: inset 0 1px 0 #fff; }
+.myplant-bee-fab__icon > div, .myplant-bee-fab__icon svg { width: 100%; height: 100%; }
+.myplant-bee-fab__bee-fallback { font-size: 1.15rem; line-height: 1; }
 .myplant-bee-fab__label { display: grid; gap: .06rem; text-align: left; }
 .myplant-bee-fab__label strong { font-size: .7rem; font-weight: 950; line-height: 1; }
 .myplant-bee-fab__label small { color: #795d25; font-size: .53rem; font-weight: 780; }
@@ -633,8 +679,12 @@
 .myplant-water-button__content strong { font-size: .62rem; }
 .myplant-water-button small { font-size: .5rem; }
 .myplant-water-button:disabled { color: #f4ffff; background: linear-gradient(145deg, #65bcc2, #448f99); box-shadow: 0 4px 0 #426d71, 0 8px 16px rgb(12 83 101 / 15%); }
-.myplant-tree-speech { position: absolute; z-index: 18; top: 44%; left: 50%; width: max-content; max-width: min(78%, 19rem); transform: translate(-50%, -100%); border: 1px solid rgb(255 255 255 / 91%); border-radius: 1rem 1rem 1rem .35rem; padding: .5rem .72rem; color: #315643; background: rgb(251 255 246 / 92%); box-shadow: 0 7px 20px rgb(32 76 48 / 13%); font-size: .68rem; font-weight: 780; line-height: 1.35; text-align: center; pointer-events: none; animation: myplant-speech-in .3s ease-out both; }
+.myplant-tree-speech { position: absolute; z-index: 18; top: 0; left: 0; width: max-content; max-width: min(78%, 19rem); transform: translate(-50%, -100%); border: 1px solid rgb(255 255 255 / 91%); border-radius: 1rem 1rem 1rem .35rem; padding: .5rem .72rem; color: #315643; background: rgb(251 255 246 / 92%); box-shadow: 0 7px 20px rgb(32 76 48 / 13%); font-size: .68rem; font-weight: 780; line-height: 1.35; text-align: center; pointer-events: none; animation: myplant-speech-in .3s ease-out both; }
 @keyframes myplant-speech-in { from { opacity: 0; transform: translate(-50%, calc(-100% + .35rem)) scale(.97); } to { opacity: 1; transform: translate(-50%, -100%) scale(1); } }
+.myplant-camera-panel { position: absolute; z-index: 30; top: calc(100% + .45rem); left: 0; display: grid; min-width: 11.5rem; gap: .25rem; border: 1px solid rgb(255 255 255 / 84%); border-radius: 1rem; padding: .35rem; background: rgb(248 255 249 / 96%); box-shadow: 0 10px 26px rgb(32 76 48 / 18%); backdrop-filter: blur(12px); }
+.myplant-camera-panel button { display: flex !important; width: 100% !important; min-height: 2.8rem; height: auto !important; align-items: center; justify-content: flex-start; gap: .55rem; border: 0; border-radius: .7rem; padding: .45rem .55rem; color: #245743; background: transparent; font: inherit; font-size: .72rem; font-weight: 800; text-align: left; }
+.myplant-camera-panel button:hover { background: #eaf6eb; }
+.myplant-camera-panel button:focus-visible { outline: 3px solid #178764; outline-offset: 1px; }
 
 @media (max-width: 370px) {
   .myplant-garden-controls { top: 5.2rem; gap: .36rem; }
@@ -662,4 +712,36 @@
 @media (prefers-reduced-motion: reduce) {
   .myplant-tree-speech { animation: none; }
   .myplant-garden-controls button, .myplant-music-button, .myplant-bee-fab, .myplant-ground-leaves__action { transition: none; }
+}
+
+.myplant-scene--raking,
+.myplant-scene--raking .myplant-world__canvas,
+.myplant-scene--raking .myplant-world__canvas canvas { touch-action: none; }
+.myplant-scene--raking .myplant-world__canvas canvas { cursor: grabbing; }
+.myplant-rake-cursor { position: absolute; z-index: 19; top: 0; left: 0; display: none; width: 3.5rem; height: 3.5rem; margin: 0; pointer-events: none; }
+.myplant-rake-cursor svg { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 2px 2px rgb(41 48 30 / 36%)); }
+.myplant-rake-cursor__handle { fill: none; stroke: #855b35; stroke-linecap: round; stroke-width: 6; }
+.myplant-rake-cursor__head { fill: none; stroke: #d4b36e; stroke-linecap: round; stroke-width: 5; }
+.myplant-rake-cursor__teeth { fill: none; stroke: #8f7043; stroke-linecap: round; stroke-width: 3; }
+.myplant-ground-leaves { position: absolute; z-index: 18; top: auto; right: auto; bottom: 1rem; left: .8rem; display: grid; width: auto; height: auto; justify-items: start; gap: .2rem; overflow: visible; pointer-events: none; }
+.myplant-ground-leaves__count { max-width: min(76vw, 22rem); overflow: hidden; border: 1px solid rgb(255 255 255 / 72%); border-radius: 999px; padding: .2rem .48rem; color: #244a36; background: rgb(248 255 242 / 92%); box-shadow: 0 2px 7px rgb(24 51 31 / 15%); font-size: .58rem; font-weight: 850; text-overflow: ellipsis; white-space: nowrap; }
+.myplant-ground-leaves__action { display: inline-flex; min-width: 5.7rem; min-height: 2.9rem; align-items: center; justify-content: center; gap: .38rem; border: 2px solid #fff; border-radius: .95rem; padding: .35rem .65rem; color: #fff; background: linear-gradient(145deg, #62c888, #258254 68%, #176943); box-shadow: 0 4px 0 #16583a, 0 8px 15px rgb(34 85 53 / 17%), inset 0 1px 0 rgb(255 255 255 / 48%); font: inherit; font-size: .67rem; font-weight: 900; pointer-events: auto; touch-action: manipulation; }
+.myplant-ground-leaves__action img { display: block; width: 1.2rem; height: 1.2rem; object-fit: contain; filter: drop-shadow(0 1px 1px rgb(24 72 45 / 35%)); }
+.myplant-ground-leaves__action:active { transform: translateY(2px) scale(.98); }
+.myplant-ground-leaves__action:disabled { opacity: .7; }
+.myplant-ground-leaves__action:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.myplant-ground-leaves__status { position: absolute; bottom: calc(100% + .35rem); left: 0; width: min(76vw, 22rem); border: 1px solid rgb(255 255 255 / 74%); border-radius: .8rem; padding: .38rem .55rem; color: #183b2c; background: rgb(250 255 245 / 94%); box-shadow: 0 3px 12px rgb(26 56 36 / 16%); font-size: .59rem; font-weight: 800; line-height: 1.3; pointer-events: none; }
+.myplant-ground-leaves__status:empty { display: none; }
+.myplant-world__gift-hit-target { position: absolute; z-index: 5; display: grid; width: 3.75rem; height: 3.75rem; transform: translate(-50%, -50%); place-items: center; border: 2px solid transparent; border-radius: 50%; padding: 0; color: #fff; background: transparent; pointer-events: auto; touch-action: manipulation; }
+.myplant-world__gift-hit-target:hover { background: rgb(255 249 217 / 18%); }
+.myplant-world__gift-hit-target:focus-visible { border-color: #fffdf2; outline: 3px solid #177c5a; outline-offset: 2px; background: rgb(255 249 217 / 34%); }
+.myplant-world__gift-hit-target:disabled { pointer-events: none; }
+.myplant-world__gift-hit-target__badge { position: absolute; right: -.45rem; bottom: -.05rem; min-width: 1.8rem; border: 1px solid rgb(255 255 255 / 94%); border-radius: 999px; padding: .18rem .32rem; color: #fff; background: #16664a; box-shadow: 0 2px 7px rgb(18 56 38 / 32%); font-size: .56rem; font-weight: 950; line-height: 1; text-align: center; white-space: nowrap; pointer-events: none; }
+@media (max-width: 370px) {
+  .myplant-ground-leaves { bottom: .68rem; left: .42rem; }
+  .myplant-ground-leaves__action { min-width: 5.2rem; min-height: 2.75rem; font-size: .61rem; }
+  .myplant-ground-leaves__count, .myplant-ground-leaves__status { max-width: min(78vw, 18rem); font-size: .54rem; }
+}
+@media (min-width: 768px) {
+  .myplant-ground-leaves { bottom: 1rem; left: 1rem; }
 }

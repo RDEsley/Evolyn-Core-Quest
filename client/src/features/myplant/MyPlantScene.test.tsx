@@ -15,6 +15,7 @@ vi.mock('./tree3d/MyPlantWorld', async () => {
       waterAmountMl,
       animated,
       onCaptureReady,
+      onTreeAnchorChange,
     }: {
       growthDay?: number;
       theme: string;
@@ -23,11 +24,16 @@ vi.mock('./tree3d/MyPlantWorld', async () => {
       waterAmountMl: number;
       animated: boolean;
       onCaptureReady?: (capture: (() => Promise<string | null>) | null) => void;
+      onTreeAnchorChange?: (anchor: { x: number; y: number } | null) => void;
     }) => {
       useEffect(() => {
         onCaptureReady?.(async () => 'data:image/png;base64,qa');
-        return () => onCaptureReady?.(null);
-      }, [onCaptureReady]);
+        onTreeAnchorChange?.({ x: 120, y: 180 });
+        return () => {
+          onCaptureReady?.(null);
+          onTreeAnchorChange?.(null);
+        };
+      }, [onCaptureReady, onTreeAnchorChange]);
 
       return <div data-testid="myplant-world" data-growth-day={growthDay} data-theme={theme} data-quality={quality} data-leaf-skin={appearance?.leaf_skin_id} data-water-amount={waterAmountMl} data-animated={animated} />;
     },
@@ -52,6 +58,10 @@ describe('MyPlantScene tree integration', () => {
     expect(screen.getByText('100 ml')).toBeInTheDocument();
     expect(container.querySelector('.myplant-scene')).toHaveClass('myplant-scene--static');
     expect(container.querySelector('.myplant-scene')).toHaveClass('qa-scene');
+    await waitFor(() => expect(container.querySelector('.myplant-scene')).toHaveStyle({
+      '--myplant-tree-anchor-x': '120px',
+      '--myplant-tree-anchor-y': '180px',
+    }));
     await waitFor(() => expect(onCaptureReady).toHaveBeenCalledWith(expect.any(Function)));
   });
 
@@ -60,6 +70,9 @@ describe('MyPlantScene tree integration', () => {
 
     expect(container.querySelector('.myplant-tree-fallback')).toBeInTheDocument();
     expect(container.querySelector('.myplant-tree-fallback')).toHaveAttribute('data-growth-day', '0');
+    expect(container.querySelector('.myplant-tree-fallback')).toHaveClass('myplant-tree-fallback--seedling');
+    expect(container.querySelectorAll('.myplant-tree-fallback__sprout-leaf')).toHaveLength(2);
+    expect(container.querySelectorAll('.myplant-tree-fallback__branch')).toHaveLength(0);
   });
 
   it('pauses outside the viewport, resumes on return and disconnects the observer', async () => {

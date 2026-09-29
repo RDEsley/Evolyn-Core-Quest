@@ -1380,12 +1380,20 @@
 
 .core-journey__seed {
   position: relative;
-  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  justify-self: center;
+  align-self: center;
+  width: 1.35rem;
+  height: 1.35rem;
+  aspect-ratio: auto;
   border-radius: 999px;
   background: rgb(255 255 255 / 85%);
   border: 1.5px solid rgb(15 118 110 / 14%);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 80%);
 }
+
+.core-journey__seed svg { width: .72rem; height: .72rem; color: #fff; stroke-width: 3; }
 
 .core-journey__seed.is-complete {
   background: linear-gradient(145deg, #34d399, #059669);
@@ -1394,14 +1402,21 @@
 }
 
 .core-journey__seed.is-current {
-  outline: 2px solid rgb(16 185 129 / 55%);
-  outline-offset: 1px;
-  animation: core-journey-pulse 2.2s ease-in-out infinite;
+  outline: 2px solid #0b8060;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgb(16 185 129 / 13%);
 }
 
 .core-journey__seed.is-milestone {
-  border-radius: 0.55rem;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 0.48rem;
+  border-color: rgb(180 129 31 / 38%);
+  background: #fff8e6;
 }
+
+.core-journey__seed.is-milestone.is-complete { background: linear-gradient(145deg, #34d399, #059669); }
+.core-journey__seed.is-milestone.is-current { outline-color: #b7791f; }
 
 .core-journey__seed.is-milestone em {
   position: absolute;
@@ -1409,10 +1424,17 @@
   display: grid;
   place-items: center;
   color: #0f766e;
-  font-size: 0.55rem;
+  font-size: 0.5rem;
   font-style: normal;
   font-weight: 900;
 }
+
+.core-journey__legend { position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .72rem; margin-top: .42rem; color: #64766e; font-size: .58rem; font-weight: 700; }
+.core-journey__legend > span { display: inline-flex; align-items: center; gap: .28rem; min-width: 0; }
+.core-journey__legend i { display: inline-grid; width: .85rem; height: .85rem; flex: 0 0 auto; place-items: center; border: 1px solid rgb(15 118 110 / 22%); border-radius: 50%; color: #39705b; background: #fff; font-size: .39rem; font-style: normal; font-weight: 900; }
+.core-journey__legend i.is-complete { border-color: transparent; background: #0d9b6d; }
+.core-journey__legend i.is-current { outline: 1.5px solid #0b8060; outline-offset: 1px; }
+.core-journey__legend i.is-milestone { width: 1rem; border-radius: .3rem; color: #8a641b; background: #fff8e6; }
 
 .core-journey__seed.is-milestone.is-complete em {
   color: #fff;
@@ -1443,6 +1465,15 @@
   .core-journey__seed.is-current {
     animation: none;
   }
+}
+
+@media (max-width: 380px) {
+  .core-journey__trail { gap: .28rem .12rem; padding: .45rem .2rem; }
+  .core-journey__seed { width: 1.05rem; height: 1.05rem; }
+  .core-journey__seed.is-milestone { width: 1.2rem; height: 1.2rem; border-radius: .36rem; }
+  .core-journey__seed.is-milestone em { font-size: .43rem; }
+  .core-journey__seed svg { width: .62rem; height: .62rem; }
+  .core-journey__legend { gap: .32rem .5rem; font-size: .54rem; }
 }
 
 

@@ -7,9 +7,10 @@ interface Props {
   clusters: readonly TreeCanopyCluster[];
   colors: readonly string[];
   quality: 'low' | 'medium' | 'high';
+  sprouting?: boolean;
 }
 
-export function VoxelCanopy({ leaves, clusters, colors, quality }: Props) {
+export function VoxelCanopy({ leaves, clusters, colors, quality, sprouting = false }: Props) {
   const meshRef = useRef<InstancedMesh>(null);
   const visibleLeaves = useMemo(() => {
     if (quality === 'high') return leaves;
@@ -42,6 +43,21 @@ export function VoxelCanopy({ leaves, clusters, colors, quality }: Props) {
           <meshStandardMaterial color={colors[1]} flatShading roughness={0.88} />
         </mesh>
       ))}
+      {sprouting && clusters[0] ? [-1, 1].map((direction) => {
+        const cluster = clusters[0]!;
+        const radius = cluster.radius;
+        return (
+          <mesh
+            key={`seedling-leaf-${direction}`}
+            position={[cluster.center[0] + direction * radius * 0.9, cluster.center[1] - radius * 0.22, cluster.center[2]]}
+            rotation={[0, 0, direction * 0.38]}
+            scale={[radius * 1.35, radius * 0.34, radius * 0.58]}
+          >
+            <octahedronGeometry args={[1, 0]} />
+            <meshStandardMaterial color={colors[direction < 0 ? 0 : 2]} flatShading roughness={0.84} />
+          </mesh>
+        );
+      }) : null}
       <instancedMesh ref={meshRef} args={[undefined, undefined, Math.max(1, visibleLeaves.length)]} castShadow>
         <boxGeometry args={[1, 1, 1]} />
         <meshStandardMaterial color="#ffffff" flatShading roughness={0.82} />

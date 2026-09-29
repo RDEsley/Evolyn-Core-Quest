@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Modal } from '@/components/ui/Modal';
+import { AppSurface } from '@/components/ui/AppSurface';
 import { GameButton } from '@/components/ui/GameButton';
 import { PickerField } from '@/components/ui/PickerField';
 import {
@@ -48,6 +48,7 @@ export function ActivityCreatorSheet({
   const [time, setTime] = useState('');
   const [remind, setRemind] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [createError, setCreateError] = useState('');
   const { permission, capability, canDeliverReminders, ensureCanEnableReminder } =
     useEnsureReminderPermission();
   const reminderHint = reminderPermissionHint(
@@ -67,17 +68,24 @@ export function ActivityCreatorSheet({
     () => activityCreateTemplates().find((item) => item.id === templateId) ?? null,
     [templateId],
   );
-  const displayName = name.trim() || 'Nova atividade';
+  const displayName = template?.name ?? (name.trim() || 'Nova atividade');
   const catalogForCategory = templatesByCategoryForCreate(category);
 
   const scheduleSummary = (() => {
-    if (flexible || days.length === 0) return 'Quando eu quiser';
+    if (flexible || days.length === 0) return 'Qualquer horário';
     if (days.length === 7) return 'Todos os dias';
     return days.map((day) => WEEKDAY_LABELS[day] ?? '?').join(', ');
   })();
 
   const canEnableReminder = !flexible && days.length > 0;
-  const createBlocked = busy || !name.trim() || (remind && !time);
+  const createBlocked = busy || (!name.trim() && !template) || (remind && !time);
+  const hasDraft = Boolean(name.trim() || templateId || days.length || time || remind);
+
+  const requestClose = () => {
+    if (busy) return;
+    if (hasDraft && !window.confirm('Descartar esta atividade que ainda não foi criada?')) return;
+    onClose();
+  };
 
   useEffect(() => {
     if (!canEnableReminder && (remind || time)) {
@@ -98,6 +106,7 @@ export function ActivityCreatorSheet({
     setTime('');
     setRemind(false);
     setBusy(false);
+    setCreateError('');
   };
 
   // Fecha sem criar → próximo open começa limpo (não sobe ao trocar step).
@@ -146,7 +155,7 @@ export function ActivityCreatorSheet({
     setStep((value) => value - 1);
   };
 
-  /** Etapa Nome: sugestão forte preenche o título e o tema. */
+  /** A sugestão conserva o texto digitado; ao desmarcar, ele continua disponível. */
   const applyNameSuggestion = (id: string) => {
     const found = activityCreateTemplates().find((entry) => entry.id === id);
     if (!found) return;
@@ -155,7 +164,6 @@ export function ActivityCreatorSheet({
       return;
     }
     setTemplateId(id);
-    setName(found.name);
     setCategory(found.category);
   };
 
@@ -187,8 +195,9 @@ export function ActivityCreatorSheet({
   };
 
   const submit = async () => {
-    if (!name.trim()) return;
+    if (!name.trim() && !template) return;
     setBusy(true);
+    setCreateError('');
     try {
       const scheduled = !flexible && days.length > 0;
       const kind: ActivitySchedule['kind'] = !scheduled
@@ -197,11 +206,11 @@ export function ActivityCreatorSheet({
           ? 'daily'
           : 'weekdays';
       await onCreate({
-        name: name.trim(),
+        name: displayName,
         category: template?.category ?? category,
         template_id: template?.id ?? null,
-        icon: template?.icon ?? 'star',
-        color: template?.color ?? 'emerald',
+        icon: template?.icon ?? 'calendar',
+        color: template?.color ?? 'neutral',
         metric_kind: template?.metric_kind ?? 'none',
         metric_unit: template?.metric_unit ?? null,
         goal_value: template?.goal_value ?? null,
@@ -214,6 +223,8 @@ export function ActivityCreatorSheet({
       });
       reset();
       onClose();
+    } catch {
+      setCreateError('Não foi possível criar a atividade. Seus dados continuam aqui; tente novamente.');
     } finally {
       setBusy(false);
     }
@@ -235,12 +246,8 @@ export function ActivityCreatorSheet({
         {opts?.suggested && (
           <small className="activity-template__hint">
             {selected
-              ? opts.fillName
-                ? 'Nome aplicado · toque para tirar o tema'
-                : 'Selecionado · toque para tirar'
-              : opts.fillName
-                ? 'Usar este nome'
-                : 'Sugestão de tema'}
+              ? 'Modelo aplicado · toque para remover'
+              : 'Selecionar'}
           </small>
         )}
         <strong>{item.name}</strong>
@@ -250,20 +257,20 @@ export function ActivityCreatorSheet({
   };
 
   return (
-    <Modal open={open} onClose={onClose} labelledBy="activity-creator-title" autoFocus={false}>
-      <div className="p-4 activity-creator-sheet">
+    <AppSurface open={open} onClose={requestClose} labelledBy="activity-creator-title" className="activity-creator-workspace" showCloseButton>
+      <div className="activity-creator-sheet">
         <p className="text-[0.65rem] font-extrabold uppercase tracking-wide text-stone-400">
           {STEPS[step]}
         </p>
         <h2 id="activity-creator-title" className="game-section-title">
-          {step >= 1 && name.trim() ? displayName : 'Nova atividade'}
+          {step >= 1 || template ? displayName : 'Nova atividade'}
         </h2>
         {step === 2 && (
           <p className="mt-1 text-sm font-semibold text-stone-500">Quando você quer fazer?</p>
         )}
         {step === 1 && suggestedIds.length > 0 && (
           <p className="mt-1 text-sm font-semibold text-stone-500">
-            Escolha só o tema — o nome que você digitou permanece.
+            Escolha um modelo ou mantenha a atividade livre. Seu texto continua salvo.
           </p>
         )}
         {step === 1 && suggestedIds.length === 0 && category === 'outro' && !templateId && (
@@ -272,7 +279,7 @@ export function ActivityCreatorSheet({
           </p>
         )}
 
-        {step === 0 && (
+        {step === 0 && !template && (
           <>
             <input
               className="game-input mt-2 w-full"
@@ -291,7 +298,7 @@ export function ActivityCreatorSheet({
             {liveStrongSuggestions.length > 0 && (
               <div className="activity-creator-suggestions mt-3">
                 <p className="activity-creator-suggestions__label">
-                  Sugestão · toque para aplicar o nome
+                  Sugestões para o que você escreveu
                 </p>
                 {liveStrongSuggestions.map((entry) =>
                   renderTemplateButton(entry.template, { suggested: true, fillName: true }),
@@ -300,6 +307,13 @@ export function ActivityCreatorSheet({
             )}
           </>
         )}
+
+        {step === 0 && template ? (
+          <div className="activity-creator-suggestions mt-3">
+            <p className="activity-creator-suggestions__label">Modelo selecionado</p>
+            {renderTemplateButton(template, { suggested: true, fillName: true })}
+          </div>
+        ) : null}
 
         {step === 1 && (
           <div className="mt-2 flex flex-col gap-2">
@@ -319,6 +333,7 @@ export function ActivityCreatorSheet({
                 <button
                   key={entry.id}
                   type="button"
+                  aria-pressed={category === entry.id}
                   className={`game-tab${category === entry.id ? ' game-tab--active' : ''}`}
                   onClick={() => setCategory(entry.id)}
                 >
@@ -349,6 +364,7 @@ export function ActivityCreatorSheet({
                 <button
                   key={`${day.value}-${index}`}
                   type="button"
+                  aria-label={WEEKDAY_LABELS[day.value]}
                   className={`activity-day-chip${days.includes(day.value) && !flexible ? ' is-on' : ''}`}
                   aria-pressed={days.includes(day.value) && !flexible}
                   onClick={() => toggleDay(day.value)}
@@ -362,10 +378,12 @@ export function ActivityCreatorSheet({
               className={`activity-template${flexible ? ' activity-template--on' : ''}`}
               onClick={chooseFlexible}
             >
-              Quando eu quiser
+              Qualquer horário
             </button>
           </div>
         )}
+
+        {createError ? <p className="activity-creator-error" role="alert">{createError}</p> : null}
 
         {step === 3 && (
           <div className="activity-creator-summary mt-3">
@@ -405,7 +423,7 @@ export function ActivityCreatorSheet({
                 }}
                 disabled={!canEnableReminder}
               />
-              Notificar neste horário
+              Ativar lembrete
             </label>
             {!canEnableReminder ? (
               <p className="mt-1 text-xs font-semibold text-stone-500">
@@ -415,7 +433,7 @@ export function ActivityCreatorSheet({
               <div className="mt-2 flex flex-col gap-1.5">
                 <PickerField
                   type="time"
-                  label="Horário do aviso"
+                  label="Notificar em:"
                   emptyLabel="Selecionar horário"
                   value={time}
                   onChange={(event) => setTime(event.target.value)}
@@ -428,7 +446,8 @@ export function ActivityCreatorSheet({
           </div>
         )}
 
-        <div className="mt-4 flex gap-2">
+        <div className="activity-creator-footer">
+        <div className="activity-creator-footer__actions">
           {step > 0 && (
             <GameButton variant="secondary" onClick={goBack}>
               Voltar
@@ -437,7 +456,7 @@ export function ActivityCreatorSheet({
           {step < STEPS.length - 1 ? (
             <GameButton
               className="flex-1"
-              disabled={step === 0 && !name.trim()}
+              disabled={step === 0 && !name.trim() && !template}
               onClick={() => {
                 if (step === 0) {
                   advanceFromNameStep();
@@ -458,7 +477,8 @@ export function ActivityCreatorSheet({
             </GameButton>
           )}
         </div>
+        </div>
       </div>
-    </Modal>
+    </AppSurface>
   );
 }

@@ -159,6 +159,10 @@
 .myplant-phrases-form__actions { display: flex; flex-wrap: wrap; gap: .45rem; align-items: center; }
 .myplant-phrases-form__actions > button { flex: 1 1 auto; }
 .myplant-phrases-form__actions .myplant-phrases-form__secondary { min-height: 2.65rem; border: 1px solid #d5e6d8; border-radius: .8rem; padding: .5rem .65rem; color: #34644e; background: #f5faf3; font: inherit; font-size: .69rem; font-weight: 780; }
+.myplant-phrases-form__actions .myplant-phrases-form__reset { display: grid; flex: 0 0 2.65rem; width: 2.65rem; height: 2.65rem; place-items: center; border: 1px solid #d5e6d8; border-radius: .8rem; padding: 0; color: #34644e; background: #f5faf3; font-size: 0; }
+.myplant-phrases-form__actions .myplant-phrases-form__reset:focus-visible, .myplant-phrase-slot-purchase:focus-visible { outline: 3px solid #55b995; outline-offset: 2px; }
+.myplant-phrase-slot-purchase { display: flex; width: 100%; min-height: 2.85rem; align-items: center; justify-content: center; gap: .45rem; margin-top: .18rem; border: 1px solid #d8c885; border-radius: .85rem; padding: .55rem .75rem; color: #68511c; background: linear-gradient(180deg, #fff9df, #fff3c4); font: inherit; font-size: .75rem; font-weight: 850; text-align: center; }
+.myplant-phrase-slot-purchase:disabled { cursor: wait; opacity: .58; }
 .myplant-subpage-status { position: sticky; z-index: 10; bottom: calc(var(--bottom-nav-height, 5.25rem) + env(safe-area-inset-bottom, 0px) + .6rem); width: fit-content; max-width: 100%; margin: .7rem auto; border: 1px solid #cfe7d4; border-radius: 999px; padding: .55rem .82rem; color: #166044; background: #f8fff7; box-shadow: 0 7px 18px rgb(24 73 47 / 12%); font-size: .72rem; font-weight: 800; text-align: center; }
 
 .myplant-collection-hero { grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); min-height: 12.5rem; border-radius: 1.35rem; background: linear-gradient(145deg, #d9f4e3, #fff7d9); }
@@ -207,6 +211,24 @@
 .myplant-tree-lab > p { margin: 0; color: #64796b; font-size: .72rem; line-height: 1.45; }
 .myplant-tree-lab__current { display: grid; gap: .18rem; border: 1px solid #e8d89d; border-radius: .88rem; padding: .65rem; background: #fff9e7; }.myplant-tree-lab__current strong { color: #73571c; font-size: .78rem; }.myplant-tree-lab__current span,.myplant-tree-lab__current small { color: #7e755b; font-size: .66rem; }
 .myplant-tree-lab > label { display: flex; justify-content: space-between; align-items: center; color: #315542; font-size: .72rem; font-weight: 800; }.myplant-tree-lab > input { width: 100%; accent-color: #12845e; }.myplant-tree-lab__chips { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: .3rem; }.myplant-tree-lab__chips button { min-width: 0; min-height: 2.1rem; border: 1px solid #d1e2d2; border-radius: .65rem; color: #50705b; background: #fff; font: inherit; font-size: .64rem; font-weight: 800; }.myplant-tree-lab__chips button.is-selected { border-color: #79bf90; color: #176344; background: #e4f5e4; }.myplant-tree-lab__reset { min-height: 2.6rem; border: 1px solid #258363; border-radius: .78rem; color: #fff; background: #168764; font: inherit; font-size: .74rem; font-weight: 850; }
+.myplant-tree-lab-modal { max-height: calc(100dvh - 1.25rem); overflow: auto; overscroll-behavior: contain; }
+.myplant-tree-lab { gap: .75rem; }
+.myplant-tree-lab__group { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; min-width: 0; margin: 0; border: 1px solid #dce9de; border-radius: .95rem; padding: .65rem; }
+.myplant-tree-lab__group legend { grid-column: 1 / -1; padding: 0 .2rem; color: #28734f; font-size: .7rem; font-weight: 900; }
+.myplant-tree-lab__group > label { display: grid; align-content: start; gap: .25rem; min-width: 0; color: #496555; font-size: .64rem; font-weight: 800; }
+.myplant-tree-lab__group select { width: 100%; min-width: 0; min-height: 2.45rem; border: 1px solid #d5e4d5; border-radius: .68rem; padding: .35rem .45rem; color: #315542; background: #fff; font: inherit; font-size: .66rem; }
+.myplant-tree-lab__group input[type='range'] { grid-column: 1 / -1; width: 100%; accent-color: #12845e; }
+.myplant-tree-lab__group > label[for='myplant-growth-preview'], .myplant-tree-lab__group > .myplant-tree-lab__chips, .myplant-tree-lab__group > .myplant-tree-lab__check, .myplant-tree-lab__group > .myplant-tree-lab__secondary, .myplant-tree-lab__group > small, .myplant-tree-lab__actions { grid-column: 1 / -1; }
+.myplant-tree-lab__check { display: flex !important; grid-template-columns: auto 1fr; align-items: center; gap: .45rem !important; }
+.myplant-tree-lab__check input { width: 1.05rem; height: 1.05rem; accent-color: #168764; }
+.myplant-tree-lab__group > small { color: #738277; font-size: .62rem; line-height: 1.35; }
+.myplant-tree-lab__secondary { min-height: 2.45rem; border: 1px solid #cfe3d5; border-radius: .7rem; color: #226d4d; background: #f4fbf5; font: inherit; font-size: .68rem; font-weight: 800; }
+.myplant-tree-lab__actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .35rem; }
+.myplant-tree-lab__actions button { min-width: 0; min-height: 2.35rem; border: 1px solid #cfe3d5; border-radius: .68rem; padding: .35rem .45rem; color: #266b4e; background: #f7fcf7; font: inherit; font-size: .63rem; font-weight: 800; }
+.myplant-tree-lab__actions button.is-secondary { color: #72591f; background: #fff9e9; }
+.myplant-tree-lab__current b { color: #8a6422; font-size: .65rem; }
+.myplant-tree-lab :focus-visible { outline: 3px solid #168764; outline-offset: 2px; }
+@media (max-width: 360px) { .myplant-tree-lab-modal { padding: .7rem; } .myplant-tree-lab__group { gap: .38rem; padding: .5rem; } .myplant-tree-lab__actions button { font-size: .58rem; } }
 
 @media (min-width: 768px) {
   .myplant-workbench { margin-top: -1.8rem; }
@@ -459,3 +481,21 @@
 @media (min-width: 768px) {
   .myplant-workbench { margin-top: -1rem; border-radius: 2rem 2rem 0 0; }
 }
+
+.myplant-growth-day--gift_pending > span{color:#fff;background:linear-gradient(145deg,#eacb72,#d28b45);box-shadow:0 5px 0 #8b562e,0 0 16px rgb(255 220 121 / 46%)}
+.myplant-growth-track__item{min-width:0}
+.myplant-growth-day{width:100%}
+.myplant-growth-day--gift_pending small em{font-style:normal;font-size:.5rem;font-weight:950;letter-spacing:.01em}
+.myplant-growth-day--gift_pending:focus-visible{outline:3px solid #ffefb0;outline-offset:2px}
+.myplant-gift-modal{width:min(calc(100vw - 1.5rem),24rem);border:1px solid #d4ead7;border-radius:1.55rem;padding:0;overflow:hidden;background:linear-gradient(155deg,#fffef7,#eef8ed);box-shadow:0 22px 60px rgb(15 48 32 / 28%);color:#1d4837}
+.myplant-gift-opening{position:relative;display:grid;justify-items:center;gap:.55rem;padding:1.5rem 1.2rem 1.2rem;text-align:center}
+.myplant-gift-opening__close{position:absolute;top:.55rem;right:.55rem;display:grid;place-items:center;width:2.6rem;height:2.6rem;border:1px solid #dbeadd;border-radius:50%;color:#496b58;background:#fff}
+.myplant-gift-opening__animation{display:grid;place-items:center;width:6.5rem;height:6.5rem;border-radius:2rem;color:#b57a24;background:radial-gradient(circle,#fff4be 0,transparent 72%)}
+.myplant-gift-opening__animation>div,.myplant-gift-opening__animation svg{width:100%;height:100%}
+.myplant-gift-opening__eyebrow{margin:0;color:#27815e;font-size:.65rem;font-weight:950;letter-spacing:.1em;text-transform:uppercase}
+.myplant-gift-opening h2{margin:0;font-size:1.28rem;font-weight:950}
+.myplant-gift-opening__description{max-width:19rem;margin:0;color:#627b6e;font-size:.8rem;line-height:1.45}
+.myplant-gift-opening__rewards{display:grid;justify-items:center;gap:.45rem;width:100%;padding:.85rem;border:1px solid #dcebdd;border-radius:1rem;background:#f6fbf4}
+.myplant-gift-opening__rewards span{display:flex;align-items:center;justify-content:center;gap:.45rem;color:#18583d;font-size:.92rem;font-weight:950}
+.myplant-gift-opening__action{min-height:2.85rem;width:100%;border:1px solid #1e805d;border-radius:1rem;padding:.6rem 1rem;color:#fff;background:linear-gradient(135deg,#248960,#176849);font:inherit;font-weight:900}
+@media(prefers-reduced-motion:reduce){.myplant-gift-opening *, .myplant-world__gift-hit-target{animation:none!important;transition:none!important}}

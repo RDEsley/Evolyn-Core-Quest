@@ -3,7 +3,8 @@ export const DEFAULT_DAILY_WATER_GOAL_ML = 2_000;
 export const DAILY_GROWTH_THRESHOLD = 0.8;
 export const MAX_PLANT_GROWTH_DAY = 30;
 export const PLANT_PASSIVE_CAP_LEAVES = 100;
-export const MAX_CUSTOM_PLANT_PHRASES = 5;
+export const DEFAULT_CUSTOM_PLANT_PHRASE_CAPACITY = 5;
+export const MAX_CUSTOM_PLANT_PHRASES = 15;
 export const MAX_CUSTOM_PLANT_PHRASE_LENGTH = 56;
 export const DEFAULT_MYPLANT_APPEARANCE = {
   tree_skin_id: 'myplant_tree_classic',
@@ -87,9 +88,16 @@ export interface PlantPassiveState {
   accrued_leaves: number;
   accrued_golden_leaves: number;
   accrued_total: number;
+  pending_leaves: PlantPendingLeaf[];
   cap: number;
   claimable: boolean;
   last_generation_at: string;
+}
+
+export interface PlantPendingLeaf {
+  id: string;
+  tone: 'common' | 'golden';
+  created_at: string;
 }
 
 export interface PlantBoostState {
@@ -120,6 +128,7 @@ export interface PlantHomeSnapshot {
   level: PlantLevel;
   settings: PlantSettings;
   rewards: PlantGrowthReward[];
+  pending_gifts: PlantPendingGift[];
 }
 
 export type PlantLevelLabel =
@@ -142,10 +151,23 @@ export interface PlantSettings {
   cup_size_ml: number;
   daily_water_goal_ml: number;
   water_goal_mode: PlantWaterGoalMode;
+  custom_phrase_capacity: number;
   tree_skin_id: string;
   ground_skin_id: string;
   leaf_skin_id: string;
   custom_phrases: string[];
+}
+
+export interface PlantPhraseSlotPrice {
+  slot: number;
+  currency: 'leaves' | 'golden_leaves';
+  amount: number;
+}
+
+export interface PlantPhraseSlotCatalog {
+  capacity: number;
+  max_capacity: number;
+  prices: PlantPhraseSlotPrice[];
 }
 
 export type PlantSkinSlot = 'tree' | 'ground' | 'leaves';
@@ -193,7 +215,17 @@ export interface PlantGrowthReward {
   day: number;
   leaves: number;
   golden_leaves: number;
-  status: 'claimed' | 'claimable' | 'locked';
+  status: 'claimed' | 'claimable' | 'locked' | 'gift_pending';
+}
+
+export type PlantGiftKind = 'evolution' | 'watering' | 'mega';
+
+export interface PlantPendingGift {
+  id: string;
+  kind: PlantGiftKind;
+  source: 'growth' | 'watering';
+  reward_day: number | null;
+  created_at: string;
 }
 
 export interface PlantCollectionSnapshot {
@@ -214,8 +246,16 @@ export interface PlantCollectionSnapshot {
 }
 
 export interface PlantRewardClaimResult {
-  status: 'claimed' | 'already_claimed';
+  status: 'created' | 'already_created' | 'already_claimed';
   reward: PlantGrowthReward;
+  gift: PlantPendingGift | null;
+  snapshot: PlantHomeSnapshot;
+}
+
+export interface PlantGiftClaimResult {
+  status: 'claimed' | 'already_claimed';
+  gift: PlantPendingGift;
+  reward: { leaves: number; golden_leaves: number };
   snapshot: PlantHomeSnapshot;
 }
 
@@ -223,6 +263,7 @@ export interface PlantWaterResult {
   status: 'watered' | 'already_applied';
   amount_ml: number;
   growth_advanced: boolean;
+  gift_created?: boolean;
   /** Missing only when watering committed but the follow-up snapshot read failed. */
   snapshot?: PlantHomeSnapshot;
   sync_pending?: boolean;
@@ -232,7 +273,12 @@ export interface PlantPassiveClaimResult {
   status: 'claimed' | 'already_claimed';
   leaves: number;
   golden_leaves: number;
+  claimed_leaf_ids?: string[];
   snapshot: PlantHomeSnapshot;
+}
+
+export interface PlantPassiveHarvestResult extends PlantPassiveClaimResult {
+  claimed_leaf_ids: string[];
 }
 
 export function resolvePlantStage(growthDay: number): PlantStage {

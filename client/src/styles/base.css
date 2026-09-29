@@ -29,6 +29,7 @@
   --z-dialog: 71;
   --z-feedback: 80;
   --z-decorative: 200;
+  --z-boot: 300;
 
   /* Fase 8 — tokens de design system, em :root (não .game-app) pra resolver
      também fora do app logado (Login/Registro não têm a classe .game-app). */

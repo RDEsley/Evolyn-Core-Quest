@@ -9,13 +9,15 @@ import {
   resolveRecommendedWaterGoalMl,
   resolvePlantAgeDays,
   type PlantExpression,
+  type PlantGiftKind,
   type PlantHomeSnapshot,
   type PlantSettings,
 } from '@shared/myplant';
 import {
   claimMyPlantGrowthReward,
-  claimMyPlantPassive,
+  claimMyPlantGift,
   getMyPlantHome,
+  harvestMyPlantLeaves,
   updateMyPlantSettings,
   activateMyPlantBoost,
   waterMyPlant,
@@ -33,9 +35,13 @@ import {
 import { useAuth } from '@/hooks/useAuth';
 import { idempotencyKeyToUuid } from '@shared/utils/idempotency';
 import { MyPlantGarden } from '@/features/myplant/MyPlantGarden';
+import { persistMyPlantSnapshot } from '@/features/myplant/myplant-snapshot-cache';
+import { requestWateringWithRecovery } from '@/features/myplant/watering-request';
 import { MyPlantShareCard } from '@/features/myplant/MyPlantShareCard';
 import { GrowthTrack } from '@/features/myplant/GrowthTrack';
+import { MyPlantGiftOpening } from '@/features/myplant/MyPlantGiftOpening';
 import { MyPlantReminderPanel } from '@/features/myplant/MyPlantReminderPanel';
+import { EMPTY_MYPLANT_QA_PREVIEW, type MyPlantQaPreview } from '@/features/myplant/myplant-qa-preview';
 import { useMyPlantMusicContext } from '@/features/myplant/MyPlantMusicContext';
 import { showGameToast } from '@/lib/game-toast';
 import { exportElementBlob, shareOrDownloadImage } from '@/lib/share-card';
@@ -82,6 +88,7 @@ function readCachedSnapshot(cacheKey: string): PlantHomeSnapshot | null {
         water_goal_mode: value.settings?.water_goal_mode ?? 'standard',
       },
       rewards: value.rewards ?? [],
+      pending_gifts: Array.isArray(value.pending_gifts) ? value.pending_gifts : [],
       boost: value.boost ?? {
         active: false,
         boost_until: null,
@@ -98,6 +105,7 @@ function readCachedSnapshot(cacheKey: string): PlantHomeSnapshot | null {
         ...value.passive,
         accrued_golden_leaves: Number(value.passive?.accrued_golden_leaves) || 0,
         accrued_total: Number(value.passive?.accrued_total) || Number(value.passive?.accrued_leaves) || 0,
+        pending_leaves: Array.isArray(value.passive?.pending_leaves) ? value.passive.pending_leaves : [],
       },
     } as PlantHomeSnapshot;
   } catch {
@@ -111,15 +119,26 @@ export function MyPlantPage() {
   const processedWaterNotificationRef = useRef<string | null>(null);
   const handleWaterRef = useRef<((amountMl?: number, idempotencyKey?: string) => Promise<boolean>) | null>(null);
   const pendingWaterKeysRef = useRef(new Map<number, string>());
+  const waterActionLockRef = useRef(false);
+  const pendingHarvestRef = useRef<{ leafIds: string[]; idempotencyKey: string } | null>(null);
+  const pendingGiftClaimKeysRef = useRef(new Map<string, string>());
+  const giftActionLockRef = useRef(false);
   const { user, applyUser } = useAuth();
   const cacheKey = `evolyn:myplant:snapshot:${user?.id ?? 'anonymous'}`;
-  const cachedSnapshotRef = useRef<PlantHomeSnapshot | null>(readCachedSnapshot(cacheKey));
-  const [snapshot, setSnapshot] = useState<PlantHomeSnapshot | null>(null);
-  const [booting, setBooting] = useState(true);
+  const [snapshotState, setSnapshotState] = useState(() => ({
+    cacheKey,
+    snapshot: readCachedSnapshot(cacheKey),
+  }));
+  const cachedSnapshotRef = useRef(snapshotState);
+  const snapshot = snapshotState.cacheKey === cacheKey ? snapshotState.snapshot : null;
+  const [bootState, setBootState] = useState(() => ({ cacheKey, booting: true }));
+  const booting = bootState.cacheKey === cacheKey ? bootState.booting : true;
   const [error, setError] = useState<string | null>(null);
   const [watering, setWatering] = useState(false);
   const [claiming, setClaiming] = useState(false);
   const [claimingDay, setClaimingDay] = useState<number | null>(null);
+  const [giftClaimingId, setGiftClaimingId] = useState<string | null>(null);
+  const [giftReceipt, setGiftReceipt] = useState<{ kind: PlantGiftKind; leaves: number; goldenLeaves: number; preview?: boolean } | null>(null);
   const [reaction, setReaction] = useState<PlantExpression>('idle');
   const [waterProgress, setWaterProgress] = useState(0);
   const [feedbacks, setFeedbacks] = useState<FloatingFeedbackItem[]>([]);
@@ -129,6 +148,9 @@ export function MyPlantPage() {
   const shareCardRef = useRef<HTMLElement | null>(null);
   const sceneCaptureRef = useRef<PlantSceneCapture | null>(null);
   const [workbenchView, setWorkbenchView] = useState<WorkbenchView>('care');
+  const [adminPreview, setAdminPreview] = useState<MyPlantQaPreview>(EMPTY_MYPLANT_QA_PREVIEW);
+  const [adminPreviewMode, setAdminPreviewMode] = useState(false);
+  const hydrationScrollFrameRef = useRef<number | null>(null);
   const [previewGrowthDay, setPreviewGrowthDay] = useState<number | null>(null);
   const [boostActive, setBoostActive] = useState(false);
   const [boostActionBusy, setBoostActionBusy] = useState(false);
@@ -146,10 +168,10 @@ export function MyPlantPage() {
 
   const commitSnapshot = useCallback(
     (next: PlantHomeSnapshot) => {
-      setSnapshot(next);
+      setSnapshotState({ cacheKey, snapshot: next });
       setBoostActive(next.boost?.active === true);
-      cachedSnapshotRef.current = next;
-      localStorage.setItem(cacheKey, JSON.stringify(next));
+      cachedSnapshotRef.current = { cacheKey, snapshot: next };
+      persistMyPlantSnapshot(cacheKey, next);
     },
     [cacheKey],
   );
@@ -165,20 +187,24 @@ export function MyPlantPage() {
   const load = useCallback(async () => {
     const version = ++requestVersion.current;
     setError(null);
-    if (!cachedSnapshotRef.current) setBooting(true);
+    const cached = cachedSnapshotRef.current.cacheKey === cacheKey
+      ? cachedSnapshotRef.current.snapshot
+      : readCachedSnapshot(cacheKey);
+    cachedSnapshotRef.current = { cacheKey, snapshot: cached };
+    if (cached) commitSnapshot(cached);
+    else setBootState({ cacheKey, booting: true });
     try {
       const next = await getMyPlantHome();
       if (version !== requestVersion.current) return;
       commitSnapshot(next);
     } catch {
       if (version !== requestVersion.current) return;
-      const cached = cachedSnapshotRef.current;
       if (cached) commitSnapshot(cached);
       setError('Sem conexão. Você ainda pode ver o último estado salvo.');
     } finally {
-      if (version === requestVersion.current) setBooting(false);
+      if (version === requestVersion.current) setBootState({ cacheKey, booting: false });
     }
-  }, [commitSnapshot]);
+  }, [cacheKey, commitSnapshot]);
 
   useEffect(() => {
     void load();
@@ -198,6 +224,12 @@ export function MyPlantPage() {
   useEffect(() => {
     preloadEventSounds(['plantWatering', 'plantGrownUp']);
     return () => stopPlantGrowthSound(80);
+  }, []);
+
+  useEffect(() => () => {
+    if (hydrationScrollFrameRef.current !== null) {
+      window.cancelAnimationFrame(hydrationScrollFrameRef.current);
+    }
   }, []);
 
   useEffect(() => {
@@ -222,37 +254,62 @@ export function MyPlantPage() {
     reactionTimer.current = window.setTimeout(() => setReaction('idle'), duration);
   };
 
+  const patchAdminPreview = (patch: Partial<MyPlantQaPreview>) => {
+    setAdminPreview((current) => ({
+      ...current,
+      ...patch,
+      appearance: patch.appearance ? { ...current.appearance, ...patch.appearance } : current.appearance,
+    }));
+    setAdminPreviewMode(true);
+  };
+
+  const resetAdminPreview = () => {
+    setAdminPreview(EMPTY_MYPLANT_QA_PREVIEW);
+    setAdminPreviewMode(false);
+  };
+
+  const openAdminPreviewGift = (kind: PlantGiftKind) => {
+    if (user?.role !== 'admin') return;
+    const rewards = kind === 'mega'
+      ? { leaves: 120, goldenLeaves: 2 }
+      : kind === 'evolution'
+        ? { leaves: 30, goldenLeaves: 0 }
+        : { leaves: 12, goldenLeaves: 0 };
+    setGiftReceipt({ kind, ...rewards, preview: true });
+    reactFor('happy');
+  };
+
+  const replayAdminPreviewGrowth = () => {
+    if (user?.role === 'admin' && globalSound) playPlantGrowthSound(playPlantHappy);
+  };
+
   const handleWater = async (
     amountMl = snapshot?.settings.cup_size_ml ?? 250,
     requestedIdempotencyKey?: string,
   ): Promise<boolean> => {
-    if (watering || claiming || ![150, 200, 250, 300, 350, 500].includes(amountMl)) return false;
+    if (waterActionLockRef.current || watering || claiming || settingsSaving || ![150, 200, 250, 300, 350, 500].includes(amountMl)) return false;
+    waterActionLockRef.current = true;
     const idempotencyKey = requestedIdempotencyKey
       ?? pendingWaterKeysRef.current.get(amountMl)
       ?? crypto.randomUUID();
-    if (!requestedIdempotencyKey) pendingWaterKeysRef.current.set(amountMl, idempotencyKey);
+    pendingWaterKeysRef.current.set(amountMl, idempotencyKey);
     requestVersion.current += 1;
     setWatering(true);
     const previousStage = snapshot?.stage;
-    if (snapshot) {
-      const waterMl = snapshot.today.water_ml + amountMl;
-      commitSnapshot({
-        ...snapshot,
-        today: {
-          ...snapshot.today,
-          water_ml: waterMl,
-          percent: Math.min(1, waterMl / snapshot.today.goal_ml),
-        },
-      });
-    }
     try {
-      const result = await waterMyPlant(idempotencyKey, amountMl);
+      const result = await requestWateringWithRecovery(
+        () => waterMyPlant(idempotencyKey, amountMl),
+      );
       pendingWaterKeysRef.current.delete(amountMl);
-      if (result.snapshot) commitSnapshot(result.snapshot);
+      if (result.snapshot) {
+        requestVersion.current += 1;
+        commitSnapshot(result.snapshot);
+      }
       else {
         pushFeedback('Rega salva. Atualizando o estado da planta...', 'info');
         void load();
       }
+      pushFeedback(`+${amountMl} ml`, 'water');
       playPlantWaterComplete();
       void successHaptic();
       if (result.growth_advanced && result.snapshot && result.snapshot.stage !== previousStage) {
@@ -274,6 +331,7 @@ export function MyPlantPage() {
       void load();
       return false;
     } finally {
+      waterActionLockRef.current = false;
       setWatering(false);
       setWaterProgress(0);
     }
@@ -282,22 +340,20 @@ export function MyPlantPage() {
   const notificationWaterActionKey = searchParams.get('notification_action') === 'water'
     ? searchParams.get('occurrence_key')
     : null;
+  const notificationCupSizeMl = snapshot?.settings.cup_size_ml;
   useEffect(() => {
     handleWaterRef.current = handleWater;
   });
   useEffect(() => {
     if (
-      !snapshot ||
       !notificationWaterActionKey ||
+      notificationCupSizeMl === undefined ||
       processedWaterNotificationRef.current === notificationWaterActionKey
     ) return;
     processedWaterNotificationRef.current = notificationWaterActionKey;
-    let cancelled = false;
-    const amountMl = snapshot.settings.cup_size_ml;
     void idempotencyKeyToUuid(`myplant-water:${notificationWaterActionKey}`).then(async (key) => {
-      if (cancelled) return;
-      const saved = await handleWaterRef.current?.(amountMl, key);
-      if (saved && !cancelled) {
+      const saved = await handleWaterRef.current?.(notificationCupSizeMl, key);
+      if (saved) {
         const next = new URLSearchParams(searchParams);
         next.delete('notification_action');
         next.delete('reminder_id');
@@ -306,80 +362,116 @@ export function MyPlantPage() {
         setSearchParams(next, { replace: true });
       }
     });
-    return () => {
-      cancelled = true;
-      if (processedWaterNotificationRef.current === notificationWaterActionKey) {
-        processedWaterNotificationRef.current = null;
-      }
-    };
-  }, [snapshot, notificationWaterActionKey, searchParams, setSearchParams]);
+  }, [notificationWaterActionKey, notificationCupSizeMl, searchParams, setSearchParams]);
 
-  const handleClaimPassive = async (origins: LeafFlightSpawn[]) => {
-    if (claiming || watering || !snapshot?.passive.claimable) return;
+  const handleClaimPassive = async (leafIds: string[], origins: LeafFlightSpawn[]) => {
+    if (claiming || watering || leafIds.length === 0 || !snapshot?.passive.claimable) return;
+    const stableIds = [...new Set(leafIds)].sort();
+    if (stableIds.length !== leafIds.length) return;
+    const pending = pendingHarvestRef.current;
+    const sameRetry = pending !== null
+      && pending.leafIds.length === stableIds.length
+      && pending.leafIds.every((id, index) => id === stableIds[index]);
+    const idempotencyKey = sameRetry && pending ? pending.idempotencyKey : crypto.randomUUID();
+    pendingHarvestRef.current = { leafIds: stableIds, idempotencyKey };
     requestVersion.current += 1;
     setClaiming(true);
     const prior = snapshot;
-    // Origens já capturadas no clique — o clear otimista remove as folhas do DOM.
-    const flightOrigins = origins;
-    const greenFlightOrigins = flightOrigins.filter((spawn) => spawn.tone !== 'golden');
-    const goldenFlightOrigins = flightOrigins.filter((spawn) => spawn.tone === 'golden');
-    commitSnapshot({
-      ...snapshot,
-      passive: { ...snapshot.passive, accrued_leaves: 0, accrued_golden_leaves: 0, accrued_total: 0, claimable: false },
-    });
-    try {
-      const result = await claimMyPlantPassive(crypto.randomUUID());
+
+    const applyHarvest = (result: Awaited<ReturnType<typeof harvestMyPlantLeaves>>) => {
+      pendingHarvestRef.current = null;
       commitSnapshot(result.snapshot);
       applyUser(result.user);
       if (result.wallet_event.length > 0) {
-        emitLeafFlight(
-          result.leaves,
-          'leaf',
-          greenFlightOrigins.length > 0 ? greenFlightOrigins : (flightOrigins.length > 0 ? flightOrigins : null),
-        );
+        const commonOrigins = origins.filter((spawn) => spawn.tone !== 'golden');
+        const goldenOrigins = origins.filter((spawn) => spawn.tone === 'golden');
+        emitLeafFlight(result.leaves, 'leaf', commonOrigins.length > 0 ? commonOrigins : (origins.length > 0 ? origins : null));
         for (const event of result.wallet_event) emitWalletChanged(event);
-        if (result.golden_leaves > 0) {
-          emitLeafFlight(
-            result.golden_leaves,
-            'golden',
-            goldenFlightOrigins.length > 0 ? goldenFlightOrigins : (flightOrigins.length > 0 ? flightOrigins : null),
-          );
-        }
+        emitLeafFlight(result.golden_leaves, 'golden', goldenOrigins.length > 0 ? goldenOrigins : (origins.length > 0 ? origins : null));
       }
       reactFor('happy');
       const rewards = [
         ...(result.leaves > 0 ? [`+${result.leaves} Folhas`] : []),
         ...(result.golden_leaves > 0 ? [`+${result.golden_leaves} Folha${result.golden_leaves === 1 ? '' : 's'} Dourada${result.golden_leaves === 1 ? '' : 's'}`] : []),
       ];
-      pushFeedback(
-        rewards.length > 0 ? rewards.join(' · ') : 'As próximas Folhas ainda estão crescendo.',
-        result.golden_leaves > 0 ? 'reward' : 'leaves',
-      );
+      pushFeedback(rewards.length > 0 ? rewards.join(' \u00b7 ') : 'As pr\u00f3ximas Folhas ainda est\u00e3o crescendo.', result.golden_leaves > 0 ? 'reward' : 'leaves');
+    };
+
+    try {
+      applyHarvest(await harvestMyPlantLeaves(stableIds, idempotencyKey));
     } catch {
-      commitSnapshot(prior);
-      pushFeedback('Não foi possível coletar agora. As Folhas voltaram ao jardim.', 'error');
+      try {
+        // The first response can be lost after commit; retrying the same key safely recovers its receipt.
+        applyHarvest(await harvestMyPlantLeaves(stableIds, idempotencyKey));
+      } catch {
+        try {
+          commitSnapshot(await getMyPlantHome());
+        } catch {
+          commitSnapshot(prior);
+        }
+        pushFeedback('Não foi possível sincronizar a colheita. As Folhas continuam salvas no jardim.', 'error');
+      }
     } finally {
       setClaiming(false);
     }
   };
 
-  const handleReward = async (day: number, origin: HTMLElement) => {
+  const handleReward = async (day: number) => {
     if (claimingDay !== null) return;
     setClaimingDay(day);
     try {
       const result = await claimMyPlantGrowthReward(day, crypto.randomUUID());
       commitSnapshot(result.snapshot);
       applyUser(result.user);
-      for (const event of result.wallet_events) {
-        emitLeafFlight(event.delta, event.currency === 'leaves' ? 'leaf' : 'golden', origin);
-        emitWalletChanged(event);
-      }
       reactFor('happy');
-      pushFeedback('Recompensa do crescimento coletada!', 'reward');
+      if (result.gift) {
+        pushFeedback(day === 30 ? 'Mega Gift liberado na árvore!' : 'Presente liberado na árvore!', 'reward');
+      } else {
+        pushFeedback('Esse marco já foi resgatado anteriormente.', 'info');
+      }
     } catch {
       pushFeedback('Não foi possível coletar essa recompensa.', 'error');
     } finally {
       setClaimingDay(null);
+    }
+  };
+
+  const handleOpenGift = async (giftId: string, origin: HTMLElement) => {
+    if (giftId.startsWith('qa-preview-gift:')) {
+      const kind = giftId.slice('qa-preview-gift:'.length);
+      if (user?.role === 'admin' && (kind === 'evolution' || kind === 'watering' || kind === 'mega')) {
+        openAdminPreviewGift(kind);
+      }
+      return;
+    }
+    if (adminPreviewMode) return;
+    if (giftActionLockRef.current || giftClaimingId !== null) return;
+    giftActionLockRef.current = true;
+    setGiftClaimingId(giftId);
+    const idempotencyKey = pendingGiftClaimKeysRef.current.get(giftId) ?? crypto.randomUUID();
+    pendingGiftClaimKeysRef.current.set(giftId, idempotencyKey);
+    try {
+      const result = await claimMyPlantGift(giftId, idempotencyKey);
+      pendingGiftClaimKeysRef.current.delete(giftId);
+      for (const event of result.wallet_events) {
+        emitLeafFlight(event.delta, event.currency === 'leaves' ? 'leaf' : 'golden', origin);
+        emitWalletChanged(event);
+      }
+      commitSnapshot(result.snapshot);
+      applyUser(result.user);
+      void successHaptic();
+      setGiftReceipt({
+        kind: result.gift.kind,
+        leaves: Math.max(0, Number(result.reward.leaves) || 0),
+        goldenLeaves: Math.max(0, Number(result.reward.golden_leaves) || 0),
+      });
+      reactFor('happy');
+    } catch {
+      pushFeedback('Não houve confirmação. Toque de novo para verificar o mesmo presente.', 'error');
+      void load();
+    } finally {
+      giftActionLockRef.current = false;
+      setGiftClaimingId(null);
     }
   };
 
@@ -399,19 +491,29 @@ export function MyPlantPage() {
     setSettingsSaving(true);
     try {
       const saved = await updateMyPlantSettings(settings);
+      const latest = (cachedSnapshotRef.current.cacheKey === cacheKey ? cachedSnapshotRef.current.snapshot : null) ?? snapshot;
       commitSnapshot({
-        ...snapshot,
+        ...latest,
         settings: saved,
         today: {
-          ...snapshot.today,
+          ...latest.today,
           goal_ml: saved.daily_water_goal_ml,
-          percent: Math.min(1, snapshot.today.water_ml / saved.daily_water_goal_ml),
+          percent: Math.min(1, latest.today.water_ml / saved.daily_water_goal_ml),
         },
       });
       window.dispatchEvent(new Event('evolyn:myplant-reminders-updated'));
       pushFeedback('Preferências de cuidado salvas.', 'info');
     } catch {
-      commitSnapshot(previous);
+      const latest = (cachedSnapshotRef.current.cacheKey === cacheKey ? cachedSnapshotRef.current.snapshot : null) ?? previous;
+      commitSnapshot({
+        ...latest,
+        settings: previous.settings,
+        today: {
+          ...latest.today,
+          goal_ml: previous.today.goal_ml,
+          percent: Math.min(1, latest.today.water_ml / previous.today.goal_ml),
+        },
+      });
       pushFeedback('Não foi possível salvar as preferências.', 'error');
     } finally {
       setSettingsSaving(false);
@@ -486,7 +588,7 @@ export function MyPlantPage() {
     }
   };
 
-  if (booting) {
+  if (booting && !snapshot) {
     return <PageLoader />;
   }
 
@@ -521,13 +623,30 @@ export function MyPlantPage() {
   const renderedGrowthDay = previewGrowthDay ?? snapshot.growth_day;
   const renderedStage = resolvePlantStage(renderedGrowthDay);
   const ageLabel = formatPlantAgeLabel(resolvePlantAgeDays(snapshot.planted_at));
+  const adminPreviewActive = user?.role === 'admin' && (previewGrowthDay !== null || adminPreviewMode);
   const closeIntro = () => {
-    try {
-      localStorage.setItem(MYPLANT_INTRO_KEY, 'seen');
-    } catch {
-      // Intro persistence is best-effort when browser storage is unavailable.
+    if (!adminPreviewActive) {
+      try {
+        localStorage.setItem(MYPLANT_INTRO_KEY, 'seen');
+      } catch {
+        // Intro persistence is best-effort when browser storage is unavailable.
+      }
     }
     setIntroOpen(false);
+  };
+  const openHydration = () => {
+    if (workbenchView === 'reminders') return;
+    setWorkbenchView('reminders');
+    if (hydrationScrollFrameRef.current !== null) {
+      window.cancelAnimationFrame(hydrationScrollFrameRef.current);
+    }
+    hydrationScrollFrameRef.current = window.requestAnimationFrame(() => {
+      const panel = document.getElementById('myplant-hydration-panel');
+      if (!panel) return;
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      panel.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
+      hydrationScrollFrameRef.current = null;
+    });
   };
 
   return (
@@ -544,16 +663,24 @@ export function MyPlantPage() {
         snapshot={snapshot}
         growthDay={renderedGrowthDay}
         growthStage={renderedStage}
-        previewActive={previewGrowthDay !== null && user?.role === 'admin'}
+        previewActive={adminPreviewActive}
         ageLabel={ageLabel}
         isAdmin={user?.role === 'admin'}
         previewDay={previewGrowthDay}
         onPreviewChange={setPreviewGrowthDay}
-        speechEnabled={workbenchView === 'care' && !sharingPhoto && !watering && !introOpen}
+        adminPreview={adminPreview}
+        onAdminPreviewPatch={patchAdminPreview}
+        onAdminPreviewReset={resetAdminPreview}
+        onAdminPreviewModeChange={setAdminPreviewMode}
+        onAdminPreviewGiftOpen={openAdminPreviewGift}
+        onAdminPreviewGrowthReplay={replayAdminPreviewGrowth}
+        speechEnabled={workbenchView === 'care' && !sharingPhoto && !watering && !claiming && !introOpen && giftReceipt === null && giftClaimingId === null && previewGrowthDay === null}
         background={background}
         reaction={reaction}
         watering={watering}
+        settingsSaving={settingsSaving}
         claiming={claiming}
+        giftClaiming={giftClaimingId !== null}
         waterProgress={waterProgress}
         feedbacks={feedbacks}
         onFeedbackExpire={expireFeedback}
@@ -563,15 +690,14 @@ export function MyPlantPage() {
         musicBlocked={music.blocked}
         onMusicToggle={music.toggle}
         onWater={async (amountMl) => { await handleWater(amountMl); }}
-        onHoldingChange={(holding, progress, amountMl) => {
+        onHoldingChange={(holding, progress) => {
           setWaterProgress(progress);
           if (holding) setReaction('watering');
           else {
-            if (progress >= 1) pushFeedback(`+${amountMl} ml`, 'water');
             if (reaction === 'watering') setReaction('idle');
           }
         }}
-        onClaimPassive={(origins) => void handleClaimPassive(origins)}
+        onClaimPassive={(leafIds, origins) => void handleClaimPassive(leafIds, origins)}
         sharingPhoto={sharingPhoto}
         onShare={() => void sharePlantPhoto()}
         onCustomize={() => navigate('/myplant/customize')}
@@ -579,6 +705,7 @@ export function MyPlantPage() {
         onBeeBoost={() => void activateBoost('free')}
         onBeeActiveChange={setBoostActive}
         onButterflyCollect={() => void activateBoost('butterfly')}
+        onGiftCollect={(giftId, origin) => void handleOpenGift(giftId, origin)}
         boostActionBusy={boostActionBusy}
         onCaptureReady={registerSceneCapture}
       />
@@ -590,7 +717,7 @@ export function MyPlantPage() {
         <div className="myplant-workbench__content">
         <nav className="myplant-section-tabs" aria-label="Seções da MyPlant">
           <button type="button" className={workbenchView === 'care' ? 'is-active' : ''} aria-pressed={workbenchView === 'care'} onClick={() => setWorkbenchView('care')}><Sprout size={16} aria-hidden />Cuidar</button>
-          <button type="button" className={workbenchView === 'reminders' ? 'is-active' : ''} aria-pressed={workbenchView === 'reminders'} onClick={() => setWorkbenchView((view) => view === 'reminders' ? 'care' : 'reminders')}><BellRing size={16} aria-hidden />Hidratação</button>
+          <button type="button" className={workbenchView === 'reminders' ? 'is-active' : ''} aria-pressed={workbenchView === 'reminders'} onClick={openHydration}><BellRing size={16} aria-hidden />Hidratação</button>
           <button type="button" onClick={() => navigate('/myplant/collection')}><Grid2x2 size={16} aria-hidden />Coleção</button>
         </nav>
         {workbenchView === 'reminders' ? (
@@ -600,6 +727,7 @@ export function MyPlantPage() {
             recommendedGoalMl={recommendedWaterGoal.amountMl}
             recommendationPersonalized={recommendedWaterGoal.personalized}
             onChange={(patch) => void saveSettings(patch)}
+            id="myplant-hydration-panel"
           />
         ) : (
           <>
@@ -610,12 +738,39 @@ export function MyPlantPage() {
                 <strong>{nextRewardLabel}</strong>
               </div>
             </section>
+            <section className="myplant-care-summary" aria-labelledby="myplant-care-summary-title">
+              <div className="myplant-care-summary__heading">
+                <h2 id="myplant-care-summary-title">Esperando no jardim</h2>
+                <p>Itens que você pode recolher agora.</p>
+              </div>
+              <ul>
+                <li>
+                  <Leaf size={17} aria-hidden />
+                  <strong>{snapshot.passive.pending_leaves.length}</strong>
+                  <span>{snapshot.passive.pending_leaves.length === 1 ? 'Folha para colher' : 'Folhas para colher'}</span>
+                </li>
+                <li>
+                  <Sparkles size={17} aria-hidden />
+                  <strong>{snapshot.pending_gifts.length}</strong>
+                  <span>{snapshot.pending_gifts.length === 1 ? 'presente para abrir' : 'presentes para abrir'}</span>
+                </li>
+              </ul>
+              <p className="myplant-care-summary__hint">
+                {snapshot.passive.pending_leaves.length || snapshot.pending_gifts.length
+                  ? 'Toque nas folhas e nos presentes da árvore para recolher.'
+                  : 'Seu jardim está em dia. Volte quando houver algo novo para recolher.'}
+              </p>
+            </section>
             <GrowthTrack
               growthDay={snapshot.growth_day}
               plantAgeLabel={formatPlantAgeLabel(resolvePlantAgeDays(snapshot.planted_at))}
               rewards={snapshot.rewards}
-              claimingDay={claimingDay}
-              onClaim={(day, origin) => void handleReward(day, origin)}
+              claimingDay={adminPreviewMode ? -1 : giftClaimingId ? -1 : claimingDay}
+              onClaim={(day) => void handleReward(day)}
+              onOpenGift={(day, origin) => {
+                const gift = snapshot.pending_gifts.find((item) => item.source === 'growth' && item.reward_day === day);
+                if (gift) void handleOpenGift(gift.id, origin);
+              }}
             />
             <button type="button" className="myplant-intro-link" onClick={() => setIntroOpen(true)}>
               <CircleHelp size={15} aria-hidden /> Como funciona a MyPlant
@@ -628,7 +783,7 @@ export function MyPlantPage() {
         <section className="myplant-intro-modal">
           <div className="myplant-intro-modal__eyebrow"><Sprout size={16} aria-hidden /> MyPlant</div>
           <h2 id="myplant-intro-title">Sua árvore Evolyn</h2>
-          <p>Ela cresce junto com a sua constância.</p>
+          <p>Ela cresce com sua constância. Arraste a cena para olhar ao redor.</p>
           <ul>
             <li><Droplets size={19} aria-hidden /><span><strong>Regue todos os dias</strong><small>Complete sua meta de hidratação.</small></span></li>
             <li><Sprout size={19} aria-hidden /><span><strong>Veja ela crescer</strong><small>O visual evolui ao longo dos dias.</small></span></li>
@@ -638,6 +793,7 @@ export function MyPlantPage() {
           <button type="button" className="myplant-intro-modal__action" onClick={closeIntro}>Cuidar da minha árvore</button>
         </section>
       </Modal>
+      <MyPlantGiftOpening receipt={giftReceipt} onClose={() => setGiftReceipt(null)} />
     </main>
   );
 }

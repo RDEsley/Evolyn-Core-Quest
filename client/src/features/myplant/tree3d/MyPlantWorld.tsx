@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { OrthographicCamera, type Group } from 'three';
+import { OrthographicCamera, Vector3, type Group } from 'three';
+import { LottieView } from '@/components/ui/LottieView';
+import { useLottieAsset } from '@/hooks/useLottieAsset';
 import { EvolynVoxelTree } from './EvolynVoxelTree';
 import { frameMyPlantCamera, stepPlantCameraYawReturn } from './camera-framing';
 import { capturePlantWorld } from './capture-plant-world';
@@ -10,29 +12,44 @@ import { AmbientTreeParticles, FloatingLeafVoxels, WateringParticles } from './T
 import { VoxelGround } from './VoxelGround';
 import { EVOLYN_GARDEN_SKIES, resolvePlantPalette } from './tree-palette';
 import { resolvePlantTreeGrowth } from './tree-growth-model';
-import { MyPlantBeeActor, MyPlantButterflyActor, PassiveLeafVoxels } from './WorldActors';
+import { MyPlantBeeActor, MyPlantButterflyActor, MyPlantGiftActor, PassiveLeafVoxels } from './WorldActors';
 import type { MyPlantWorldProps } from './tree3d.types';
+
+const BUTTERFLY_LOTTIE_URL = '/media/myplant/environment/Butterfly.json';
 
 interface CaptureBridgeProps {
   onCaptureReady?: MyPlantWorldProps['onCaptureReady'];
   focusY: number;
+  frameWidth: number;
+  frameHeight: number;
+  treeHeight: number;
   worldRef: { current: Group | null };
 }
 
-function CaptureBridge({ onCaptureReady, focusY, worldRef }: CaptureBridgeProps) {
+function CaptureBridge({ onCaptureReady, focusY, frameWidth, frameHeight, treeHeight, worldRef }: CaptureBridgeProps) {
   const { gl, scene, camera } = useThree();
   const invalidate = useThree((state) => state.invalidate);
   const capture = useCallback(async () => {
     const world = worldRef.current;
     const rotation = world?.rotation.y ?? 0;
-    if (world) world.rotation.y = 0;
+    const orthographicCamera = camera as OrthographicCamera;
+    const cameraPosition = camera.position.clone();
+    const cameraQuaternion = camera.quaternion.clone();
+    const cameraZoom = orthographicCamera.zoom;
     try {
+      if (world) world.rotation.y = 0;
+      frameMyPlantCamera(orthographicCamera, frameWidth, frameHeight, treeHeight);
       return await capturePlantWorld(gl, scene, camera, focusY);
     } finally {
       if (world) world.rotation.y = rotation;
+      camera.position.copy(cameraPosition);
+      camera.quaternion.copy(cameraQuaternion);
+      orthographicCamera.zoom = cameraZoom;
+      orthographicCamera.updateProjectionMatrix();
+      orthographicCamera.updateMatrixWorld();
       invalidate();
     }
-  }, [camera, focusY, gl, invalidate, scene, worldRef]);
+  }, [camera, focusY, frameHeight, frameWidth, gl, invalidate, scene, treeHeight, worldRef]);
 
   useEffect(() => {
     onCaptureReady?.(capture);
@@ -44,33 +61,64 @@ function CaptureBridge({ onCaptureReady, focusY, worldRef }: CaptureBridgeProps)
 
 interface SceneProps extends MyPlantWorldProps {
   quality: 'low' | 'medium' | 'high';
+  onButterflyAnchorChange?: (point: { x: number; y: number } | null) => void;
+  onGiftAnchorChange?: (point: { x: number; y: number } | null) => void;
 }
 
-function WorldScene({ stage, growthDay, seed, theme = 'default', appearance, quality, background, reaction, waterProgress, waterAmountMl, passiveTotal = 0, passiveGolden = 0, passiveBusy = false, boostActive = false, butterflyAvailable = false, onCollectPassive, onActivateBee, onCollectButterfly, animated, onCaptureReady }: SceneProps) {
+function WorldScene({ stage, growthDay, seed, theme = 'default', appearance, quality, background, reaction, waterProgress, waterAmountMl, pendingLeaves = [], pendingGifts = [], passiveBusy = false, rakeActive = false, boostActive = false, butterflyAvailable = false, onCollectPassive, onRakeFinished, onRakeCursorChange, onRakeSelectionChange, animated, cameraOffsetY = 0, cameraResetKey = 0, onCaptureReady, onTreeAnchorChange, onButterflyAnchorChange, onGiftAnchorChange }: SceneProps) {
   const camera = useThree((state) => state.camera);
   const size = useThree((state) => state.size);
   const gl = useThree((state) => state.gl);
   const scene = useThree((state) => state.scene);
   const invalidate = useThree((state) => state.invalidate);
   const worldRef = useRef<Group>(null);
-  const collectPassiveClaimRef = useRef<(() => void) | null>(null);
+  const projectedTreeTop = useMemo(() => new Vector3(), []);
+  const cameraBaseZoom = useRef(1);
+  const cameraFrame = useRef<{ width: number; height: number; treeHeight: number; resetKey: number } | null>(null);
   const yawReturnActive = useRef(false);
-  const registerPassiveClaim = useCallback((claim: (() => void) | null) => {
-    collectPassiveClaimRef.current = claim;
-  }, []);
   const palette = useMemo(() => resolvePlantPalette(theme, appearance), [appearance, theme]);
   const growth = useMemo(() => resolvePlantTreeGrowth(growthDay, stage), [growthDay, stage]);
 
   useLayoutEffect(() => trackRendererLookupTexture(scene), [scene]);
 
   useLayoutEffect(() => {
-    frameMyPlantCamera(camera as OrthographicCamera, size.width, size.height, growth.height);
-  }, [camera, growth.height, size.height, size.width]);
+    const previous = cameraFrame.current;
+    const frameChanged = !previous
+      || previous.width !== size.width
+      || previous.height !== size.height
+      || previous.treeHeight !== growth.height
+      || previous.resetKey !== cameraResetKey;
+    const previousZoom = camera.zoom;
+    cameraBaseZoom.current = frameMyPlantCamera(camera as OrthographicCamera, size.width, size.height, growth.height, cameraOffsetY, frameChanged ? undefined : previousZoom);
+    if (previous && previous.resetKey !== cameraResetKey) {
+      if (worldRef.current) worldRef.current.rotation.y = 0;
+      yawReturnActive.current = false;
+    }
+    cameraFrame.current = { width: size.width, height: size.height, treeHeight: growth.height, resetKey: cameraResetKey };
+  }, [camera, cameraOffsetY, cameraResetKey, growth.height, size.height, size.width]);
 
   useFrame((_, delta) => {
-    if (!yawReturnActive.current || !worldRef.current) return;
-    worldRef.current.rotation.y = stepPlantCameraYawReturn(worldRef.current.rotation.y, delta);
-    if (worldRef.current.rotation.y === 0) yawReturnActive.current = false;
+    const world = worldRef.current;
+    if (!world) return;
+    if (yawReturnActive.current) {
+      world.rotation.y = stepPlantCameraYawReturn(world.rotation.y, delta);
+      if (world.rotation.y === 0) yawReturnActive.current = false;
+    }
+
+    if (onTreeAnchorChange) {
+      const crownTopRatio = growth.day < 3 ? 1.02 : growth.day >= 27 ? 1.25 : 0.99;
+      projectedTreeTop.set(0, growth.height * crownTopRatio + 0.19, 0);
+      world.localToWorld(projectedTreeTop);
+      projectedTreeTop.project(camera);
+      if (projectedTreeTop.z >= -1 && projectedTreeTop.z <= 1) {
+        onTreeAnchorChange({
+          x: ((projectedTreeTop.x + 1) / 2) * size.width,
+          y: ((1 - projectedTreeTop.y) / 2) * size.height,
+        });
+      } else {
+        onTreeAnchorChange(null);
+      }
+    }
   });
 
   useEffect(() => {
@@ -78,7 +126,6 @@ function WorldScene({ stage, growthDay, seed, theme = 'default', appearance, qua
     const pointers = new Map<number, { x: number; y: number; startX: number; startY: number; mode: 'pending' | 'vertical' | 'ground' | 'rotate' }>();
     let pinchStart: { distance: number; zoom: number } | null = null;
     let baseYaw = 0;
-    let collectedForGesture = false;
     const rect = () => canvas.getBoundingClientRect();
     const distance = (points: Array<{ x: number; y: number }>) => Math.hypot(points[0]!.x - points[1]!.x, points[0]!.y - points[1]!.y);
     const returnYaw = () => {
@@ -92,7 +139,7 @@ function WorldScene({ stage, growthDay, seed, theme = 'default', appearance, qua
       }
     };
     const onDown = (event: PointerEvent) => {
-      if (event.target !== canvas || (event.pointerType === 'mouse' && event.button !== 0)) return;
+      if (rakeActive || event.target !== canvas || (event.pointerType === 'mouse' && event.button !== 0)) return;
       yawReturnActive.current = false;
       const bounds = rect();
       pointers.set(event.pointerId, {
@@ -102,7 +149,6 @@ function WorldScene({ stage, growthDay, seed, theme = 'default', appearance, qua
         startY: event.clientY - bounds.top,
         mode: 'pending',
       });
-      collectedForGesture = false;
       if (pointers.size === 2) {
         const points = [...pointers.values()];
         pinchStart = { distance: Math.max(1, distance(points)), zoom: camera.zoom };
@@ -115,6 +161,7 @@ function WorldScene({ stage, growthDay, seed, theme = 'default', appearance, qua
       baseYaw = worldRef.current?.rotation.y ?? 0;
     };
     const onMove = (event: PointerEvent) => {
+      if (rakeActive) return;
       const point = pointers.get(event.pointerId);
       if (!point) return;
       const bounds = rect();
@@ -122,7 +169,7 @@ function WorldScene({ stage, growthDay, seed, theme = 'default', appearance, qua
       point.y = event.clientY - bounds.top;
       if (pointers.size >= 2 && pinchStart) {
         const points = [...pointers.values()].slice(0, 2);
-        const baseZoom = Math.max(1, Math.min(bounds.width / 4.85, bounds.height / 7.45));
+        const baseZoom = cameraBaseZoom.current;
         camera.zoom = Math.min(baseZoom * 1.12, Math.max(baseZoom * 0.88, pinchStart.zoom * distance(points) / pinchStart.distance));
         camera.updateProjectionMatrix();
         invalidate();
@@ -138,14 +185,7 @@ function WorldScene({ stage, growthDay, seed, theme = 'default', appearance, qua
         else point.mode = point.startY > bounds.height * 0.48 ? 'ground' : 'rotate';
       }
       if (point.mode === 'vertical') return;
-      if (point.mode === 'ground') {
-        if (!collectedForGesture && Math.abs(dx) >= 30 && collectPassiveClaimRef.current) {
-          collectedForGesture = true;
-          collectPassiveClaimRef.current();
-        }
-        if (event.cancelable) event.preventDefault();
-        return;
-      }
+      if (point.mode === 'ground') return;
       if (point.mode === 'rotate' && worldRef.current) {
         worldRef.current.rotation.y = Math.min(0.27, Math.max(-0.27, baseYaw + (dx / Math.max(1, bounds.width)) * 0.5));
         invalidate();
@@ -153,6 +193,7 @@ function WorldScene({ stage, growthDay, seed, theme = 'default', appearance, qua
       }
     };
     const onUp = (event: PointerEvent) => {
+      if (!pointers.has(event.pointerId)) return;
       pointers.delete(event.pointerId);
       if (pointers.size < 2) pinchStart = null;
       if (pointers.size === 1) {
@@ -163,14 +204,12 @@ function WorldScene({ stage, growthDay, seed, theme = 'default', appearance, qua
         baseYaw = worldRef.current?.rotation.y ?? 0;
       }
       if (pointers.size === 0) {
-        collectedForGesture = false;
         returnYaw();
       }
     };
     const clear = () => {
       pointers.clear();
       pinchStart = null;
-      collectedForGesture = false;
       returnYaw();
     };
     canvas.addEventListener('pointerdown', onDown);
@@ -183,7 +222,7 @@ function WorldScene({ stage, growthDay, seed, theme = 'default', appearance, qua
       window.removeEventListener('pointerup', onUp);
       window.removeEventListener('pointercancel', clear);
     };
-  }, [animated, camera, gl, invalidate, size.height, size.width]);
+  }, [animated, camera, gl, invalidate, rakeActive, size.height, size.width]);
 
   const sky = EVOLYN_GARDEN_SKIES[background];
   return (
@@ -211,12 +250,30 @@ function WorldScene({ stage, growthDay, seed, theme = 'default', appearance, qua
         />
         <AmbientTreeParticles seed={seed ?? 'evolyn'} height={growth.height} accent={palette.accent} animated={animated} />
         <FloatingLeafVoxels seed={seed ?? 'evolyn'} palette={palette} height={growth.height} animated={animated && growth.day >= 3} />
-        <MyPlantBeeActor seed={seed ?? 'evolyn'} treeHeight={growth.height} animated={animated} pollenActive={boostActive} onActivate={onActivateBee} />
-        <MyPlantButterflyActor seed={seed ?? 'evolyn'} treeHeight={growth.height} animated={animated} available={butterflyAvailable} accent={palette.accent} onCollect={onCollectButterfly} />
-        <PassiveLeafVoxels seed={seed ?? 'evolyn'} total={passiveTotal} golden={passiveGolden} busy={passiveBusy} palette={palette} onCollect={onCollectPassive} onRegisterCollect={registerPassiveClaim} />
+        <MyPlantBeeActor seed={seed ?? 'evolyn'} treeHeight={growth.height} animated={animated} pollenActive={boostActive} />
+        {butterflyAvailable ? (
+          <MyPlantButterflyActor
+            seed={seed ?? 'evolyn'}
+            treeHeight={growth.height}
+            animated={animated}
+            onScreenPositionChange={onButterflyAnchorChange}
+          />
+        ) : null}
+        {pendingGifts.length > 0 ? <MyPlantGiftActor onScreenPositionChange={onGiftAnchorChange} /> : null}
+        <PassiveLeafVoxels
+          seed={seed ?? 'evolyn'}
+          leaves={pendingLeaves}
+          busy={passiveBusy}
+          rakeActive={rakeActive}
+          palette={palette}
+          onCollect={onCollectPassive}
+          onRakeFinished={onRakeFinished}
+          onRakeCursorChange={onRakeCursorChange}
+          onSelectionChange={onRakeSelectionChange}
+        />
         {waterProgress > 0 ? <WateringParticles progress={waterProgress} amountMl={waterAmountMl} treeHeight={growth.height} /> : null}
       </group>
-      <CaptureBridge onCaptureReady={onCaptureReady} focusY={growth.height * 0.43} worldRef={worldRef} />
+      <CaptureBridge onCaptureReady={onCaptureReady} focusY={growth.height * 0.43} frameWidth={size.width} frameHeight={size.height} treeHeight={growth.height} worldRef={worldRef} />
     </>
   );
 }
@@ -239,16 +296,62 @@ function DistantHills({ haze, distant }: { haze: string; distant: string }) {
   );
 }
 
-export function MyPlantWorld({ stage, growthDay, seed, theme = 'default', appearance, quality = 'auto', background = 'day', reaction, waterProgress, waterAmountMl, passiveTotal = 0, passiveGolden = 0, passiveBusy = false, boostActive = false, butterflyAvailable = false, onCollectPassive, onActivateBee, onCollectButterfly, animated, onCaptureReady }: MyPlantWorldProps) {
+export function MyPlantWorld({ stage, growthDay, seed, theme = 'default', appearance, quality = 'auto', background = 'day', reaction, waterProgress, waterAmountMl, pendingLeaves = [], pendingGifts = [], passiveBusy = false, giftBusy = false, rakeActive = false, boostActive = false, butterflyAvailable = false, onCollectPassive, onRakeFinished, onRakeCursorChange, onRakeSelectionChange, onCollectButterfly, onCollectGift, animated, cameraOffsetY = 0, cameraResetKey = 0, onCaptureReady, onTreeAnchorChange }: MyPlantWorldProps) {
   const [contextLost, setContextLost] = useState(false);
+  const [rendererReady, setRendererReady] = useState(false);
   const [rendererAttempt, setRendererAttempt] = useState(0);
+  const [reducedMotion, setReducedMotion] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  );
   const [compactViewport, setCompactViewport] = useState(
     () => typeof window !== 'undefined' && window.matchMedia('(max-width: 680px)').matches,
   );
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const butterflyOverlayRef = useRef<HTMLButtonElement | null>(null);
+  const giftOverlayRef = useRef<HTMLButtonElement | null>(null);
+  const butterflyData = useLottieAsset(BUTTERFLY_LOTTIE_URL, butterflyAvailable && !reducedMotion);
   const listenersRef = useRef<{ lost: EventListener; restored: EventListener } | null>(null);
   const resolvedQuality = quality === 'auto' ? (compactViewport ? 'low' : 'medium') : quality;
   const stageDescription = `Árvore MyPlant, dia ${Math.max(0, Math.min(30, growthDay ?? 0))} de 30`;
+  const primaryGift = pendingGifts[0];
+
+  const updateButterflyAnchor = useCallback((point: { x: number; y: number } | null) => {
+    const overlay = butterflyOverlayRef.current;
+    if (!overlay) return;
+    if (!point) {
+      overlay.style.display = 'none';
+      return;
+    }
+    overlay.style.left = `${point.x}px`;
+    overlay.style.top = `${point.y}px`;
+    overlay.style.display = 'grid';
+  }, []);
+
+  const updateGiftAnchor = useCallback((point: { x: number; y: number } | null) => {
+    const overlay = giftOverlayRef.current;
+    if (!overlay) return;
+    if (!point) {
+      overlay.style.display = 'none';
+      return;
+    }
+    overlay.style.left = `${point.x}px`;
+    overlay.style.top = `${point.y}px`;
+    overlay.style.display = 'grid';
+  }, []);
+
+  useEffect(() => {
+    const query = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const syncMotion = () => setReducedMotion(query.matches);
+    query.addEventListener('change', syncMotion);
+    return () => query.removeEventListener('change', syncMotion);
+  }, []);
+
+  useEffect(() => {
+    if (contextLost) {
+      updateButterflyAnchor(null);
+      updateGiftAnchor(null);
+    }
+  }, [contextLost, updateButterflyAnchor, updateGiftAnchor]);
 
   useEffect(() => {
     const query = window.matchMedia('(max-width: 680px)');
@@ -267,6 +370,7 @@ export function MyPlantWorld({ stage, growthDay, seed, theme = 'default', appear
     }
     const canvas = gl.domElement;
     canvasRef.current = canvas;
+    setRendererReady(true);
     const lost: EventListener = (event) => {
       event.preventDefault();
       setContextLost(true);
@@ -288,6 +392,7 @@ export function MyPlantWorld({ stage, growthDay, seed, theme = 'default', appear
   }, [onCaptureReady]);
 
   const retryRenderer = () => {
+    setRendererReady(false);
     setContextLost(false);
     setRendererAttempt((attempt) => attempt + 1);
   };
@@ -317,18 +422,62 @@ export function MyPlantWorld({ stage, growthDay, seed, theme = 'default', appear
           reaction={reaction}
           waterProgress={waterProgress}
           waterAmountMl={waterAmountMl}
-          passiveTotal={passiveTotal}
-          passiveGolden={passiveGolden}
+          pendingLeaves={pendingLeaves}
+          pendingGifts={pendingGifts}
           passiveBusy={passiveBusy}
+          giftBusy={giftBusy}
+          rakeActive={rakeActive}
           boostActive={boostActive}
           butterflyAvailable={butterflyAvailable}
           onCollectPassive={onCollectPassive}
-          onActivateBee={onActivateBee}
-          onCollectButterfly={onCollectButterfly}
+          onRakeFinished={onRakeFinished}
+          onRakeCursorChange={onRakeCursorChange}
+          onRakeSelectionChange={onRakeSelectionChange}
+          onButterflyAnchorChange={contextLost ? undefined : updateButterflyAnchor}
+          onGiftAnchorChange={contextLost ? undefined : updateGiftAnchor}
           animated={animated && !contextLost}
+          cameraOffsetY={cameraOffsetY}
+          cameraResetKey={cameraResetKey}
           onCaptureReady={onCaptureReady}
+          onTreeAnchorChange={onTreeAnchorChange}
         />
       </Canvas>
+      {!rendererReady && !contextLost ? (
+        <div className="myplant-world__loading-fallback" aria-hidden="true">
+          <MyPlantTreeFallback growthDay={growthDay} stage={stage} appearance={appearance} />
+        </div>
+      ) : null}
+      {butterflyAvailable ? (
+        <button
+          ref={butterflyOverlayRef}
+          type="button"
+          className="myplant-world__butterfly-hit-target"
+          style={{ display: 'none' }}
+          tabIndex={-1}
+          aria-hidden="true"
+          disabled={contextLost || !onCollectButterfly}
+          onClick={() => onCollectButterfly?.()}
+        >
+          {reducedMotion || !butterflyData
+            ? <span className="myplant-world__butterfly-fallback">🦋</span>
+            : <LottieView data={butterflyData} loop contain />}
+        </button>
+      ) : null}
+      {primaryGift ? (
+        <button
+          ref={giftOverlayRef}
+          type="button"
+          className="myplant-world__gift-hit-target"
+          style={{ display: 'none' }}
+          aria-label={`Abrir ${primaryGift.kind === 'mega' ? 'Mega Gift' : 'presente'}${pendingGifts.length > 1 ? `; ${pendingGifts.length} presentes no jardim` : ''}`}
+          disabled={contextLost || giftBusy}
+          onClick={(event) => onCollectGift?.(primaryGift.id, event.currentTarget)}
+        >
+          <span aria-hidden="true" className="myplant-world__gift-hit-target__badge">
+            {pendingGifts.length > 1 ? pendingGifts.length : 'Abrir'}
+          </span>
+        </button>
+      ) : null}
       {contextLost ? (
         <div className="myplant-world__recovery" role="status">
           <MyPlantTreeFallback growthDay={growthDay} stage={stage} appearance={appearance} />

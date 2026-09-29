@@ -9,6 +9,7 @@ interface Props {
   labelledBy: string;
   className?: string;
   showCloseButton?: boolean;
+  closeButtonLabel?: string;
 }
 
 interface SurfaceEntry {
@@ -19,6 +20,7 @@ interface SurfaceEntry {
 }
 
 const FOCUSABLE_SELECTOR = 'a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])';
+let nextSurfaceHistoryId = 0;
 
 function getFocusableItems(root: HTMLElement): HTMLElement[] {
   return Array.from(root.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter((item) => {
@@ -84,10 +86,11 @@ function syncSurfaceStack() {
 }
 
 /** Large, page-like content that keeps the Evolyn navigation available. */
-export function AppSurface({ open, onClose, children, labelledBy, className = '', showCloseButton = false }: Props) {
+export function AppSurface({ open, onClose, children, labelledBy, className = '', showCloseButton = false, closeButtonLabel = 'Voltar' }: Props) {
   const panelRef = useRef<HTMLDivElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef(onClose);
+  const dismissRef = useRef<() => void>(() => closeRef.current());
 
   useEffect(() => {
     closeRef.current = onClose;
@@ -99,12 +102,49 @@ export function AppSurface({ open, onClose, children, labelledBy, className = ''
     const backdrop = backdropRef.current;
     if (!panel || !backdrop) return undefined;
 
+    const historyId = `evolyn-surface-${++nextSurfaceHistoryId}`;
+    const pushHistoryEntry = () => {
+      const currentState = window.history.state;
+      const baseState = currentState && typeof currentState === 'object' ? currentState : {};
+      window.history.pushState(
+        { ...baseState, __evolynSurfaceEntry: historyId },
+        '',
+        window.location.href,
+      );
+    };
+    pushHistoryEntry();
+    let historyEntryActive = true;
+    let dismissed = false;
+    let navigationTarget: HTMLElement | null = null;
+
     const entry: SurfaceEntry = {
       panel,
       backdrop,
       previousFocus: document.activeElement instanceof HTMLElement ? document.activeElement : null,
-      onClose: () => closeRef.current(),
+      onClose: () => {},
     };
+    const settleClose = (afterClosed?: () => void) => {
+      window.setTimeout(() => {
+        if (panel.isConnected && backdrop.isConnected) {
+          pushHistoryEntry();
+          historyEntryActive = true;
+          dismissed = false;
+          return;
+        }
+        afterClosed?.();
+      }, 0);
+    };
+    entry.onClose = () => {
+      if (dismissed) return;
+      dismissed = true;
+      if (historyEntryActive) {
+        historyEntryActive = false;
+        window.history.back();
+      }
+      closeRef.current();
+      settleClose();
+    };
+    dismissRef.current = entry.onClose;
     surfaceStack.push(entry);
     syncSurfaceStack();
     panel.focus({ preventScroll: true });
@@ -148,12 +188,50 @@ export function AppSurface({ open, onClose, children, labelledBy, className = ''
       event.preventDefault();
       entry.onClose();
     };
+    const onPopState = () => {
+      if (surfaceStack.at(-1) !== entry) return;
+      historyEntryActive = false;
+      if (navigationTarget) {
+        const target = navigationTarget;
+        navigationTarget = null;
+        dismissed = true;
+        closeRef.current();
+        settleClose(() => target.click());
+        return;
+      }
+      if (dismissed) return;
+      dismissed = true;
+      closeRef.current();
+      settleClose();
+    };
+    const onNavigationClick = (event: MouseEvent) => {
+      if (surfaceStack.at(-1) !== entry || !historyEntryActive || dismissed) return;
+      if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const target = event.target instanceof Element
+        ? event.target.closest<HTMLElement>('.game-app nav a, .game-app nav button, .top-navbar a, .top-navbar button')
+        : null;
+      if (!target) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      navigationTarget = target;
+      historyEntryActive = false;
+      window.history.back();
+    };
     document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('click', onNavigationClick, true);
+    window.addEventListener('popstate', onPopState);
     window.addEventListener('evolyn:back', onNativeBack);
 
     return () => {
       document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('click', onNavigationClick, true);
+      window.removeEventListener('popstate', onPopState);
       window.removeEventListener('evolyn:back', onNativeBack);
+      if (historyEntryActive && window.history.state?.__evolynSurfaceEntry === historyId) {
+        historyEntryActive = false;
+        window.history.back();
+      }
+      dismissRef.current = () => closeRef.current();
       const index = surfaceStack.indexOf(entry);
       if (index >= 0) surfaceStack.splice(index, 1);
       syncSurfaceStack();
@@ -171,7 +249,7 @@ export function AppSurface({ open, onClose, children, labelledBy, className = ''
         aria-hidden="true"
         onMouseDown={(event) => {
           if (event.target === event.currentTarget && surfaceStack.at(-1)?.backdrop === event.currentTarget) {
-            closeRef.current();
+            dismissRef.current();
           }
         }}
       />
@@ -184,8 +262,8 @@ export function AppSurface({ open, onClose, children, labelledBy, className = ''
         tabIndex={-1}
       >
         {showCloseButton ? (
-          <button type="button" className="app-surface__close" onClick={() => closeRef.current()}>
-            <ArrowLeft size={17} aria-hidden /> Voltar
+          <button type="button" className="app-surface__close" aria-label={closeButtonLabel} onClick={() => dismissRef.current()}>
+            <ArrowLeft size={17} aria-hidden /> {closeButtonLabel}
           </button>
         ) : null}
         <div className="app-surface__content">{children}</div>

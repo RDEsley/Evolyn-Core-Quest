@@ -14,6 +14,21 @@ export function isBeeBoostActive(boostUntil: string | number | null | undefined,
   return getBeeBoostRemainingMs(boostUntil, now) > 0;
 }
 
+export function stepBeeRevealProgress(
+  progress: number,
+  boostActive: boolean,
+  deltaSeconds: number,
+  animated: boolean,
+): number {
+  const target = boostActive ? 1 : 0;
+  if (!animated) return target;
+  return progress + (target - progress) * Math.max(0, Math.min(1, deltaSeconds * 5));
+}
+
+export function isBeeActorVisible(revealProgress: number): boolean {
+  return revealProgress > 0.01;
+}
+
 export function clearLegacyLocalBoostState(): void {
   try {
     localStorage.removeItem('evolyn:myplant-bee-boost');

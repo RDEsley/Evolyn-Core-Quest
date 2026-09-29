@@ -1,11 +1,12 @@
-import { useMemo, useState } from 'react';
-import { BellRing, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { useMemo, useRef, useState } from 'react';
+import { BellRing, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useUserPreferences } from '@/hooks/useUserPreferences';
 import { useEnsureReminderPermission } from '@/hooks/useEnsureReminderPermission';
 import { notificationScheduler } from '@/lib/platform/notification-scheduler';
 import { selectionHaptic } from '@/lib/platform/native-runtime';
 import { showGameToast } from '@/lib/game-toast';
+import { AppSurface } from '@/components/ui/AppSurface';
 import { Modal } from '@/components/ui/Modal';
 import { GameButton } from '@/components/ui/GameButton';
 import {
@@ -167,21 +168,30 @@ export function ReminderCenter({
   const [pendingDelete, setPendingDelete] = useState<PersonalizedReminder | null>(null);
   const [skipConfirmChecked, setSkipConfirmChecked] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const baselineDraft = useRef<Draft>(emptyDraft());
 
-  const closeForm = () => {
+  const closeForm = (force = false) => {
+    if (saving && !force) return;
+    if (!force && JSON.stringify(draft) !== JSON.stringify(baselineDraft.current)
+      && !window.confirm('Descartar as alterações desta notificação?')) return;
     setEditing(false);
     setDraft(emptyDraft());
+    baselineDraft.current = emptyDraft();
     setError('');
   };
 
   const openCreate = () => {
-    setDraft(emptyDraft());
+    const next = emptyDraft();
+    baselineDraft.current = next;
+    setDraft(next);
     setError('');
     setEditing(true);
   };
 
   const openEdit = (reminder: PersonalizedReminder) => {
-    setDraft(reminderToDraft(reminder));
+    const next = reminderToDraft(reminder);
+    baselineDraft.current = next;
+    setDraft(next);
     setError('');
     setEditing(true);
   };
@@ -283,7 +293,7 @@ export function ReminderCenter({
       showGameToast(draft.id ? 'Notificação atualizada.' : 'Notificação criada.', {
         variant: 'success',
       });
-      closeForm();
+      closeForm(true);
     } catch {
       setError('Não foi possível salvar ou programar o alerta. Tente novamente.');
     } finally {
@@ -375,7 +385,7 @@ export function ReminderCenter({
     setPendingDelete(null);
     setSkipConfirmChecked(false);
     setDeletingId(null);
-    if (draft.id === reminder.id) closeForm();
+    if (draft.id === reminder.id) closeForm(true);
   };
 
   const requestRemove = (reminder: PersonalizedReminder) => {
@@ -389,7 +399,6 @@ export function ReminderCenter({
 
   return (
     <section className="personal-notifications">
-      <DerivedNotificationCenter activities={activities} updateActivity={updateActivity} />
       <header className="personal-notifications__header">
         <div>
           <h2 className="game-section-title flex items-center gap-2">
@@ -414,22 +423,21 @@ export function ReminderCenter({
         )}
 
         {editing && (
+          <AppSurface
+            open={editing}
+            onClose={closeForm}
+            labelledBy="personal-notification-editor-title"
+            className="personal-notification-workspace"
+            showCloseButton
+          >
           <div
             className="personal-notification-form personal-notification-form--flat"
             aria-label="Configurar notificação"
           >
-            <div className="flex items-center justify-between gap-2">
-              <p className="text-sm font-extrabold text-stone-800">
+            <div className="personal-notification-editor__heading">
+              <h2 id="personal-notification-editor-title" className="text-sm font-extrabold text-stone-800">
                 {draft.id ? 'Editar notificação' : 'Nova notificação'}
-              </p>
-              <button
-                type="button"
-                onClick={closeForm}
-                className="personal-notifications__add"
-                aria-label="Fechar formulário"
-              >
-                <X size={19} aria-hidden />
-              </button>
+              </h2>
             </div>
             <ReminderNotificationPreview
               draft={draft}
@@ -454,7 +462,7 @@ export function ReminderCenter({
               </p>
             )}
             <div className="personal-notification-form__actions">
-              <button type="button" onClick={closeForm}>
+              <button type="button" onClick={() => closeForm()}>
                 Cancelar
               </button>
               <button type="button" disabled={saving} onClick={() => void save()}>
@@ -475,6 +483,7 @@ export function ReminderCenter({
               </button>
             ) : null}
           </div>
+          </AppSurface>
         )}
       </div>
 
@@ -526,11 +535,13 @@ export function ReminderCenter({
               className="personal-notification-card__action"
               aria-label={`Editar ${reminder.title}`}
             >
-              <Pencil size={15} aria-hidden />
+              <Pencil size={15} aria-hidden /> <span>Editar</span>
             </button>
           </article>
         ))}
       </div>
+
+      <DerivedNotificationCenter activities={activities} updateActivity={updateActivity} />
 
       <Modal
         open={Boolean(pendingDelete)}

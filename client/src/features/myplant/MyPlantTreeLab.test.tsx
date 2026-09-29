@@ -18,4 +18,73 @@ describe('MyPlantTreeLab', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Voltar ao estado real' }));
     expect(onPreviewChange).toHaveBeenLastCalledWith(null);
   });
+
+  it('reports when its modal opens and closes', () => {
+    const onOpenChange = vi.fn();
+    render(<MyPlantTreeLab
+      isAdmin
+      realGrowthDay={6}
+      ageLabel="12 dias"
+      previewDay={null}
+      onPreviewChange={vi.fn()}
+      onOpenChange={onOpenChange}
+    />);
+
+    fireEvent.click(screen.getByRole('button', { name: /Pr.via admin/ }));
+    expect(onOpenChange).toHaveBeenLastCalledWith(true);
+    fireEvent.click(screen.getByRole('button', { name: /Fechar/ }));
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+  });
+
+  it('creates local-only leaves and gifts for visual QA', () => {
+    const onPreviewPatch = vi.fn();
+    const onPreviewGiftOpen = vi.fn();
+    const onPreviewModeChange = vi.fn();
+    render(<MyPlantTreeLab
+      isAdmin
+      realGrowthDay={6}
+      ageLabel="12 dias"
+      previewDay={null}
+      onPreviewChange={vi.fn()}
+      onPreviewPatch={onPreviewPatch}
+      onPreviewGiftOpen={onPreviewGiftOpen}
+      onPreviewModeChange={onPreviewModeChange}
+    />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Prévia admin' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Encher chão · 100' }));
+    const leafPatch = onPreviewPatch.mock.calls.at(-1)?.[0];
+    expect(leafPatch.pendingLeaves).toHaveLength(100);
+    expect(leafPatch.pendingLeaves.every((leaf: { id: string }) => leaf.id.startsWith('qa-preview-leaf-'))).toBe(true);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ver recibo: Mega Gift' }));
+    expect(onPreviewGiftOpen).toHaveBeenCalledWith('mega');
+    expect(onPreviewModeChange).toHaveBeenCalledWith(true);
+  });
+
+  it('can preview the 30 day evolution cue and reset all local overrides', () => {
+    const onPreviewChange = vi.fn();
+    const onPreviewReset = vi.fn();
+    const onPreviewModeChange = vi.fn();
+    const onReplayGrowth = vi.fn();
+    render(<MyPlantTreeLab
+      isAdmin
+      realGrowthDay={6}
+      ageLabel="12 dias"
+      previewDay={null}
+      onPreviewChange={onPreviewChange}
+      onPreviewReset={onPreviewReset}
+      onPreviewModeChange={onPreviewModeChange}
+      onReplayGrowth={onReplayGrowth}
+    />);
+    fireEvent.click(screen.getByRole('button', { name: 'Prévia admin' }));
+    fireEvent.click(screen.getByRole('button', { name: '30' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Reproduzir prévia de evolução' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar ao estado real' }));
+
+    expect(onPreviewChange).toHaveBeenCalledWith(30);
+    expect(onReplayGrowth).toHaveBeenCalledOnce();
+    expect(onPreviewReset).toHaveBeenCalledOnce();
+    expect(onPreviewModeChange).toHaveBeenLastCalledWith(false);
+  });
 });

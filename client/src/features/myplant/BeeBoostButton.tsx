@@ -1,7 +1,16 @@
 import { useEffect, useState } from 'react';
-import { Bug } from 'lucide-react';
 import type { PlantBoostState } from '@shared/myplant';
+import { LottieView } from '@/components/ui/LottieView';
+import { useLottieAsset } from '@/hooks/useLottieAsset';
 import { clearLegacyLocalBoostState, getBeeBoostRemainingMs } from './bee-boost';
+
+const BEE_LOTTIE_URL = '/media/myplant/environment/Flying-Bee.json';
+
+function prefersReducedMotion(): boolean {
+  return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+    ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    : false;
+}
 
 interface Props {
   boost: PlantBoostState;
@@ -17,6 +26,8 @@ function formatRemaining(ms: number): string {
 
 export function BeeBoostButton({ boost, disabled = false, onActivate, onActiveChange }: Props) {
   const [remainingMs, setRemainingMs] = useState(() => getBeeBoostRemainingMs(boost.boost_until));
+  const [reduceMotion, setReduceMotion] = useState(prefersReducedMotion);
+  const beeData = useLottieAsset(BEE_LOTTIE_URL, !reduceMotion);
   const active = remainingMs > 0;
 
   useEffect(() => {
@@ -31,16 +42,28 @@ export function BeeBoostButton({ boost, disabled = false, onActivate, onActiveCh
     return () => window.clearInterval(timer);
   }, [boost.boost_until, onActiveChange]);
 
+  useEffect(() => {
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const sync = () => setReduceMotion(media.matches);
+    media.addEventListener('change', sync);
+    return () => media.removeEventListener('change', sync);
+  }, []);
+
   const label = active ? `${formatRemaining(remainingMs)} restantes` : boost.free_used_today ? 'Anúncios em breve' : 'Ativar boost';
   return (
     <button
       type="button"
       className={['myplant-bee-fab', active ? 'is-active' : ''].filter(Boolean).join(' ')}
       onClick={onActivate}
-      disabled={disabled || active}
+      disabled={disabled || active || boost.free_used_today}
+      aria-pressed={active}
       aria-label={active ? `Boost ativo, ${formatRemaining(remainingMs)} restantes` : 'Ativar boost 3× da abelhinha'}
     >
-      <span className="myplant-bee-fab__icon" aria-hidden="true"><Bug size={20} strokeWidth={2.4} /></span>
+      <span className="myplant-bee-fab__icon" aria-hidden="true">
+        {reduceMotion || !beeData
+          ? <span className="myplant-bee-fab__bee-fallback">🐝</span>
+          : <LottieView data={beeData} loop contain />}
+      </span>
       <span className="myplant-bee-fab__label"><strong>{active ? formatRemaining(remainingMs) : 'Boost'}</strong><small>{active ? '3× ativo' : label}</small></span>
     </button>
   );

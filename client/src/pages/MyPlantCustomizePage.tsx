@@ -1,15 +1,18 @@
-import { useEffect, useState } from 'react';
-import { Check, Plus, Sprout, Trash2, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Check, Plus, RotateCcw, Sprout, Trash2, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import {
   DEFAULT_MYPLANT_PHRASES,
+  DEFAULT_CUSTOM_PLANT_PHRASE_CAPACITY,
   MAX_CUSTOM_PLANT_PHRASE_LENGTH,
   MAX_CUSTOM_PLANT_PHRASES,
   formatPlantAgeLabel,
   resolvePlantAgeDays,
   type PlantHomeSnapshot,
 } from '@shared/myplant';
-import { getMyPlantHome, renameMyPlant, updateMyPlantSettings } from '@/lib/api/plant';
+import { getMyPlantHome, getMyPlantPhraseSlotCatalog, purchaseMyPlantPhraseSlot, renameMyPlant, updateMyPlantSettings } from '@/lib/api/plant';
+import { useAuth } from '@/hooks/useAuth';
+import { emitWalletChanged } from '@/lib/wallet-events';
 import { MyPlantScene } from '@/features/myplant/MyPlantScene';
 import { PageLoader } from '@/components/ui/PageLoader';
 import '@/features/myplant/myplant.css';
@@ -17,20 +20,25 @@ import '@/features/myplant/myplant-world.css';
 
 export function MyPlantCustomizePage() {
   const navigate = useNavigate();
+  const { applyUser } = useAuth();
+  const purchaseKey = useRef<string | null>(null);
   const [snapshot, setSnapshot] = useState<PlantHomeSnapshot | null>(null);
+  const [slotCatalog, setSlotCatalog] = useState<Awaited<ReturnType<typeof getMyPlantPhraseSlotCatalog>> | null>(null);
   const [name, setName] = useState('');
   const [phrases, setPhrases] = useState<string[]>([...DEFAULT_MYPLANT_PHRASES]);
   const [savingName, setSavingName] = useState(false);
   const [savingPhrases, setSavingPhrases] = useState(false);
+  const [purchasingSlot, setPurchasingSlot] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [loadError, setLoadError] = useState(false);
 
   useEffect(() => {
     let active = true;
-    void getMyPlantHome()
-      .then((data) => {
+    void Promise.all([getMyPlantHome(), getMyPlantPhraseSlotCatalog().catch(() => null)])
+      .then(([data, catalog]) => {
         if (!active) return;
         setSnapshot(data);
+        setSlotCatalog(catalog);
         setName(data.display_name);
         setPhrases(data.settings.custom_phrases.length > 0 ? data.settings.custom_phrases : [...DEFAULT_MYPLANT_PHRASES]);
       })
@@ -66,6 +74,11 @@ export function MyPlantCustomizePage() {
   const savePhrases = async (next = phrases) => {
     if (!snapshot || savingPhrases) return;
     const normalized = next.map((phrase) => phrase.trim()).filter(Boolean);
+    const capacity = snapshot.settings.custom_phrase_capacity ?? DEFAULT_CUSTOM_PLANT_PHRASE_CAPACITY;
+    if (normalized.length > capacity) {
+      setMessage(`Sua árvore tem ${capacity} espaços para frases. Libere mais um para adicionar outras.`);
+      return;
+    }
     if (normalized.length > MAX_CUSTOM_PLANT_PHRASES || normalized.some((phrase) => Array.from(phrase).length > MAX_CUSTOM_PLANT_PHRASE_LENGTH)) {
       setMessage(`Use até ${MAX_CUSTOM_PLANT_PHRASES} frases de até ${MAX_CUSTOM_PLANT_PHRASE_LENGTH} caracteres.`);
       return;
@@ -83,6 +96,50 @@ export function MyPlantCustomizePage() {
     }
   };
 
+  const purchaseNextPhraseSlot = async () => {
+    if (!snapshot || !slotCatalog || purchasingSlot || savingPhrases) return;
+    const nextSlot = snapshot.settings.custom_phrase_capacity + 1;
+    const price = slotCatalog.prices.find((item) => item.slot === nextSlot);
+    if (!price || nextSlot > slotCatalog.max_capacity) return;
+    const currencyLabel = price.currency === 'leaves' ? 'Folhas' : 'Folhas douradas';
+    const formattedPrice = new Intl.NumberFormat('pt-BR').format(price.amount);
+    if (!window.confirm(`Liberar o espaço ${nextSlot} para uma frase custa ${formattedPrice} ${currencyLabel}. Deseja continuar?`)) return;
+
+    setPurchasingSlot(true);
+    try {
+      const key = purchaseKey.current ?? (purchaseKey.current = crypto.randomUUID());
+      const result = await purchaseMyPlantPhraseSlot(key);
+      if (result.status === 'insufficient_balance') {
+        setMessage(`Saldo insuficiente. O próximo espaço custa ${formattedPrice} ${currencyLabel}.`);
+        return;
+      }
+      if (result.status === 'max_capacity') {
+        setMessage('Sua árvore já tem todos os espaços disponíveis.');
+        setSlotCatalog((current) => current ? { ...current, capacity: result.phrase_capacity } : current);
+        return;
+      }
+
+      purchaseKey.current = null;
+      setSnapshot((current) => current ? { ...current, settings: result.settings } : current);
+      setSlotCatalog((current) => current ? { ...current, capacity: result.settings.custom_phrase_capacity } : current);
+      setPhrases((current) => current.length < result.settings.custom_phrase_capacity ? [...current, ''] : current);
+      if (result.user) applyUser(result.user);
+      if (result.wallet_event) emitWalletChanged(result.wallet_event);
+      setMessage(result.status === 'purchased' ? 'Novo espaço liberado.' : 'Compra recuperada e espaço liberado.');
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'Não foi possível liberar o espaço agora.');
+    } finally {
+      setPurchasingSlot(false);
+    }
+  };
+
+  const restoreDefaultPhrases = () => {
+    const currentPhrases = phrases.map((phrase) => phrase.trim()).filter(Boolean);
+    const isDefault = JSON.stringify(currentPhrases) === JSON.stringify(DEFAULT_MYPLANT_PHRASES);
+    if (!isDefault && !window.confirm('Restaurar as frases padrão? Suas frases personalizadas serão substituídas.')) return;
+    setPhrases([...DEFAULT_MYPLANT_PHRASES]);
+  };
+
   if (!snapshot) {
     if (!loadError) return <PageLoader />;
     return (
@@ -95,6 +152,8 @@ export function MyPlantCustomizePage() {
 
   const ageLabel = formatPlantAgeLabel(resolvePlantAgeDays(snapshot.planted_at));
   const phraseCount = phrases.filter((phrase) => phrase.trim().length > 0).length;
+  const phraseCapacity = snapshot.settings.custom_phrase_capacity ?? DEFAULT_CUSTOM_PLANT_PHRASE_CAPACITY;
+  const nextSlotPrice = slotCatalog?.prices.find((item) => item.slot === phraseCapacity + 1);
   return (
     <main className="myplant-subpage myplant-subpage--customize">
       <header className="myplant-subpage__top">
@@ -139,7 +198,7 @@ export function MyPlantCustomizePage() {
       <section className="myplant-phrases-form" aria-labelledby="myplant-phrases-title">
         <div className="myplant-phrases-form__heading">
           <div><span>Pequenas mensagens, sem áudio</span><h2 id="myplant-phrases-title">Frases da árvore</h2></div>
-          <span>{phraseCount}/{MAX_CUSTOM_PLANT_PHRASES}</span>
+          <span>{phraseCount}/{phraseCapacity}</span>
         </div>
         <p>Uma frase aparece de vez em quando durante o cuidado. Você pode trocar ou restaurar as frases padrão.</p>
         <div className="myplant-phrase-list">
@@ -163,18 +222,25 @@ export function MyPlantCustomizePage() {
           <button
             type="button"
             className="myplant-phrases-form__secondary"
-            disabled={phraseCount >= MAX_CUSTOM_PLANT_PHRASES}
+            disabled={phrases.length >= phraseCapacity || savingPhrases || purchasingSlot}
             onClick={() => setPhrases((current) => [...current, ''])}
           >
             <Plus size={16} aria-hidden /> Adicionar frase
           </button>
-          <button type="button" className="myplant-phrases-form__secondary" onClick={() => setPhrases([...DEFAULT_MYPLANT_PHRASES])}>
+          <button type="button" className="myplant-phrases-form__reset" onClick={restoreDefaultPhrases} aria-label="Restaurar frases padrão" title="Restaurar frases padrão">
+            <RotateCcw size={16} aria-hidden />
             Restaurar padrão
           </button>
-          <button type="button" disabled={savingPhrases} onClick={() => void savePhrases()}>
+          <button type="button" disabled={savingPhrases || purchasingSlot} onClick={() => void savePhrases()}>
             <Check size={16} aria-hidden /> {savingPhrases ? 'Salvando…' : 'Salvar frases'}
           </button>
         </div>
+        {nextSlotPrice ? (
+          <button type="button" className="myplant-phrase-slot-purchase" disabled={purchasingSlot || savingPhrases} onClick={() => void purchaseNextPhraseSlot()}>
+            <Plus size={17} aria-hidden />
+            {purchasingSlot ? 'Liberando espaço…' : `Liberar espaço ${phraseCapacity + 1} · ${new Intl.NumberFormat('pt-BR').format(nextSlotPrice.amount)} ${nextSlotPrice.currency === 'leaves' ? 'Folhas' : 'Folhas douradas'}`}
+          </button>
+        ) : null}
       </section>
       {message ? <p className="myplant-subpage-status" role="status">{message}</p> : null}
     </main>

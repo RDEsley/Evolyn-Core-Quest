@@ -212,11 +212,11 @@
   position: relative;
   display: inline-flex;
   align-items: center;
-  flex-shrink: 1;
+  flex: 0 0 auto;
   gap: 0.15rem;
   min-width: 3.4rem;
-  width: 4.85rem;
-  max-width: 4.85rem;
+  width: max-content;
+  max-width: none;
   height: 2.05rem;
   padding: 0 0.35rem 0 1.45rem;
   border-radius: 999px;
@@ -278,14 +278,15 @@
 }
 
 .top-navbar__pill-value {
-  flex: 1;
-  min-width: 0;
+  flex: 0 0 auto;
+  min-width: max-content;
   padding: 0 0.15rem;
   font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-  font-size: 0.78rem;
+  font-size: clamp(0.58rem, 1.8vw, 0.78rem);
   font-weight: 800;
   color: #1c1917;
   text-align: center;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
@@ -310,15 +311,15 @@
   }
 
   .top-navbar__pill {
-    min-width: 3rem;
-    width: 4.1rem;
-    max-width: 4.1rem;
+    min-width: 3.35rem;
+    width: max-content;
+    max-width: none;
     height: 1.85rem;
     padding-left: 1.25rem;
   }
 
   .top-navbar__pill-value {
-    font-size: 0.68rem;
+    font-size: clamp(0.56rem, 2vw, 0.65rem);
     padding: 0 0.05rem;
   }
 
@@ -347,20 +348,20 @@
   }
 
   .top-navbar__pill {
-    min-width: 2.5rem;
-    width: 3.4rem;
-    max-width: 3.4rem;
-    padding-left: 1.1rem;
+    min-width: 3.1rem;
+    width: max-content;
+    max-width: none;
+    padding-left: 1.05rem;
   }
 
   .top-navbar__pill-value {
-    font-size: 0.62rem;
+    font-size: clamp(0.52rem, 2.1vw, 0.58rem);
   }
 
   .top-navbar__pill-icon {
-    width: 1.35rem;
-    height: 1.35rem;
-    left: -0.36rem;
+    width: 1.3rem;
+    height: 1.3rem;
+    left: -0.32rem;
   }
 }
 

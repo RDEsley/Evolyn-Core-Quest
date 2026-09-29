@@ -22,14 +22,16 @@ describe('procedural MyPlant tree', () => {
 
     expect(seedling.canopy).toHaveLength(1);
     expect(seedling.branches).toHaveLength(0);
-    expect(seedling.growth.height).toBeCloseTo(1.15);
+    expect(seedling.growth.height).toBeCloseTo(0.78);
+    expect(seedling.growth.height / mature.growth.height).toBeLessThan(0.2);
+    expect(seedling.trunk[0]!.radius).toBeLessThan(mature.trunk[0]!.radius);
     expect(earlyTree.canopy).toHaveLength(3);
-    expect(earlyTree.growth.height / mature.growth.height).toBeGreaterThan(0.35);
-    expect(earlyTree.growth.height / mature.growth.height).toBeLessThan(0.45);
+    expect(earlyTree.growth.height / mature.growth.height).toBeGreaterThan(0.3);
+    expect(earlyTree.growth.height / mature.growth.height).toBeLessThan(0.35);
     expect(middle.canopy).toHaveLength(6);
     expect(middle.branches).toHaveLength(10);
-    expect(middle.growth.height / mature.growth.height).toBeGreaterThan(0.6);
-    expect(middle.growth.height / mature.growth.height).toBeLessThan(0.7);
+    expect(middle.growth.height / mature.growth.height).toBeGreaterThan(0.5);
+    expect(middle.growth.height / mature.growth.height).toBeLessThan(0.55);
     expect(mature.canopy).toHaveLength(11);
     expect(mature.branches).toHaveLength(20);
     expect(mature.growth.height).toBeCloseTo(4.55);

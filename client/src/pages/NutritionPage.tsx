@@ -351,7 +351,7 @@ export function NutritionPage() {
     );
   }
 
-  if (profile && dayLoadError) {
+  if (profile && dayLoadError && !day) {
     return (
       <div className="nutrition-page flex flex-col gap-4" role="alert">
         <GamePageHeader title="Alimentação" />
@@ -413,6 +413,15 @@ export function NutritionPage() {
           { id: 'progresso', label: <><ChartNoAxesCombined size={18} aria-hidden />Progresso</> },
         ]}
       />
+
+      {dayLoadError && day && (
+        <div className="nutrition-refresh-notice" role="status">
+          <span>Não foi possível atualizar o diário. Estes são os últimos dados carregados.</span>
+          <button type="button" onClick={() => void refreshCurrentDay()} disabled={refreshing}>
+            {refreshing ? 'Atualizando…' : 'Tentar novamente'}
+          </button>
+        </div>
+      )}
 
       {initialLoading && <NutritionSkeleton />}
 

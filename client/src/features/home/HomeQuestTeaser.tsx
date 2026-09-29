@@ -28,10 +28,12 @@ const SCOPE_LABEL: Record<FeaturedQuest['scope'], string> = {
 export function HomeQuestTeaser({
   featured,
   ready,
+  unavailable = false,
 }: {
   featured: FeaturedQuest | null | undefined;
   /** false enquanto o DaySnapshot ainda não chegou. */
   ready: boolean;
+  unavailable?: boolean;
 }) {
   const { applyUser } = useAuth();
   const [claiming, setClaiming] = useState(false);
@@ -54,6 +56,21 @@ export function HomeQuestTeaser({
     stickyClaimedId,
     local,
   });
+
+  if (unavailable) {
+    return (
+      <div className="home-quest-teaser home-quest-teaser--empty" role="status">
+        <Gift size={18} aria-hidden className="home-quest-teaser__icon" />
+        <div className="home-quest-teaser__copy">
+          <p className="home-quest-teaser__kicker">Missões</p>
+          <p className="home-quest-teaser__title">Resumo temporariamente indisponível</p>
+        </div>
+        <Link to="/atividades?tab=missoes" className="home-quest-teaser__link">
+          Abrir missões
+        </Link>
+      </div>
+    );
+  }
 
   if (view.phase === 'loading' || view.phase === 'waiting-next') {
     return (

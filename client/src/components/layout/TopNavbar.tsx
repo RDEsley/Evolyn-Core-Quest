@@ -3,6 +3,7 @@ import { useEffect, useRef } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Gift } from 'lucide-react';
 import { GameLeafIcon, GoldenLeafIcon } from '@/components/ui/CurrencyIcon';
+import { formatWalletAmount } from '@/lib/format-wallet-amount';
 import {
   registerXpBarTarget,
   XP_BAR_TARGET_PRIORITY,
@@ -31,12 +32,6 @@ export interface TopNavbarProps {
   onProfileClick?: () => void;
   /** Ações extras à direita (legado — inbox saiu da navbar). */
   actions?: ReactNode;
-}
-
-function formatAmount(value: number): string {
-  if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1).replace(/\.0$/, '')}M`;
-  if (value >= 10_000) return `${(value / 1_000).toFixed(1).replace(/\.0$/, '')}k`;
-  return String(value);
 }
 
 interface ResourcePillProps {
@@ -76,7 +71,7 @@ function ResourcePill({ icon, amount, label, pulse, tone }: ResourcePillProps) {
       ref={pillRef}
       className={`top-navbar__pill top-navbar__pill--${tone}`}
       role="group"
-      aria-label={`${formatAmount(amount)} ${label}`}
+      aria-label={`${formatWalletAmount(amount)} ${label}`}
       {...(tone === 'leaf'
         ? { 'data-leaf-target': '' }
         : tone === 'golden'
@@ -86,7 +81,7 @@ function ResourcePill({ icon, amount, label, pulse, tone }: ResourcePillProps) {
       <div className="top-navbar__pill-icon" aria-hidden>
         {icon}
       </div>
-      <span className="top-navbar__pill-value">{formatAmount(amount)}</span>
+      <span className="top-navbar__pill-value">{formatWalletAmount(amount)}</span>
       <AnimatePresence mode="popLayout">
         {pulse != null && pulse !== 0 && (
           <motion.span

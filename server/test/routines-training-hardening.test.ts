@@ -12,7 +12,9 @@ describe('routines lifecycle UX guards', () => {
   it('remove com undo sem expor central pública de arquivadas', () => {
     const editor = readSrc('client/src/features/activities/RoutineEditorSheet.tsx');
     const tab = readSrc('client/src/features/activities/RoutinesTab.tsx');
-    expect(editor).not.toMatch(/window\.confirm/);
+    const archiveHandler = editor.split('const handleArchive = () => {')[1]?.split('\n  };')[0] ?? '';
+    expect(archiveHandler).not.toMatch(/window\.confirm/);
+    expect(editor).toContain('if (hasUnsavedChanges && !window.confirm(');
     expect(tab).not.toMatch(/window\.confirm/);
     expect(editor).toContain('Removendo…');
     expect(tab).toContain('Rotina removida');

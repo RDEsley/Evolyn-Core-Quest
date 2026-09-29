@@ -85,11 +85,46 @@ function GiftReadyCard({ layer }: { layer: 'primary' | 'secondary' }) {
 export function NextUp({
   items,
   giftReady = false,
+  ready = true,
+  unavailable = false,
+  onRetry,
 }: {
   items: DaySnapshot['next_up'];
   giftReady?: boolean;
+  ready?: boolean;
+  unavailable?: boolean;
+  onRetry?: () => void;
 }) {
   const reduceMotion = Boolean(useReducedMotion());
+
+  if (!ready) {
+    return (
+      <section className="next-up" aria-label="A seguir" aria-busy="true">
+        <h3 className="game-section-title">A seguir</h3>
+        <div className="next-up-loading" aria-hidden="true">
+          <span />
+          <span />
+        </div>
+      </section>
+    );
+  }
+
+  if (unavailable) {
+    return (
+      <section className="next-up" aria-label="A seguir">
+        <h3 className="game-section-title">A seguir</h3>
+        <div className="next-up-empty" role="status">
+          <ClipboardList size={22} aria-hidden />
+          <div>
+            <strong>Resumo indisponível</strong>
+            <p>Não foi possível atualizar o que merece atenção hoje.</p>
+            {onRetry && <button type="button" onClick={onRetry}>Tentar novamente</button>}
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   const queue: Array<{ key: string; node: 'gift' | DayGuideEntry }> = [];
   if (giftReady) queue.push({ key: 'gift-ready', node: 'gift' });
   for (const item of items.slice(0, giftReady ? 1 : 2)) {

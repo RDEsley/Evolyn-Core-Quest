@@ -21,7 +21,6 @@ import {
 } from '@/types';
 import { DASHBOARD_LEVEL_XP_SECTION_ID } from '@/lib/dashboard-scroll';
 import { getWeekStartSaoPaulo } from '@shared/utils/timezone';
-import { getDaySnapshot, type DaySnapshot } from '@/lib/api/day';
 import { DaySummary } from '@/features/home/DaySummary';
 import { NextUp } from '@/features/home/NextUp';
 import { InsightCard } from '@/features/home/InsightCard';
@@ -44,15 +43,21 @@ function weekRetroPeriod(dayKey: string): string {
 }
 
 export function DashboardPage() {
-  const { stats, loading, refresh, loadRecommendations, daySnapshot } = useApp();
-  const [day, setDay] = useState<DaySnapshot | null>(daySnapshot);
+  const {
+    stats,
+    loading,
+    refresh,
+    loadRecommendations,
+    daySnapshot,
+    daySnapshotLoading,
+    daySnapshotError,
+    refreshDaySnapshot,
+  } = useApp();
+  const day = daySnapshot;
   const [retroDismissed, setRetroDismissed] = useState(false);
 
   useMidnightRefresh(() => {
     void refresh();
-    void getDaySnapshot()
-      .then(setDay)
-      .catch(() => setDay(null));
   });
 
   useEffect(() => {
@@ -60,18 +65,12 @@ export function DashboardPage() {
   }, [loading, stats, loadRecommendations]);
 
   useEffect(() => {
-    if (daySnapshot) setDay(daySnapshot);
-  }, [daySnapshot]);
-
-  useEffect(() => {
     const onQuestsChanged = () => {
-      void getDaySnapshot()
-        .then(setDay)
-        .catch(() => setDay(null));
+      void refreshDaySnapshot();
     };
     window.addEventListener('evolyn:quests-changed', onQuestsChanged);
     return () => window.removeEventListener('evolyn:quests-changed', onQuestsChanged);
-  }, []);
+  }, [refreshDaySnapshot]);
 
   if (loading) return <PageLoader />;
 
@@ -120,6 +119,15 @@ export function DashboardPage() {
 
       <HomeInboxNudge />
 
+      {daySnapshotError && day && (
+        <div className="day-snapshot-stale" role="status">
+          <span>Exibindo o último resumo salvo.</span>
+          <button type="button" onClick={() => void refreshDaySnapshot()} disabled={daySnapshotLoading}>
+            {daySnapshotLoading ? 'Atualizando…' : 'Tentar novamente'}
+          </button>
+        </div>
+      )}
+
       <motion.div variants={item}>
         <DaySummary
           diaAtivo={Boolean(diaAtivo)}
@@ -156,11 +164,21 @@ export function DashboardPage() {
       )}
 
       <motion.div variants={item}>
-        <HomeQuestTeaser featured={day?.featured_quest} ready={Boolean(day)} />
+        <HomeQuestTeaser
+          featured={day?.featured_quest}
+          ready={Boolean(day) || !daySnapshotLoading}
+          unavailable={daySnapshotError && !day}
+        />
       </motion.div>
 
       <motion.div variants={item}>
-        <NextUp items={day?.next_up ?? []} giftReady={Boolean(day?.daily_gift_ready)} />
+        <NextUp
+          items={day?.next_up ?? []}
+          giftReady={Boolean(day?.daily_gift_ready)}
+          ready={Boolean(day) || !daySnapshotLoading}
+          unavailable={daySnapshotError && !day}
+          onRetry={() => void refreshDaySnapshot()}
+        />
       </motion.div>
 
       {day?.week && (

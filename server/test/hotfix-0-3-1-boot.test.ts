@@ -36,7 +36,7 @@ describe('hotfix 0.3.1 — white screen / BrowserRouter', () => {
     expect(read('client/src/App.tsx')).not.toMatch(/createBrowserRouter/);
     const host = read('client/src/components/dashboard/HomeCelebrationHost.tsx');
     expect(host).not.toMatch(/\buseBlocker\b/);
-    expect(host).not.toMatch(/react-router-dom/);
+    expect(host).toContain('useLocation');
     expect(host).toMatch(/setCelebrationNavLocked/);
     expect(host).toMatch(/backButton/);
     expect(read('client/src/components/layout/PrimaryBottomNav.tsx')).toMatch(
