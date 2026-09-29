@@ -4,6 +4,17 @@ Memória curta de desenvolvimento para continuidade entre agentes e sessões.
 
 O Git continua sendo a fonte de verdade do histórico detalhado.
 
+## 2026-09-28
+
+### Admin Control Center
+
+- Admin foi separado em Overview leve e abas carregadas sob demanda; Inbox, denúncias, usuários e avaliações agora usam paginação/contagens no servidor.
+- A API de administração valida patches estritamente, aplica regras equivalentes em ban/unban, propaga erros de escrita e filtra metadata técnica da Inbox por allowlist, inclusive após mudança de status.
+- QA Lab reutiliza os códigos e efeitos existentes, explica efeitos persistentes e mantém a chave de idempotência em retry. Nenhum código foi executado.
+- Não houve migration nem alteração de dados. Gates: lint sem erros (5 warnings Fast Refresh conhecidos), 69 testes cliente, 731 servidor, build, `cap:sync` Android/iOS/Web e encoding verdes.
+- Bundle inicial 774,10 kB minificado / 220,29 kB gzip, +0,58 kB sobre a última medição registrada; Admin e abas seguem em chunks lazy. Warnings de `MyPlantWorld` >500 kB, `eval` do lottie-web e import dinâmico inefetivo do Capacitor permanecem.
+- QA visual autenticado e screenshots pendentes: runtime sem navegador disponível, lista integrada vazia e porta CDP local sem resposta; nenhum login foi contornado.
+
 ### MyPlant 3D Polish V4 (28/09/2026; visual QA pendente)
 
 - Mantém a árvore procedural 3D e integra skins persistidas de árvore/terreno/folhas, personalização de frases e catálogo via cosméticos existentes; sem nova carteira ou recompensa client-side.

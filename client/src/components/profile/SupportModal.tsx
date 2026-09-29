@@ -40,11 +40,27 @@ export function SupportModal({ open, onClose }: { open: boolean; onClose: () => 
     setBusy(true);
     try {
       const release = getRunningRelease();
+      const isNative = Capacitor.isNativePlatform();
       const res = await submitSupportMessage(kind, texto.trim(), {
-        route: typeof window !== 'undefined' ? window.location.pathname : undefined,
-        release: release.version,
-        build: release.build,
-        platform: Capacitor.isNativePlatform() ? Capacitor.getPlatform() : 'web',
+        ...(kind === 'bug'
+          ? {
+              route: window.location.pathname,
+              release: release.version,
+              build: release.build,
+              platform: isNative ? Capacitor.getPlatform() : 'web',
+              runtime: isNative
+                ? 'capacitor'
+                : window.matchMedia('(display-mode: standalone)').matches
+                  ? 'pwa'
+                  : 'web',
+              viewport: {
+                width: window.innerWidth,
+                height: window.innerHeight,
+              },
+              reduced_motion: window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+              online: navigator.onLine,
+            }
+          : {}),
       });
       applyUser(res.user);
       setTexto('');

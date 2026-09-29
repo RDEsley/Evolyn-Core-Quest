@@ -44,20 +44,32 @@ export const UserReports = {
       .eq('reporter_id', reporterId)
       .eq('reported_id', reportedId)
       .eq('status', 'pendente');
-    if (error) return false;
+    if (error) throw error;
     return (count ?? 0) > 0;
   },
 
   async listByStatus(status: ReportStatus | 'todos', limit = 100): Promise<UserReportRow[]> {
+    const { items } = await this.listPage(status, 0, limit);
+    return items;
+  },
+
+  async listPage(
+    status: ReportStatus | 'todos',
+    offset: number,
+    limit: number,
+  ): Promise<{ items: UserReportRow[]; hasMore: boolean }> {
     const sb = getSupabase();
     let query = sb
       .from('user_reports')
       .select('*')
       .order('criado_em', { ascending: false })
-      .limit(limit);
+      .order('id', { ascending: true })
+      .range(offset, offset + limit);
     if (status !== 'todos') query = query.eq('status', status);
-    const { data } = await query;
-    return (data ?? []) as UserReportRow[];
+    const { data, error } = await query;
+    if (error) throw error;
+    const rows = (data ?? []) as UserReportRow[];
+    return { items: rows.slice(0, limit), hasMore: rows.length > limit };
   },
 
   async countPending(): Promise<number> {
@@ -66,7 +78,7 @@ export const UserReports = {
       .from('user_reports')
       .select('id', { count: 'exact', head: true })
       .eq('status', 'pendente');
-    if (error) return 0;
+    if (error) throw error;
     return count ?? 0;
   },
 
@@ -77,8 +89,9 @@ export const UserReports = {
       .update({ status, revisado_por: resolverId, revisado_em: new Date().toISOString() })
       .eq('id', id)
       .select('*')
-      .single();
-    if (error || !data) return null;
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) return null;
     return data as UserReportRow;
   },
 };

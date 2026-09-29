@@ -52,12 +52,23 @@ export const SupportMessages = {
     kind?: SupportKind | 'all';
     limit?: number;
   }): Promise<SupportMessageRow[]> {
+    const { items } = await this.listPage({ ...options, offset: 0, limit: options?.limit ?? 200 });
+    return items;
+  },
+
+  async listPage(options: {
+    status?: SupportStatus | 'all';
+    kind?: SupportKind | 'all';
+    offset: number;
+    limit: number;
+  }): Promise<{ items: SupportMessageRow[]; hasMore: boolean }> {
     const sb = getSupabase();
     let query = sb
       .from('support_messages')
       .select('id, user_id, kind, status, texto, metadata, created_at, updated_at, resolved_at, profiles(nome)')
       .order('created_at', { ascending: false })
-      .limit(options?.limit ?? 200);
+      .order('id', { ascending: true })
+      .range(options.offset, options.offset + options.limit);
     if (options?.status && options.status !== 'all') {
       query = query.eq('status', options.status);
     }
@@ -66,12 +77,14 @@ export const SupportMessages = {
     }
     const { data, error } = await query;
     if (error) throw error;
-    return (data ?? []).map((row) => {
+    const rows = data ?? [];
+    const items = rows.slice(0, options.limit).map((row) => {
       const mapped = mapRow(row as Record<string, unknown>);
       const perfil = (row as { profiles?: { nome?: string } | { nome?: string }[] }).profiles;
       const nome = Array.isArray(perfil) ? perfil[0]?.nome : perfil?.nome;
       return { ...mapped, nome: nome ?? 'Jogador' };
     });
+    return { items, hasMore: rows.length > options.limit };
   },
 
   async countPending(): Promise<number> {
@@ -84,19 +97,22 @@ export const SupportMessages = {
     return count ?? 0;
   },
 
-  async updateStatus(id: string, status: SupportStatus): Promise<SupportMessageRow> {
+  async updateStatus(id: string, status: SupportStatus): Promise<SupportMessageRow | null> {
     const sb = getSupabase();
     const payload: Record<string, unknown> = { status };
     if (status === 'resolved' || status === 'archived') {
       payload.resolved_at = new Date().toISOString();
+    } else {
+      payload.resolved_at = null;
     }
     const { data, error } = await sb
       .from('support_messages')
       .update(payload)
       .eq('id', id)
       .select('*')
-      .single();
+      .maybeSingle();
     if (error) throw error;
+    if (!data) return null;
     return mapRow(data as Record<string, unknown>);
   },
 };

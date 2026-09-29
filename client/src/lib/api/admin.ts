@@ -55,24 +55,23 @@ export interface AdminUserEntry {
   streak_atual: number;
   banimento: Banimento | null;
   is_guest: boolean;
-}
-
-interface AppSuggestionEntry {
-  id: string;
-  user_id: string;
-  nome: string;
-  texto: string;
-  criada_em: string;
+  created_at?: string;
 }
 
 export interface AdminOverviewResponse {
-  ratings: AppRatingEntry[];
-  suggestions: AppSuggestionEntry[];
-  support_messages?: SupportMessageEntry[];
+  ratings_count: number;
+  ratings_distribution: Record<number, number>;
   media_estrelas: number | null;
   total_usuarios: number;
   pending_reports: number;
-  pending_support?: number;
+  pending_support: number;
+  checked_at: string;
+}
+
+export interface AdminPageResponse<T> {
+  page: number;
+  hasMore: boolean;
+  items: T[];
 }
 
 export type SupportKind = 'bug' | 'suggestion' | 'feedback';
@@ -84,7 +83,16 @@ export interface SupportMessageEntry {
   kind: SupportKind;
   status: SupportStatus;
   texto: string;
-  metadata: Record<string, unknown>;
+  metadata: {
+    route?: string;
+    release?: string;
+    build?: string;
+    platform?: 'web' | 'android' | 'ios';
+    runtime?: 'web' | 'pwa' | 'capacitor';
+    viewport?: { width: number; height: number };
+    reduced_motion?: boolean;
+    online?: boolean;
+  };
   created_at: string;
   updated_at: string;
   resolved_at: string | null;
@@ -102,16 +110,20 @@ export interface AdminReportEntry {
   status: ReportStatus;
   criado_em: string;
   revisado_por: string | null;
+  revisado_por_nome?: string | null;
   revisado_em: string | null;
+  reported_user: AdminUserEntry | null;
 }
 
 export function getAdminOverview(): Promise<AdminOverviewResponse> {
   return fetchJson('/admin/overview');
 }
 
-export function getAdminUsers(q?: string): Promise<{ users: AdminUserEntry[] }> {
-  const query = q?.trim() ? `?q=${encodeURIComponent(q.trim())}` : '';
-  return fetchJson(`/admin/users${query}`);
+export function getAdminUsers(q = '', page = 0): Promise<{ users: AdminUserEntry[]; page: number; hasMore: boolean }> {
+  const params = new URLSearchParams();
+  if (q.trim()) params.set('q', q.trim());
+  params.set('page', String(page));
+  return fetchJson(`/admin/users?${params}`);
 }
 
 export function patchAdminUser(
@@ -137,14 +149,19 @@ export function deleteAdminUser(id: string): Promise<{ ok: boolean }> {
   return fetchJson(`/admin/users/${id}`, { method: 'DELETE' });
 }
 
-export function getAdminReportsPendingCount(): Promise<{ count: number }> {
+export function getAdminReportsPendingCount(): Promise<{ count: number; pending_support: number }> {
   return fetchJson('/admin/reports/pending-count');
 }
 
 export function getAdminReports(
   status: ReportStatus | 'todos' = 'pendente',
-): Promise<{ reports: AdminReportEntry[] }> {
-  return fetchJson(`/admin/reports?status=${status}`);
+  page = 0,
+): Promise<{ reports: AdminReportEntry[]; page: number; hasMore: boolean }> {
+  return fetchJson(`/admin/reports?status=${status}&page=${page}`);
+}
+
+export function getAdminRatings(page = 0): Promise<{ ratings: AppRatingEntry[]; page: number; hasMore: boolean }> {
+  return fetchJson(`/admin/ratings?page=${page}`);
 }
 
 export function resolveAdminReport(
@@ -187,12 +204,13 @@ export function submitSupportMessage(
 export function getAdminSupport(params?: {
   status?: SupportStatus | 'all';
   kind?: SupportKind | 'all';
-}): Promise<{ messages: SupportMessageEntry[] }> {
+  page?: number;
+}): Promise<{ messages: SupportMessageEntry[]; page: number; hasMore: boolean }> {
   const q = new URLSearchParams();
   if (params?.status) q.set('status', params.status);
   if (params?.kind) q.set('kind', params.kind);
-  const suffix = q.toString() ? `?${q}` : '';
-  return fetchJson(`/admin/support${suffix}`);
+  q.set('page', String(params?.page ?? 0));
+  return fetchJson(`/admin/support?${q}`);
 }
 
 export function patchAdminSupport(
