@@ -30,7 +30,7 @@
 | 1 | Limites, paginação, contagens exatas, metadata allowlist e segurança de endpoints | Completa | 15 testes focados de servidor verdes; contratos e allowlist cobertos |
 | 2 | Control Center com Overview leve e abas independentes sob demanda | Completa | Testes da página confirmam Overview inicial, carregamento sob demanda e isolamento de erro/retry |
 | 3 | Users inspector, moderação, Inbox, ratings, QA Lab e acessibilidade | Completa | UI dividida em módulos; QA reutiliza endpoint e efeitos existentes; nenhuma ferramenta QA executada |
-| 4 | Testes/gates, revisão final, commit e push direto para `main` | Validação completa; entrega pendente | Lint, testes, build, `cap:sync`, encoding e diff check aprovados; commit/push após revisão final |
+| 4 | Testes/gates, revisão final, commit e push direto para `main` | Completa | Lint, testes, build, `cap:sync`, encoding e diff check aprovados; commit `1d824744` enviado; status Vercel `success` |
 
 ## Decisões e limites
 
@@ -69,4 +69,4 @@
 - Bundle: entrada principal 774,10 kB minificada / 220,29 kB gzip; último valor documentado antes desta rodada era 773,52 kB minificada (+0,58 kB, aproximadamente +0,08%). A rota Admin segue lazy (9,84 kB / 3,74 kB gzip); Inbox (6,32 kB), Users (14,34 kB), Moderação (5,16 kB), Ratings (3,22 kB) e QA (6,99 kB) são chunks sob demanda.
 - Warnings do build: chunks `index` 774,10 kB e `MyPlantWorld` 946,42 kB (>500 kB), `eval` em `lottie-web` e import dinâmico inefetivo de Capacitor. São avisos independentes da aprovação visual e não foram introduzidas dependências novas.
 
-A entrega autorizada pelo prompt é diretamente em `main`; sem force-push, PR, tag ou release. SHA do commit e resultado do push serão acrescentados após a publicação.
+Entrega feita diretamente em `main`, sem force-push, PR, tag ou release. O commit de implementação `1d82474485337484c9ef480beaf14156aa397430` foi enviado por fast-forward; o status Vercel desse commit concluiu com sucesso. A validação visual autenticada permanece pendente conforme registrado acima.
