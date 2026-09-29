@@ -4,7 +4,7 @@ import { User, UserMutable } from '../domain/User.js';
 import type { AuthRequest } from '../middleware/auth.js';
 import { requireAuth } from '../middleware/auth.js';
 import { Ratings } from '../repositories/rating-repository.js';
-import { Suggestions } from '../repositories/suggestion-repository.js';
+import { AdminUsers, type AdminUserSummary } from '../repositories/admin-user-repository.js';
 import {
   SupportMessages,
   isSupportKind,
@@ -17,13 +17,22 @@ import { syncAdminMoldura, unlockEverythingForUser } from '../services/shop.js';
 import { redeemCode } from '../services/code-redeem.js';
 import { consumeAuthRateLimit } from '../services/auth-rate-limit.js';
 import {
-  NOME_MAX_LENGTH,
-  NOME_MIN_LENGTH,
   type Banimento,
   type ReportStatus,
   type UserRole,
 } from '../types/index.js';
 import type { UserLean } from '../types/user-record.js';
+import {
+  ADMIN_PAGE_SIZE,
+  AdminInputError,
+  assertAdminUuid,
+  canModerateTarget,
+  normalizeAdminSearch,
+  parseAdminBanInput,
+  parseAdminPage,
+  parseAdminUserPatch,
+  sanitizeSupportMetadata,
+} from '../utils/admin-validation.js';
 
 export const adminRouter = Router();
 
@@ -87,7 +96,23 @@ adminRouter.post('/test-code', async (req: AuthRequest, res) => {
   }
 });
 
-function toAdminEntry(user: UserLean) {
+function toAdminEntry(user: UserLean | UserMutable | AdminUserSummary) {
+  if ('coins' in user) {
+    return {
+      id: user.id,
+      nome: user.nome,
+      email: user.email,
+      tag: user.tag ?? null,
+      role: roleOf(user),
+      coins: user.coins,
+      gems: user.gems ?? 0,
+      nivel_xp: user.nivel_xp,
+      streak_atual: user.streak_atual,
+      banimento: user.banimento ?? null,
+      is_guest: user.is_guest,
+      created_at: user.created_at,
+    };
+  }
   return {
     id: user.id,
     nome: user.nome,
@@ -106,67 +131,100 @@ function toAdminEntry(user: UserLean) {
 adminRouter.get('/overview', async (_req: AuthRequest, res) => {
   try {
     if (!requireAdmin(res)) return;
-    const [ratings, suggestions, users, pendingReports, supportMessages, pendingSupport] =
-      await Promise.all([
-        Ratings.listAll(),
-        Suggestions.listAll().catch(() => []),
-        User.find({ is_demo_npc: false }, { limit: 500 }),
-        UserReports.countPending().catch(() => 0),
-        SupportMessages.list({ limit: 100 }).catch(() => []),
-        SupportMessages.countPending().catch(() => 0),
-      ]);
-    const media =
-      ratings.length > 0
-        ? Math.round((ratings.reduce((sum, r) => sum + r.estrelas, 0) / ratings.length) * 10) / 10
-        : null;
+    const [totalUsers, ratingSummary, pendingReports, pendingSupport] = await Promise.all([
+      AdminUsers.count(),
+      Ratings.summary(),
+      UserReports.countPending(),
+      SupportMessages.countPending(),
+    ]);
     res.json({
-      ratings,
-      suggestions,
-      support_messages: supportMessages,
-      media_estrelas: media,
-      total_usuarios: users.length,
+      ratings_count: ratingSummary.total,
+      ratings_distribution: ratingSummary.distribution,
+      media_estrelas: ratingSummary.average,
+      total_usuarios: totalUsers,
       pending_reports: pendingReports,
       pending_support: pendingSupport,
+      checked_at: new Date().toISOString(),
     });
   } catch (error) {
-    console.error('GET /api/admin/overview error:', error);
-    res.status(500).json({ error: 'Erro ao carregar o painel.' });
+    const status = error instanceof AdminInputError ? error.status : 500;
+    if (status >= 500) console.error('GET /api/admin/overview error:', error);
+    res.status(status).json({ error: 'Erro ao carregar o resumo administrativo.' });
+  }
+});
+
+adminRouter.get('/ratings', async (req: AuthRequest, res) => {
+  try {
+    if (!requireAdmin(res)) return;
+    const page = parseAdminPage(req.query.page);
+    const { items, hasMore } = await Ratings.listPage(page * ADMIN_PAGE_SIZE, ADMIN_PAGE_SIZE);
+    res.json({ ratings: items, page, hasMore });
+  } catch (error) {
+    const status = error instanceof AdminInputError ? error.status : 500;
+    if (status >= 500) console.error('GET /api/admin/ratings error:', error);
+    res.status(status).json({ error: 'Erro ao listar avaliações.' });
   }
 });
 
 adminRouter.get('/support', async (req: AuthRequest, res) => {
   try {
     if (!requireAdmin(res)) return;
-    const statusParam = String(req.query.status ?? 'pending');
-    const kindParam = String(req.query.kind ?? 'all');
-    const status =
-      statusParam === 'all' || isSupportStatus(statusParam) ? statusParam : 'pending';
-    const kind =
-      kindParam === 'all' || isSupportKind(kindParam) ? kindParam : 'all';
-    const messages = await SupportMessages.list({
-      status: status as SupportStatus | 'all',
-      kind: kind as 'all' | 'bug' | 'suggestion' | 'feedback',
+    const statusParam = req.query.status ?? 'pending';
+    const kindParam = req.query.kind ?? 'all';
+    if (
+      typeof statusParam !== 'string' ||
+      (statusParam !== 'all' && !isSupportStatus(statusParam)) ||
+      typeof kindParam !== 'string' ||
+      (kindParam !== 'all' && !isSupportKind(kindParam))
+    ) {
+      throw new AdminInputError('Filtro da Inbox inválido.');
+    }
+    const page = parseAdminPage(req.query.page);
+    const { items, hasMore } = await SupportMessages.listPage({
+      status: statusParam as SupportStatus | 'all',
+      kind: kindParam as 'all' | 'bug' | 'suggestion' | 'feedback',
+      offset: page * ADMIN_PAGE_SIZE,
+      limit: ADMIN_PAGE_SIZE,
     });
-    res.json({ messages });
+    res.json({
+      messages: items.map((message) => ({
+        ...message,
+        metadata: message.kind === 'bug' ? sanitizeSupportMetadata(message.metadata) : {},
+      })),
+      page,
+      hasMore,
+    });
   } catch (error) {
-    console.error('GET /api/admin/support error:', error);
-    res.status(500).json({ error: 'Erro ao listar mensagens de suporte.' });
+    const status = error instanceof AdminInputError ? error.status : 500;
+    if (status >= 500) console.error('GET /api/admin/support error:', error);
+    res.status(status).json({ error: 'Erro ao listar mensagens de suporte.' });
   }
 });
 
 adminRouter.patch('/support/:id', async (req: AuthRequest, res) => {
   try {
     if (!requireAdmin(res)) return;
-    const status = (req.body as { status?: string }).status;
+    assertAdminUuid(req.params.id);
+    const status = (req.body as { status?: string } | null)?.status;
     if (!isSupportStatus(status)) {
       res.status(400).json({ error: 'Status inválido.' });
       return;
     }
-    const message = await SupportMessages.updateStatus(String(req.params.id), status);
-    res.json({ message });
+    const message = await SupportMessages.updateStatus(req.params.id, status);
+    if (!message) {
+      res.status(404).json({ error: 'Mensagem não encontrada.' });
+      return;
+    }
+    res.json({
+      message: {
+        ...message,
+        metadata: message.kind === 'bug' ? sanitizeSupportMetadata(message.metadata) : {},
+      },
+    });
   } catch (error) {
-    console.error('PATCH /api/admin/support/:id error:', error);
-    res.status(500).json({ error: 'Erro ao atualizar mensagem.' });
+    const status = error instanceof AdminInputError ? error.status : 500;
+    if (status >= 500) console.error('PATCH /api/admin/support/:id error:', error);
+    res.status(status).json({ error: 'Erro ao atualizar mensagem.' });
   }
 });
 
@@ -174,18 +232,19 @@ adminRouter.patch('/support/:id', async (req: AuthRequest, res) => {
 adminRouter.get('/reports/pending-count', async (_req: AuthRequest, res) => {
   try {
     if (!requireAdmin(res)) return;
-    const [reports, support] = await Promise.all([
-      UserReports.countPending(),
-      SupportMessages.countPending().catch(() => 0),
-    ]);
+    const [reports, support] = await Promise.all([UserReports.countPending(), SupportMessages.countPending()]);
     res.json({ count: reports, pending_support: support });
   } catch (error) {
     console.error('GET /api/admin/reports/pending-count error:', error);
-    res.status(500).json({ error: 'Erro ao contar denúncias.' });
+    res.status(500).json({ error: 'Erro ao contar pendências.' });
   }
 });
 
-function toReportEntry(row: UserReportRow, names: Map<string, string>) {
+function toReportEntry(
+  row: UserReportRow,
+  names: Map<string, string>,
+  reportedUser: AdminUserSummary | null,
+) {
   return {
     id: row.id,
     reporter_id: row.reporter_id,
@@ -197,35 +256,53 @@ function toReportEntry(row: UserReportRow, names: Map<string, string>) {
     status: row.status,
     criado_em: row.criado_em,
     revisado_por: row.revisado_por,
+    revisado_por_nome: row.revisado_por ? names.get(row.revisado_por) ?? null : null,
     revisado_em: row.revisado_em,
+    reported_user: reportedUser ? toAdminEntry(reportedUser) : null,
   };
 }
 
 adminRouter.get('/reports', async (req: AuthRequest, res) => {
   try {
     if (!requireAdmin(res)) return;
-    const statusParam = String(req.query.status ?? 'pendente');
-    const status: ReportStatus | 'todos' =
-      statusParam === 'revisado' || statusParam === 'arquivado' || statusParam === 'todos'
-        ? statusParam
-        : 'pendente';
-    const rows = await UserReports.listByStatus(status);
+    const statusParam = req.query.status ?? 'pendente';
+    if (
+      typeof statusParam !== 'string' ||
+      !['pendente', 'revisado', 'arquivado', 'todos'].includes(statusParam)
+    ) {
+      throw new AdminInputError('Filtro de moderação inválido.');
+    }
+    const status = statusParam as ReportStatus | 'todos';
+    const page = parseAdminPage(req.query.page);
+    const { items: rows, hasMore } = await UserReports.listPage(
+      status,
+      page * ADMIN_PAGE_SIZE,
+      ADMIN_PAGE_SIZE,
+    );
 
     const ids = new Set<string>();
     rows.forEach((row) => {
       ids.add(row.reporter_id);
       ids.add(row.reported_id);
+      if (row.revisado_por) ids.add(row.revisado_por);
     });
-    const involved = await Promise.all([...ids].map((id) => User.findById(id, { lean: true })));
+    const involved = await AdminUsers.findByIds([...ids]);
     const names = new Map<string, string>();
-    involved.forEach((u) => {
-      if (u) names.set(u.id, u.nome);
+    const userById = new Map<string, AdminUserSummary>();
+    involved.forEach((adminUser) => {
+      names.set(adminUser.id, adminUser.nome);
+      userById.set(adminUser.id, adminUser);
     });
 
-    res.json({ reports: rows.map((row) => toReportEntry(row, names)) });
+    res.json({
+      reports: rows.map((row) => toReportEntry(row, names, userById.get(row.reported_id) ?? null)),
+      page,
+      hasMore,
+    });
   } catch (error) {
-    console.error('GET /api/admin/reports error:', error);
-    res.status(500).json({ error: 'Erro ao listar denúncias.' });
+    const status = error instanceof AdminInputError ? error.status : 500;
+    if (status >= 500) console.error('GET /api/admin/reports error:', error);
+    res.status(status).json({ error: 'Erro ao listar denúncias.' });
   }
 });
 
@@ -233,107 +310,125 @@ adminRouter.get('/reports', async (req: AuthRequest, res) => {
 adminRouter.patch('/reports/:id', async (req: AuthRequest, res) => {
   try {
     if (!requireAdmin(res)) return;
-    const { status } = req.body as { status?: string };
+    assertAdminUuid(req.params.id);
+    const status = (req.body as { status?: string } | null)?.status;
     if (status !== 'revisado' && status !== 'arquivado') {
       res.status(400).json({ error: 'Status inválido.' });
       return;
     }
-    const row = await UserReports.resolve(String(req.params.id), status, actorOf(res).id);
+    const row = await UserReports.resolve(req.params.id, status, actorOf(res).id);
     if (!row) {
       res.status(404).json({ error: 'Denúncia não encontrada.' });
       return;
     }
-    res.json({ report: row });
+    const involved = await AdminUsers.findByIds([row.reporter_id, row.reported_id, row.revisado_por ?? '']);
+    const names = new Map(involved.map((user) => [user.id, user.nome]));
+    const reportedUser = involved.find((user) => user.id === row.reported_id) ?? null;
+    res.json({ report: toReportEntry(row, names, reportedUser) });
   } catch (error) {
-    console.error('PATCH /api/admin/reports/:id error:', error);
-    res.status(500).json({ error: 'Erro ao atualizar denúncia.' });
+    const status = error instanceof AdminInputError ? error.status : 500;
+    if (status >= 500) console.error('PATCH /api/admin/reports/:id error:', error);
+    res.status(status).json({ error: 'Erro ao atualizar denúncia.' });
   }
 });
 
 adminRouter.get('/users', async (req: AuthRequest, res) => {
   try {
     if (!requireAdmin(res)) return;
-    const q = String(req.query.q ?? '').trim();
-    const users = q
-      ? await User.searchByName(q, '', 30)
-      : await User.find({ is_demo_npc: false }, { limit: 200 });
-    res.json({ users: users.map(toAdminEntry) });
+    const rawQuery = req.query.q ?? '';
+    if (typeof rawQuery !== 'string') throw new AdminInputError('Busca inválida.');
+    const query = rawQuery.trim();
+    const page = parseAdminPage(req.query.page);
+    const safeQuery = query ? normalizeAdminSearch(query) : '';
+    const users = query && !safeQuery
+      ? []
+      : await AdminUsers.listPage(safeQuery, page * ADMIN_PAGE_SIZE, ADMIN_PAGE_SIZE + 1);
+    res.json({
+      users: users.slice(0, ADMIN_PAGE_SIZE).map(toAdminEntry),
+      page,
+      hasMore: users.length > ADMIN_PAGE_SIZE,
+    });
   } catch (error) {
-    console.error('GET /api/admin/users error:', error);
-    res.status(500).json({ error: 'Erro ao listar usuários.' });
+    const status = error instanceof AdminInputError ? error.status : 500;
+    if (status >= 500) console.error('GET /api/admin/users error:', error);
+    res.status(status).json({ error: 'Erro ao listar usuários.' });
   }
 });
 
 adminRouter.patch('/users/:id', async (req: AuthRequest, res) => {
   try {
     if (!requireAdmin(res)) return;
-    const user = await User.findById(String(req.params.id), { select: '+passwordHash' });
+    assertAdminUuid(req.params.id);
+    const patch = parseAdminUserPatch(req.body);
+    const user = await User.findById(req.params.id, { select: '+passwordHash' });
     if (!user) {
       res.status(404).json({ error: 'Usuário não encontrado.' });
       return;
     }
+    const columns = new Set<Parameters<typeof user.saveColumns>[0][number]>();
 
-    const { nome, senha, coins, gems, role } = req.body as {
-      nome?: string;
-      senha?: string;
-      coins?: number;
-      gems?: number;
-      role?: string;
-    };
-
-    if (
-      typeof nome === 'string' &&
-      nome.trim().length >= NOME_MIN_LENGTH &&
-      nome.trim().length <= NOME_MAX_LENGTH
-    ) {
-      user.nome = nome.trim();
+    if (patch.nome !== undefined) {
+      user.nome = patch.nome;
+      columns.add('nome');
     }
-    if (typeof senha === 'string' && senha.length >= 8) {
-      user.passwordHash = await bcrypt.hash(senha, 10);
+    if (patch.senha !== undefined) {
+      user.passwordHash = await bcrypt.hash(patch.senha, 10);
+      columns.add('password_hash');
     }
-    if (typeof coins === 'number' && Number.isFinite(coins)) {
-      user.cosmeticos.moedas = Math.max(0, Math.round(coins));
+    if (patch.coins !== undefined) {
+      user.cosmeticos.moedas = patch.coins;
+      columns.add('cosmeticos');
     }
-    if (typeof gems === 'number' && Number.isFinite(gems)) {
+    if (patch.gems !== undefined) {
       if (user.gems === undefined) {
         res.status(400).json({ error: 'Coluna gems ainda não migrada.' });
         return;
       }
-      user.gems = Math.max(0, Math.round(gems));
+      user.gems = patch.gems;
+      columns.add('gems');
     }
-    if (role === 'user' || role === 'moderador' || role === 'admin') {
+    if (patch.role !== undefined) {
       if (user.role === undefined) {
         res.status(400).json({ error: 'Coluna role ainda não migrada.' });
         return;
       }
-      if (user.id === actorOf(res).id && role !== 'admin') {
+      if (user.id === actorOf(res).id && patch.role !== 'admin') {
         res.status(400).json({ error: 'Você não pode rebaixar a si mesmo.' });
         return;
       }
-      user.role = role;
+      user.role = patch.role;
       // Ao virar/deixar de ser admin, concede/revoga a moldura exclusiva e
       // remove da semanal se acabou de ser promovido a admin (fica oculto).
       syncAdminMoldura(user);
-      if (role === 'admin') {
+      columns.add('role');
+      columns.add('cosmeticos');
+      if (patch.role === 'admin') {
         user.preferencias = { ...user.preferencias, admin_visivel_ranking: false };
         // ADM sempre entra com tudo desbloqueado — sem precisar de código.
         unlockEverythingForUser(user);
+        columns.add('preferencias');
+        columns.add('dados_salvos');
+        columns.add('gamificacao');
       }
     }
 
-    await user.save();
+    await user.saveColumns([...columns]);
     res.json({ user: toAdminEntry(user) });
   } catch (error) {
-    console.error('PATCH /api/admin/users/:id error:', error);
-    res.status(500).json({ error: 'Erro ao atualizar usuário.' });
+    const status = error instanceof AdminInputError ? error.status : 500;
+    if (status >= 500) console.error('PATCH /api/admin/users/:id error:', error);
+    res.status(status).json({
+      error: error instanceof AdminInputError ? error.message : 'Erro ao atualizar usuário.',
+    });
   }
 });
 
 /** Banir (permanente) ou suspender (com prazo) — modelo Discord. */
 adminRouter.post('/users/:id/ban', async (req: AuthRequest, res) => {
   try {
+    assertAdminUuid(req.params.id);
     const actor = actorOf(res);
-    const target = await User.findById(String(req.params.id));
+    const target = await User.findById(req.params.id);
     if (!target) {
       res.status(404).json({ error: 'Usuário não encontrado.' });
       return;
@@ -342,61 +437,41 @@ adminRouter.post('/users/:id/ban', async (req: AuthRequest, res) => {
       res.status(400).json({ error: 'Coluna banimento ainda não migrada.' });
       return;
     }
-    if (target.id === actor.id) {
-      res.status(400).json({ error: 'Você não pode banir a si mesmo.' });
-      return;
-    }
-    const targetRole = roleOf(target);
-    const actorRole = roleOf(actor);
-    // Moderador não alcança staff; admin não bane outro admin.
-    if (targetRole === 'admin' || (actorRole === 'moderador' && targetRole === 'moderador')) {
+    if (!canModerateTarget({ id: actor.id, role: roleOf(actor) }, { id: target.id, role: roleOf(target) })) {
       res.status(403).json({ error: 'Sem permissão sobre este usuário.' });
       return;
     }
 
-    const { tipo, motivo, dias } = req.body as {
-      tipo?: string;
-      motivo?: string;
-      dias?: number;
-    };
-    if (tipo !== 'ban' && tipo !== 'suspensao') {
-      res.status(400).json({ error: 'Tipo inválido (ban ou suspensao).' });
-      return;
-    }
-    const motivoLimpo = String(motivo ?? '').trim();
-    if (!motivoLimpo) {
-      res.status(400).json({ error: 'Informe o motivo.' });
-      return;
-    }
+    const { tipo, motivo, dias } = parseAdminBanInput(req.body);
     let ate: string | null = null;
     if (tipo === 'suspensao') {
-      const diasNum = Number(dias);
-      if (!Number.isFinite(diasNum) || diasNum < 1 || diasNum > 365) {
-        res.status(400).json({ error: 'Suspensão exige duração de 1 a 365 dias.' });
-        return;
-      }
-      ate = new Date(Date.now() + diasNum * 86_400_000).toISOString();
+      ate = new Date(Date.now() + Number(dias) * 86_400_000).toISOString();
     }
 
     const banimento: Banimento = {
       tipo,
-      motivo: motivoLimpo.slice(0, 300),
+      motivo,
       ate,
       aplicado_por: actor.nome,
       aplicado_em: new Date().toISOString(),
     };
     target.banimento = banimento;
-    await target.save();
+    await target.saveColumns(['banimento']);
     res.json({ user: toAdminEntry(target) });
   } catch (error) {
-    console.error('POST /api/admin/users/:id/ban error:', error);
-    res.status(500).json({ error: 'Erro ao aplicar punição.' });
+    const status = error instanceof AdminInputError ? error.status : 500;
+    if (status >= 500) console.error('POST /api/admin/users/:id/ban error:', error);
+    res.status(status).json({
+      error: error instanceof AdminInputError ? error.message : 'Erro ao aplicar punição.',
+    });
   }
 });
 
 adminRouter.post('/users/:id/unban', async (req: AuthRequest, res) => {
   try {
-    const target = await User.findById(String(req.params.id));
+    assertAdminUuid(req.params.id);
+    const actor = actorOf(res);
+    const target = await User.findById(req.params.id);
     if (!target) {
       res.status(404).json({ error: 'Usuário não encontrado.' });
       return;
@@ -405,12 +480,23 @@ adminRouter.post('/users/:id/unban', async (req: AuthRequest, res) => {
       res.status(400).json({ error: 'Coluna banimento ainda não migrada.' });
       return;
     }
+    if (!canModerateTarget({ id: actor.id, role: roleOf(actor) }, { id: target.id, role: roleOf(target) })) {
+      res.status(403).json({ error: 'Sem permissão sobre este usuário.' });
+      return;
+    }
+    if (!target.banimento) {
+      res.json({ user: toAdminEntry(target) });
+      return;
+    }
     target.banimento = null;
-    await target.save();
+    await target.saveColumns(['banimento']);
     res.json({ user: toAdminEntry(target) });
   } catch (error) {
-    console.error('POST /api/admin/users/:id/unban error:', error);
-    res.status(500).json({ error: 'Erro ao remover punição.' });
+    const status = error instanceof AdminInputError ? error.status : 500;
+    if (status >= 500) console.error('POST /api/admin/users/:id/unban error:', error);
+    res.status(status).json({
+      error: error instanceof AdminInputError ? error.message : 'Erro ao remover punição.',
+    });
   }
 });
 
@@ -418,8 +504,9 @@ adminRouter.post('/users/:id/unban', async (req: AuthRequest, res) => {
 adminRouter.delete('/users/:id', async (req: AuthRequest, res) => {
   try {
     if (!requireAdmin(res)) return;
+    assertAdminUuid(req.params.id);
     const actor = actorOf(res);
-    const target = await User.findById(String(req.params.id));
+    const target = await User.findById(req.params.id);
     if (!target) {
       res.status(404).json({ error: 'Usuário não encontrado.' });
       return;
@@ -432,13 +519,20 @@ adminRouter.delete('/users/:id', async (req: AuthRequest, res) => {
       res.status(403).json({ error: 'Não é possível apagar outro administrador.' });
       return;
     }
-    if (target.avatar_url) {
-      await removeAvatar(target.id);
-    }
     await User.deleteById(target.id);
+    if (target.avatar_url) {
+      try {
+        await removeAvatar(target.id);
+      } catch (avatarError) {
+        console.error('Admin user avatar cleanup failed after account deletion:', avatarError);
+      }
+    }
     res.json({ ok: true });
   } catch (error) {
-    console.error('DELETE /api/admin/users/:id error:', error);
-    res.status(500).json({ error: 'Erro ao apagar a conta.' });
+    const status = error instanceof AdminInputError ? error.status : 500;
+    if (status >= 500) console.error('DELETE /api/admin/users/:id error:', error);
+    res.status(status).json({
+      error: error instanceof AdminInputError ? error.message : 'Erro ao apagar a conta.',
+    });
   }
 });

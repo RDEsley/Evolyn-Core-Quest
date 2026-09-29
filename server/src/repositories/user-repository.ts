@@ -577,6 +577,7 @@ export const User = {
       de banco); ver `removeAvatar` na rota antes de chamar isto. */
   async deleteById(id: string): Promise<void> {
     const sb = getSupabase();
-    await sb.from('profiles').delete().eq('id', id);
+    const { error } = await sb.from('profiles').delete().eq('id', id);
+    if (error) throw error;
   },
 };

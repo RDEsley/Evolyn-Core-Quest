@@ -21,6 +21,7 @@ import {
   SupportMessages,
   isSupportKind,
 } from '../repositories/support-repository.js';
+import { sanitizeSupportMetadata } from '../utils/admin-validation.js';
 import {
   awardMoedaFromXp,
   awardNoteXp,
@@ -188,10 +189,7 @@ usersRouter.post('/me/support', async (req: AuthRequest, res) => {
       return;
     }
     const clean = censorProfanity(texto);
-    const metadata =
-      body.metadata && typeof body.metadata === 'object' && !Array.isArray(body.metadata)
-        ? body.metadata
-        : {};
+    const metadata = body.kind === 'bug' ? sanitizeSupportMetadata(body.metadata) : {};
     const row = await SupportMessages.create(user.id, {
       kind: body.kind,
       texto: clean,

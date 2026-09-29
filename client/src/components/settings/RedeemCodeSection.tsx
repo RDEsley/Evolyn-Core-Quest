@@ -5,14 +5,7 @@ import { useApp } from '@/hooks/useApp';
 import { redeemCode } from '@/lib/api/codes';
 import { getErrorMessage } from '@/lib/api-errors';
 import { showGameToast } from '@/lib/game-toast';
-import { emitProgressionFeedback } from '@/lib/progression-feedback';
-import {
-  clearAdminTestHomeCelebrations,
-  queueFrozenHomeCelebration,
-  queueStreakUpCelebration,
-} from '@/lib/home-celebrations';
-import { emitLeafFlight } from '@/lib/leaf-flight';
-import { emitWalletChanged } from '@/lib/wallet-events';
+import { applyAdminTestCodeResult } from '@/lib/admin-test-feedback';
 
 export function RedeemCodeSection() {
   const { user, applyUser } = useAuth();
@@ -36,43 +29,16 @@ export function RedeemCodeSection() {
     const executionId = crypto.randomUUID();
     try {
       const result = await redeemCode(normalized, executionId);
-      applyUser(result.user);
-
-      if (result.level_up) emitProgressionFeedback({ level_up: result.level_up });
-      if (result.streak_celebration) {
-        queueStreakUpCelebration(
-          result.streak_celebration,
-          user.id,
-          `qa:streak:${result.execution_id}`,
-        );
-      }
-      if (result.frozen_celebration) {
-        queueFrozenHomeCelebration({
-          userId: user.id,
-          ...result.frozen_celebration,
-          celebrationId: `qa:frozen:${result.execution_id}`,
-        });
-      }
-      if (result.wallet_event) {
-        emitLeafFlight(
-          result.wallet_event.delta,
-          result.wallet_event.currency === 'golden_leaves' ? 'golden' : 'leaf',
-          actionRef.current,
-        );
-        emitWalletChanged(result.wallet_event);
-      }
-      if (result.code === 'reset') clearAdminTestHomeCelebrations();
-      if (result.code === 'missao' || result.code === 'reset') {
-        window.dispatchEvent(new Event('evolyn:quests-changed'));
-      }
-      if (result.code === 'evolucao') window.dispatchEvent(new Event('evolyn:level-track-changed'));
+      const message = applyAdminTestCodeResult(
+        result,
+        user.id,
+        actionRef.current,
+        applyUser,
+        refresh,
+      );
 
       setCode('');
-      showGameToast(
-        result.replayed ? 'Código já resgatado nesta tentativa.' : feedbackFor(result.code),
-        { variant: 'success' },
-      );
-      void refresh();
+      showGameToast(message, { variant: 'success' });
     } catch (error) {
       showGameToast(getErrorMessage(error, 'Não foi possível resgatar o código.'), {
         variant: 'error',
@@ -110,19 +76,4 @@ export function RedeemCodeSection() {
       </GameButton>
     </div>
   );
-}
-
-function feedbackFor(code: string): string {
-  const messages: Record<string, string> = {
-    levelup: 'Próximo nível e celebração preparados.',
-    streak: 'Streak incrementado e celebração enfileirada.',
-    frozen: 'Prévia real do Frozen Streak enfileirada.',
-    reset: 'Estado de hoje redefinido para esta conta.',
-    evolucao: 'Caminho de Evolução em modo de teste, sem alterar a economia.',
-    meta: 'Meta diária completa e Presente Diário liberado.',
-    missao: 'Uma missão diária está pronta para coleta de teste.',
-    folhas: '+100 Folhas aplicadas.',
-    dourada: '+1 Folha dourada aplicada.',
-  };
-  return messages[code] ?? 'Código resgatado.';
 }
