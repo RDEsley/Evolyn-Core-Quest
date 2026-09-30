@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react';
 import { SlidersHorizontal, X } from 'lucide-react';
 import { resolvePlantStage, type PlantGiftKind } from '@shared/myplant';
 import { Modal } from '@/components/ui/Modal';
+import { GameSwitch } from '@/components/ui/GameSwitch';
 import { resolvePlantTreeGrowth } from './tree3d/tree-growth-model';
 import { createPreviewGift, createPreviewLeaves, EMPTY_MYPLANT_QA_PREVIEW, type MyPlantQaPreview } from './myplant-qa-preview';
+import './myplant-tree-lab-refinement.css';
 
 const QUICK_DAYS = [0, 3, 6, 10, 15, 20, 25, 30] as const;
 const GIFT_KINDS: Array<{ kind: PlantGiftKind; label: string }> = [
@@ -65,8 +67,8 @@ export function MyPlantTreeLab({
 
   return (
     <>
-      <button type="button" className="myplant-tree-lab-trigger" onClick={() => setOpen(true)}>
-        <SlidersHorizontal size={15} aria-hidden /> Prévia admin
+      <button type="button" className="myplant-tree-lab-trigger" onClick={() => setOpen(true)} aria-label="Prévia admin do MyPlant" title="Prévia admin do MyPlant">
+        <SlidersHorizontal size={19} aria-hidden />
       </button>
       <Modal open={open} onClose={() => setOpen(false)} variant="bare" panelClassName="myplant-tree-lab-modal" labelledBy="myplant-tree-lab-title">
         <section className="myplant-tree-lab" aria-describedby="myplant-tree-lab-description">
@@ -89,44 +91,44 @@ export function MyPlantTreeLab({
             <div className="myplant-tree-lab__chips" aria-label="Dias de prévia rápida">
               {QUICK_DAYS.map((day) => <button type="button" key={day} className={selectedDay === day ? 'is-selected' : ''} aria-pressed={selectedDay === day} onClick={() => setDay(day)}>{day}</button>)}
             </div>
-            <label className="myplant-tree-lab__check"><input type="checkbox" checked={preview.pendingEvolution} onChange={(event) => patchPreview({ pendingEvolution: event.target.checked })} /> Marcar evolução pendente</label>
+            <div className="myplant-tree-lab__switch"><span>Marcar evolução pendente</span><GameSwitch checked={preview.pendingEvolution} onCheckedChange={(checked) => patchPreview({ pendingEvolution: checked })} ariaLabel="Marcar evolução pendente" /></div>
             <button type="button" className="myplant-tree-lab__secondary" onClick={() => { onPreviewModeChange?.(true); onReplayGrowth?.(); }}>Reproduzir prévia de evolução</button>
           </fieldset>
 
           <fieldset className="myplant-tree-lab__group">
             <legend>Cena e aparência</legend>
             <label>Período do jardim
-              <select value={preview.gardenTime ?? 'real'} onChange={(event) => patchPreview({ gardenTime: event.target.value === 'real' ? null : event.target.value as MyPlantQaPreview['gardenTime'] })}>
+              <select className="game-select" value={preview.gardenTime ?? 'real'} onChange={(event) => patchPreview({ gardenTime: event.target.value === 'real' ? null : event.target.value as MyPlantQaPreview['gardenTime'] })}>
                 <option value="real">Horário atual</option><option value="morning">Manhã</option><option value="day">Dia</option><option value="sunset">Pôr do sol</option><option value="night">Noite</option>
               </select>
             </label>
             <label>Tema da árvore
-              <select value={preview.theme ?? 'real'} onChange={(event) => patchPreview({ theme: event.target.value === 'real' ? null : event.target.value as MyPlantQaPreview['theme'] })}>
+              <select className="game-select" value={preview.theme ?? 'real'} onChange={(event) => patchPreview({ theme: event.target.value === 'real' ? null : event.target.value as MyPlantQaPreview['theme'] })}>
                 <option value="real">Tema atual</option><option value="default">Padrão</option><option value="summer">Verão</option>
               </select>
             </label>
             <label>Tronco
-              <select value={preview.appearance.tree_skin_id ?? 'real'} onChange={(event) => patchPreview({ appearance: { tree_skin_id: event.target.value === 'real' ? undefined : event.target.value } })}>
+              <select className="game-select" value={preview.appearance.tree_skin_id ?? 'real'} onChange={(event) => patchPreview({ appearance: { tree_skin_id: event.target.value === 'real' ? undefined : event.target.value } })}>
                 <option value="real">Aparência equipada</option><option value="default">Clássico</option><option value="myplant_tree_ancient">Antigo</option>
               </select>
             </label>
             <label>Folhas
-              <select value={preview.appearance.leaf_skin_id ?? 'real'} onChange={(event) => patchPreview({ appearance: { leaf_skin_id: event.target.value === 'real' ? undefined : event.target.value } })}>
+              <select className="game-select" value={preview.appearance.leaf_skin_id ?? 'real'} onChange={(event) => patchPreview({ appearance: { leaf_skin_id: event.target.value === 'real' ? undefined : event.target.value } })}>
                 <option value="real">Aparência equipada</option><option value="default">Verdes</option><option value="myplant_leaves_autumn">Outono</option>
               </select>
             </label>
             <label>Solo e grama
-              <select value={preview.appearance.ground_skin_id ?? 'real'} onChange={(event) => patchPreview({ appearance: { ground_skin_id: event.target.value === 'real' ? undefined : event.target.value } })}>
+              <select className="game-select" value={preview.appearance.ground_skin_id ?? 'real'} onChange={(event) => patchPreview({ appearance: { ground_skin_id: event.target.value === 'real' ? undefined : event.target.value } })}>
                 <option value="real">Aparência equipada</option><option value="default">Prado</option><option value="myplant_ground_bloom">Flores</option>
               </select>
             </label>
             <label>Hidratação visual
-              <select value={preview.hydrationProgress === null ? 'real' : String(preview.hydrationProgress)} onChange={(event) => patchPreview({ hydrationProgress: event.target.value === 'real' ? null : Number(event.target.value) })}>
+              <select className="game-select" value={preview.hydrationProgress === null ? 'real' : String(preview.hydrationProgress)} onChange={(event) => patchPreview({ hydrationProgress: event.target.value === 'real' ? null : Number(event.target.value) })}>
                 <option value="real">Estado atual</option><option value="0">Vazia</option><option value="0.25">25%</option><option value="0.5">50%</option><option value="1">Completa</option>
               </select>
             </label>
             <label>Fala da árvore
-              <select value={preview.phraseBubble === null ? 'real' : String(preview.phraseBubble)} onChange={(event) => patchPreview({ phraseBubble: event.target.value === 'real' ? null : event.target.value === 'true' })}>
+              <select className="game-select" value={preview.phraseBubble === null ? 'real' : String(preview.phraseBubble)} onChange={(event) => patchPreview({ phraseBubble: event.target.value === 'real' ? null : event.target.value === 'true' })}>
                 <option value="real">Comportamento atual</option><option value="true">Mostrar balão</option><option value="false">Ocultar balão</option>
               </select>
             </label>
@@ -135,12 +137,12 @@ export function MyPlantTreeLab({
           <fieldset className="myplant-tree-lab__group">
             <legend>Personagens</legend>
             <label>Boost da abelha
-              <select value={preview.beeBoostActive === null ? 'real' : String(preview.beeBoostActive)} onChange={(event) => patchPreview({ beeBoostActive: event.target.value === 'real' ? null : event.target.value === 'true' })}>
+              <select className="game-select" value={preview.beeBoostActive === null ? 'real' : String(preview.beeBoostActive)} onChange={(event) => patchPreview({ beeBoostActive: event.target.value === 'real' ? null : event.target.value === 'true' })}>
                 <option value="real">Estado atual</option><option value="true">Ativo</option><option value="false">Inativo</option>
               </select>
             </label>
             <label>Borboleta
-              <select value={preview.butterflyAvailable === null ? 'real' : String(preview.butterflyAvailable)} onChange={(event) => patchPreview({ butterflyAvailable: event.target.value === 'real' ? null : event.target.value === 'true' })}>
+              <select className="game-select" value={preview.butterflyAvailable === null ? 'real' : String(preview.butterflyAvailable)} onChange={(event) => patchPreview({ butterflyAvailable: event.target.value === 'real' ? null : event.target.value === 'true' })}>
                 <option value="real">Disponibilidade atual</option><option value="true">Disponível</option><option value="false">Oculta</option>
               </select>
             </label>

@@ -96,7 +96,20 @@
 .personal-notifications {
   display: grid;
   gap: 1rem;
+  padding: 1rem;
+  border: 1px solid #d7e9dd;
+  border-radius: 1.15rem;
+  background: #fff;
+  box-shadow: 0 8px 28px rgb(24 65 40 / 5%);
 }
+
+.personal-notifications__header > div > p:last-child { max-width: 40rem; }
+.personal-notifications__create { color: #15583f; border-color: #a8d2b6; background: #e9f6ec; }
+.personal-notifications__create:hover { background: #d9efdf; }
+.personal-notification-card__action { display: grid; width: 2.75rem; height: 2.75rem; place-items: center; border: 1px solid #c9ddcf; border-radius: .85rem; color: #155d43; background: #eaf6ee; }
+.personal-notification-card__action:hover { background: #d9efdf; border-color: #94c8a6; }
+.personal-notification-card__action:focus-visible { outline: 3px solid #70c895; outline-offset: 2px; }
+.personal-notifications .personal-notification-card { grid-template-columns: minmax(0, 1fr) auto auto; gap: .4rem; }
 
 .personal-notifications__list {
   display: grid;
@@ -113,11 +126,11 @@
   display: grid;
   gap: 1rem;
   margin: .2rem auto 0;
-  padding: .9rem;
-  border: 1px solid #dce9e0;
-  border-radius: 1.15rem;
-  background: #fff;
-  box-shadow: 0 12px 32px rgb(29 59 41 / 7%);
+  padding: .5rem .2rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 .personal-notification-editor__heading h2 {
@@ -138,11 +151,11 @@
 .notification-source-workspace .notification-source-editor {
   width: min(100%, 38rem);
   margin: .2rem auto 0;
-  padding: 1rem;
-  border-color: #dce9e0;
-  border-radius: 1.15rem;
-  background: #fff;
-  box-shadow: 0 12px 32px rgb(29 59 41 / 7%);
+  padding: .5rem .2rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 .notification-source-workspace .notification-source-editor__title h2 {
@@ -157,8 +170,11 @@
 }
 
 .evolyn-notifications {
-  padding-top: .35rem;
-  border-top: 1px solid #e5ece7;
+  padding: 1rem;
+  border: 1px solid #d7e9dd;
+  border-radius: 1.15rem;
+  background: #fff;
+  box-shadow: 0 8px 28px rgb(24 65 40 / 5%);
 }
 
 .evolyn-notifications__heading h2 {
@@ -180,6 +196,7 @@
   grid-row: 1;
   grid-template-columns: 2.35rem minmax(0, 1fr);
   gap: .55rem;
+  pointer-events: auto;
 }
 
 .evolyn-notifications .personal-notification-card__icon {
@@ -198,19 +215,24 @@
   align-self: center;
 }
 
-.evolyn-notifications .notification-setting-toggle input {
-  width: 2.65rem;
-  height: 1.55rem;
-  margin: 0;
-}
+.evolyn-notifications .notification-setting-toggle { cursor: default; }
 
 .evolyn-notifications .personal-notification-card__action {
   grid-column: 3;
   grid-row: 1;
   justify-self: end;
-  min-height: 2.65rem;
-  padding-inline: .45rem;
+  width: 2.75rem;
+  height: 2.75rem;
+  min-height: 2.75rem;
+  padding: 0;
 }
+
+.notification-source-editor .game-switch { padding: 0; border: 0; background: transparent; }
+.notification-source-editor .game-switch:hover { background: transparent; }
+.notification-source-editor .game-switch__track { width: 2.55rem; height: 1.55rem; }
+.notification-source-editor .game-switch__thumb { width: 1.2rem; height: 1.2rem; }
+.notification-source-editor select { border-color: #bfd5c5; border-radius: .85rem; color: #254333; font-size: .875rem; font-weight: 700; }
+.notification-source-editor :is(input, select):focus-visible { border-color: #16835b; outline: 3px solid rgb(22 131 91 / 18%); outline-offset: 1px; }
 
 .personal-notification-card__derived-head {
   align-items: center;
@@ -233,6 +255,7 @@
 }
 
 @media (max-width: 359px) {
+  .personal-notifications, .evolyn-notifications { padding: .75rem; }
   .personal-notification-card {
     grid-template-columns: minmax(0, 1fr) auto auto;
   }
@@ -289,21 +312,22 @@
   position: sticky;
   z-index: 5;
   top: .65rem;
-  display: inline-flex;
-  min-height: 2.65rem;
-  align-items: center;
-  gap: .35rem;
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
   margin: .65rem 1rem -3.25rem auto;
-  border: 1px solid #dce9df;
-  border-radius: 999px;
-  padding: .35rem .7rem;
-  color: #17664d;
-  background: #fbfffc;
-  box-shadow: 0 4px 12px rgb(26 66 48 / 9%);
-  font-size: .78rem;
-  font-weight: 800;
+  border: 1px solid #c8ded0;
+  border-radius: 50%;
+  color: #175941;
+  background: #e9f5ec;
+  box-shadow: 0 4px 12px rgb(26 66 48 / 12%);
   cursor: pointer;
 }
+
+.app-surface__close:hover { background: #d9efdf; }
+.app-surface__close:active { transform: scale(.95); }
+.app-surface__close:focus-visible { outline: 3px solid #70c895; outline-offset: 2px; }
 
 @media (min-width: 768px) {
   .app-surface-layer {

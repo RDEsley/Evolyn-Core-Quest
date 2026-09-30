@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { BellRing, Pencil } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { AppSurface } from '@/components/ui/AppSurface';
+import { GameSwitch } from '@/components/ui/GameSwitch';
 import { useAuth } from '@/hooks/useAuth';
 import { useEnsureReminderPermission } from '@/hooks/useEnsureReminderPermission';
 import { upsertNutritionProfile } from '@/lib/api/nutrition';
@@ -183,10 +184,10 @@ function Toggle({
   id, label, checked, disabled, onChange, accessibleName, compact = false,
 }: { id: string; label: string; checked: boolean; disabled?: boolean; onChange: (checked: boolean) => void; accessibleName?: string; compact?: boolean }) {
   return (
-    <label className="notification-setting-toggle" htmlFor={id}>
+    <div className="notification-setting-toggle">
       <span className={compact ? 'sr-only' : undefined}>{label}</span>
-      <input id={id} type="checkbox" role="switch" aria-label={accessibleName} checked={checked} disabled={disabled} onChange={(event) => onChange(event.target.checked)} />
-    </label>
+      <GameSwitch id={id} checked={checked} disabled={disabled} ariaLabel={accessibleName ?? label} onCheckedChange={onChange} />
+    </div>
   );
 }
 
@@ -367,14 +368,14 @@ export function DerivedNotificationCenter({
   };
 
   if (loading) {
-    return <div className="derived-reminders-loading" role="status"><p>Carregando notificações do Evolyn…</p><span className="derived-reminders-loading__card" /><span className="derived-reminders-loading__card" /></div>;
+    return <section className="evolyn-notifications" aria-labelledby="evolyn-notifications-title"><header className="evolyn-notifications__heading"><div><h2 id="evolyn-notifications-title" className="game-section-title"><BellRing size={17} aria-hidden /> Notificações do Sistema</h2><p>Avisos ligados às atividades e preferências das suas áreas.</p></div></header><div className="derived-reminders-loading" role="status"><p>Carregando notificações do Sistema…</p><span className="derived-reminders-loading__card" /><span className="derived-reminders-loading__card" /></div></section>;
   }
 
   return (
     <section className="evolyn-notifications" aria-labelledby="evolyn-notifications-title">
       <header className="evolyn-notifications__heading">
         <div>
-          <h2 id="evolyn-notifications-title" className="game-section-title"><BellRing size={17} aria-hidden /> Notificações do Evolyn</h2>
+          <h2 id="evolyn-notifications-title" className="game-section-title"><BellRing size={17} aria-hidden /> Notificações do Sistema</h2>
           <p>Avisos ligados às atividades e preferências das suas áreas.</p>
         </div>
       </header>
@@ -395,19 +396,19 @@ export function DerivedNotificationCenter({
         </aside>
       ) : null}
       {entries.length === 0 ? (
-        <div className="personal-notifications__empty"><BellRing size={24} aria-hidden /><p>Nenhuma notificação do Evolyn configurada.</p><small>Os avisos aparecem aqui quando uma fonte compatível está disponível.</small></div>
+        <div className="personal-notifications__empty"><BellRing size={24} aria-hidden /><p>Nenhuma notificação do Sistema configurada.</p><small>Os avisos aparecem aqui quando uma fonte compatível está disponível.</small></div>
       ) : entries.map((entry) => (
         <article key={entry.id} className={`personal-notification-card personal-notification-card--derived${entry.enabled ? '' : ' is-disabled'}`}>
           <div className="personal-notification-card__hit personal-notification-card__hit--static">
             <span className="personal-notification-card__icon" aria-hidden><ReminderIcon icon={entry.reminder.icon} /></span>
             <span className="personal-notification-card__content personal-notification-card__content--derived">
-              <span className="personal-notification-card__derived-head"><strong className="personal-notification-card__derived-title">{entry.title}</strong><span className="reminder-source-badge">{entry.kind === 'activity' ? 'Atividade' : entry.kind === 'training' ? 'Treino' : entry.kind === 'weight' || entry.kind === 'meal' ? 'Alimentação' : 'MyPlant'}</span><span className={`notification-status-badge${entry.enabled ? ' is-on' : ''}`}>{entry.enabled ? 'Ativa' : 'Pausada'}</span></span>
+              <span className="personal-notification-card__derived-head"><strong className="personal-notification-card__derived-title">{entry.title}</strong><span className="reminder-source-badge">{entry.kind === 'activity' ? 'Atividade' : entry.kind === 'training' ? 'Treino' : entry.kind === 'weight' || entry.kind === 'meal' ? 'Alimentação' : 'MyPlant'}</span></span>
               <small>{describeNext(entry.reminder, entry.enabled)}</small>
               {entry.hint ? <small className="notification-source-hint">{entry.hint}</small> : null}
             </span>
           </div>
           <Toggle id={`derived-toggle-${entry.id}`} label={`${entry.enabled ? 'Desativar' : 'Ativar'} ${entry.title}`} compact accessibleName={`${entry.enabled ? 'Desativar' : 'Ativar'} ${entry.title}`} checked={entry.enabled} disabled={savingId === entry.id} onChange={(checked) => void saveEntry(entry, checked)} />
-          <button type="button" className="personal-notification-card__action" aria-label={`Editar ${entry.title}`} onClick={() => openEditor(entry)}><Pencil size={15} aria-hidden /> <span>Editar</span></button>
+          <button type="button" className="personal-notification-card__action" aria-label={`Editar ${entry.title}`} title={`Editar ${entry.title}`} onClick={() => openEditor(entry)}><Pencil size={18} aria-hidden /></button>
           {editingId === entry.id ? (
             <AppSurface open onClose={closeEditor} labelledBy={`notification-source-editor-title-${entry.id}`} className="notification-source-workspace" showCloseButton>
             <div className="notification-source-editor">

@@ -245,6 +245,10 @@
 .admin-qa-notice { display: flex; align-items: flex-start; gap: .6rem; padding: .75rem; border: 1px solid #e6ddbd; border-radius: .85rem; background: #fffcf2; color: #76612d; }
 .admin-qa-notice svg { flex: 0 0 auto; }
 .admin-qa-notice p { margin: 0; font-size: .7rem; font-weight: 700; line-height: 1.45; }
+.admin-qa-group { display:grid; gap:.65rem; min-width:0; }
+.admin-qa-group__heading { display:flex; align-items:baseline; flex-wrap:wrap; gap:.25rem .65rem; padding:.1rem .1rem .35rem; border-bottom:1px solid #dce9df; }
+.admin-qa-group__heading h2 { margin:0; color:#23503a; font-size:1rem; font-weight:900; }
+.admin-qa-group__heading p { margin:0; color:#718077; font-size:.7rem; }
 .admin-qa-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
 .admin-qa-card { display: flex; min-width: 0; flex-direction: column; align-items: flex-start; gap: .55rem; padding: .8rem; border: 1px solid #dfeae3; border-radius: 1rem; background: linear-gradient(140deg, #fff, #f8fcfa); box-shadow: 0 5px 16px #233c2c09; }
 .admin-qa-card--danger { border-color: #edc9c3; background: linear-gradient(140deg, #fff, #fff8f6); }
@@ -253,7 +257,7 @@
 .admin-qa-card__copy h2 { margin: 0; color: #2c3d32; font-size: .8rem; font-weight: 900; }
 .admin-qa-card__copy p { margin: .25rem 0 0; color: #65746b; font-size: .68rem; line-height: 1.45; }
 .admin-qa-card__copy small { display: block; margin-top: .35rem; color: #857c66; font-size: .61rem; line-height: 1.4; }
-.admin-qa-card > button { width: 100%; min-height: 42px; margin-top: auto; }
+.admin-qa-card > button { width: 100%; min-height: 44px; margin-top: auto; }
 .admin-qa-card__success { margin: 0; color: #19744c; font-size: .66rem; font-weight: 800; }
 .admin-tree-lab-link { display: flex; align-items: center; justify-content: space-between; gap: .8rem; padding: .85rem; }
 .admin-tree-lab-link h2 { margin: .15rem 0; color: #2c3c32; font-size: .84rem; font-weight: 900; }

@@ -89,11 +89,14 @@ export interface MyPlantWorldProps {
   onRakeFinished?: () => void;
   onRakeCursorChange?: (point: { x: number; y: number } | null) => void;
   onRakeSelectionChange?: (count: number) => void;
+  onRakeTouch?: (origins: LeafFlightSpawn[]) => void;
+  onRakeCancelled?: () => void;
   onCollectButterfly?: () => void;
   onCollectGift?: (giftId: string, origin: HTMLElement) => void;
   animated: boolean;
   cameraOffsetY?: number;
   cameraResetKey?: number;
+  cameraFree?: boolean;
   onCaptureReady?: (capture: (() => Promise<string | null>) | null) => void;
   onTreeAnchorChange?: (anchor: MyPlantTreeAnchor | null) => void;
   onRendererReady?: () => void;

@@ -36,4 +36,26 @@ describe('buildPassiveLeaves', () => {
     expect(new Set(visuals.map((leaf) => leaf.id)).size).toBe(100);
     expect(visuals.filter((leaf) => leaf.tone === 'golden')).toHaveLength(1);
   });
+
+  it.each([1, 5, 20, 50, 100])('places %i leaves on the terrain away from trunk and gift', (count) => {
+    const batch = Array.from({ length: count }, (_, index) => ({
+      id: `pending-${index}`,
+      tone: index % 9 === 0 ? 'golden' as const : 'common' as const,
+      created_at: '2026-09-29T10:00:00Z',
+    }));
+    const visuals = buildPassiveLeaves('garden-seed', batch);
+    expect(visuals).toHaveLength(count);
+    for (const { position: [x, , z] } of visuals) {
+      expect(Math.abs(x)).toBeLessThan(1.59);
+      expect(Math.abs(z)).toBeLessThan(0.88);
+      expect(Math.hypot(x, z)).toBeGreaterThan(0.33);
+      expect(Math.hypot(x - 1.08, z - 0.68)).toBeGreaterThan(0.34);
+    }
+    if (count >= 20) {
+      const xs = visuals.map(({ position }) => position[0]);
+      const zs = visuals.map(({ position }) => position[2]);
+      expect(Math.max(...xs) - Math.min(...xs)).toBeGreaterThan(1.5);
+      expect(Math.max(...zs) - Math.min(...zs)).toBeGreaterThan(0.6);
+    }
+  });
 });

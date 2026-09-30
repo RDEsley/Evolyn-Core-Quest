@@ -2,12 +2,17 @@ import { useEffect, useMemo, useState } from 'react';
 import { addDaysSaoPaulo, getTodaySaoPaulo, getWeekStartSaoPaulo } from '@shared/utils/timezone';
 import { consistencyLast30Days, type ActivityLogRecord } from '@shared/activities';
 import { QuestCard } from '@/components/quests/QuestCard';
+import { hasCachedQuests } from '@/components/quests/quest-cache';
+import { PageLoader } from '@/components/ui/PageLoader';
+import { useAuth } from '@/hooks/useAuth';
 import type { useActivitiesData } from './useActivitiesData';
 
 const LABELS = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'];
 
 /** Aba Missões — missões em destaque; insights de ritmo em seção secundária. */
 export function MissionsTab({ data }: { data: ReturnType<typeof useActivitiesData> }) {
+  const { user } = useAuth();
+  const [questsReady, setQuestsReady] = useState(() => hasCachedQuests(user?.id));
   const today = getTodaySaoPaulo();
   const monday = getWeekStartSaoPaulo();
   const [selected, setSelected] = useState(today);
@@ -30,8 +35,10 @@ export function MissionsTab({ data }: { data: ReturnType<typeof useActivitiesDat
   const selectedLogs = logsByDay.get(selected) ?? [];
 
   return (
-    <div className="flex flex-col gap-4">
-      <QuestCard />
+    <div className="missions-tab">
+      {!questsReady && <PageLoader />}
+      <div className={`missions-tab__content${questsReady ? '' : ' missions-tab__content--loading'}`}>
+      <QuestCard onInitialLoadComplete={() => setQuestsReady(true)} />
 
       <section className="flex flex-col gap-2">
         <h3 className="game-section-title">Seu ritmo</h3>
@@ -99,6 +106,7 @@ export function MissionsTab({ data }: { data: ReturnType<typeof useActivitiesDat
           })}
         </ul>
       </section>
+      </div>
     </div>
   );
 }

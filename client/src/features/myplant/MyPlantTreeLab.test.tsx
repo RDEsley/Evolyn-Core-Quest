@@ -5,13 +5,13 @@ import { MyPlantTreeLab } from './MyPlantTreeLab';
 describe('MyPlantTreeLab', () => {
   it('does not render for non-admin users', () => {
     render(<MyPlantTreeLab isAdmin={false} realGrowthDay={6} ageLabel="12 dias" previewDay={null} onPreviewChange={vi.fn()} />);
-    expect(screen.queryByRole('button', { name: 'Prévia admin' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Prévia admin do MyPlant' })).not.toBeInTheDocument();
   });
 
   it('only updates the local preview value and exposes a reset to real state', () => {
     const onPreviewChange = vi.fn();
     render(<MyPlantTreeLab isAdmin realGrowthDay={6} ageLabel="12 dias" previewDay={null} onPreviewChange={onPreviewChange} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Prévia admin' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Prévia admin do MyPlant' }));
     expect(screen.getByText('Estado real')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: '15' }));
     expect(onPreviewChange).toHaveBeenCalledWith(15);
@@ -30,7 +30,7 @@ describe('MyPlantTreeLab', () => {
       onOpenChange={onOpenChange}
     />);
 
-    fireEvent.click(screen.getByRole('button', { name: /Pr.via admin/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Prévia admin do MyPlant' }));
     expect(onOpenChange).toHaveBeenLastCalledWith(true);
     fireEvent.click(screen.getByRole('button', { name: /Fechar/ }));
     expect(onOpenChange).toHaveBeenLastCalledWith(false);
@@ -51,7 +51,7 @@ describe('MyPlantTreeLab', () => {
       onPreviewModeChange={onPreviewModeChange}
     />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Prévia admin' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Prévia admin do MyPlant' }));
     fireEvent.click(screen.getByRole('button', { name: 'Encher chão · 100' }));
     const leafPatch = onPreviewPatch.mock.calls.at(-1)?.[0];
     expect(leafPatch.pendingLeaves).toHaveLength(100);
@@ -77,7 +77,7 @@ describe('MyPlantTreeLab', () => {
       onPreviewModeChange={onPreviewModeChange}
       onReplayGrowth={onReplayGrowth}
     />);
-    fireEvent.click(screen.getByRole('button', { name: 'Prévia admin' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Prévia admin do MyPlant' }));
     fireEvent.click(screen.getByRole('button', { name: '30' }));
     fireEvent.click(screen.getByRole('button', { name: 'Reproduzir prévia de evolução' }));
     fireEvent.click(screen.getByRole('button', { name: 'Voltar ao estado real' }));
@@ -86,5 +86,15 @@ describe('MyPlantTreeLab', () => {
     expect(onReplayGrowth).toHaveBeenCalledOnce();
     expect(onPreviewReset).toHaveBeenCalledOnce();
     expect(onPreviewModeChange).toHaveBeenLastCalledWith(false);
+  });
+
+  it('uses a switch for pending evolution and styled scene controls', () => {
+    const onPreviewPatch = vi.fn();
+    render(<MyPlantTreeLab isAdmin realGrowthDay={6} ageLabel="12 dias" previewDay={null} onPreviewChange={vi.fn()} onPreviewPatch={onPreviewPatch} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Prévia admin do MyPlant' }));
+    fireEvent.click(screen.getByRole('switch', { name: 'Marcar evolução pendente' }));
+    expect(onPreviewPatch).toHaveBeenCalledWith({ pendingEvolution: true });
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Período do jardim')).toHaveClass('game-select');
   });
 });

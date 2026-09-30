@@ -282,7 +282,7 @@
   min-width: max-content;
   padding: 0 0.15rem;
   font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-  font-size: clamp(0.58rem, 1.8vw, 0.78rem);
+  font-size: clamp(0.72rem, 2.1vw, 0.88rem);
   font-weight: 800;
   color: #1c1917;
   text-align: center;
@@ -319,7 +319,7 @@
   }
 
   .top-navbar__pill-value {
-    font-size: clamp(0.56rem, 2vw, 0.65rem);
+    font-size: 0.72rem;
     padding: 0 0.05rem;
   }
 
@@ -355,7 +355,7 @@
   }
 
   .top-navbar__pill-value {
-    font-size: clamp(0.52rem, 2.1vw, 0.58rem);
+    font-size: 0.68rem;
   }
 
   .top-navbar__pill-icon {
@@ -385,6 +385,6 @@
   }
 
   .top-navbar__pill-value {
-    font-size: 0.82rem;
+    font-size: 0.9rem;
   }
 }

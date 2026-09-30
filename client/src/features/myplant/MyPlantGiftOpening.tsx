@@ -5,21 +5,41 @@ import { GameLeafIcon, GoldenLeafIcon } from '@/components/ui/CurrencyIcon';
 import { LottieView } from '@/components/ui/LottieView';
 import { Modal } from '@/components/ui/Modal';
 import { useLottieAsset } from '@/hooks/useLottieAsset';
+import './myplant-gift.css';
 
-const GIFT_LOTTIE_URL = '/assets/Gift.json';
+const CLOSED_GIFT_URL = '/assets/Gift.json';
+const OPENING_GIFT_URL = '/assets/OpeningGift.json';
 
-interface Receipt {
+export interface MyPlantGiftReceipt {
   kind: PlantGiftKind;
   leaves: number;
   goldenLeaves: number;
   preview?: boolean;
 }
 
-export function MyPlantGiftOpening({ receipt, onClose }: { receipt: Receipt | null; onClose: () => void }) {
+interface GiftSelection {
+  id: string;
+  kind: PlantGiftKind;
+  preview: boolean;
+}
+
+interface Props {
+  gift: GiftSelection | null;
+  receipt: MyPlantGiftReceipt | null;
+  claiming: boolean;
+  error: string | null;
+  onOpen: () => void;
+  onContinue: (origin: HTMLElement) => void;
+  onClose: () => void;
+}
+
+export function MyPlantGiftOpening({ gift, receipt, claiming, error, onOpen, onContinue, onClose }: Props) {
   const [reducedMotion, setReducedMotion] = useState(
     () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
   );
-  const animation = useLottieAsset(GIFT_LOTTIE_URL, receipt !== null && !reducedMotion);
+  const [revealed, setRevealed] = useState(false);
+  const closedAnimation = useLottieAsset(CLOSED_GIFT_URL, gift !== null && !reducedMotion);
+  const openingAnimation = useLottieAsset(OPENING_GIFT_URL, gift !== null && !reducedMotion);
 
   useEffect(() => {
     const query = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -28,33 +48,81 @@ export function MyPlantGiftOpening({ receipt, onClose }: { receipt: Receipt | nu
     return () => query.removeEventListener('change', sync);
   }, []);
 
-  const title = receipt?.kind === 'mega' ? 'Mega Gift aberto!' : 'Presente aberto!';
+  useEffect(() => setRevealed(false), [gift?.id]);
+
+  useEffect(() => {
+    if (!receipt) return undefined;
+    if (reducedMotion) {
+      setRevealed(true);
+      return undefined;
+    }
+    // The opening asset lasts 3.1 s. This also covers an unavailable or paused renderer.
+    const timer = window.setTimeout(() => setRevealed(true), 3_400);
+    return () => window.clearTimeout(timer);
+  }, [receipt, reducedMotion]);
+
+  const opening = receipt !== null && !revealed;
+  const canDismiss = !claiming && !opening;
   const hasReward = (receipt?.leaves ?? 0) > 0 || (receipt?.goldenLeaves ?? 0) > 0;
+  const title = gift?.kind === 'mega' ? 'Mega Gift' : 'Presente da MyPlant';
+  const dismiss = () => {
+    if (!canDismiss) return;
+    onClose();
+  };
 
   return (
-    <Modal open={receipt !== null} onClose={onClose} labelledBy="myplant-gift-title" panelClassName="myplant-gift-modal">
-      {receipt ? (
+    <Modal
+      open={gift !== null}
+      onClose={dismiss}
+      disableDismiss={!canDismiss}
+      labelledBy="myplant-gift-title"
+      panelClassName={`myplant-gift-modal${gift?.kind === 'mega' ? ' myplant-gift-modal--mega' : ''}`}
+    >
+      {gift ? (
         <section className="myplant-gift-opening" aria-describedby="myplant-gift-description">
-          <button type="button" className="myplant-gift-opening__close" onClick={onClose} aria-label="Fechar recibo do presente">
-            <X size={19} aria-hidden="true" />
-          </button>
-          <div className="myplant-gift-opening__animation" aria-hidden="true">
-            {animation && !reducedMotion ? <LottieView data={animation} loop={false} contain /> : <Gift size={48} />}
-          </div>
-          <p className="myplant-gift-opening__eyebrow">{receipt.preview ? 'Prévia local · sem gravação' : 'Recompensa confirmada'}</p>
-          <h2 id="myplant-gift-title">{title}</h2>
-          <p id="myplant-gift-description" className="myplant-gift-opening__description">
-            {receipt.preview
-              ? 'Este recibo é apenas visual. Nenhum saldo foi alterado.'
-              : hasReward ? 'O conteúdo já foi adicionado à sua carteira.' : 'Este presente não tinha itens para creditar.'}
-          </p>
-          {hasReward ? (
-            <div className="myplant-gift-opening__rewards" aria-live="polite">
-              {receipt.leaves > 0 ? <span><GameLeafIcon size={20} aria-hidden /> +{receipt.leaves} Folhas</span> : null}
-              {receipt.goldenLeaves > 0 ? <span><GoldenLeafIcon size={20} aria-hidden /> +{receipt.goldenLeaves} Folhas douradas</span> : null}
-            </div>
+          {canDismiss ? (
+            <button type="button" className="myplant-gift-opening__close" onClick={dismiss} aria-label="Fechar presente">
+              <X size={19} aria-hidden="true" />
+            </button>
           ) : null}
-          <button type="button" className="myplant-gift-opening__action" onClick={onClose}>Continuar cuidando</button>
+          <p className="myplant-gift-opening__eyebrow">{gift.preview ? 'Prévia local · sem gravação' : 'Um presente para você'}</p>
+          <h2 id="myplant-gift-title">{receipt && revealed ? `${title} aberto!` : title}</h2>
+          <div className={`myplant-gift-opening__stage${opening ? ' is-opening' : ''}${gift.kind === 'mega' ? ' is-mega' : ''}`} aria-hidden="true">
+            <div className="myplant-gift-opening__halo" />
+            {opening && openingAnimation ? (
+              <LottieView data={openingAnimation} loop={false} contain onComplete={() => setRevealed(true)} />
+            ) : !receipt && closedAnimation ? (
+              <LottieView data={closedAnimation} loop contain />
+            ) : (
+              <Gift size={72} strokeWidth={1.7} />
+            )}
+          </div>
+          {!receipt ? (
+            <>
+              <p id="myplant-gift-description" className="myplant-gift-opening__description">
+                {claiming ? 'Confirmando seu presente…' : 'Toque para descobrir o que sua árvore preparou.'}
+              </p>
+              {error ? <p className="myplant-gift-opening__error" role="alert">{error}</p> : null}
+              <button type="button" className="myplant-gift-opening__action" disabled={claiming} onClick={onOpen}>
+                {claiming ? 'Abrindo…' : 'Abrir presente'}
+              </button>
+            </>
+          ) : opening ? (
+            <p id="myplant-gift-description" className="myplant-gift-opening__description" role="status">Abrindo seu presente…</p>
+          ) : (
+            <>
+              <p id="myplant-gift-description" className="myplant-gift-opening__description">
+                {receipt.preview ? 'Esta é uma prévia visual. Nenhum saldo foi alterado.' : hasReward ? 'Recompensa confirmada e adicionada à sua carteira.' : 'Presente aberto.'}
+              </p>
+              {hasReward ? (
+                <div className="myplant-gift-opening__rewards" aria-live="polite">
+                  {receipt.leaves > 0 ? <span><GameLeafIcon size={22} aria-hidden /> +{receipt.leaves} Folhas</span> : null}
+                  {receipt.goldenLeaves > 0 ? <span><GoldenLeafIcon size={22} aria-hidden /> +{receipt.goldenLeaves} Folhas douradas</span> : null}
+                </div>
+              ) : null}
+              <button type="button" className="myplant-gift-opening__action" onClick={(event) => onContinue(event.currentTarget)}>Continuar</button>
+            </>
+          )}
         </section>
       ) : null}
     </Modal>

@@ -1,5 +1,6 @@
-import { ArrowDown, ArrowUp, Camera, Droplets, LoaderCircle, LocateFixed, Pencil, Share2, Sparkles, Sprout } from 'lucide-react';
+import { Backpack, Camera, Droplets, LoaderCircle, Pencil, Share2, Sprout } from 'lucide-react';
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   isPlantDailyWaterComplete,
   plantWaterDisplayPercent,
@@ -9,12 +10,10 @@ import {
   type PlantHomeSnapshot,
   type PlantStage,
 } from '@shared/myplant';
-import type { LeafFlightSpawn } from '@/lib/leaf-flight';
+import { emitLeafFlight, LEAF_FLIGHT_CANCELLED_EVENT, type LeafFlightSpawn } from '@/lib/leaf-flight';
 import { BeeBoostButton } from './BeeBoostButton';
 import { FloatingFeedbackLayer } from './FloatingFeedbackLayer';
 import type { FloatingFeedbackItem } from './floating-feedback';
-import { resolvePlantCameraOffset } from './tree3d/camera-framing';
-import { resolvePlantTreeGrowth } from './tree3d/tree-growth-model';
 import { MyPlantMusicButton } from './MyPlantMusicButton';
 import { MyPlantGameButton } from './MyPlantGameButton';
 import { MyPlantScene } from './MyPlantScene';
@@ -70,9 +69,8 @@ interface Props {
   onRendererReady?: () => void;
 }
 export function MyPlantGarden(props: Props) {
-  const [cameraOffsetY, setCameraOffsetY] = useState(0);
-  const [cameraResetKey, setCameraResetKey] = useState(0);
-  const [cameraToolsOpen, setCameraToolsOpen] = useState(false);
+  const navigate = useNavigate();
+  const [cameraFree, setCameraFree] = useState(false);
   const [treeLabOpen, setTreeLabOpen] = useState(false);
   const [rakeActive, setRakeActive] = useState(false);
   const [rakeSelectionCount, setRakeSelectionCount] = useState(0);
@@ -81,7 +79,6 @@ export function MyPlantGarden(props: Props) {
   const percent = plantWaterDisplayPercent(today);
   const completeToday = isPlantDailyWaterComplete(today);
   const previewOnly = props.previewActive;
-  const cameraTreeHeight = resolvePlantTreeGrowth(props.growthDay, props.growthStage).height;
   const gardenTime = preview.gardenTime ?? props.background;
   const previewAppearance = {
     tree_skin_id: preview.appearance.tree_skin_id ?? props.snapshot.settings.tree_skin_id,
@@ -93,25 +90,17 @@ export function MyPlantGarden(props: Props) {
   const boostActive = preview.beeBoostActive ?? props.boostActive;
   const butterflyAvailable = preview.butterflyAvailable ?? props.snapshot.boost.butterfly_available;
   const waterProgress = preview.hydrationProgress ?? props.waterProgress;
-  const adjustCamera = (direction: -1 | 1) => {
-    setCameraOffsetY((current) => resolvePlantCameraOffset(current + direction * 0.18, cameraTreeHeight));
-  };
-  const resetCamera = () => {
-    setCameraOffsetY(0);
-    setCameraResetKey((current) => current + 1);
-    setCameraToolsOpen(false);
-  };
   const collectLeaves = (leafIds: string[], origins: LeafFlightSpawn[]) => {
     if (preview.pendingLeaves !== null && leafIds.length > 0 && leafIds.every((id) => id.startsWith('qa-preview-leaf-'))) {
       props.onAdminPreviewPatch({ pendingLeaves: [] });
       return;
     }
-    if (previewOnly) return;
+    if (previewOnly || !props.snapshot.passive.claimable) return;
     props.onClaimPassive(leafIds, origins);
   };
   return (
     <section
-      className={['myplant-garden', boostActive ? 'myplant-garden--boost' : ''].filter(Boolean).join(' ')}
+      className={['myplant-garden', boostActive ? 'myplant-garden--boost' : '', cameraFree ? 'myplant-garden--camera-free' : ''].filter(Boolean).join(' ')}
       data-garden-time={gardenTime}
       data-qa-preview={previewOnly ? 'active' : 'real'}
       data-qa-pending-evolution={preview.pendingEvolution ? 'true' : 'false'}
@@ -126,7 +115,7 @@ export function MyPlantGarden(props: Props) {
       <div className="myplant-hud">
         <span className="myplant-hud__avatar" aria-hidden><Sprout strokeWidth={2.6} /></span>
         <div className="myplant-hud__identity">
-          <span><Sparkles size={12} aria-hidden /> MyPlant · Dia {props.growthDay} de 30</span>
+          <span><Sprout size={12} aria-hidden /> MyPlant · Dia {props.growthDay} de 30</span>
           <h1 id="myplant-title">{props.snapshot.display_name}</h1>
           <div className="myplant-hud__meta"><span>{props.ageLabel} de vida</span>{props.previewActive ? <b>Prévia admin · Dia {props.growthDay}</b> : null}{preview.pendingEvolution ? <b>evolução pendente</b> : null}</div>
           <div className="myplant-hud__water-row">
@@ -162,6 +151,7 @@ export function MyPlantGarden(props: Props) {
         passiveBusy={props.claiming || props.watering || props.giftClaiming}
         giftBusy={props.giftClaiming}
         rakeActive={rakeActive}
+        cameraFree={cameraFree}
         boostActive={boostActive}
         butterflyAvailable={butterflyAvailable}
         onCollectPassive={collectLeaves}
@@ -170,13 +160,19 @@ export function MyPlantGarden(props: Props) {
           setRakeSelectionCount(0);
         }}
         onRakeSelectionChange={setRakeSelectionCount}
+        onRakeTouch={(origins) => {
+          if (previewOnly || !props.snapshot.passive.claimable) return;
+          const common = origins.filter((origin) => origin.tone !== 'golden');
+          const golden = origins.filter((origin) => origin.tone === 'golden');
+          if (common.length > 0) emitLeafFlight(common.length, 'leaf', common.slice(0, 8));
+          if (golden.length > 0) emitLeafFlight(golden.length, 'golden', golden.slice(0, 5));
+        }}
+        onRakeCancelled={() => window.dispatchEvent(new Event(LEAF_FLIGHT_CANCELLED_EVENT))}
         onCollectButterfly={previewOnly ? undefined : props.onButterflyCollect}
         onCollectGift={props.onGiftCollect}
         reaction={props.reaction}
         waterProgress={waterProgress}
         waterAmountMl={props.snapshot.settings.cup_size_ml}
-        cameraOffsetY={cameraOffsetY}
-        cameraResetKey={cameraResetKey}
         background={gardenTime}
         onCaptureReady={props.onCaptureReady}
         onRendererReady={props.onRendererReady}
@@ -184,12 +180,14 @@ export function MyPlantGarden(props: Props) {
         <PassiveGroundLeaves
           leaves={pendingLeaves}
           busy={props.claiming || props.watering || props.giftClaiming}
+          disabled={cameraFree}
           raking={rakeActive}
           selectedCount={rakeSelectionCount}
           onStartRaking={() => setRakeActive(true)}
           onCancelRaking={() => {
             setRakeActive(false);
             setRakeSelectionCount(0);
+            window.dispatchEvent(new Event(LEAF_FLIGHT_CANCELLED_EVENT));
           }}
           onCollectAll={collectLeaves}
         />
@@ -197,6 +195,7 @@ export function MyPlantGarden(props: Props) {
           phrases={props.snapshot.settings.custom_phrases}
           enabled={Boolean(preview.phraseBubble ?? props.speechEnabled)
             && !rakeActive
+            && !cameraFree
             && !treeLabOpen
             && !props.sharingPhoto
             && !props.giftClaiming
@@ -209,6 +208,7 @@ export function MyPlantGarden(props: Props) {
 
       <div className="myplant-garden-controls myplant-garden-controls--top">
         <MyPlantGameButton variant="violet" icon={Pencil} label="Personalizar planta" onClick={props.onCustomize} disabled={previewOnly} />
+        <MyPlantGameButton variant="emerald" icon={Backpack} label="Inventário" title="Inventário" onClick={() => navigate('/myplant/inventory')} />
         <MyPlantGameButton
           variant="blue"
           icon={props.sharingPhoto ? LoaderCircle : Share2}
@@ -229,20 +229,18 @@ export function MyPlantGarden(props: Props) {
         <button
           type="button"
           className="myplant-camera-toggle"
-          aria-label="Abrir controles de enquadramento"
-          aria-expanded={cameraToolsOpen}
-          aria-controls="myplant-camera-panel"
-          onClick={() => setCameraToolsOpen((open) => !open)}
+          aria-label={cameraFree ? 'Sair da câmera livre' : 'Ativar câmera livre'}
+          title={cameraFree ? 'Sair da câmera livre' : 'Câmera livre'}
+          aria-pressed={cameraFree}
+          onClick={() => {
+            setRakeActive(false);
+            setRakeSelectionCount(0);
+            if (rakeActive) window.dispatchEvent(new Event(LEAF_FLIGHT_CANCELLED_EVENT));
+            setCameraFree((active) => !active);
+          }}
         >
           <Camera size={17} aria-hidden="true" />
         </button>
-        {cameraToolsOpen ? (
-          <div id="myplant-camera-panel" className="myplant-camera-panel" role="group" aria-label="Enquadramento da árvore">
-            <button type="button" onClick={() => adjustCamera(1)}><ArrowUp size={16} aria-hidden="true" />Olhar mais alto</button>
-            <button type="button" onClick={() => adjustCamera(-1)}><ArrowDown size={16} aria-hidden="true" />Olhar mais baixo</button>
-            <button type="button" onClick={resetCamera}><LocateFixed size={16} aria-hidden="true" />Recentralizar árvore</button>
-          </div>
-        ) : null}
       </div>
       {props.isAdmin ? <div className="myplant-tree-lab-anchor"><MyPlantTreeLab
         isAdmin

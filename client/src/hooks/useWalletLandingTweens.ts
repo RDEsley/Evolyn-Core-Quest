@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   LEAF_FLIGHT_EVENT,
+  LEAF_FLIGHT_CANCELLED_EVENT,
   type LeafFlightDetail,
   type LeafFlightTone,
 } from '@/lib/leaf-flight';
@@ -175,6 +176,16 @@ export function useWalletLandingTweens(options: {
       holdForFlight(detail.tone, detail.amount);
     };
 
+    const onFlightCancelled = () => {
+      for (const [currency, ch] of [['leaves', leavesChannel], ['golden_leaves', goldenChannel]] as const) {
+        if (!ch.holdingFlight) continue;
+        ch.holdingFlight = false;
+        ch.displayed = null;
+        ch.authoritative = null;
+        setOverride(currency, null);
+      }
+    };
+
     const onWalletChanged = (event: Event) => {
       const detail = (event as CustomEvent<WalletChangedDetail>).detail;
       if (!detail || detail.delta === 0) return;
@@ -197,10 +208,12 @@ export function useWalletLandingTweens(options: {
     };
 
     window.addEventListener(LEAF_FLIGHT_EVENT, onFlight);
+    window.addEventListener(LEAF_FLIGHT_CANCELLED_EVENT, onFlightCancelled);
     window.addEventListener(WALLET_CHANGED_EVENT, onWalletChanged);
     window.addEventListener('abdoria:coins-earned', onCoinsEarned);
     return () => {
       window.removeEventListener(LEAF_FLIGHT_EVENT, onFlight);
+      window.removeEventListener(LEAF_FLIGHT_CANCELLED_EVENT, onFlightCancelled);
       window.removeEventListener(WALLET_CHANGED_EVENT, onWalletChanged);
       window.removeEventListener('abdoria:coins-earned', onCoinsEarned);
       for (const ch of [leavesChannel, goldenChannel]) {

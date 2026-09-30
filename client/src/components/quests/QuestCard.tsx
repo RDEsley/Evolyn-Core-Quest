@@ -13,7 +13,7 @@ import {
   CheckCircle2,
   Gift,
   PartyPopper,
-  Sparkles,
+  Leaf,
   Sun,
 } from 'lucide-react';
 import { useReducedMotion } from 'framer-motion';
@@ -32,6 +32,7 @@ import {
   shouldWipeQuestsOnLoadFailure,
 } from '@shared/quests/load-state';
 import { completesQuestScopeOnClaim } from './quest-claim-celebration';
+import { hasCachedQuests, questCache } from './quest-cache';
 
 type QuestScope = QuestStatus['scope'];
 
@@ -53,25 +54,25 @@ const SCOPE_META: Record<
   daily: {
     label: 'Hoje',
     short: 'Diárias',
-    hint: '3 missões do dia · renovam à meia-noite',
+    hint: 'Renova à meia-noite',
     completeTitle: 'Dia completo!',
-    completeMessage: 'Você coletou as 3 missões de hoje. Volte amanhã para renovar.',
+    completeMessage: 'Todas as missões do dia foram coletadas. Volte amanhã para renovar.',
     Icon: Sun,
   },
   weekly: {
     label: 'Esta semana',
     short: 'Semanais',
-    hint: '3 metas da semana · Seg → Dom',
+    hint: 'Renova na segunda-feira',
     completeTitle: 'Semana concluída!',
-    completeMessage: 'As 3 missões semanais já foram coletadas. Nova rodada na segunda.',
+    completeMessage: 'Todas as missões semanais foram coletadas. Nova rodada na segunda.',
     Icon: CalendarDays,
   },
   monthly: {
     label: 'Este mês',
     short: 'Mensais',
-    hint: '3 desafios do mês · recompensa maior',
+    hint: 'Renova no próximo mês',
     completeTitle: 'Mês concluído!',
-    completeMessage: 'Você coletou os 3 desafios do mês. Novas missões no próximo ciclo.',
+    completeMessage: 'Todos os desafios do mês foram coletados. Novas missões no próximo ciclo.',
     Icon: CalendarRange,
   },
 };
@@ -96,7 +97,7 @@ function MissionPeriodEmpty({
       <p>
         {mode === 'complete'
           ? meta.completeMessage
-          : 'Assim que o período carregar, suas 3 missões aparecem aqui.'}
+          : 'As missões deste período aparecem aqui quando estiverem disponíveis.'}
       </p>
     </div>
   );
@@ -174,10 +175,11 @@ function QuestRow({
   );
 }
 
-export function QuestCard({ compact }: { compact?: boolean }) {
-  const { applyUser } = useAuth();
-  const [quests, setQuests] = useState<QuestStatus[]>([]);
-  const [initialLoading, setInitialLoading] = useState(true);
+export function QuestCard({ compact, onInitialLoadComplete }: { compact?: boolean; onInitialLoadComplete?: () => void }) {
+  const { applyUser, user } = useAuth();
+  const userId = user?.id;
+  const [quests, setQuests] = useState<QuestStatus[]>(() => userId ? questCache.get(userId) ?? [] : []);
+  const [initialLoading, setInitialLoading] = useState(() => !hasCachedQuests(userId));
   const [refreshing, setRefreshing] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [claiming, setClaiming] = useState<string | null>(null);
@@ -186,8 +188,13 @@ export function QuestCard({ compact }: { compact?: boolean }) {
   const trackRef = useRef<HTMLDivElement>(null);
   const paneRefs = useRef<Partial<Record<QuestScope, HTMLElement | null>>>({});
   const scrollingRef = useRef(false);
-  const hasLoadedOnceRef = useRef(false);
+  const hasLoadedOnceRef = useRef(hasCachedQuests(userId));
   const hasQuestsRef = useRef(false);
+  const initialLoadCompleteRef = useRef(onInitialLoadComplete);
+
+  useEffect(() => {
+    initialLoadCompleteRef.current = onInitialLoadComplete;
+  }, [onInitialLoadComplete]);
 
   useEffect(() => {
     hasQuestsRef.current = quests.length > 0;
@@ -205,6 +212,7 @@ export function QuestCard({ compact }: { compact?: boolean }) {
     listQuests()
       .then((next) => {
         setQuests(next);
+        if (userId) questCache.set(userId, next);
         setLoadError(false);
         hasLoadedOnceRef.current = true;
       })
@@ -223,8 +231,9 @@ export function QuestCard({ compact }: { compact?: boolean }) {
       .finally(() => {
         setInitialLoading(false);
         setRefreshing(false);
+        initialLoadCompleteRef.current?.();
       });
-  }, []);
+  }, [userId]);
 
   useEffect(() => {
     reload();
@@ -255,6 +264,7 @@ export function QuestCard({ compact }: { compact?: boolean }) {
       showGameToast(`+${res.xp_ganho} XP pela missão "${quest.title}"!`, { variant: 'success' });
       const completesScope = completesQuestScopeOnClaim(quests, quest.id);
       setQuests((prev) => prev.map((q) => (q.id === quest.id ? { ...q, claimed: true } : q)));
+      if (userId) questCache.set(userId, (questCache.get(userId) ?? quests).map((q) => q.id === quest.id ? { ...q, claimed: true } : q));
       if (completesScope) setCelebrateClaim(true);
       window.dispatchEvent(new Event('evolyn:quests-changed'));
     } catch (err) {
@@ -350,7 +360,7 @@ export function QuestCard({ compact }: { compact?: boolean }) {
     const ready = highlight.progress >= highlight.goal && !highlight.claimed;
     return (
       <div className="glass-card glass-card--xp flex items-center gap-3 p-3">
-        <Sparkles className="shrink-0 text-cyan-500" size={20} />
+        <Leaf className="shrink-0 text-emerald-600" size={20} />
         <div className="min-w-0 flex-1">
           <p className="text-xs font-extrabold text-stone-700">{highlight.title}</p>
           <p className="text-[0.65rem] font-bold text-stone-500">
@@ -447,6 +457,7 @@ export function QuestCard({ compact }: { compact?: boolean }) {
           const claimedCount = items.filter((q) => q.claimed).length;
           const allClaimed = items.length > 0 && claimedCount === items.length;
           const xpTotal = items.reduce((sum, q) => sum + q.xp, 0);
+          const xpCollected = items.filter((q) => q.claimed).reduce((sum, q) => sum + q.xp, 0);
           return (
             <article
               key={scope}
@@ -467,9 +478,12 @@ export function QuestCard({ compact }: { compact?: boolean }) {
                   <p className="missions-board__pane-hint">{meta.hint}</p>
                 </div>
                 <div className="missions-board__pane-stats">
-                  <strong>{claimedCount}/{items.length || 3}</strong>
-                  <small>até {xpTotal} XP</small>
+                  <strong>{claimedCount}/{items.length}</strong>
+                  <small>{xpCollected} / {xpTotal} XP coletados</small>
                 </div>
+              </div>
+              <div className="missions-board__period-progress" role="progressbar" aria-label={`Missões ${meta.short} coletadas`} aria-valuemin={0} aria-valuemax={items.length || 1} aria-valuenow={claimedCount}>
+                <span style={{ width: `${items.length ? claimedCount / items.length * 100 : 0}%` }} />
               </div>
 
               <div className="missions-board__pane-list">

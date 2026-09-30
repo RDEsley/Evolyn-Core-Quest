@@ -53,14 +53,14 @@ describe('RoutineEditorSheet workspace', () => {
     fireEvent.click(screen.getByRole('button', { name: /Ler/ }));
     view.rerender(<Harness activities={[{ ...activity, name: 'Ler diariamente' }]} />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Voltar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Fechar' }));
     expect(confirm).toHaveBeenCalledWith('Descartar a rotina que ainda não foi salva?');
     expect(screen.getByDisplayValue('Rotina da manhã')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Ler/ })).toHaveAttribute('aria-pressed', 'true');
     await waitFor(() => expect(pushState).toHaveBeenCalledTimes(2));
 
     confirm.mockReturnValue(true);
-    fireEvent.click(screen.getByRole('button', { name: 'Voltar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Fechar' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
 });

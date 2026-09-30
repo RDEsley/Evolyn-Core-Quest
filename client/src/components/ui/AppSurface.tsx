@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowLeft } from 'lucide-react';
+import { X } from 'lucide-react';
 
 interface Props {
   open: boolean;
@@ -86,11 +86,13 @@ function syncSurfaceStack() {
 }
 
 /** Large, page-like content that keeps the Evolyn navigation available. */
-export function AppSurface({ open, onClose, children, labelledBy, className = '', showCloseButton = false, closeButtonLabel = 'Voltar' }: Props) {
+export function AppSurface({ open, onClose, children, labelledBy, className = '', showCloseButton = false, closeButtonLabel = 'Fechar' }: Props) {
   const panelRef = useRef<HTMLDivElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef(onClose);
   const dismissRef = useRef<() => void>(() => closeRef.current());
+  const historyIdRef = useRef<string | null>(null);
+  const pendingHistoryCleanupRef = useRef<number | null>(null);
 
   useEffect(() => {
     closeRef.current = onClose;
@@ -98,11 +100,16 @@ export function AppSurface({ open, onClose, children, labelledBy, className = ''
 
   useEffect(() => {
     if (!open) return undefined;
+    if (pendingHistoryCleanupRef.current !== null) {
+      window.clearTimeout(pendingHistoryCleanupRef.current);
+      pendingHistoryCleanupRef.current = null;
+    }
     const panel = panelRef.current;
     const backdrop = backdropRef.current;
     if (!panel || !backdrop) return undefined;
 
-    const historyId = `evolyn-surface-${++nextSurfaceHistoryId}`;
+    const historyId = historyIdRef.current ?? `evolyn-surface-${++nextSurfaceHistoryId}`;
+    historyIdRef.current = historyId;
     const pushHistoryEntry = () => {
       const currentState = window.history.state;
       const baseState = currentState && typeof currentState === 'object' ? currentState : {};
@@ -112,7 +119,7 @@ export function AppSurface({ open, onClose, children, labelledBy, className = ''
         window.location.href,
       );
     };
-    pushHistoryEntry();
+    if (window.history.state?.__evolynSurfaceEntry !== historyId) pushHistoryEntry();
     let historyEntryActive = true;
     let dismissed = false;
     let navigationTarget: HTMLElement | null = null;
@@ -228,8 +235,14 @@ export function AppSurface({ open, onClose, children, labelledBy, className = ''
       window.removeEventListener('popstate', onPopState);
       window.removeEventListener('evolyn:back', onNativeBack);
       if (historyEntryActive && window.history.state?.__evolynSurfaceEntry === historyId) {
-        historyEntryActive = false;
-        window.history.back();
+        // StrictMode replays effects in development. Let the next setup reuse this entry.
+        pendingHistoryCleanupRef.current = window.setTimeout(() => {
+          if (window.history.state?.__evolynSurfaceEntry === historyId) window.history.back();
+          historyIdRef.current = null;
+          pendingHistoryCleanupRef.current = null;
+        }, 0);
+      } else {
+        historyIdRef.current = null;
       }
       dismissRef.current = () => closeRef.current();
       const index = surfaceStack.indexOf(entry);
@@ -263,7 +276,7 @@ export function AppSurface({ open, onClose, children, labelledBy, className = ''
       >
         {showCloseButton ? (
           <button type="button" className="app-surface__close" aria-label={closeButtonLabel} onClick={() => dismissRef.current()}>
-            <ArrowLeft size={17} aria-hidden /> {closeButtonLabel}
+            <X size={20} aria-hidden />
           </button>
         ) : null}
         <div className="app-surface__content">{children}</div>

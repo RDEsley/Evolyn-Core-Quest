@@ -112,7 +112,8 @@ describe('DerivedNotificationCenter', () => {
 
     const toggle = await screen.findByRole('switch', { name: 'Ativar Caminhar' });
     expect(toggle).not.toBeChecked();
-    expect(screen.getByText('Notificações do Evolyn')).toBeInTheDocument();
+    expect(toggle).toHaveClass('game-switch');
+    expect(screen.getByText('Notificações do Sistema')).toBeInTheDocument();
     expect(screen.getByText(/permissão foi negada/i)).toBeInTheDocument();
     expect(screen.queryByText(/rotinas salvas/i)).not.toBeInTheDocument();
     expect(screen.queryByText('Filtros')).not.toBeInTheDocument();
@@ -125,7 +126,7 @@ describe('DerivedNotificationCenter', () => {
 
   it('keeps reminder source requests cached across parent updates', async () => {
     const view = render(<DerivedNotificationCenter activities={[]} updateActivity={vi.fn(async () => activity)} />);
-    await screen.findByRole('heading', { name: 'Notificações do Evolyn' });
+    await screen.findByRole('heading', { name: 'Notificações do Sistema' });
     await waitFor(() => expect(mocks.getMyPlantHome).toHaveBeenCalledTimes(1));
 
     view.rerender(<DerivedNotificationCenter activities={[activity]} updateActivity={vi.fn(async () => activity)} />);
@@ -292,10 +293,15 @@ describe('DerivedNotificationCenter', () => {
     expect(screen.queryByText('Rotinas salvas')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Excluir Beber água' })).not.toBeInTheDocument();
     const personalHeading = screen.getByRole('heading', { name: 'Minhas notificações' });
-    const derivedHeading = await screen.findByRole('heading', { name: 'Notificações do Evolyn' });
+    const derivedHeading = await screen.findByRole('heading', { name: 'Notificações do Sistema' });
     expect(personalHeading.compareDocumentPosition(derivedHeading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(personalHeading.closest('section')).not.toBe(derivedHeading.closest('section'));
+    expect(screen.getByRole('switch', { name: 'Desativar Beber água' })).toHaveClass('game-switch');
+    expect(screen.getByRole('switch', { name: 'Desativar Alongar' })).toHaveClass('game-switch');
 
     fireEvent.click(screen.getByRole('button', { name: 'Editar Beber água' }));
     expect(screen.getByRole('button', { name: /excluir notificação/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Fechar' }));
+    expect(screen.queryByRole('dialog', { name: 'Editar notificação' })).not.toBeInTheDocument();
   });
 });
