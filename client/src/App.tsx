@@ -62,6 +62,7 @@ const AdminPage = recoverLazy('AdminPage', () => import('@/pages/AdminPage'), 'A
 const MyPlantPage = recoverLazy('MyPlantPage', () => import('@/pages/MyPlantPage'), 'MyPlantPage');
 const MyPlantCustomizePage = recoverLazy('MyPlantCustomizePage', () => import('@/pages/MyPlantCustomizePage'), 'MyPlantCustomizePage');
 const MyPlantCollectionPage = recoverLazy('MyPlantCollectionPage', () => import('@/pages/MyPlantCollectionPage'), 'MyPlantCollectionPage');
+const MyPlantInventoryPage = recoverLazy('MyPlantInventoryPage', () => import('@/pages/MyPlantInventoryPage'), 'MyPlantInventoryPage');
 const ActivitiesPage = recoverLazy('ActivitiesPage', () => import('@/pages/ActivitiesPage'), 'ActivitiesPage');
 const NutritionPage = recoverLazy('NutritionPage', () => import('@/pages/NutritionPage'), 'NutritionPage');
 const RemindersPage = recoverLazy('RemindersPage', () => import('@/pages/RemindersPage'), 'RemindersPage');
@@ -204,6 +205,7 @@ export default function App() {
                         />
                         <Route path="myplant/customize" element={<LazyPage><MyPlantCustomizePage /></LazyPage>} />
                         <Route path="myplant/collection" element={<LazyPage><MyPlantCollectionPage /></LazyPage>} />
+                        <Route path="myplant/inventory" element={<LazyPage><MyPlantInventoryPage /></LazyPage>} />
                         <Route
                           path="alimentacao"
                           element={

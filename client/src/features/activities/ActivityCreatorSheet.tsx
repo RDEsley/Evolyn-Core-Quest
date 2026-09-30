@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { AppSurface } from '@/components/ui/AppSurface';
 import { GameButton } from '@/components/ui/GameButton';
+import { GameSwitch } from '@/components/ui/GameSwitch';
 import { PickerField } from '@/components/ui/PickerField';
 import {
   reminderPermissionHint,
@@ -406,12 +407,11 @@ export function ActivityCreatorSheet({
                 </li>
               ) : null}
             </ul>
-            <label className="mt-3 flex items-center gap-2 text-sm font-bold text-stone-700">
-              <input
-                type="checkbox"
+            <div className="mt-3 flex items-center gap-2 text-sm font-bold text-stone-700">
+              <GameSwitch
                 checked={remind}
-                onChange={(event) => {
-                  const next = event.target.checked;
+                ariaLabel="Ativar lembrete"
+                onCheckedChange={(next) => {
                   if (!next) {
                     setRemind(false);
                     setTime('');
@@ -423,8 +423,8 @@ export function ActivityCreatorSheet({
                 }}
                 disabled={!canEnableReminder}
               />
-              Ativar lembrete
-            </label>
+              <span>Ativar lembrete</span>
+            </div>
             {!canEnableReminder ? (
               <p className="mt-1 text-xs font-semibold text-stone-500">
                 Escolha dias da semana na etapa anterior para ativar a notificação.
@@ -450,7 +450,7 @@ export function ActivityCreatorSheet({
         <div className="activity-creator-footer__actions">
           {step > 0 && (
             <GameButton variant="secondary" onClick={goBack}>
-              Voltar
+              Anterior
             </GameButton>
           )}
           {step < STEPS.length - 1 ? (

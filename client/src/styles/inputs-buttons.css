@@ -1,21 +1,66 @@
 /* Inputs no app */
 .game-app .game-select,
 .game-select {
-  padding: 0.6rem 0.75rem;
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--game-ink);
+  min-height: 2.75rem;
+  padding: 0.65rem 2rem 0.65rem 0.85rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: #254333;
   background: #fff;
-  border: 1.5px solid rgba(28, 25, 23, 0.16);
-  border-radius: 0.65rem;
-  box-shadow: var(--shadow-resting);
+  border: 1.5px solid #bfd5c5;
+  border-radius: 0.85rem;
+  box-shadow: 0 2px 8px rgb(28 69 43 / 6%);
   outline: none;
 }
 
 .game-app .game-select:focus,
 .game-select:focus {
-  border-color: #10b981;
-  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15);
+  border-color: #16835b;
+  box-shadow: 0 0 0 3px rgba(22, 131, 91, 0.18);
+}
+
+.game-select:disabled { color: #737f76; background: #f2f4f1; cursor: not-allowed; }
+
+.game-switch {
+  display: inline-grid;
+  flex: 0 0 2.75rem;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+}
+.game-switch__track {
+  position: relative;
+  display: block;
+  width: 2.55rem;
+  height: 1.55rem;
+  border: 1px solid #9caea2;
+  border-radius: 999px;
+  background: #dce5de;
+  transition: background .16s ease, border-color .16s ease;
+}
+.game-switch__thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 1.2rem;
+  height: 1.2rem;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 4px rgb(17 49 31 / 24%);
+  transition: transform .16s ease;
+}
+.game-switch.is-on .game-switch__track { border-color: #168257; background: #168257; }
+.game-switch.is-on .game-switch__thumb { transform: translateX(1rem); }
+.game-switch:focus-visible { outline: 3px solid #70c895; outline-offset: 1px; }
+.game-switch:disabled { cursor: not-allowed; }
+.game-switch:disabled .game-switch__track { border-color: #b9c0b9; background: #e3e6e2; }
+.game-switch:disabled .game-switch__thumb { background: #f5f5f2; }
+@media (prefers-reduced-motion: reduce) {
+  .game-switch__track, .game-switch__thumb { transition: none; }
 }
 
 /* Botão de ícone (configurações, notificações, ações de header) */

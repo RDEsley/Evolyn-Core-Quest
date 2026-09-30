@@ -9,6 +9,7 @@ import { showGameToast } from '@/lib/game-toast';
 import { AppSurface } from '@/components/ui/AppSurface';
 import { Modal } from '@/components/ui/Modal';
 import { GameButton } from '@/components/ui/GameButton';
+import { GameSwitch } from '@/components/ui/GameSwitch';
 import {
   PERSONAL_NOTIFICATION_VERSION,
   generateReminderIntervalTimes,
@@ -165,6 +166,7 @@ export function ReminderCenter({
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
+  const [togglingId, setTogglingId] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<PersonalizedReminder | null>(null);
   const [skipConfirmChecked, setSkipConfirmChecked] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -306,20 +308,28 @@ export function ReminderCenter({
   };
 
   const toggleEnabled = async (reminder: PersonalizedReminder) => {
+    if (togglingId) return;
+    setTogglingId(reminder.id);
     const turningOn = !reminder.enabled;
-    if (turningOn) {
-      const ok = await ensureCanEnableReminder();
-      if (!ok) return;
-    }
-    const next = reminders.map((item) => {
-      if (item.id !== reminder.id) return item;
-      if (turningOn && item.schedule.kind === 'once') {
-        return rescheduleOnceReminderIfSpent(item);
+    try {
+      if (turningOn) {
+        const ok = await ensureCanEnableReminder();
+        if (!ok) return;
       }
-      return { ...item, enabled: !item.enabled, updatedAt: new Date().toISOString() };
-    });
-    await selectionHaptic();
-    await replace(next);
+      const next = reminders.map((item) => {
+        if (item.id !== reminder.id) return item;
+        if (turningOn && item.schedule.kind === 'once') {
+          return rescheduleOnceReminderIfSpent(item);
+        }
+        return { ...item, enabled: !item.enabled, updatedAt: new Date().toISOString() };
+      });
+      await replace(next);
+      void selectionHaptic();
+    } catch {
+      showGameToast('Não foi possível atualizar a notificação.', { variant: 'error' });
+    } finally {
+      setTogglingId(null);
+    }
   };
 
   const applyDraftPatch = (patch: Partial<ReminderDraftSlice>) => {
@@ -398,6 +408,7 @@ export function ReminderCenter({
   };
 
   return (
+    <>
     <section className="personal-notifications">
       <header className="personal-notifications__header">
         <div>
@@ -519,28 +530,20 @@ export function ReminderCenter({
                 <small>{reminder.enabled ? summarizePersonalNotificationSchedule(reminder) : `Desativada · ${summarizePersonalNotificationSchedule(reminder)}`}</small>
               </span>
             </button>
-            <button
-              type="button"
-              role="switch"
-              aria-label={`${reminder.enabled ? 'Desativar' : 'Ativar'} ${reminder.title}`}
-              aria-checked={reminder.enabled}
-              onClick={() => void toggleEnabled(reminder)}
-              className="personal-notification-card__switch"
-            >
-              <span />
-            </button>
+            <GameSwitch checked={reminder.enabled} disabled={Boolean(togglingId)} ariaLabel={`${reminder.enabled ? 'Desativar' : 'Ativar'} ${reminder.title}`} onCheckedChange={() => void toggleEnabled(reminder)} />
             <button
               type="button"
               onClick={() => openEdit(reminder)}
               className="personal-notification-card__action"
               aria-label={`Editar ${reminder.title}`}
+              title={`Editar ${reminder.title}`}
             >
-              <Pencil size={15} aria-hidden /> <span>Editar</span>
+              <Pencil size={18} aria-hidden />
             </button>
           </article>
         ))}
       </div>
-
+    </section>
       <DerivedNotificationCenter activities={activities} updateActivity={updateActivity} />
 
       <Modal
@@ -605,6 +608,6 @@ export function ReminderCenter({
           </div>
         </div>
       </Modal>
-    </section>
+    </>
   );
 }

@@ -1,0 +1,28 @@
+.myplant-inventory { min-height: calc(100dvh - var(--top-navbar-height, 4.25rem)); padding: 1rem .85rem calc(var(--bottom-nav-height, 5.25rem) + env(safe-area-inset-bottom, 0px) + 1.2rem); color: #244437; background: linear-gradient(180deg, #f3f9f1, #eaf5ed 45%, #f7faf3); }
+.myplant-inventory__inner { width: min(100%, 46rem); margin-inline: auto; }
+.myplant-inventory__header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.myplant-inventory__header span { color: #218162; font-size: .66rem; font-weight: 850; letter-spacing: .08em; text-transform: uppercase; }
+.myplant-inventory__header h1 { margin: .12rem 0 0; font-size: clamp(1.45rem, 5vw, 1.8rem); font-weight: 950; line-height: 1.15; }
+.myplant-inventory__close { display: grid; flex: none; width: 2.75rem; height: 2.75rem; place-items: center; border: 1px solid #cfe3d4; border-radius: 50%; color: #205740; background: #fff; box-shadow: 0 5px 16px rgb(29 73 46 / 10%); }
+.myplant-inventory__close:focus-visible,.myplant-inventory__collection:focus-visible { outline: 3px solid #4ab48a; outline-offset: 3px; }
+.myplant-inventory__intro { margin: .55rem 0 1.25rem; color: #63796a; font-size: .84rem; }
+.myplant-inventory__section { margin-top: 1rem; }
+.myplant-inventory__section-heading { display: flex; align-items: center; gap: .5rem; margin-bottom: .55rem; color: #237c5c; }
+.myplant-inventory__section-heading h2 { margin: 0; font-size: .9rem; font-weight: 900; }
+.myplant-inventory__item { display: grid; grid-template-columns: 3rem minmax(0, 1fr) auto; align-items: start; gap: .65rem; border: 1px solid #d7e9db; border-radius: 1.15rem; padding: .85rem; background: #fffefa; box-shadow: 0 5px 16px rgb(27 73 42 / 7%); }
+.myplant-inventory__item-icon { display: grid; width: 3rem; height: 3rem; place-items: center; border-radius: .9rem; color: #397e9b; background: linear-gradient(145deg, #dff5ff, #bce5f1); }
+.myplant-inventory__item-copy h3 { margin: .12rem 0 .2rem; font-size: .9rem; font-weight: 900; }
+.myplant-inventory__item-copy p { margin: 0; color: #64776a; font-size: .74rem; line-height: 1.45; }
+.myplant-inventory__quantity { border: 1px solid #c8e3d3; border-radius: 999px; padding: .2rem .5rem; color: #1f7653; background: #eff8f0; font-size: .78rem; white-space: nowrap; }
+.myplant-inventory__item-setting { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: .6rem; border-top: 1px solid #e7eee6; padding-top: .7rem; }
+.myplant-inventory__item-setting > div { display: grid; gap: .12rem; }
+.myplant-inventory__item-setting strong { font-size: .76rem; }
+.myplant-inventory__item-setting span { color: #698070; font-size: .68rem; }
+.myplant-inventory__empty { display: flex; min-height: 4.1rem; align-items: center; gap: .75rem; border: 1px dashed #bbd9c4; border-radius: 1rem; padding: .8rem; color: #4e8365; background: rgb(255 255 255 / 58%); }
+.myplant-inventory__empty p { margin: 0; color: #597360; font-size: .78rem; line-height: 1.4; }
+.myplant-inventory__collection { display: flex; width: 100%; min-height: 3.5rem; align-items: center; justify-content: space-between; gap: .75rem; margin-top: 1.2rem; border: 1px solid #d2e5d8; border-radius: 1rem; padding: .72rem .85rem; color: #28694d; background: #fffefa; text-align: left; }
+.myplant-inventory__collection span { display: grid; gap: .12rem; }
+.myplant-inventory__collection strong { font-size: .8rem; }
+.myplant-inventory__collection small { color: #67806c; font-size: .7rem; }
+.myplant-inventory__error { color: #9c392f; font-size: .78rem; font-weight: 700; }
+@media (min-width: 768px) { .myplant-inventory { padding: 1.5rem 1.25rem 2rem; } }

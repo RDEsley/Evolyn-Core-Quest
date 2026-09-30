@@ -4,11 +4,15 @@ import LottieRenderer from './LottieRenderer';
 
 const animation = vi.hoisted(() => ({ pause: vi.fn(), play: vi.fn(), addEventListener: vi.fn(), removeEventListener: vi.fn() }));
 const setSpeed = vi.hoisted(() => vi.fn());
-vi.mock('lottie-react', () => ({ useLottie: () => ({ View: null, setSpeed, animationItem: animation }) }));
+const lottieOptions = vi.hoisted(() => ({ current: null as { onComplete?: () => void } | null }));
+vi.mock('lottie-react', () => ({ useLottie: (options: { onComplete?: () => void }) => {
+  lottieOptions.current = options;
+  return { View: null, setSpeed, animationItem: animation };
+} }));
 
 describe('Lottie animation lifecycle', () => {
   afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.clearAllMocks(); });
-  it('suspends looping animation offscreen and cleans the observer and completion listener', () => {
+  it('suspends looping animation offscreen and lets lottie-react own the completion listener', () => {
     let notify!: IntersectionObserverCallback;
     const disconnect = vi.fn();
     vi.stubGlobal('IntersectionObserver', class {
@@ -22,9 +26,10 @@ describe('Lottie animation lifecycle', () => {
     expect(animation.pause).toHaveBeenCalledOnce();
     const onComplete = vi.fn();
     rerender(<LottieRenderer data={{}} loop={false} onComplete={onComplete} />);
-    expect(animation.addEventListener).toHaveBeenCalledWith('complete', expect.any(Function));
+    expect(lottieOptions.current?.onComplete).toBe(onComplete);
+    expect(animation.addEventListener).not.toHaveBeenCalled();
     unmount();
-    expect(animation.removeEventListener).toHaveBeenCalledWith('complete', expect.any(Function));
+    expect(animation.removeEventListener).not.toHaveBeenCalled();
     expect(disconnect).toHaveBeenCalled();
   });
   it('pauses when backgrounded and resumes on visibility without recreating the player', () => {

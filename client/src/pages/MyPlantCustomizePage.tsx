@@ -22,6 +22,8 @@ export function MyPlantCustomizePage() {
   const navigate = useNavigate();
   const { applyUser } = useAuth();
   const purchaseKey = useRef<string | null>(null);
+  const addPhraseButtonRef = useRef<HTMLButtonElement>(null);
+  const cancelSlotButtonRef = useRef<HTMLButtonElement>(null);
   const [snapshot, setSnapshot] = useState<PlantHomeSnapshot | null>(null);
   const [slotCatalog, setSlotCatalog] = useState<Awaited<ReturnType<typeof getMyPlantPhraseSlotCatalog>> | null>(null);
   const [name, setName] = useState('');
@@ -31,6 +33,7 @@ export function MyPlantCustomizePage() {
   const [purchasingSlot, setPurchasingSlot] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [loadError, setLoadError] = useState(false);
+  const [showSlotDialog, setShowSlotDialog] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -56,8 +59,15 @@ export function MyPlantCustomizePage() {
     return () => window.clearTimeout(timer);
   }, [message]);
 
+  useEffect(() => {
+    if (!showSlotDialog) return undefined;
+    const addPhraseButton = addPhraseButtonRef.current;
+    cancelSlotButtonRef.current?.focus();
+    return () => addPhraseButton?.focus();
+  }, [showSlotDialog]);
+
   const saveName = async () => {
-    if (!snapshot || savingName) return;
+    if (!snapshot || savingName || name.trim() === snapshot.display_name) return;
     setSavingName(true);
     try {
       const result = await renameMyPlant(snapshot.plant_id, name);
@@ -103,17 +113,17 @@ export function MyPlantCustomizePage() {
     if (!price || nextSlot > slotCatalog.max_capacity) return;
     const currencyLabel = price.currency === 'leaves' ? 'Folhas' : 'Folhas douradas';
     const formattedPrice = new Intl.NumberFormat('pt-BR').format(price.amount);
-    if (!window.confirm(`Liberar o espaço ${nextSlot} para uma frase custa ${formattedPrice} ${currencyLabel}. Deseja continuar?`)) return;
-
     setPurchasingSlot(true);
     try {
       const key = purchaseKey.current ?? (purchaseKey.current = crypto.randomUUID());
       const result = await purchaseMyPlantPhraseSlot(key);
       if (result.status === 'insufficient_balance') {
+        setShowSlotDialog(false);
         setMessage(`Saldo insuficiente. O próximo espaço custa ${formattedPrice} ${currencyLabel}.`);
         return;
       }
       if (result.status === 'max_capacity') {
+        setShowSlotDialog(false);
         setMessage('Sua árvore já tem todos os espaços disponíveis.');
         setSlotCatalog((current) => current ? { ...current, capacity: result.phrase_capacity } : current);
         return;
@@ -121,6 +131,7 @@ export function MyPlantCustomizePage() {
 
       purchaseKey.current = null;
       setSnapshot((current) => current ? { ...current, settings: result.settings } : current);
+      setShowSlotDialog(false);
       setSlotCatalog((current) => current ? { ...current, capacity: result.settings.custom_phrase_capacity } : current);
       setPhrases((current) => current.length < result.settings.custom_phrase_capacity ? [...current, ''] : current);
       if (result.user) applyUser(result.user);
@@ -154,6 +165,10 @@ export function MyPlantCustomizePage() {
   const phraseCount = phrases.filter((phrase) => phrase.trim().length > 0).length;
   const phraseCapacity = snapshot.settings.custom_phrase_capacity ?? DEFAULT_CUSTOM_PLANT_PHRASE_CAPACITY;
   const nextSlotPrice = slotCatalog?.prices.find((item) => item.slot === phraseCapacity + 1);
+  const savedPhrases = snapshot.settings.custom_phrases.length > 0 ? snapshot.settings.custom_phrases : DEFAULT_MYPLANT_PHRASES;
+  const phrasesDirty = JSON.stringify(phrases) !== JSON.stringify(savedPhrases);
+  const nameDirty = name.trim() !== snapshot.display_name;
+  const slotCurrency = nextSlotPrice?.currency === 'golden_leaves' ? 'Folhas douradas' : 'Folhas';
   return (
     <main className="myplant-subpage myplant-subpage--customize">
       <header className="myplant-subpage__top">
@@ -190,7 +205,7 @@ export function MyPlantCustomizePage() {
         <label htmlFor="plant-name">Nome</label>
         <input id="plant-name" value={name} maxLength={24} onChange={(event) => setName(event.target.value)} />
         <small>2 a 24 caracteres. Letras, números, espaços, ponto, hífen e apóstrofo.</small>
-        <button type="button" disabled={savingName || name.trim() === snapshot.display_name} onClick={() => void saveName()}>
+        <button type="button" disabled={savingName || !nameDirty} onClick={() => void saveName()}>
           <Check size={16} aria-hidden /> {savingName ? 'Salvando…' : 'Salvar nome'}
         </button>
       </section>
@@ -198,7 +213,12 @@ export function MyPlantCustomizePage() {
       <section className="myplant-phrases-form" aria-labelledby="myplant-phrases-title">
         <div className="myplant-phrases-form__heading">
           <div><span>Pequenas mensagens, sem áudio</span><h2 id="myplant-phrases-title">Frases da árvore</h2></div>
-          <span>{phraseCount}/{phraseCapacity}</span>
+          <div className="myplant-phrases-form__heading-actions">
+            <span>{phraseCount}/{phraseCapacity}</span>
+            <button type="button" className="myplant-phrases-form__reset" onClick={restoreDefaultPhrases} aria-label="Restaurar frases padrão" title="Restaurar frases padrão">
+              <RotateCcw size={17} aria-hidden />
+            </button>
+          </div>
         </div>
         <p>Uma frase aparece de vez em quando durante o cuidado. Você pode trocar ou restaurar as frases padrão.</p>
         <div className="myplant-phrase-list">
@@ -220,28 +240,34 @@ export function MyPlantCustomizePage() {
         </div>
         <div className="myplant-phrases-form__actions">
           <button
+            ref={addPhraseButtonRef}
             type="button"
             className="myplant-phrases-form__secondary"
-            disabled={phrases.length >= phraseCapacity || savingPhrases || purchasingSlot}
-            onClick={() => setPhrases((current) => [...current, ''])}
+            disabled={savingPhrases || purchasingSlot || (phrases.length >= phraseCapacity && !nextSlotPrice)}
+            onClick={() => phrases.length >= phraseCapacity ? setShowSlotDialog(true) : setPhrases((current) => [...current, ''])}
           >
             <Plus size={16} aria-hidden /> Adicionar frase
           </button>
-          <button type="button" className="myplant-phrases-form__reset" onClick={restoreDefaultPhrases} aria-label="Restaurar frases padrão" title="Restaurar frases padrão">
-            <RotateCcw size={16} aria-hidden />
-            Restaurar padrão
-          </button>
-          <button type="button" disabled={savingPhrases || purchasingSlot} onClick={() => void savePhrases()}>
+          <button type="button" disabled={savingPhrases || purchasingSlot || !phrasesDirty} onClick={() => void savePhrases()}>
             <Check size={16} aria-hidden /> {savingPhrases ? 'Salvando…' : 'Salvar frases'}
           </button>
         </div>
-        {nextSlotPrice ? (
-          <button type="button" className="myplant-phrase-slot-purchase" disabled={purchasingSlot || savingPhrases} onClick={() => void purchaseNextPhraseSlot()}>
-            <Plus size={17} aria-hidden />
-            {purchasingSlot ? 'Liberando espaço…' : `Liberar espaço ${phraseCapacity + 1} · ${new Intl.NumberFormat('pt-BR').format(nextSlotPrice.amount)} ${nextSlotPrice.currency === 'leaves' ? 'Folhas' : 'Folhas douradas'}`}
-          </button>
-        ) : null}
+        {!nextSlotPrice && phraseCapacity >= MAX_CUSTOM_PLANT_PHRASES ? <small>Todos os 15 espaços estão disponíveis.</small> : null}
       </section>
+      {showSlotDialog && nextSlotPrice ? (
+        <div className="myplant-slot-dialog-backdrop" onClick={() => !purchasingSlot && setShowSlotDialog(false)}>
+          <div className="myplant-slot-dialog" role="dialog" aria-modal="true" aria-labelledby="myplant-slot-dialog-title" onClick={(event) => event.stopPropagation()} onKeyDown={(event) => { if (event.key === 'Escape' && !purchasingSlot) setShowSlotDialog(false); }}>
+            <span className="myplant-slot-dialog__eyebrow">Frases da árvore</span>
+            <h2 id="myplant-slot-dialog-title">Desbloquear {phraseCapacity + 1}ª frase</h2>
+            <p>Mais um espaço para dar voz à sua árvore.</p>
+            <strong className={nextSlotPrice.currency === 'golden_leaves' ? 'is-golden' : ''}>{new Intl.NumberFormat('pt-BR').format(nextSlotPrice.amount)} {slotCurrency}</strong>
+            <div className="myplant-slot-dialog__actions">
+              <button ref={cancelSlotButtonRef} type="button" disabled={purchasingSlot} onClick={() => setShowSlotDialog(false)}>Cancelar</button>
+              <button type="button" disabled={purchasingSlot} onClick={() => void purchaseNextPhraseSlot()}>{purchasingSlot ? 'Desbloqueando…' : 'Desbloquear'}</button>
+            </div>
+          </div>
+        </div>
+      ) : null}
       {message ? <p className="myplant-subpage-status" role="status">{message}</p> : null}
     </main>
   );

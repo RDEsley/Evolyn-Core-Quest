@@ -2,6 +2,7 @@
 
 export const LEAF_FLIGHT_EVENT = 'evolyn:leaf-flight';
 export const LEAF_FLIGHT_LANDED_EVENT = 'evolyn:leaf-flight-landed';
+export const LEAF_FLIGHT_CANCELLED_EVENT = 'evolyn:leaf-flight-cancelled';
 export const LEAF_TARGET_ATTR = 'data-leaf-target';
 export const GOLDEN_LEAF_TARGET_ATTR = 'data-golden-leaf-target';
 

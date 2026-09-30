@@ -27,12 +27,15 @@ interface Props {
   onCollectPassive?: (leafIds: string[], origins: LeafFlightSpawn[]) => void;
   onRakeFinished?: () => void;
   onRakeSelectionChange?: (count: number) => void;
+  onRakeTouch?: (origins: LeafFlightSpawn[]) => void;
+  onRakeCancelled?: () => void;
   onCollectButterfly?: () => void;
   onCollectGift?: (giftId: string, origin: HTMLElement) => void;
   staticRender?: boolean;
   background?: GardenTime;
   cameraOffsetY?: number;
   cameraResetKey?: number;
+  cameraFree?: boolean;
   onCaptureReady?: (capture: (() => Promise<string | null>) | null) => void;
   onRendererReady?: () => void;
   children?: ReactNode;
@@ -59,12 +62,15 @@ export function MyPlantScene({
   onCollectPassive,
   onRakeFinished,
   onRakeSelectionChange,
+  onRakeTouch,
+  onRakeCancelled,
   onCollectButterfly,
   onCollectGift,
   staticRender = false,
   background = 'day',
   cameraOffsetY = 0,
   cameraResetKey = 0,
+  cameraFree = false,
   onCaptureReady,
   onRendererReady,
   children,
@@ -136,7 +142,7 @@ export function MyPlantScene({
   return (
     <div
       ref={sceneRef}
-      className={['myplant-scene', `myplant-scene--${reaction}`, staticRender && 'myplant-scene--static', !documentVisible && 'myplant-scene--paused', rakeActive && 'myplant-scene--raking', className].filter(Boolean).join(' ')}
+      className={['myplant-scene', `myplant-scene--${reaction}`, staticRender && 'myplant-scene--static', !documentVisible && 'myplant-scene--paused', rakeActive && 'myplant-scene--raking', cameraFree && 'myplant-scene--camera-free', className].filter(Boolean).join(' ')}
       data-growth-day={day}
       data-motion={animated ? 'animated' : 'static'}
       style={{ '--water-progress': Math.max(0, Math.min(1, waterProgress)) } as CSSProperties}
@@ -152,6 +158,7 @@ export function MyPlantScene({
           background={background}
           cameraOffsetY={cameraOffsetY}
           cameraResetKey={cameraResetKey}
+          cameraFree={cameraFree}
           reaction={reaction}
           waterProgress={waterProgress}
           waterAmountMl={waterAmountMl}
@@ -166,6 +173,8 @@ export function MyPlantScene({
           onRakeFinished={onRakeFinished}
           onRakeCursorChange={updateRakeCursor}
           onRakeSelectionChange={onRakeSelectionChange}
+          onRakeTouch={onRakeTouch}
+          onRakeCancelled={onRakeCancelled}
           onCollectButterfly={onCollectButterfly}
           onCollectGift={onCollectGift}
           animated={animated}

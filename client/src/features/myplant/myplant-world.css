@@ -563,9 +563,7 @@
 .myplant-page .myplant-settings__goal { border-color: #dce8dc; border-radius: 1rem; padding: .7rem; color: #315243; background: linear-gradient(145deg, #fff, #f6fbf3); box-shadow: 0 4px 11px rgb(42 90 61 / 5%), inset 0 1px 0 #fff; backdrop-filter: none; }
 .myplant-page .myplant-settings__toggle > span > svg { color: #24916b; }
 .myplant-page .myplant-settings__toggle small { color: #73857a; }
-.myplant-page .myplant-reminders-view .myplant-settings input[type='time'],
-.myplant-page .myplant-reminders-view .myplant-settings select { min-height: 2.65rem; border-color: #d1e1d4; border-radius: .75rem; color: #294b3a; background: #fff; box-shadow: inset 0 1px 2px rgb(29 65 45 / 5%); font-size: .72rem; }
-.myplant-page .myplant-reminders-view .myplant-settings input[type='checkbox'] { accent-color: #17815e; filter: none; }
+.myplant-page .myplant-reminders-view .myplant-settings input[type='time'] { min-height: 2.75rem; border-color: #d1e1d4; border-radius: .75rem; color: #294b3a; background: #fff; box-shadow: inset 0 1px 2px rgb(29 65 45 / 5%); font-size: 1rem; }
 .myplant-page .myplant-water-goal { border-color: #dceadd; border-radius: 1rem; padding: .78rem; color: #254538; background: #f8fcf6; box-shadow: 0 5px 13px rgb(42 91 60 / 6%); }
 .myplant-page .myplant-water-goal legend { color: #345b46; font-size: .74rem; font-weight: 850; }
 .myplant-page .myplant-water-goal__modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .35rem; }
@@ -573,7 +571,7 @@
 .myplant-page .myplant-water-goal__modes button svg { flex: 0 0 auto; width: .85rem; height: .85rem; }
 .myplant-page .myplant-water-goal__custom input,
 .myplant-page .myplant-water-goal__standard select { min-height: 2.65rem; border: 1px solid #d1e1d4; border-radius: .75rem; padding: .45rem .55rem; background: #fff; }
-.myplant-page .myplant-settings__status { color: #65806f; font-size: .62rem; text-shadow: none; }
+.myplant-page .myplant-settings__status { color: #65806f; font-size: .69rem; text-shadow: none; }
 .myplant-page .myplant-reminders-view { scroll-margin-top: calc(var(--top-navbar-height, 4.4rem) + .8rem); scroll-margin-bottom: calc(var(--bottom-nav-height, 5.25rem) + 1rem); }
 
 @media (max-width: 370px) {
@@ -585,7 +583,7 @@
   .myplant-page .myplant-reminders-view__head > span { width: 2.3rem; height: 2.3rem; }
   .myplant-page .myplant-reminders-view__head p { font-size: .58rem; }
   .myplant-page .myplant-settings__toggle, .myplant-page .myplant-settings__pair > label, .myplant-page .myplant-settings__goal { padding: .52rem; }
-  .myplant-page .myplant-reminders-view .myplant-settings input[type='time'], .myplant-page .myplant-reminders-view .myplant-settings select { min-height: 2.35rem; font-size: .62rem; }
+  .myplant-page .myplant-reminders-view .myplant-settings input[type='time'] { min-height: 2.75rem; font-size: .88rem; }
   .myplant-page .myplant-water-goal__modes { gap: .22rem; }
   .myplant-page .myplant-water-goal__modes button { font-size: .55rem; }
   .myplant-care-summary { gap: .5rem; padding: .65rem; }
@@ -694,10 +692,6 @@
 .myplant-water-button:disabled { color: #f4ffff; background: linear-gradient(145deg, #65bcc2, #448f99); box-shadow: 0 4px 0 #426d71, 0 8px 16px rgb(12 83 101 / 15%); }
 .myplant-tree-speech { position: absolute; z-index: 18; top: 0; left: 0; width: max-content; max-width: min(78%, 19rem); transform: translate(-50%, -100%); border: 1px solid rgb(255 255 255 / 91%); border-radius: 1rem 1rem 1rem .35rem; padding: .5rem .72rem; color: #315643; background: rgb(251 255 246 / 92%); box-shadow: 0 7px 20px rgb(32 76 48 / 13%); font-size: .68rem; font-weight: 780; line-height: 1.35; text-align: center; pointer-events: none; animation: myplant-speech-in .3s ease-out both; }
 @keyframes myplant-speech-in { from { opacity: 0; transform: translate(-50%, calc(-100% + .35rem)) scale(.97); } to { opacity: 1; transform: translate(-50%, -100%) scale(1); } }
-.myplant-camera-panel { position: absolute; z-index: 30; top: calc(100% + .45rem); left: 0; display: grid; min-width: 11.5rem; gap: .25rem; border: 1px solid rgb(255 255 255 / 84%); border-radius: 1rem; padding: .35rem; background: rgb(248 255 249 / 96%); box-shadow: 0 10px 26px rgb(32 76 48 / 18%); backdrop-filter: blur(12px); }
-.myplant-camera-panel button { display: flex !important; width: 100% !important; min-height: 2.8rem; height: auto !important; align-items: center; justify-content: flex-start; gap: .55rem; border: 0; border-radius: .7rem; padding: .45rem .55rem; color: #245743; background: transparent; font: inherit; font-size: .72rem; font-weight: 800; text-align: left; }
-.myplant-camera-panel button:hover { background: #eaf6eb; }
-.myplant-camera-panel button:focus-visible { outline: 3px solid #178764; outline-offset: 1px; }
 
 @media (max-width: 370px) {
   .myplant-garden-controls { top: 5.2rem; gap: .36rem; }
@@ -757,4 +751,32 @@
 }
 @media (min-width: 768px) {
   .myplant-ground-leaves { bottom: 1rem; left: 1rem; }
+}
+
+.myplant-scene--camera-free,
+.myplant-scene--camera-free .myplant-world__canvas,
+.myplant-scene--camera-free .myplant-world__canvas canvas { touch-action: none !important; overscroll-behavior: contain; }
+.myplant-scene--camera-free .myplant-world__canvas canvas { cursor: grab; }
+.myplant-scene--camera-free .myplant-world__canvas canvas:active { cursor: grabbing; }
+.myplant-world[data-camera-free="true"] .myplant-world__gift-hit-target,
+.myplant-world[data-camera-free="true"] .myplant-world__butterfly-hit-target { pointer-events: none; }
+.myplant-camera-toggle { background: linear-gradient(145deg, #6eddeb, #258ca8 68%, #176c88); }
+.myplant-camera-toggle[aria-pressed="true"] { background: linear-gradient(145deg, #d0fff5, #21b1a4 60%, #08766f); box-shadow: 0 3px 0 #07594f, 0 0 0 4px rgb(130 255 224 / 46%), 0 8px 20px rgb(11 100 91 / 28%); transform: translateY(2px); }
+.myplant-camera-toggle[aria-pressed="true"] svg { transform: rotate(-10deg) scale(1.08); }
+.myplant-garden-controls--top { gap: .62rem; }
+.myplant-garden-controls--music { gap: .62rem; }
+.myplant-ground-leaves__count { display: none; }
+.myplant-ground-leaves--raking .myplant-ground-leaves__action { background: linear-gradient(145deg, #e8f8d2, #a9d58d 65%, #73a967); color: #225339; box-shadow: 0 3px 0 #54814e, 0 7px 15px rgb(34 85 53 / 18%), inset 0 1px 0 #fff; }
+.myplant-ground-leaves__dock { display: grid; width: 1.35rem; height: 1.35rem; place-items: center; border: 2px dashed #3b8054; border-radius: .4rem; font-size: 1rem; font-weight: 900; line-height: 1; }
+.myplant-ground-leaves__status { width: max-content; max-width: min(54vw, 13rem); white-space: normal; }
+@media (max-width: 420px) {
+  .myplant-garden-controls { top: 5.15rem; }
+  .myplant-garden-controls button, .myplant-music-button { width: 2.55rem; height: 2.55rem; }
+  .myplant-garden-controls--top, .myplant-garden-controls--music { gap: .34rem; }
+  .myplant-garden-controls--top { right: .4rem; }
+  .myplant-garden-controls--music { left: .4rem; }
+  .myplant-tree-lab-anchor { top: 8.1rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .myplant-camera-toggle[aria-pressed="true"] svg { transform: none; }
 }

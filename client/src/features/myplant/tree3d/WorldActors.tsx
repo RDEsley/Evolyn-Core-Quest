@@ -7,7 +7,7 @@ import type { TreePalette } from './tree3d.types';
 import { isBeeActorVisible, stepBeeRevealProgress } from '../bee-boost';
 import { projectNdcToScreen } from './screen-projection';
 import { findLeavesTouchedBySweep } from '../rake-collision';
-import { buildPassiveLeaves, type PassiveLeafVisual } from '../pending-leaf-layout';
+import { buildPassiveLeaves } from '../pending-leaf-layout';
 
 function stableHash(seed: string) {
   let value = 2166136261;
@@ -220,6 +220,8 @@ export function PassiveLeafVoxels({
   onRakeFinished,
   onRakeCursorChange,
   onSelectionChange,
+  onRakeTouch,
+  onRakeCancelled,
 }: {
   seed: string;
   leaves: PlantPendingLeaf[];
@@ -230,6 +232,8 @@ export function PassiveLeafVoxels({
   onRakeFinished?: () => void;
   onRakeCursorChange?: (point: { x: number; y: number } | null) => void;
   onSelectionChange?: (count: number) => void;
+  onRakeTouch?: (origins: LeafFlightSpawn[]) => void;
+  onRakeCancelled?: () => void;
 }) {
   const meshRef = useRef<InstancedMesh>(null);
   const selectedIdsRef = useRef(new Set<string>());
@@ -242,6 +246,7 @@ export function PassiveLeafVoxels({
   useLayoutEffect(() => {
     const mesh = meshRef.current;
     if (!mesh) return;
+    if (busy && !rakeActive && selectedIdsRef.current.size > 0) return;
     const instance = new Object3D();
     leaves.forEach((leaf, index) => {
       instance.position.set(...leaf.position);
@@ -254,7 +259,7 @@ export function PassiveLeafVoxels({
     mesh.count = leaves.length;
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-  }, [leaves, palette.accent, palette.leaves]);
+  }, [busy, leaves, palette.accent, palette.leaves, rakeActive]);
 
   const projectedLeaves = useCallback(() => {
     const mesh = meshRef.current;
@@ -272,25 +277,51 @@ export function PassiveLeafVoxels({
     });
   }, [camera, gl, leaves]);
 
+  const originsForIds = useCallback((ids: string[]): LeafFlightSpawn[] => {
+    const mesh = meshRef.current;
+    if (!mesh) return [];
+    mesh.updateWorldMatrix(true, false);
+    const bounds = gl.domElement.getBoundingClientRect();
+    return ids.flatMap((id) => {
+      const leaf = leaves[indexById.get(id) ?? -1];
+      if (!leaf) return [];
+      const point = mesh.localToWorld(new Vector3(...leaf.position)).project(camera);
+      const size = 22;
+      return [{ rect: {
+        left: bounds.left + ((point.x + 1) * bounds.width) / 2 - size / 2,
+        top: bounds.top + ((1 - point.y) * bounds.height) / 2 - size / 2,
+        width: size,
+        height: size,
+      }, tone: leaf.tone } satisfies LeafFlightSpawn];
+    });
+  }, [camera, gl, indexById, leaves]);
+
   const markSelected = useCallback((ids: string[]) => {
     const mesh = meshRef.current;
     if (!mesh || ids.length === 0) return;
     let changed = false;
+    const freshIds: string[] = [];
     for (const id of ids) {
       if (selectedIdsRef.current.has(id)) continue;
       const index = indexById.get(id);
       if (index === undefined) continue;
       selectedIdsRef.current.add(id);
-      mesh.setColorAt(index, new Color('#fff0a6'));
+      freshIds.push(id);
+      const hidden = new Object3D();
+      hidden.position.set(...leaves[index]!.position);
+      hidden.scale.setScalar(0.001);
+      hidden.updateMatrix();
+      mesh.setMatrixAt(index, hidden.matrix);
       changed = true;
     }
-    if (changed && mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    if (changed) mesh.instanceMatrix.needsUpdate = true;
     if (changed) onSelectionChange?.(selectedIdsRef.current.size);
-  }, [indexById, onSelectionChange]);
+    if (freshIds.length > 0) onRakeTouch?.(originsForIds(freshIds));
+  }, [indexById, leaves, onRakeTouch, onSelectionChange, originsForIds]);
 
   const updateRakePath = useCallback((point: { x: number; y: number }) => {
     const previous = lastPointerRef.current ?? point;
-    const newlyTouched = findLeavesTouchedBySweep(projectedLeaves(), previous, point, 18);
+    const newlyTouched = findLeavesTouchedBySweep(projectedLeaves(), previous, point, 21);
     markSelected(newlyTouched);
     lastPointerRef.current = point;
     onRakeCursorChange?.(point);
@@ -309,30 +340,14 @@ export function PassiveLeafVoxels({
     if (pointerIdRef.current !== pointerId) return;
     if (!cancelled && finalPoint) updateRakePath(finalPoint);
     const ids = [...selectedIdsRef.current];
-    const mesh = meshRef.current;
-    const bounds = gl.domElement.getBoundingClientRect();
-    const origins = ids.flatMap((id) => {
-      const index = indexById.get(id);
-      const leaf: PassiveLeafVisual | undefined = leaves[index ?? -1];
-      if (!leaf || !mesh) return [];
-      const point = mesh.localToWorld(new Vector3(...leaf.position)).project(camera);
-      const size = 22;
-      return [{
-        rect: {
-          left: bounds.left + ((point.x + 1) * bounds.width) / 2 - size / 2,
-          top: bounds.top + ((1 - point.y) * bounds.height) / 2 - size / 2,
-          width: size,
-          height: size,
-        },
-        tone: leaf.tone,
-      } satisfies LeafFlightSpawn];
-    });
+    const origins = originsForIds(ids);
     pointerIdRef.current = null;
     lastPointerRef.current = null;
     onRakeCursorChange?.(null);
     if (!cancelled && ids.length > 0) onCollect?.(ids, origins);
+    if (cancelled && ids.length > 0) onRakeCancelled?.();
     onRakeFinished?.();
-  }, [camera, gl, indexById, leaves, onCollect, onRakeCursorChange, onRakeFinished, updateRakePath]);
+  }, [onCollect, onRakeCancelled, onRakeCursorChange, onRakeFinished, originsForIds, updateRakePath]);
 
   useEffect(() => {
     if (!rakeActive) return;
@@ -353,7 +368,7 @@ export function PassiveLeafVoxels({
   }, [completeSweep, rakeActive, updateRakePath]);
 
   useEffect(() => {
-    if (rakeActive) return;
+    if (rakeActive || busy) return;
     pointerIdRef.current = null;
     lastPointerRef.current = null;
     selectedIdsRef.current.clear();
@@ -366,7 +381,7 @@ export function PassiveLeafVoxels({
     }
     onRakeCursorChange?.(null);
     onSelectionChange?.(0);
-  }, [leaves, onRakeCursorChange, onSelectionChange, palette.accent, palette.leaves, rakeActive]);
+  }, [busy, leaves, onRakeCursorChange, onSelectionChange, palette.accent, palette.leaves, rakeActive]);
 
   if (leaves.length === 0) return null;
   return (

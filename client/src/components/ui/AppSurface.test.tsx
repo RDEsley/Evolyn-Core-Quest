@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { useState } from 'react';
+import { StrictMode, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AppSurface } from './AppSurface';
 
@@ -52,6 +52,18 @@ describe('AppSurface', () => {
     expect(main).toHaveProperty('inert', false);
     expect(document.body.style.overflow).toBe('');
     expect(opener).toHaveFocus();
+  });
+
+  it('mantém o workspace aberto durante o replay de efeitos do StrictMode', async () => {
+    const back = vi.spyOn(window.history, 'back').mockImplementation(() => {});
+    render(<StrictMode><AppSurfaceHarness /></StrictMode>);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir superfície' }));
+    await new Promise((resolve) => window.setTimeout(resolve, 20));
+
+    expect(screen.getByRole('dialog', { name: 'Detalhes longos' })).toBeInTheDocument();
+    expect(back).not.toHaveBeenCalled();
+    fireEvent.keyDown(document, { key: 'Escape' });
   });
 
   it('consome o retorno de hardware para fechar a superfície atual', () => {

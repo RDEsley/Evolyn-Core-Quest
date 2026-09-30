@@ -16,6 +16,7 @@ export default function LottieRenderer({
     {
       animationData: data ?? undefined,
       loop,
+      onComplete: !loop ? onComplete : undefined,
       rendererSettings: cover
         ? { preserveAspectRatio: 'xMidYMin slice' }
         : contain
@@ -27,12 +28,6 @@ export default function LottieRenderer({
   useEffect(() => {
     setSpeed(speed);
   }, [setSpeed, speed]);
-  useEffect(() => {
-    if (!animationItem || !onComplete || loop) return undefined;
-    const handler = () => onComplete();
-    animationItem.addEventListener('complete', handler);
-    return () => animationItem.removeEventListener('complete', handler);
-  }, [animationItem, loop, onComplete]);
   useEffect(() => {
     if (!animationItem) return;
     let inViewport = true;

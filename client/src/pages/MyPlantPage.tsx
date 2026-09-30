@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BellRing, CircleHelp, Droplets, Grid2x2, Leaf, RefreshCw, Sparkles, Sprout } from 'lucide-react';
+import { BellRing, CircleHelp, Droplets, Gift, Grid2x2, Leaf, RefreshCw, Sprout, Zap } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   formatPlantAgeLabel,
@@ -23,7 +23,7 @@ import {
   waterMyPlant,
 } from '@/lib/api/plant';
 import { emitWalletChanged } from '@/lib/wallet-events';
-import { emitLeafFlight, type LeafFlightSpawn } from '@/lib/leaf-flight';
+import { emitLeafFlight, LEAF_FLIGHT_CANCELLED_EVENT, type LeafFlightSpawn } from '@/lib/leaf-flight';
 import { successHaptic } from '@/lib/platform/native-runtime';
 import {
   playPlantGrowthSound,
@@ -39,7 +39,7 @@ import { getMyPlantSnapshotCacheKey, persistMyPlantSnapshot } from '@/features/m
 import { requestWateringWithRecovery } from '@/features/myplant/watering-request';
 import { MyPlantShareCard } from '@/features/myplant/MyPlantShareCard';
 import { GrowthTrack } from '@/features/myplant/GrowthTrack';
-import { MyPlantGiftOpening } from '@/features/myplant/MyPlantGiftOpening';
+import { MyPlantGiftOpening, type MyPlantGiftReceipt } from '@/features/myplant/MyPlantGiftOpening';
 import { MyPlantReminderPanel } from '@/features/myplant/MyPlantReminderPanel';
 import { EMPTY_MYPLANT_QA_PREVIEW, type MyPlantQaPreview } from '@/features/myplant/myplant-qa-preview';
 import { useMyPlantMusicContext } from '@/features/myplant/MyPlantMusicContext';
@@ -122,6 +122,7 @@ export function MyPlantPage() {
   const waterActionLockRef = useRef(false);
   const pendingHarvestRef = useRef<{ leafIds: string[]; idempotencyKey: string } | null>(null);
   const pendingGiftClaimKeysRef = useRef(new Map<string, string>());
+  const pendingGiftWalletEventsRef = useRef<Awaited<ReturnType<typeof claimMyPlantGift>>['wallet_events']>([]);
   const giftActionLockRef = useRef(false);
   const { user, applyUser } = useAuth();
   const cacheKey = getMyPlantSnapshotCacheKey(user?.id);
@@ -138,7 +139,9 @@ export function MyPlantPage() {
   const [claiming, setClaiming] = useState(false);
   const [claimingDay, setClaimingDay] = useState<number | null>(null);
   const [giftClaimingId, setGiftClaimingId] = useState<string | null>(null);
-  const [giftReceipt, setGiftReceipt] = useState<{ kind: PlantGiftKind; leaves: number; goldenLeaves: number; preview?: boolean } | null>(null);
+  const [giftSelection, setGiftSelection] = useState<{ id: string; kind: PlantGiftKind; preview: boolean } | null>(null);
+  const [giftReceipt, setGiftReceipt] = useState<MyPlantGiftReceipt | null>(null);
+  const [giftError, setGiftError] = useState<string | null>(null);
   const [reaction, setReaction] = useState<PlantExpression>('idle');
   const [waterProgress, setWaterProgress] = useState(0);
   const [feedbacks, setFeedbacks] = useState<FloatingFeedbackItem[]>([]);
@@ -273,13 +276,9 @@ export function MyPlantPage() {
 
   const openAdminPreviewGift = (kind: PlantGiftKind) => {
     if (user?.role !== 'admin') return;
-    const rewards = kind === 'mega'
-      ? { leaves: 120, goldenLeaves: 2 }
-      : kind === 'evolution'
-        ? { leaves: 30, goldenLeaves: 0 }
-        : { leaves: 12, goldenLeaves: 0 };
-    setGiftReceipt({ kind, ...rewards, preview: true });
-    reactFor('happy');
+    setGiftSelection({ id: `qa-preview-gift:${kind}`, kind, preview: true });
+    setGiftReceipt(null);
+    setGiftError(null);
   };
 
   const replayAdminPreviewGrowth = () => {
@@ -388,9 +387,11 @@ export function MyPlantPage() {
       if (result.wallet_event.length > 0) {
         const commonOrigins = origins.filter((spawn) => spawn.tone !== 'golden');
         const goldenOrigins = origins.filter((spawn) => spawn.tone === 'golden');
-        emitLeafFlight(result.leaves, 'leaf', commonOrigins.length > 0 ? commonOrigins : (origins.length > 0 ? origins : null));
+        if (origins.length === 0) emitLeafFlight(result.leaves, 'leaf', commonOrigins.length > 0 ? commonOrigins : null);
         for (const event of result.wallet_event) emitWalletChanged(event);
-        emitLeafFlight(result.golden_leaves, 'golden', goldenOrigins.length > 0 ? goldenOrigins : (origins.length > 0 ? origins : null));
+        if (origins.length === 0) emitLeafFlight(result.golden_leaves, 'golden', goldenOrigins.length > 0 ? goldenOrigins : null);
+      } else if (origins.length > 0) {
+        window.dispatchEvent(new Event(LEAF_FLIGHT_CANCELLED_EVENT));
       }
       reactFor('happy');
       const rewards = [
@@ -413,6 +414,7 @@ export function MyPlantPage() {
           commitSnapshot(prior);
         }
         pushFeedback('Não foi possível sincronizar a colheita. As Folhas continuam salvas no jardim.', 'error');
+        if (origins.length > 0) window.dispatchEvent(new Event(LEAF_FLIGHT_CANCELLED_EVENT));
       }
     } finally {
       setClaiming(false);
@@ -439,7 +441,7 @@ export function MyPlantPage() {
     }
   };
 
-  const handleOpenGift = async (giftId: string, origin: HTMLElement) => {
+  const handleOpenGift = (giftId: string) => {
     if (giftId.startsWith('qa-preview-gift:')) {
       const kind = giftId.slice('qa-preview-gift:'.length);
       if (user?.role === 'admin' && (kind === 'evolution' || kind === 'watering' || kind === 'mega')) {
@@ -447,19 +449,35 @@ export function MyPlantPage() {
       }
       return;
     }
-    if (adminPreviewMode) return;
-    if (giftActionLockRef.current || giftClaimingId !== null) return;
+    if (adminPreviewMode || giftSelection || giftActionLockRef.current) return;
+    const gift = snapshot?.pending_gifts.find((item) => item.id === giftId);
+    if (!gift) return;
+    setGiftSelection({ id: gift.id, kind: gift.kind, preview: false });
+    setGiftReceipt(null);
+    setGiftError(null);
+  };
+
+  const claimSelectedGift = async () => {
+    if (!giftSelection || giftReceipt || giftActionLockRef.current) return;
+    if (giftSelection.preview) {
+      const rewards = giftSelection.kind === 'mega'
+        ? { leaves: 120, goldenLeaves: 2 }
+        : giftSelection.kind === 'evolution'
+          ? { leaves: 30, goldenLeaves: 0 }
+          : { leaves: 12, goldenLeaves: 0 };
+      setGiftReceipt({ kind: giftSelection.kind, ...rewards, preview: true });
+      reactFor('happy');
+      return;
+    }
     giftActionLockRef.current = true;
-    setGiftClaimingId(giftId);
-    const idempotencyKey = pendingGiftClaimKeysRef.current.get(giftId) ?? crypto.randomUUID();
-    pendingGiftClaimKeysRef.current.set(giftId, idempotencyKey);
+    setGiftClaimingId(giftSelection.id);
+    setGiftError(null);
+    const idempotencyKey = pendingGiftClaimKeysRef.current.get(giftSelection.id) ?? crypto.randomUUID();
+    pendingGiftClaimKeysRef.current.set(giftSelection.id, idempotencyKey);
     try {
-      const result = await claimMyPlantGift(giftId, idempotencyKey);
-      pendingGiftClaimKeysRef.current.delete(giftId);
-      for (const event of result.wallet_events) {
-        emitLeafFlight(event.delta, event.currency === 'leaves' ? 'leaf' : 'golden', origin);
-        emitWalletChanged(event);
-      }
+      const result = await claimMyPlantGift(giftSelection.id, idempotencyKey);
+      pendingGiftClaimKeysRef.current.delete(giftSelection.id);
+      pendingGiftWalletEventsRef.current = result.wallet_events;
       commitSnapshot(result.snapshot);
       applyUser(result.user);
       void successHaptic();
@@ -470,12 +488,23 @@ export function MyPlantPage() {
       });
       reactFor('happy');
     } catch {
-      pushFeedback('Não houve confirmação. Toque de novo para verificar o mesmo presente.', 'error');
+      setGiftError('Não houve confirmação. Toque novamente para verificar o mesmo presente.');
       void load();
     } finally {
       giftActionLockRef.current = false;
       setGiftClaimingId(null);
     }
+  };
+
+  const finishGift = (origin?: HTMLElement) => {
+    for (const event of pendingGiftWalletEventsRef.current) {
+      emitLeafFlight(event.delta, event.currency === 'leaves' ? 'leaf' : 'golden', origin);
+      emitWalletChanged(event);
+    }
+    pendingGiftWalletEventsRef.current = [];
+    setGiftSelection(null);
+    setGiftReceipt(null);
+    setGiftError(null);
   };
 
   const saveSettings = async (settings: Partial<PlantSettings>) => {
@@ -685,7 +714,7 @@ export function MyPlantPage() {
         onAdminPreviewModeChange={setAdminPreviewMode}
         onAdminPreviewGiftOpen={openAdminPreviewGift}
         onAdminPreviewGrowthReplay={replayAdminPreviewGrowth}
-        speechEnabled={workbenchView === 'care' && !sharingPhoto && !watering && !claiming && !introOpen && giftReceipt === null && giftClaimingId === null && previewGrowthDay === null}
+        speechEnabled={workbenchView === 'care' && !sharingPhoto && !watering && !claiming && !introOpen && giftSelection === null && previewGrowthDay === null}
         background={background}
         reaction={reaction}
         watering={watering}
@@ -716,7 +745,7 @@ export function MyPlantPage() {
         onBeeBoost={() => void activateBoost('free')}
         onBeeActiveChange={setBoostActive}
         onButterflyCollect={() => void activateBoost('butterfly')}
-        onGiftCollect={(giftId, origin) => void handleOpenGift(giftId, origin)}
+        onGiftCollect={(giftId) => handleOpenGift(giftId)}
         boostActionBusy={boostActionBusy}
         onCaptureReady={registerSceneCapture}
         onRendererReady={handleSceneReady}
@@ -762,7 +791,7 @@ export function MyPlantPage() {
                   <span>{snapshot.passive.pending_leaves.length === 1 ? 'Folha para colher' : 'Folhas para colher'}</span>
                 </li>
                 <li>
-                  <Sparkles size={17} aria-hidden />
+                  <Gift size={17} aria-hidden />
                   <strong>{snapshot.pending_gifts.length}</strong>
                   <span>{snapshot.pending_gifts.length === 1 ? 'presente para abrir' : 'presentes para abrir'}</span>
                 </li>
@@ -777,11 +806,11 @@ export function MyPlantPage() {
               growthDay={snapshot.growth_day}
               plantAgeLabel={formatPlantAgeLabel(resolvePlantAgeDays(snapshot.planted_at))}
               rewards={snapshot.rewards}
-              claimingDay={adminPreviewMode ? -1 : giftClaimingId ? -1 : claimingDay}
+              claimingDay={adminPreviewMode || giftSelection ? -1 : claimingDay}
               onClaim={(day) => void handleReward(day)}
-              onOpenGift={(day, origin) => {
+              onOpenGift={(day) => {
                 const gift = snapshot.pending_gifts.find((item) => item.source === 'growth' && item.reward_day === day);
-                if (gift) void handleOpenGift(gift.id, origin);
+                if (gift) handleOpenGift(gift.id);
               }}
             />
             <button type="button" className="myplant-intro-link" onClick={() => setIntroOpen(true)}>
@@ -800,12 +829,20 @@ export function MyPlantPage() {
             <li><Droplets size={19} aria-hidden /><span><strong>Regue todos os dias</strong><small>Complete sua meta de hidratação.</small></span></li>
             <li><Sprout size={19} aria-hidden /><span><strong>Veja ela crescer</strong><small>O visual evolui ao longo dos dias.</small></span></li>
             <li><Leaf size={19} aria-hidden /><span><strong>Colha Folhas</strong><small>Elas aparecem no jardim e podem ser coletadas.</small></span></li>
-            <li><Sparkles size={19} aria-hidden /><span><strong>Use Boosts</strong><small>A abelha acelera suas Folhas quando disponível.</small></span></li>
+            <li><Zap size={19} aria-hidden /><span><strong>Use Boosts</strong><small>A abelha acelera suas Folhas quando disponível.</small></span></li>
           </ul>
           <button type="button" className="myplant-intro-modal__action" onClick={closeIntro}>Cuidar da minha árvore</button>
         </section>
       </Modal>
-      <MyPlantGiftOpening receipt={giftReceipt} onClose={() => setGiftReceipt(null)} />
+      <MyPlantGiftOpening
+        gift={giftSelection}
+        receipt={giftReceipt}
+        claiming={giftClaimingId !== null}
+        error={giftError}
+        onOpen={() => void claimSelectedGift()}
+        onContinue={finishGift}
+        onClose={() => finishGift()}
+      />
     </main>
     </>
   );

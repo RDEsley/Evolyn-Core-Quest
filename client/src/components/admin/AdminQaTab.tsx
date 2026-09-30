@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AlertTriangle, ArrowUpRight, Bug, CalendarCheck, Coins, Flame, Leaf, ListChecks, RotateCcw, Sparkles, Trophy, type LucideIcon } from 'lucide-react';
+import { AlertTriangle, ArrowUpRight, Bug, CalendarCheck, Coins, Flame, Leaf, ListChecks, RotateCcw, Snowflake, Sprout, Trophy, type LucideIcon } from 'lucide-react';
 import { GameButton } from '@/components/ui/GameButton';
 import { Modal } from '@/components/ui/Modal';
 import { useApp } from '@/hooks/useApp';
@@ -12,21 +12,30 @@ import { showGameToast } from '@/lib/game-toast';
 
 const TOOLS: Array<{
   code: AdminTestCode;
+  group: 'progress' | 'day' | 'myplant' | 'economy';
   label: string;
+  actionLabel: string;
   description: string;
   effect: string;
   icon: LucideIcon;
 }> = [
-  { code: 'levelup', label: 'Simular próximo nível', description: 'Avança a XP da própria conta admin até o próximo nível e dispara a celebração real.', effect: 'Altera XP permanentemente; pode ser repetido até o nível 250.', icon: Trophy },
-  { code: 'streak', label: 'Simular streak', description: 'Soma um dia ao streak real da própria conta e enfileira a celebração.', effect: 'Altera o streak da conta; não há reversão automática.', icon: Flame },
-  { code: 'frozen', label: 'Prévia Streak Freeze', description: 'Mostra a celebração real do Frozen Streak sem consumir item ou alterar o streak.', effect: 'Apenas visual; não persiste economia.', icon: Sparkles },
-  { code: 'evolucao', label: 'Prévia de evolução', description: 'Abre o caminho de evolução no estado de teste para revisar os rewards.', effect: 'Preview QA separado, sem gravar no ledger de recompensa.', icon: Sparkles },
-  { code: 'meta', label: 'Completar meta diária', description: 'Define a meta de XP de atividades de hoje como completa e libera o Presente Diário.', effect: 'Altera o estado de hoje da própria conta; não coleta o presente.', icon: CalendarCheck },
-  { code: 'missao', label: 'Preparar missão diária', description: 'Prepara uma missão diária concluída para revisar a tela e o feedback de coleta.', effect: 'Preview QA; não credita XP permanente.', icon: ListChecks },
-  { code: 'folhas', label: 'Adicionar 100 Folhas', description: 'Credita 100 Folhas na própria carteira usando a RPC econômica real.', effect: 'Moeda permanente; ajuste manual é necessário para desfazer.', icon: Leaf },
-  { code: 'dourada', label: 'Adicionar Folha dourada', description: 'Credita uma Folha dourada na própria carteira usando a RPC real.', effect: 'Moeda premium permanente; ajuste manual é necessário para desfazer.', icon: Coins },
-  { code: 'reset', label: 'Resetar estado de hoje', description: 'Limpa os registros diários da própria conta admin para começar o dia do zero.', effect: 'Remove atividades, rotinas derivadas, treino, active day, missão diária, nutrição e claims de hoje. Preserva XP total, moedas, inventário, streak acumulado, dias anteriores e missões semanais/mensais.', icon: RotateCcw },
+  { code: 'levelup', group: 'progress', label: 'Próximo nível', actionLabel: 'Testar Level Up', description: 'Avança a XP da própria conta admin até o próximo nível e dispara a celebração real.', effect: 'Altera XP permanentemente; pode ser repetido até o nível 250.', icon: Trophy },
+  { code: 'streak', group: 'progress', label: 'Dia de streak', actionLabel: 'Adicionar 1 ao Streak', description: 'Soma um dia ao streak real da própria conta e enfileira a celebração.', effect: 'Altera o streak da conta; não há reversão automática.', icon: Flame },
+  { code: 'frozen', group: 'progress', label: 'Frozen Streak', actionLabel: 'Testar Frozen Streak', description: 'Mostra a celebração real do Frozen Streak sem consumir item ou alterar o streak.', effect: 'Apenas visual; não persiste economia.', icon: Snowflake },
+  { code: 'evolucao', group: 'myplant', label: 'Evolução', actionLabel: 'Ver prévia de evolução', description: 'Abre o caminho de evolução no estado de teste para revisar as recompensas.', effect: 'Prévia QA separada, sem gravar recompensa.', icon: Sprout },
+  { code: 'meta', group: 'day', label: 'Meta diária', actionLabel: 'Completar meta diária', description: 'Define a meta de XP de atividades de hoje como completa e libera o Presente Diário.', effect: 'Altera o estado de hoje da própria conta; não coleta o presente.', icon: CalendarCheck },
+  { code: 'missao', group: 'day', label: 'Missão diária', actionLabel: 'Preparar missão concluída', description: 'Prepara uma missão diária concluída para revisar a tela e o feedback de coleta.', effect: 'Prévia QA; não credita XP permanente.', icon: ListChecks },
+  { code: 'reset', group: 'day', label: 'Estado de hoje', actionLabel: 'Revisar reset de hoje', description: 'Limpa os registros diários da própria conta admin para começar o dia do zero.', effect: 'Remove atividades, rotinas derivadas, treino, active day, missão diária, nutrição e claims de hoje. Preserva XP total, moedas, inventário, streak acumulado, dias anteriores e missões semanais/mensais.', icon: RotateCcw },
+  { code: 'folhas', group: 'economy', label: 'Folhas', actionLabel: 'Adicionar 100 Folhas', description: 'Credita 100 Folhas na própria carteira usando a RPC econômica real.', effect: 'Moeda permanente; ajuste manual é necessário para desfazer.', icon: Leaf },
+  { code: 'dourada', group: 'economy', label: 'Folha dourada', actionLabel: 'Adicionar 1 Folha dourada', description: 'Credita uma Folha dourada na própria carteira usando a RPC real.', effect: 'Moeda premium permanente; ajuste manual é necessário para desfazer.', icon: Coins },
 ];
+
+const GROUPS = [
+  { id: 'progress', title: 'Progressão', description: 'Nível e streak.' },
+  { id: 'day', title: 'Dia e missões', description: 'Estados de hoje e missão diária.' },
+  { id: 'myplant', title: 'MyPlant', description: 'Evolução e prévia visual da árvore.' },
+  { id: 'economy', title: 'Economia', description: 'Créditos reais na carteira admin.' },
+] as const;
 
 export function AdminQaTab() {
   const { user, applyUser } = useAuth();
@@ -39,7 +48,6 @@ export function AdminQaTab() {
   const [results, setResults] = useState<Partial<Record<AdminTestCode, string>>>({});
   const [errors, setErrors] = useState<Partial<Record<AdminTestCode, string>>>({});
   const [confirmReset, setConfirmReset] = useState(false);
-  const [resetPhrase, setResetPhrase] = useState('');
 
   const run = async (code: AdminTestCode) => {
     if (busyRef.current || !user || user.role !== 'admin') return;
@@ -61,7 +69,6 @@ export function AdminQaTab() {
       showGameToast(message, { variant: 'success' });
       if (code === 'reset') {
         setConfirmReset(false);
-        setResetPhrase('');
       }
     } catch (error) {
       const message = getErrorMessage(error, 'Não foi possível executar esta ferramenta.');
@@ -76,8 +83,10 @@ export function AdminQaTab() {
   return (
     <section className="admin-tab-content" aria-label="Laboratório de QA">
       <div className="admin-qa-notice"><Bug size={18} aria-hidden /><p>Estas ferramentas atuam somente na conta administrativa autenticada. Reutilizam o endpoint e as proteções de QA existentes.</p></div>
-      <div className="admin-qa-grid">
-        {TOOLS.map(({ code, label, description, effect, icon: Icon }) => (
+      {GROUPS.map(({ id, title, description: groupDescription }) => <section className="admin-qa-group" aria-labelledby={`admin-qa-${id}`} key={id}>
+        <header className="admin-qa-group__heading"><h2 id={`admin-qa-${id}`}>{title}</h2><p>{groupDescription}</p></header>
+        <div className="admin-qa-grid">
+        {TOOLS.filter((tool) => tool.group === id).map(({ code, label, actionLabel, description, effect, icon: Icon }) => (
           <article className={`admin-qa-card${code === 'reset' ? ' admin-qa-card--danger' : ''}`} key={code} ref={(node) => { actionRefs.current[code] = node; }}>
             <div className="admin-qa-card__icon"><Icon size={19} aria-hidden /></div>
             <div className="admin-qa-card__copy">
@@ -93,22 +102,21 @@ export function AdminQaTab() {
               aria-busy={busyCode === code}
               onClick={() => code === 'reset' ? setConfirmReset(true) : void run(code)}
             >
-              {busyCode === code ? 'Executando…' : code === 'reset' ? 'Revisar reset' : 'Executar teste'}
+              {busyCode === code ? 'Executando…' : actionLabel}
             </GameButton>
           </article>
         ))}
-      </div>
+        </div>
+        {id === 'myplant' ? <article className="glass-card admin-tree-lab-link">
+          <div><span>MyPlant · ferramenta existente</span><h2>Prévia da árvore</h2><p>O Tree Lab já vive na página da planta. Ele altera apenas a prévia visual e não carrega o renderer 3D dentro do Admin.</p></div>
+          <GameButton variant="secondary" className="!w-auto" onClick={() => navigate('/myplant')}><ArrowUpRight size={16} aria-hidden /> Abrir MyPlant</GameButton>
+        </article> : null}
+      </section>)}
 
-      <article className="glass-card admin-tree-lab-link">
-        <div><span>MyPlant · ferramenta existente</span><h2>Prévia da árvore</h2><p>O Tree Lab já vive na página da planta. Ele altera apenas a prévia visual e não carrega o renderer 3D dentro do Admin.</p></div>
-        <GameButton variant="secondary" className="!w-auto" onClick={() => navigate('/myplant')}><ArrowUpRight size={16} aria-hidden /> Abrir MyPlant</GameButton>
-      </article>
-
-      <Modal open={confirmReset} onClose={() => { setConfirmReset(false); setResetPhrase(''); }} role="alertdialog" labelledBy="admin-reset-confirm-title">
+      <Modal open={confirmReset} onClose={() => setConfirmReset(false)} role="alertdialog" labelledBy="admin-reset-confirm-title">
         <div className="flex items-center gap-2 text-rose-700"><AlertTriangle size={20} aria-hidden /><h2 id="admin-reset-confirm-title" className="text-base font-extrabold text-stone-900">Resetar os dados de hoje?</h2></div>
         <p className="mt-3 text-sm font-medium leading-relaxed text-stone-600">A ação apaga registros diários da própria conta admin e não pode restaurá-los. XP acumulado, moedas, streak histórico e dados de outros dias são preservados.</p>
-        <label className="mt-3 block text-sm font-semibold">Digite <strong>RESETAR HOJE</strong> para continuar<input value={resetPhrase} onChange={(event) => setResetPhrase(event.target.value)} autoComplete="off" className="mt-1 w-full rounded-xl border-2 border-stone-200 px-3 py-2.5 outline-none focus:border-rose-500" /></label>
-        <div className="mt-4 flex gap-2"><GameButton variant="secondary" className="!w-auto flex-1" disabled={busyCode === 'reset'} onClick={() => { setConfirmReset(false); setResetPhrase(''); }}>Cancelar</GameButton><GameButton variant="danger" className="!w-auto flex-1" disabled={busyCode !== null || resetPhrase !== 'RESETAR HOJE'} aria-busy={busyCode === 'reset'} onClick={() => void run('reset')}>{busyCode === 'reset' ? 'Executando…' : 'Confirmar reset'}</GameButton></div>
+        <div className="mt-4 flex gap-2"><GameButton variant="secondary" className="!w-auto flex-1" disabled={busyCode === 'reset'} onClick={() => setConfirmReset(false)}>Cancelar</GameButton><GameButton variant="danger" className="!w-auto flex-1" disabled={busyCode !== null} aria-busy={busyCode === 'reset'} onClick={() => void run('reset')}>{busyCode === 'reset' ? 'Executando…' : 'Resetar dados de hoje'}</GameButton></div>
       </Modal>
     </section>
   );

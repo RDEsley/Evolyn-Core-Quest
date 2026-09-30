@@ -4,6 +4,7 @@ import type { LeafFlightSpawn } from '@/lib/leaf-flight';
 interface Props {
   leaves: PlantPendingLeaf[];
   busy: boolean;
+  disabled?: boolean;
   raking: boolean;
   selectedCount: number;
   onStartRaking: () => void;
@@ -11,17 +12,16 @@ interface Props {
   onCollectAll: (leafIds: string[], origins: LeafFlightSpawn[]) => void;
 }
 
-export function PassiveGroundLeaves({ leaves, busy, raking, selectedCount, onStartRaking, onCancelRaking, onCollectAll }: Props) {
+export function PassiveGroundLeaves({ leaves, busy, disabled = false, raking, selectedCount, onStartRaking, onCancelRaking, onCollectAll }: Props) {
   if (leaves.length === 0) return null;
   const goldenAmount = leaves.reduce((total, leaf) => total + Number(leaf.tone === 'golden'), 0);
   const label = `${leaves.length} ${leaves.length === 1 ? 'Folha' : 'Folhas'}${goldenAmount > 0 ? `, incluindo ${goldenAmount} ${goldenAmount === 1 ? 'Folha Dourada' : 'Folhas Douradas'}` : ''}`;
   return (
     <div className={['myplant-ground-leaves', raking && 'myplant-ground-leaves--raking'].filter(Boolean).join(' ')}>
-      <span className="myplant-ground-leaves__count" aria-hidden="true">{label} no jardim</span>
       <button
         type="button"
         className="myplant-ground-leaves__action"
-        disabled={busy}
+        disabled={busy || disabled}
         aria-label={`Colher ${label} disponíveis. Teclado colhe todas; toque ou mouse ativa o rastelo e colhe somente as folhas varridas.`}
         aria-pressed={raking}
         onClick={(event) => {
@@ -30,11 +30,11 @@ export function PassiveGroundLeaves({ leaves, busy, raking, selectedCount, onSta
           else onStartRaking();
         }}
       >
-        <img src="/media/myplant/leaves/leaf-plant-variant-1.png" alt="" aria-hidden="true" />
-        <span>{busy ? 'Colhendo' : raking ? 'Cancelar' : 'Colher'}</span>
+        {raking ? <span className="myplant-ground-leaves__dock" aria-hidden="true"><span>〰</span></span> : <img src="/media/myplant/leaves/leaf-plant-variant-1.png" alt="" aria-hidden="true" />}
+        <span>{busy ? 'Colhendo' : raking ? 'Guardar rastelo' : 'Colher'}</span>
       </button>
       <span className="myplant-ground-leaves__status" role="status" aria-live="polite">
-        {raking ? `Arraste o rastelo sobre as folhas e solte para colher${selectedCount > 0 ? ` · ${selectedCount} selecionadas` : ''}.` : ''}
+        {raking ? `Segure e arraste sobre as folhas${selectedCount > 0 ? ` · ${selectedCount}` : ''}` : ''}
       </span>
     </div>
   );

@@ -274,6 +274,16 @@ describe('MyPlantPage watering notification', () => {
   });
 
   it('opens a persistent gift from the server receipt and shows the actual reward amounts', async () => {
+    vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({
+      matches: query === '(prefers-reduced-motion: reduce)',
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }));
     const gift = { id: 'gift-qa', kind: 'watering' as const, source: 'watering' as const, reward_day: null, created_at: '2026-09-29T12:00:00.000Z' };
     const initialSnapshot = makeSnapshot(250, [gift]);
     const claimedSnapshot = makeSnapshot(250);
@@ -293,23 +303,39 @@ describe('MyPlantPage watering notification', () => {
     render(<MemoryRouter><MyPlantPage /></MemoryRouter>);
     fireEvent.click(await screen.findByRole('button', { name: 'Abrir presente QA' }));
 
+    expect(mocks.claimGift).not.toHaveBeenCalled();
+    expect(screen.queryByText('+17 Folhas')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir presente' }));
     await waitFor(() => expect(mocks.claimGift).toHaveBeenCalledWith('gift-qa', expect.any(String)));
-    expect(await screen.findByRole('heading', { name: 'Presente aberto!' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Presente da MyPlant aberto!' })).toBeInTheDocument();
     expect(screen.getByText('+17 Folhas')).toBeInTheDocument();
     expect(screen.getByText('+2 Folhas douradas')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Continuar cuidando' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Continuar' })).toBeInTheDocument();
   });
 
   it('opens a local admin gift preview without calling the claim API or crediting the wallet', async () => {
+    vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({
+      matches: query === '(prefers-reduced-motion: reduce)',
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }));
     mocks.userRole = 'admin';
     mocks.getHome.mockResolvedValue(makeSnapshot(0));
     render(<MemoryRouter><MyPlantPage /></MemoryRouter>);
 
     fireEvent.click(await screen.findByRole('button', { name: 'Abrir recibo local' }));
 
+    expect(screen.getByRole('heading', { name: 'Mega Gift' })).toBeInTheDocument();
+    expect(screen.queryByText('+120 Folhas')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir presente' }));
     expect(await screen.findByRole('heading', { name: 'Mega Gift aberto!' })).toBeInTheDocument();
     expect(screen.getByText('Prévia local · sem gravação')).toBeInTheDocument();
-    expect(screen.getByText('Este recibo é apenas visual. Nenhum saldo foi alterado.')).toBeInTheDocument();
+    expect(screen.getByText('Esta é uma prévia visual. Nenhum saldo foi alterado.')).toBeInTheDocument();
     expect(screen.getByText('+120 Folhas')).toBeInTheDocument();
     expect(screen.getByText('+2 Folhas douradas')).toBeInTheDocument();
     expect(mocks.claimGift).not.toHaveBeenCalled();

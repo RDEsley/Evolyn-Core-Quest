@@ -36,4 +36,12 @@ describe('PassiveGroundLeaves', () => {
     rerender(<PassiveGroundLeaves leaves={leaves} {...props} busy />);
     expect(screen.getByRole('button', { name: /Colher 2 Folhas/i })).toBeDisabled();
   });
+
+  it('keeps the claim label while camera mode disables collection', () => {
+    render(<PassiveGroundLeaves leaves={leaves} busy={false} disabled raking={false} selectedCount={0} onStartRaking={vi.fn()} onCancelRaking={vi.fn()} onCollectAll={vi.fn()} />);
+    const button = screen.getByRole('button', { name: /Colher 2 Folhas/i });
+    expect(button).toBeDisabled();
+    expect(button).toHaveTextContent('Colher');
+    expect(button).not.toHaveTextContent('Colhendo');
+  });
 });

@@ -1,0 +1,59 @@
+.myplant-gift-modal .myplant-gift-opening {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: .65rem;
+  padding: 1.5rem 1.2rem 1.25rem;
+  text-align: center;
+}
+.myplant-gift-modal .myplant-gift-opening__stage {
+  position: relative;
+  display: grid;
+  width: min(100%, 15rem);
+  aspect-ratio: 1;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 50%;
+  color: #ad7333;
+  background: radial-gradient(circle, #fffce0 0 28%, #f9ecc2 54%, #f5e7ca00 72%);
+}
+.myplant-gift-modal--mega .myplant-gift-opening__stage {
+  width: min(100%, 17rem);
+  background: radial-gradient(circle, #fff4c7 0 24%, #f7d889 52%, #f4dc9f00 74%);
+}
+.myplant-gift-modal .myplant-gift-opening__stage > div:not(.myplant-gift-opening__halo) {
+  position: relative;
+  z-index: 1;
+  width: 82%;
+  height: 82%;
+  filter: drop-shadow(0 13px 13px rgb(110 66 23 / 22%));
+}
+.myplant-gift-modal .myplant-gift-opening__stage > svg {
+  position: relative;
+  z-index: 1;
+  filter: drop-shadow(0 9px 7px rgb(110 66 23 / 20%));
+}
+.myplant-gift-modal .myplant-gift-opening__halo {
+  position: absolute;
+  inset: 17%;
+  border: 1px solid rgb(252 194 88 / 35%);
+  border-radius: 50%;
+  box-shadow: 0 0 28px rgb(252 211 110 / 36%);
+}
+.myplant-gift-modal .myplant-gift-opening__stage.is-opening { animation: myplant-gift-anticipate .45s ease-in-out both; }
+.myplant-gift-modal .myplant-gift-opening__action { min-height: 3rem; }
+.myplant-gift-modal .myplant-gift-opening__action:disabled { cursor: progress; opacity: .7; }
+.myplant-gift-modal .myplant-gift-opening__action:focus-visible,
+.myplant-gift-modal .myplant-gift-opening__close:focus-visible { outline: 3px solid #4ab48a; outline-offset: 3px; }
+.myplant-gift-modal .myplant-gift-opening__error { margin: 0; color: #9c392f; font-size: .8rem; font-weight: 700; }
+@keyframes myplant-gift-anticipate {
+  0% { transform: scale(.91); }
+  55% { transform: scale(1.04); }
+  100% { transform: scale(1); }
+}
+@media (max-height: 620px) {
+  .myplant-gift-modal .myplant-gift-opening__stage { width: min(100%, 11rem); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .myplant-gift-modal .myplant-gift-opening__stage { animation: none; }
+}

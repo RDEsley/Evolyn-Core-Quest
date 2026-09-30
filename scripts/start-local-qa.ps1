@@ -1,5 +1,6 @@
 param(
-  [switch]$Stop
+  [switch]$Stop,
+  [ValidateRange(1024, 65535)][int]$ApiPort = 3001
 )
 
 $ErrorActionPreference = 'Continue'
@@ -134,8 +135,8 @@ $env:DOTENV_CONFIG_PATH = Join-Path $qaRoot 'empty.env'
 $env:SUPABASE_URL = $localValues.API_URL
 $env:SUPABASE_SERVICE_ROLE_KEY = $localValues.SERVICE_ROLE_KEY
 $env:JWT_SECRET = [Convert]::ToBase64String($randomBytes)
-$env:PORT = '3001'
-$env:VITE_API_BASE_URL = 'http://127.0.0.1:3001'
+$env:PORT = $ApiPort.ToString()
+$env:VITE_API_BASE_URL = "http://127.0.0.1:$ApiPort"
 $origins = foreach ($port in 5173..5185) { "http://localhost:$port"; "http://127.0.0.1:$port" }
 $env:CORS_ORIGINS = $origins -join ','
 $env:NODE_ENV = 'production'
