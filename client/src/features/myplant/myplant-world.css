@@ -780,3 +780,18 @@
 @media (prefers-reduced-motion: reduce) {
   .myplant-camera-toggle[aria-pressed="true"] svg { transform: none; }
 }
+
+/* Keep the garden toolbar clear of the status HUD and retain each button skin. */
+.myplant-garden-controls { top: 7.1rem; gap: .62rem; }
+.myplant-garden-controls .myplant-game-button--emerald { background: linear-gradient(145deg, #67d8ac, #198962 65%, #0c6b50); }
+.myplant-garden-controls .myplant-game-button--violet { background: linear-gradient(145deg, #bd93fa, #8451d4 65%, #693cba); }
+.myplant-garden-controls .myplant-game-button--blue { background: linear-gradient(145deg, #73d9f1, #338bbb 65%, #246b9e); }
+.myplant-garden-controls .myplant-camera-toggle { background: linear-gradient(145deg, #6eddeb, #258ca8 68%, #176c88); }
+.myplant-garden-controls .myplant-camera-toggle[aria-pressed="true"] { background: linear-gradient(145deg, #d0fff5, #21b1a4 60%, #08766f); }
+.myplant-garden-controls button:disabled { opacity: .68; }
+.myplant-tree-lab-anchor { top: 10.25rem; }
+
+@media (max-width: 420px) {
+  .myplant-garden-controls { top: 6.35rem; gap: .6rem; }
+  .myplant-tree-lab-anchor { top: 9.15rem; }
+}

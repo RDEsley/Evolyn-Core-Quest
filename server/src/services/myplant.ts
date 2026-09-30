@@ -5,6 +5,7 @@ import {
   DEFAULT_CUSTOM_PLANT_PHRASE_CAPACITY,
   DEFAULT_MYPLANT_APPEARANCE,
   MAX_CUSTOM_PLANT_PHRASES,
+  normalizePlantGiftRewards,
   normalizePlantPhrases,
   resolvePlantLevel,
   resolvePlantStage,
@@ -454,17 +455,20 @@ export async function claimMyPlantGift(
   });
   if (error) throw error;
   const result = data as Omit<PlantGiftClaimResult, 'snapshot'>;
+  const rewards = normalizePlantGiftRewards(result.rewards, result.reward);
   const account = await User.findById(userId);
   if (!account) throw Object.assign(new Error('Usuario nao encontrado.'), { status: 404 });
   const user = sanitizeUser(account);
   const leavesBalance = Number((account.cosmeticos as { moedas?: number } | undefined)?.moedas ?? 0);
   const goldenBalance = Number(account.gems ?? 0);
   const snapshot = await getMyPlantHome(userId);
+  const leavesReward = rewards.filter((reward) => reward.type === 'leaves').reduce((total, reward) => total + reward.amount, 0);
+  const goldenLeavesReward = rewards.filter((reward) => reward.type === 'golden_leaves').reduce((total, reward) => total + reward.amount, 0);
   const wallet_events = result.status === 'claimed' ? [
-    ...(result.reward.leaves > 0 ? [{ currency: 'leaves' as const, delta: result.reward.leaves, balanceAfter: leavesBalance, source: 'myplant_gift' as const }] : []),
-    ...(result.reward.golden_leaves > 0 ? [{ currency: 'golden_leaves' as const, delta: result.reward.golden_leaves, balanceAfter: goldenBalance, source: 'myplant_gift' as const }] : []),
+    ...(leavesReward > 0 ? [{ currency: 'leaves' as const, delta: leavesReward, balanceAfter: leavesBalance, source: 'myplant_gift' as const }] : []),
+    ...(goldenLeavesReward > 0 ? [{ currency: 'golden_leaves' as const, delta: goldenLeavesReward, balanceAfter: goldenBalance, source: 'myplant_gift' as const }] : []),
   ] : [];
-  return { ...result, snapshot, user, wallet_events };
+  return { ...result, rewards, snapshot, user, wallet_events };
 }
 
 export async function waterMyPlant(

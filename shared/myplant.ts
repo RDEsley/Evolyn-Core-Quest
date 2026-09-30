@@ -252,10 +252,52 @@ export interface PlantRewardClaimResult {
   snapshot: PlantHomeSnapshot;
 }
 
+export type PlantGiftReward =
+  | { type: 'leaves'; amount: number }
+  | { type: 'golden_leaves'; amount: number }
+  | { type: 'xp'; amount: number }
+  | { type: 'item'; item_id: string; amount: number; label?: string };
+
+/** Normalize only authoritative receipt values while reading legacy gift receipts. */
+export function normalizePlantGiftRewards(
+  rawRewards: unknown,
+  legacyReward?: { leaves?: unknown; golden_leaves?: unknown } | null,
+): PlantGiftReward[] {
+  const safeAmount = (value: unknown) => {
+    const amount = Number(value);
+    return Number.isFinite(amount) ? Math.max(0, Math.floor(amount)) : 0;
+  };
+  const rewards: PlantGiftReward[] = [];
+  if (Array.isArray(rawRewards)) {
+    for (const value of rawRewards) {
+      if (!value || typeof value !== 'object') continue;
+      const reward = value as Record<string, unknown>;
+      const amount = safeAmount(reward.amount);
+      if (amount <= 0) continue;
+      if (reward.type === 'leaves' || reward.type === 'golden_leaves' || reward.type === 'xp') {
+        rewards.push({ type: reward.type, amount });
+      } else if (reward.type === 'item' && typeof reward.item_id === 'string' && reward.item_id.trim()) {
+        rewards.push({
+          type: 'item',
+          item_id: reward.item_id.trim(),
+          amount,
+          ...(typeof reward.label === 'string' && reward.label.trim() ? { label: reward.label.trim() } : {}),
+        });
+      }
+    }
+  }
+  if (rewards.length > 0) return rewards;
+  return [
+    ...(safeAmount(legacyReward?.leaves) > 0 ? [{ type: 'leaves' as const, amount: safeAmount(legacyReward?.leaves) }] : []),
+    ...(safeAmount(legacyReward?.golden_leaves) > 0 ? [{ type: 'golden_leaves' as const, amount: safeAmount(legacyReward?.golden_leaves) }] : []),
+  ];
+}
+
 export interface PlantGiftClaimResult {
   status: 'claimed' | 'already_claimed';
   gift: PlantPendingGift;
   reward: { leaves: number; golden_leaves: number };
+  rewards?: PlantGiftReward[];
   snapshot: PlantHomeSnapshot;
 }
 

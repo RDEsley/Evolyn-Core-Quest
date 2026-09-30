@@ -94,7 +94,7 @@ describe('MyPlantCustomizePage phrase slots', () => {
     expect(await screen.findByText('5/5')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Adicionar frase/ }));
     expect(screen.getByText('Desbloquear 6ª frase')).toBeInTheDocument();
-    expect(screen.getByText('5.000 Folhas')).toBeInTheDocument();
+    expect(screen.getByText(/5\s000 Folhas/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Desbloquear' }));
 
     await waitFor(() => expect(mocks.purchaseSlot).toHaveBeenCalledWith(expect.any(String)));
@@ -146,5 +146,14 @@ describe('MyPlantCustomizePage phrase slots', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Restaurar frases padrão' }));
     expect(savePhrases).toBeEnabled();
     expect(screen.getByText('4/15')).toBeInTheDocument();
+  });
+
+  it('uses the subpage X in the recoverable error state', async () => {
+    mocks.getHome.mockRejectedValue(new Error('offline'));
+    render(<MemoryRouter><MyPlantCustomizePage /></MemoryRouter>);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Não foi possível abrir a personalização.');
+    expect(screen.getByRole('button', { name: 'Voltar para Minha Planta' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Voltar' })).not.toBeInTheDocument();
   });
 });
