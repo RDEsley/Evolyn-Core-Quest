@@ -544,3 +544,12 @@
 .myplant-gift-opening__rewards span{display:flex;align-items:center;justify-content:center;gap:.45rem;color:#18583d;font-size:.92rem;font-weight:950}
 .myplant-gift-opening__action{min-height:2.85rem;width:100%;border:1px solid #1e805d;border-radius:1rem;padding:.6rem 1rem;color:#fff;background:linear-gradient(135deg,#248960,#176849);font:inherit;font-weight:900}
 @media(prefers-reduced-motion:reduce){.myplant-gift-opening *, .myplant-world__gift-hit-target{animation:none!important;transition:none!important}}
+.myplant-customize-error {
+  margin: 1rem 0;
+  border: 1px solid #edd3c7;
+  border-radius: 1rem;
+  padding: 1rem;
+  color: #8b4837;
+  background: #fffaf6;
+}
+.myplant-customize-error p { margin: 0; font-size: .9rem; font-weight: 700; }

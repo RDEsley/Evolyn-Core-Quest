@@ -247,7 +247,7 @@ export function ActivityCreatorSheet({
         {opts?.suggested && (
           <small className="activity-template__hint">
             {selected
-              ? 'Modelo aplicado · toque para remover'
+              ? 'Modelo aplicado'
               : 'Selecionar'}
           </small>
         )}

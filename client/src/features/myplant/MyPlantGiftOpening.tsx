@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Gift, X } from 'lucide-react';
-import type { PlantGiftKind } from '@shared/myplant';
+import { Gift, PackageOpen, X, Zap } from 'lucide-react';
+import type { PlantGiftKind, PlantGiftReward } from '@shared/myplant';
 import { GameLeafIcon, GoldenLeafIcon } from '@/components/ui/CurrencyIcon';
 import { LottieView } from '@/components/ui/LottieView';
 import { Modal } from '@/components/ui/Modal';
+import { formatWalletAmount } from '@/lib/format-wallet-amount';
 import { useLottieAsset } from '@/hooks/useLottieAsset';
 import './myplant-gift.css';
 
@@ -12,8 +13,7 @@ const OPENING_GIFT_URL = '/assets/OpeningGift.json';
 
 export interface MyPlantGiftReceipt {
   kind: PlantGiftKind;
-  leaves: number;
-  goldenLeaves: number;
+  rewards: PlantGiftReward[];
   preview?: boolean;
 }
 
@@ -63,7 +63,7 @@ export function MyPlantGiftOpening({ gift, receipt, claiming, error, onOpen, onC
 
   const opening = receipt !== null && !revealed;
   const canDismiss = !claiming && !opening;
-  const hasReward = (receipt?.leaves ?? 0) > 0 || (receipt?.goldenLeaves ?? 0) > 0;
+  const hasReward = (receipt?.rewards.length ?? 0) > 0;
   const title = gift?.kind === 'mega' ? 'Mega Gift' : 'Presente da MyPlant';
   const dismiss = () => {
     if (!canDismiss) return;
@@ -112,12 +112,18 @@ export function MyPlantGiftOpening({ gift, receipt, claiming, error, onOpen, onC
           ) : (
             <>
               <p id="myplant-gift-description" className="myplant-gift-opening__description">
-                {receipt.preview ? 'Esta é uma prévia visual. Nenhum saldo foi alterado.' : hasReward ? 'Recompensa confirmada e adicionada à sua carteira.' : 'Presente aberto.'}
+                {receipt.preview ? 'Prévia local: nenhuma recompensa foi gravada.' : hasReward ? 'Recompensa confirmada. Continue para ver seus saldos atualizados.' : 'Presente aberto.'}
               </p>
               {hasReward ? (
                 <div className="myplant-gift-opening__rewards" aria-live="polite">
-                  {receipt.leaves > 0 ? <span><GameLeafIcon size={22} aria-hidden /> +{receipt.leaves} Folhas</span> : null}
-                  {receipt.goldenLeaves > 0 ? <span><GoldenLeafIcon size={22} aria-hidden /> +{receipt.goldenLeaves} Folhas douradas</span> : null}
+                  {receipt.rewards.map((reward, index) => {
+                    const key = `${reward.type}-${index}`;
+                    if (reward.type === 'leaves') return <span key={key}><GameLeafIcon size={22} aria-hidden /> +{formatWalletAmount(reward.amount)} Folhas</span>;
+                    if (reward.type === 'golden_leaves') return <span key={key}><GoldenLeafIcon size={22} aria-hidden /> +{formatWalletAmount(reward.amount)} Folhas douradas</span>;
+                    if (reward.type === 'xp') return <span key={key}><Zap size={20} aria-hidden /> +{formatWalletAmount(reward.amount)} XP</span>;
+                    const itemLabel = reward.label || reward.item_id.replace(/[_-]+/g, ' ').replace(/\b\w/g, (letter) => letter.toLocaleUpperCase('pt-BR'));
+                    return <span key={key}><PackageOpen size={21} aria-hidden /> {itemLabel} ×{reward.amount}</span>;
+                  })}
                 </div>
               ) : null}
               <button type="button" className="myplant-gift-opening__action" onClick={(event) => onContinue(event.currentTarget)}>Continuar</button>

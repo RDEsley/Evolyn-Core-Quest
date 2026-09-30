@@ -647,7 +647,7 @@ export const COSMETICS: CosmeticDefinition[] = [
     myplant_slot: 'ground',
     nome: 'Jardim florido',
     descricao: 'Pequenos pontos de cor entre a grama do terreno.',
-    icon: 'sparkles',
+    icon: 'sun',
     raridade: 'raro',
     unlock: { tipo: 'conquista', conquista_id: 'streak_7' },
   },

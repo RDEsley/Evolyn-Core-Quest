@@ -34,7 +34,10 @@ describe('ActivityCreatorSheet', () => {
     const suggestion = screen.getByRole('button', { name: /Selecionar.*Estudo/ });
     fireEvent.click(suggestion);
     expect(screen.queryByPlaceholderText('Ex.: estudar japonês')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /Modelo aplicado.*Estudo/ }));
+    const selectedSuggestion = screen.getByRole('button', { name: /Modelo aplicado.*Estudo/ });
+    expect(selectedSuggestion).toHaveTextContent('Modelo aplicado');
+    expect(selectedSuggestion).not.toHaveTextContent('toque para remover');
+    fireEvent.click(selectedSuggestion);
 
     expect(screen.getByDisplayValue(name)).toBeInTheDocument();
   });

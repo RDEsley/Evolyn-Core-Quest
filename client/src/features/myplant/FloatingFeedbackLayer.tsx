@@ -1,18 +1,18 @@
 import { useEffect } from 'react';
-import { Droplets, Leaf, Sparkles, Sprout } from 'lucide-react';
+import { CircleAlert, Droplets, Gift, Info, Leaf, Sprout } from 'lucide-react';
 import {
   FLOATING_FEEDBACK_MS,
   type FloatingFeedbackItem,
   type FloatingFeedbackKind,
 } from './floating-feedback';
 
-const ICONS: Record<FloatingFeedbackKind, typeof Sparkles> = {
+const ICONS: Record<FloatingFeedbackKind, typeof Leaf> = {
   water: Droplets,
   leaves: Leaf,
   growth: Sprout,
-  reward: Sparkles,
-  info: Sparkles,
-  error: Sparkles,
+  reward: Gift,
+  info: Info,
+  error: CircleAlert,
 };
 
 function FloatingToast({
@@ -29,7 +29,7 @@ function FloatingToast({
     return () => window.clearTimeout(timer);
   }, [item.id, onExpire]);
 
-  const Icon = ICONS[item.kind] ?? Sparkles;
+  const Icon = ICONS[item.kind] ?? Info;
   const waterOnly = item.kind === 'water';
   return (
     <div

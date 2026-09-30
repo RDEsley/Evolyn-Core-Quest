@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   getHome: vi.fn(),
   water: vi.fn(),
   claimGift: vi.fn(),
+  applyUser: vi.fn(),
   userId: 'synthetic-qa',
   userRole: 'member' as 'member' | 'admin',
 }));
@@ -26,7 +27,7 @@ vi.mock('@/lib/api/plant', () => ({
 }));
 
 vi.mock('@/hooks/useAuth', () => ({
-  useAuth: () => ({ user: { id: mocks.userId, role: mocks.userRole, preferencias: {} }, applyUser: vi.fn() }),
+  useAuth: () => ({ user: { id: mocks.userId, role: mocks.userRole, preferencias: {} }, applyUser: mocks.applyUser }),
 }));
 
 vi.mock('@shared/utils/idempotency', () => ({
@@ -185,6 +186,17 @@ describe('MyPlantPage watering notification', () => {
     expect(localStorage.getItem('evolyn:myplant-intro:v2')).toBeNull();
   });
 
+  it('explains the current camera and rake interactions in short MyPlant copy', async () => {
+    const snapshot = makeSnapshot(0);
+    snapshot.passive.pending_leaves = [{ id: 'leaf-copy-check', tone: 'common', created_at: '2026-09-29T12:00:00.000Z' }];
+    mocks.getHome.mockResolvedValue(snapshot);
+    render(<MemoryRouter><MyPlantPage /></MemoryRouter>);
+
+    expect(await screen.findByText('Ela cresce com sua constância. Ative a câmera para girar, aproximar e explorar seu jardim.')).toBeInTheDocument();
+    expect(screen.queryByText(/Arraste a cena/)).not.toBeInTheDocument();
+    expect(await screen.findByText('Use o rastelo para recolher folhas e toque nos presentes para abri-los.')).toBeInTheDocument();
+  });
+
   it('does not reuse the previous account cache when the signed-in user changes', async () => {
     mocks.getHome.mockResolvedValueOnce(makeSnapshot(1000)).mockResolvedValueOnce(makeSnapshot(500));
     const view = render(<MemoryRouter><MyPlantPage /></MemoryRouter>);
@@ -292,8 +304,14 @@ describe('MyPlantPage watering notification', () => {
       status: 'claimed',
       gift,
       reward: { leaves: 17, golden_leaves: 2 },
+      rewards: [
+        { type: 'leaves', amount: 17 },
+        { type: 'golden_leaves', amount: 2 },
+        { type: 'xp', amount: 25 },
+        { type: 'item', item_id: 'frozen_streak', amount: 1, label: 'Frozen Streak' },
+      ],
       snapshot: claimedSnapshot,
-      user: { id: 'synthetic-qa' },
+      user: { id: 'synthetic-qa', gamificacao: { nivel_xp: 25 } },
       wallet_events: [
         { currency: 'leaves', delta: 17, balanceAfter: 17, source: 'myplant_gift' },
         { currency: 'golden_leaves', delta: 2, balanceAfter: 2, source: 'myplant_gift' },
@@ -310,7 +328,63 @@ describe('MyPlantPage watering notification', () => {
     expect(await screen.findByRole('heading', { name: 'Presente da MyPlant aberto!' })).toBeInTheDocument();
     expect(screen.getByText('+17 Folhas')).toBeInTheDocument();
     expect(screen.getByText('+2 Folhas douradas')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Continuar' })).toBeInTheDocument();
+    expect(screen.getByText('+25 XP')).toBeInTheDocument();
+    expect(screen.getByText('Frozen Streak ×1')).toBeInTheDocument();
+    expect(mocks.applyUser).not.toHaveBeenCalled();
+    const leafFlights: Event[] = [];
+    const xpFlights: Event[] = [];
+    const walletUpdates: Event[] = [];
+    const collect = (target: Event[]) => (event: Event) => target.push(event);
+    const onLeaf = collect(leafFlights);
+    const onXp = collect(xpFlights);
+    const onWallet = collect(walletUpdates);
+    window.addEventListener('evolyn:leaf-flight', onLeaf);
+    window.addEventListener('abdoria:xp-earned', onXp);
+    window.addEventListener('evolyn:wallet-changed', onWallet);
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    expect(mocks.applyUser).toHaveBeenCalledTimes(1);
+    expect(leafFlights).toHaveLength(2);
+    expect(xpFlights).toHaveLength(1);
+    expect(walletUpdates).toHaveLength(2);
+    window.removeEventListener('evolyn:leaf-flight', onLeaf);
+    window.removeEventListener('abdoria:xp-earned', onXp);
+    window.removeEventListener('evolyn:wallet-changed', onWallet);
+  });
+
+  it('refreshes an already-claimed gift without replaying reward flights', async () => {
+    vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({
+      matches: query === '(prefers-reduced-motion: reduce)',
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }));
+    const gift = { id: 'gift-already-claimed', kind: 'watering' as const, source: 'watering' as const, reward_day: null, created_at: '2026-09-29T12:00:00.000Z' };
+    mocks.getHome.mockResolvedValue(makeSnapshot(0, [gift]));
+    mocks.claimGift.mockResolvedValue({
+      status: 'already_claimed',
+      gift,
+      reward: { leaves: 17, golden_leaves: 0 },
+      snapshot: makeSnapshot(0),
+      user: { id: 'synthetic-qa' },
+      wallet_events: [],
+    });
+    const leafFlight = vi.fn();
+    window.addEventListener('evolyn:leaf-flight', leafFlight);
+
+    render(<MemoryRouter><MyPlantPage /></MemoryRouter>);
+    fireEvent.click(await screen.findByRole('button', { name: 'Abrir presente QA' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir presente' }));
+    expect(await screen.findByText('+17 Folhas')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+
+    expect(mocks.claimGift).toHaveBeenCalledTimes(1);
+    expect(mocks.applyUser).toHaveBeenCalledTimes(1);
+    expect(leafFlight).not.toHaveBeenCalled();
+    window.removeEventListener('evolyn:leaf-flight', leafFlight);
   });
 
   it('opens a local admin gift preview without calling the claim API or crediting the wallet', async () => {
@@ -335,9 +409,14 @@ describe('MyPlantPage watering notification', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Abrir presente' }));
     expect(await screen.findByRole('heading', { name: 'Mega Gift aberto!' })).toBeInTheDocument();
     expect(screen.getByText('Prévia local · sem gravação')).toBeInTheDocument();
-    expect(screen.getByText('Esta é uma prévia visual. Nenhum saldo foi alterado.')).toBeInTheDocument();
+    expect(screen.getByText('Prévia local: nenhuma recompensa foi gravada.')).toBeInTheDocument();
     expect(screen.getByText('+120 Folhas')).toBeInTheDocument();
     expect(screen.getByText('+2 Folhas douradas')).toBeInTheDocument();
+    expect(screen.getByText('+25 XP')).toBeInTheDocument();
+    expect(screen.getByText('Frozen Streak ×1')).toBeInTheDocument();
     expect(mocks.claimGift).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    expect(mocks.claimGift).not.toHaveBeenCalled();
+    expect(mocks.applyUser).not.toHaveBeenCalled();
   });
 });

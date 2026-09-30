@@ -1,5 +1,5 @@
 import { forwardRef } from 'react';
-import { Droplets, Sparkles, Sprout } from 'lucide-react';
+import { Droplets, Sprout } from 'lucide-react';
 import {
   formatPlantAgeLabel,
   plantWaterDisplayPercent,
@@ -25,7 +25,7 @@ export const MyPlantShareCard = forwardRef<HTMLElement, Props>(function MyPlantS
       <div className="myplant-share-card__orb" aria-hidden="true" />
       <header className="myplant-share-card__header">
         <span className="myplant-share-card__brand"><Sprout size={15} aria-hidden="true" /> MyPlant</span>
-        <span className="myplant-share-card__level"><Sparkles size={13} aria-hidden="true" /> {snapshot.level.label}</span>
+        <span className="myplant-share-card__level"><Sprout size={13} aria-hidden="true" /> {snapshot.level.label}</span>
         <h2>{snapshot.display_name}</h2>
         <p>{ageLabel} · Dia {snapshot.growth_day} de 30</p>
       </header>

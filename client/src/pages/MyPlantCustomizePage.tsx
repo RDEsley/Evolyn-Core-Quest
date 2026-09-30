@@ -13,6 +13,7 @@ import {
 import { getMyPlantHome, getMyPlantPhraseSlotCatalog, purchaseMyPlantPhraseSlot, renameMyPlant, updateMyPlantSettings } from '@/lib/api/plant';
 import { useAuth } from '@/hooks/useAuth';
 import { emitWalletChanged } from '@/lib/wallet-events';
+import { formatWalletAmount } from '@/lib/format-wallet-amount';
 import { MyPlantScene } from '@/features/myplant/MyPlantScene';
 import { PageLoader } from '@/components/ui/PageLoader';
 import '@/features/myplant/myplant.css';
@@ -112,7 +113,7 @@ export function MyPlantCustomizePage() {
     const price = slotCatalog.prices.find((item) => item.slot === nextSlot);
     if (!price || nextSlot > slotCatalog.max_capacity) return;
     const currencyLabel = price.currency === 'leaves' ? 'Folhas' : 'Folhas douradas';
-    const formattedPrice = new Intl.NumberFormat('pt-BR').format(price.amount);
+    const formattedPrice = formatWalletAmount(price.amount);
     setPurchasingSlot(true);
     try {
       const key = purchaseKey.current ?? (purchaseKey.current = crypto.randomUUID());
@@ -154,10 +155,17 @@ export function MyPlantCustomizePage() {
   if (!snapshot) {
     if (!loadError) return <PageLoader />;
     return (
-      <div className="myplant-loading">
-        <p>Não foi possível abrir a personalização.</p>
-        <button type="button" onClick={() => navigate('/myplant')}>Voltar</button>
-      </div>
+      <main className="myplant-subpage myplant-subpage--customize">
+        <header className="myplant-subpage__top">
+          <div><span>MyPlant</span><h1>Personalizar árvore</h1></div>
+          <button type="button" className="myplant-subpage__close" onClick={() => navigate('/myplant')} aria-label="Voltar para Minha Planta">
+            <X aria-hidden />
+          </button>
+        </header>
+        <section className="myplant-customize-error" role="alert">
+          <p>Não foi possível abrir a personalização.</p>
+        </section>
+      </main>
     );
   }
 
@@ -260,7 +268,7 @@ export function MyPlantCustomizePage() {
             <span className="myplant-slot-dialog__eyebrow">Frases da árvore</span>
             <h2 id="myplant-slot-dialog-title">Desbloquear {phraseCapacity + 1}ª frase</h2>
             <p>Mais um espaço para dar voz à sua árvore.</p>
-            <strong className={nextSlotPrice.currency === 'golden_leaves' ? 'is-golden' : ''}>{new Intl.NumberFormat('pt-BR').format(nextSlotPrice.amount)} {slotCurrency}</strong>
+            <strong className={nextSlotPrice.currency === 'golden_leaves' ? 'is-golden' : ''}>{formatWalletAmount(nextSlotPrice.amount)} {slotCurrency}</strong>
             <div className="myplant-slot-dialog__actions">
               <button ref={cancelSlotButtonRef} type="button" disabled={purchasingSlot} onClick={() => setShowSlotDialog(false)}>Cancelar</button>
               <button type="button" disabled={purchasingSlot} onClick={() => void purchaseNextPhraseSlot()}>{purchasingSlot ? 'Desbloqueando…' : 'Desbloquear'}</button>
