@@ -712,6 +712,7 @@
     translate 0.15s ease;
 }
 
+
 .activities-toolbar__primary:hover {
   background: linear-gradient(165deg, #10a874, #0b896f 45%, #075f50);
   box-shadow: 0 3px 0 #16332e;
@@ -4245,4 +4246,25 @@
   .nutrition-import-meal li .game-icon-btn {
     grid-column: span 1;
   }
+}
+
+.activities-toolbar__primary {
+  border-width: 1.5px;
+  border-color: #3f8674;
+  box-shadow: 0 2px 0 rgb(22 68 58 / 70%);
+}
+
+.activities-toolbar__primary:hover {
+  box-shadow: 0 2px 0 rgb(22 68 58 / 70%);
+}
+
+.activities-toolbar__search:focus-within {
+  border-color: #168b6b;
+  box-shadow: 0 0 0 3px rgb(22 139 107 / 14%);
+}
+
+.activities-toolbar__search input:focus,
+.activities-toolbar__search input:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
 }

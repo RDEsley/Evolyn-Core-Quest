@@ -3,6 +3,7 @@ import { Check, Clock3 } from 'lucide-react';
 import { AppSurface } from '@/components/ui/AppSurface';
 import { GameButton } from '@/components/ui/GameButton';
 import { PickerField } from '@/components/ui/PickerField';
+import { useConfirmation } from '@/context/confirmation-dialog-context';
 import {
   reminderPermissionHint,
   useEnsureReminderPermission,
@@ -90,6 +91,7 @@ export function RoutineEditorSheet({
     capability === 'opt_out' ? 'opt_out' : permission,
     canDeliverReminders,
   );
+  const { confirmAction } = useConfirmation();
   const [createStep, setCreateStep] = useState(0);
   const [editTab, setEditTab] = useState<'rotina' | 'agenda'>('rotina');
   const [name, setName] = useState('');
@@ -176,9 +178,14 @@ export function RoutineEditorSheet({
   const canAdvanceStep0 = name.trim().length > 0 && selectedActivities.length > 0 && !busy;
   const canSubmit = name.trim().length > 0 && selectedActivities.length > 0 && !busy;
   const scheduled = scheduleKind !== 'unscheduled';
-  const requestClose = () => {
+  const requestClose = async () => {
     if (busy || archiving) return;
-    if (hasUnsavedChanges && !window.confirm('Descartar a rotina que ainda não foi salva?')) return;
+    if (hasUnsavedChanges && !(await confirmAction({
+      title: 'Descartar rotina?',
+      description: 'As alterações da rotina ainda não foram salvas.',
+      confirmLabel: 'Descartar',
+      variant: 'destructive',
+    }))) return;
     onClose();
   };
 

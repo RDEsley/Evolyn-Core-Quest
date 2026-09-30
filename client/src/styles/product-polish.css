@@ -1146,9 +1146,38 @@ body {
 }
 
 .builder-advanced__panel {
-  padding: 0 0.85rem 0.9rem;
-  border-top: 1px solid rgb(13 150 121 / 12%);
-  background: linear-gradient(180deg, rgb(240 253 244 / 55%), transparent 40%);
+  padding: 0.2rem 0.85rem 0.9rem;
+  border-top: 0;
+  background: transparent;
+}
+
+.builder-playlist-trigger {
+  display: grid;
+  grid-template-columns: 1.35rem minmax(0, auto) minmax(0, 1fr);
+  min-height: 3rem;
+  align-items: center;
+  gap: 0.55rem;
+  width: 100%;
+  margin-bottom: 0.65rem;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid #cae6d9;
+  border-radius: 0.9rem;
+  color: #11664f;
+  background: #f7fcf9;
+  text-align: left;
+}
+
+.builder-playlist-trigger span {
+  font-size: 0.78rem;
+  font-weight: 850;
+}
+
+.builder-playlist-trigger small {
+  justify-self: end;
+  color: #687e75;
+  font-size: 0.65rem;
+  font-weight: 650;
+  text-align: right;
 }
 
 .builder-advanced > summary {
@@ -1173,7 +1202,7 @@ body {
 .builder-level-options {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: 0.55rem;
 }
 
 .builder-level-switch {
@@ -1440,6 +1469,95 @@ body {
 
 .builder-level-switch--custom .builder-level-switch__check {
   color: #7c3aed;
+}
+
+/* Intensidade usa uma seleção limpa e inequívoca, sem os antigos fundos decorativos. */
+.builder-level-switch {
+  min-height: 4.05rem;
+  padding: 0.72rem 7.6rem 0.72rem 0.95rem;
+  border: 1px solid #d8e7df;
+  border-radius: 0.95rem;
+  color: #25453b;
+  background: #fbfdfb;
+  box-shadow: 0 2px 6px rgb(15 73 52 / 4%);
+  animation: none;
+}
+
+.builder-level-switch::before {
+  content: none;
+}
+
+.builder-level-switch__title {
+  font-size: 0.84rem;
+}
+
+.builder-level-switch__sub {
+  color: #64766f;
+  font-size: 0.67rem;
+  opacity: 1;
+}
+
+.builder-level-switch--leve,
+.builder-level-switch--moderado,
+.builder-level-switch--evolyn,
+.builder-level-switch--custom {
+  color: #25453b;
+  border-color: #d8e7df;
+  background: #fbfdfb;
+}
+
+.builder-level-switch--leve { border-left: 4px solid #5c94dc; }
+.builder-level-switch--moderado { border-left: 4px solid #21a77d; }
+.builder-level-switch--evolyn { border-left: 4px solid #e17a50; }
+.builder-level-switch--custom { border-left: 4px solid #9274d3; }
+
+.builder-level-switch--leve.is-active,
+.builder-level-switch--moderado.is-active,
+.builder-level-switch--evolyn.is-active,
+.builder-level-switch--custom.is-active {
+  border: 2px solid #078567;
+  border-left-width: 5px;
+  color: #17483a;
+  background: #eaf8f1;
+  box-shadow: 0 0 0 3px rgb(7 133 103 / 10%);
+  animation: none;
+}
+
+.builder-level-switch--evolyn.is-active .builder-level-switch__sub {
+  color: #526c62;
+  opacity: 1;
+}
+
+.builder-level-switch__selected {
+  position: absolute;
+  top: 50%;
+  right: 0.72rem;
+  display: inline-flex;
+  min-height: 1.8rem;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.25rem 0.55rem;
+  border: 1px solid #9dd9c1;
+  border-radius: 999px;
+  color: #08735d;
+  background: #fff;
+  font-size: 0.61rem;
+  font-weight: 850;
+  transform: translateY(-50%);
+}
+
+@media (max-width: 390px) {
+  .builder-playlist-trigger {
+    grid-template-columns: 1.25rem minmax(0, 1fr) auto;
+  }
+
+  .builder-playlist-trigger small {
+    max-width: 5.4rem;
+  }
+
+  .builder-level-switch {
+    padding-right: 6.3rem;
+  }
 }
 
 @keyframes intensity-breeze {
@@ -1890,10 +2008,6 @@ body {
   .game-player-frame {
     min-height: 6rem;
     max-height: 8rem;
-  }
-
-  .game-player-frame .exercise-motion {
-    min-height: 0;
   }
 
   .game-timer-ring__svg {
@@ -2787,5 +2901,102 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .ab-plan-wizard__content.is-shake {
     animation: none;
+  }
+}
+
+.confirmation-dialog {
+  width: min(100% - 1.25rem, 28rem);
+  margin: auto;
+  padding: 1.25rem;
+  border: 1px solid #d7e6dd;
+  border-radius: 1.35rem;
+  color: #183b31;
+  background: #fff;
+  box-shadow: 0 24px 70px rgb(10 40 29 / 24%);
+}
+
+.confirmation-dialog__content {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr);
+  gap: 0.85rem;
+  align-items: start;
+}
+
+.confirmation-dialog__icon {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  border: 1px solid #c4e8d8;
+  border-radius: 1rem;
+  color: #08785d;
+  background: #edf9f3;
+}
+
+.confirmation-dialog__icon.is-destructive {
+  border-color: #f1d2ca;
+  color: #a73c2b;
+  background: #fff4f1;
+}
+
+.confirmation-dialog__copy h2 {
+  margin: 0.2rem 0 0.35rem;
+  font-size: 1rem;
+  font-weight: 850;
+  line-height: 1.25;
+}
+
+.confirmation-dialog__copy p {
+  margin: 0;
+  color: #62736d;
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.confirmation-dialog__copy .confirmation-dialog__error {
+  margin-top: 0.5rem;
+  color: #a73c2b;
+  font-weight: 750;
+}
+
+.confirmation-dialog__actions {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.55rem;
+  margin-top: 0.45rem;
+}
+
+.confirmation-dialog__actions > button {
+  min-height: 2.8rem;
+  min-width: 7rem;
+  flex: 1;
+}
+
+.confirmation-dialog__confirm--destructive {
+  border-color: #982f24 !important;
+  color: #fff !important;
+  background: #b83f30 !important;
+}
+
+@media (max-width: 390px) {
+  .confirmation-dialog {
+    padding: 1rem;
+  }
+
+  .confirmation-dialog__actions {
+    flex-direction: column-reverse;
+  }
+
+  .confirmation-dialog__actions > button {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .confirmation-dialog,
+  .confirmation-dialog * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
   }
 }

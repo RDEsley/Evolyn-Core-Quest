@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, Plus, RotateCcw, Sprout, Trash2, X } from 'lucide-react';
+import { Plus, RotateCcw, Sprout, Trash2, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import {
   DEFAULT_MYPLANT_PHRASES,
@@ -12,6 +12,7 @@ import {
 } from '@shared/myplant';
 import { getMyPlantHome, getMyPlantPhraseSlotCatalog, purchaseMyPlantPhraseSlot, renameMyPlant, updateMyPlantSettings } from '@/lib/api/plant';
 import { useAuth } from '@/hooks/useAuth';
+import { useConfirmation } from '@/context/confirmation-dialog-context';
 import { emitWalletChanged } from '@/lib/wallet-events';
 import { formatWalletAmount } from '@/lib/format-wallet-amount';
 import { MyPlantScene } from '@/features/myplant/MyPlantScene';
@@ -22,6 +23,7 @@ import '@/features/myplant/myplant-world.css';
 export function MyPlantCustomizePage() {
   const navigate = useNavigate();
   const { applyUser } = useAuth();
+  const { confirmAction } = useConfirmation();
   const purchaseKey = useRef<string | null>(null);
   const addPhraseButtonRef = useRef<HTMLButtonElement>(null);
   const cancelSlotButtonRef = useRef<HTMLButtonElement>(null);
@@ -145,10 +147,15 @@ export function MyPlantCustomizePage() {
     }
   };
 
-  const restoreDefaultPhrases = () => {
+  const restoreDefaultPhrases = async () => {
     const currentPhrases = phrases.map((phrase) => phrase.trim()).filter(Boolean);
     const isDefault = JSON.stringify(currentPhrases) === JSON.stringify(DEFAULT_MYPLANT_PHRASES);
-    if (!isDefault && !window.confirm('Restaurar as frases padrão? Suas frases personalizadas serão substituídas.')) return;
+    if (!isDefault && !(await confirmAction({
+      title: 'Restaurar frases padrão?',
+      description: 'Suas frases personalizadas serão substituídas pelas frases originais.',
+      confirmLabel: 'Restaurar',
+      variant: 'destructive',
+    }))) return;
     setPhrases([...DEFAULT_MYPLANT_PHRASES]);
   };
 
@@ -207,14 +214,14 @@ export function MyPlantCustomizePage() {
           <Sprout size={19} aria-hidden />
           <div>
             <h2 id="myplant-name-title">Nome da sua árvore</h2>
-            <p>Ela já vive há {ageLabel}; o crescimento visual continua ligado à sua constância.</p>
+            <p>Idade atual: {ageLabel}. O crescimento visual continua ligado à sua constância.</p>
           </div>
         </div>
         <label htmlFor="plant-name">Nome</label>
         <input id="plant-name" value={name} maxLength={24} onChange={(event) => setName(event.target.value)} />
         <small>2 a 24 caracteres. Letras, números, espaços, ponto, hífen e apóstrofo.</small>
-        <button type="button" disabled={savingName || !nameDirty} onClick={() => void saveName()}>
-          <Check size={16} aria-hidden /> {savingName ? 'Salvando…' : 'Salvar nome'}
+        <button type="button" aria-label="Salvar nome" disabled={savingName || !nameDirty} onClick={() => void saveName()}>
+          {savingName ? 'Salvando…' : 'Salvar'}
         </button>
       </section>
 
@@ -256,8 +263,8 @@ export function MyPlantCustomizePage() {
           >
             <Plus size={16} aria-hidden /> Adicionar frase
           </button>
-          <button type="button" disabled={savingPhrases || purchasingSlot || !phrasesDirty} onClick={() => void savePhrases()}>
-            <Check size={16} aria-hidden /> {savingPhrases ? 'Salvando…' : 'Salvar frases'}
+          <button type="button" aria-label="Salvar frases" disabled={savingPhrases || purchasingSlot || !phrasesDirty} onClick={() => void savePhrases()}>
+            {savingPhrases ? 'Salvando…' : 'Salvar'}
           </button>
         </div>
         {!nextSlotPrice && phraseCapacity >= MAX_CUSTOM_PLANT_PHRASES ? <small>Todos os 15 espaços estão disponíveis.</small> : null}

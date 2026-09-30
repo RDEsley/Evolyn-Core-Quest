@@ -842,8 +842,9 @@
 }
 
 .leaf-flight-layer__orb--leaf {
-  background: radial-gradient(circle at 35% 30%, #bbf7d0 0%, #22c55e 55%, #15803d 100%);
-  box-shadow: 0 0 10px rgb(34 197 94 / 0.55);
+  border-radius: 0 100% 0 100%;
+  background: linear-gradient(140deg, #b6f2bd 0%, #2cac59 57%, #176b3b 100%);
+  box-shadow: 0 0 10px rgb(34 197 94 / 0.45);
 }
 
 .leaf-flight-layer__orb--golden {

@@ -4,10 +4,8 @@ import { ImageOff } from 'lucide-react';
 import { exerciseMediaUrl } from '@/lib/media';
 import {
   getExerciseMediaDefinition,
-  isExerciseMediaProcedural,
   isExerciseMediaStaticHold,
 } from '@shared/exercise-media';
-import { ExerciseMotionDemo } from './ExerciseMotionDemo';
 
 interface Props {
   slug: string;
@@ -24,9 +22,8 @@ export function ExerciseMediaThumbnail({
 }: Props) {
   const definition = getExerciseMediaDefinition(slug);
   const source = exerciseMediaUrl(slug);
-  const procedural = isExerciseMediaProcedural(definition);
   const staticHold = isExerciseMediaStaticHold(definition);
-  const holdPendingAsset = staticHold && procedural;
+  const holdPendingAsset = staticHold && definition?.format === 'procedural';
   const reducedMotion = Boolean(useReducedMotion());
   const [failedSource, setFailedSource] = useState<string | null>(null);
   const failed = source === failedSource;
@@ -37,10 +34,6 @@ export function ExerciseMediaThumbnail({
         <ImageOff size={16} aria-hidden />
       </span>
     );
-  }
-
-  if (procedural) {
-    return <ExerciseMotionDemo slug={slug} name={name} paused className={className} />;
   }
 
   if (!source || failed || reducedMotion) {

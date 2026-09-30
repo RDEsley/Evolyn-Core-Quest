@@ -4,6 +4,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ActivityOccurrence, ActivityRecord } from '@shared/activities';
 import { ActivityDetailsSheet } from './ActivityDetailsSheet';
 
+const confirmation = vi.hoisted(() => ({ confirmAction: vi.fn(async () => true) }));
+vi.mock('@/context/confirmation-dialog-context', () => ({ useConfirmation: () => confirmation }));
+
 const activity: ActivityRecord = {
   id: 'activity-1',
   user_id: 'qa-user',
@@ -59,7 +62,7 @@ describe('ActivityDetailsSheet workspace', () => {
   });
 
   it('keeps an edited draft when close is canceled and closes when confirmed', async () => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    confirmation.confirmAction.mockReset().mockResolvedValueOnce(false).mockResolvedValueOnce(true);
     const pushState = vi.spyOn(window.history, 'pushState');
     const view = render(<Harness />);
     fireEvent.click(screen.getByRole('button', { name: 'Editar' }));
@@ -68,11 +71,13 @@ describe('ActivityDetailsSheet workspace', () => {
     expect(screen.getByDisplayValue('Leitura')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Fechar detalhes' }));
-    expect(confirm).toHaveBeenCalledWith('Descartar as alterações não salvas?');
+    expect(confirmation.confirmAction).toHaveBeenCalledWith(expect.objectContaining({
+      title: 'Descartar alterações?',
+      variant: 'destructive',
+    }));
     expect(screen.getByDisplayValue('Leitura')).toBeInTheDocument();
     await waitFor(() => expect(pushState).toHaveBeenCalledTimes(2));
 
-    confirm.mockReturnValue(true);
     fireEvent.click(screen.getByRole('button', { name: 'Fechar detalhes' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });

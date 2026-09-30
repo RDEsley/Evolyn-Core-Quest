@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DerivedNotificationCenter } from './DerivedNotificationCenter';
 import { clearReminderSources } from '@/lib/reminder-sources';
 import { ReminderCenter } from './ReminderCenter';
+
+vi.mock('@/context/confirmation-dialog-context', () => ({ useConfirmation: () => ({ confirmAction: async () => true }) }));
 import type { ActivityRecord } from '@shared/activities';
 import { MemoryRouter } from 'react-router-dom';
 import type { PlantHomeSnapshot } from '@shared/myplant';

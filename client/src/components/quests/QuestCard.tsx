@@ -11,9 +11,9 @@ import {
   CalendarDays,
   CalendarRange,
   CheckCircle2,
-  Gift,
   PartyPopper,
   Leaf,
+  ScrollText,
   Sun,
 } from 'lucide-react';
 import { useReducedMotion } from 'framer-motion';
@@ -33,6 +33,7 @@ import {
 } from '@shared/quests/load-state';
 import { completesQuestScopeOnClaim } from './quest-claim-celebration';
 import { hasCachedQuests, questCache } from './quest-cache';
+import { sortUnclaimedQuestsFirst } from './sort-quests';
 
 type QuestScope = QuestStatus['scope'];
 
@@ -395,7 +396,7 @@ export function QuestCard({ compact, onInitialLoadComplete }: { compact?: boolea
 
       <header className="missions-board__header">
         <h3 className="missions-board__title">
-          <Gift size={16} aria-hidden /> Missões
+          <ScrollText size={16} aria-hidden /> Missões
         </h3>
         <p className="missions-board__lede">Deslize para trocar o período — ou toque nos filtros.</p>
       </header>
@@ -453,7 +454,7 @@ export function QuestCard({ compact, onInitialLoadComplete }: { compact?: boolea
         {SCOPES.map((scope) => {
           const meta = SCOPE_META[scope];
           const Icon = meta.Icon;
-          const items = groups[scope];
+          const items = sortUnclaimedQuestsFirst(groups[scope]);
           const claimedCount = items.filter((q) => q.claimed).length;
           const allClaimed = items.length > 0 && claimedCount === items.length;
           const xpTotal = items.reduce((sum, q) => sum + q.xp, 0);

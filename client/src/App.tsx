@@ -16,6 +16,8 @@ import { AppUpdateBanner } from '@/components/updates/AppUpdateBanner';
 import { NotificationPermissionProvider } from '@/context/NotificationPermissionContext';
 import { lazyWithRecovery } from '@/lib/lazy-with-recovery';
 import { MyPlantMusicScope } from '@/features/myplant/MyPlantMusicScope';
+import { ConfirmationDialogProvider } from '@/context/ConfirmationDialogContext';
+import { RANKINGS_ENABLED } from '@shared/feature-flags';
 
 function recoverLazy<T extends ComponentType<unknown>>(
   moduleId: string,
@@ -116,6 +118,7 @@ export default function App() {
     <PwaInstallProvider>
       <AppUpdateProvider>
       <BrowserRouter>
+        <ConfirmationDialogProvider>
         <ScrollToTop />
         <AuthProvider>
           <NotificationPermissionProvider>
@@ -238,11 +241,7 @@ export default function App() {
                         />
                         <Route
                           path="ranking"
-                          element={
-                            <LazyPage>
-                              <LeaderboardPage />
-                            </LazyPage>
-                          }
+                          element={RANKINGS_ENABLED ? <LazyPage><LeaderboardPage /></LazyPage> : <Navigate to="/treino" replace />}
                         />
                         <Route
                           path="perfil"
@@ -332,6 +331,7 @@ export default function App() {
           </BootReadinessProvider>
           </NotificationPermissionProvider>
         </AuthProvider>
+        </ConfirmationDialogProvider>
       </BrowserRouter>
       </AppUpdateProvider>
     </PwaInstallProvider>

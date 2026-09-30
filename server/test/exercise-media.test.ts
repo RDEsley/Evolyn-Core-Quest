@@ -25,9 +25,14 @@ describe('manifest de mídia dos exercícios', () => {
     }
   });
 
-  it('entrega mídia pronta para todos os 27 exercícios ativos', () => {
+  it('separa mídia pronta da animação procedural retirada', () => {
     expect(EXERCISE_MEDIA_MANIFEST.items).toHaveLength(27);
-    expect(EXERCISE_MEDIA_MANIFEST.items.every((item) => item.status === 'ready')).toBe(true);
+    expect(EXERCISE_MEDIA_MANIFEST.items.filter((item) => item.status === 'ready')).toHaveLength(24);
+    expect(EXERCISE_MEDIA_MANIFEST.items.filter((item) => item.status === 'missing').map((item) => item.slug)).toEqual([
+      'heel-touches',
+      'plank-jacks',
+      'reverse-crunch-hip-lift',
+    ]);
     expect(EXERCISE_MEDIA_MANIFEST.items.filter((item) => item.format === 'gif')).toHaveLength(20);
     expect(EXERCISE_MEDIA_MANIFEST.items.filter((item) => item.format === 'png')).toHaveLength(4);
     expect(EXERCISE_MEDIA_MANIFEST.items.filter((item) => item.format === 'procedural')).toHaveLength(3);
@@ -39,6 +44,9 @@ describe('manifest de mídia dos exercícios', () => {
   it('não tenta carregar mídia ausente e mantém fallback para histórico aposentado', () => {
     expect(isExerciseMediaRenderable(getExerciseMediaDefinition('knee-tucks'))).toBe(true);
     expect(isExerciseMediaRenderable(getExerciseMediaDefinition('dead-bug'))).toBe(false);
+    for (const slug of ['heel-touches', 'plank-jacks', 'reverse-crunch-hip-lift']) {
+      expect(isExerciseMediaRenderable(getExerciseMediaDefinition(slug))).toBe(false);
+    }
   });
 
   it('pré-carrega GIFs e PNGs de holds isométricos', () => {
@@ -64,18 +72,14 @@ describe('manifest de mídia dos exercícios', () => {
     expect(resolveExerciseMediaPreload('crunch', 'sit-up', true)).toEqual([]);
   });
 
-  it('tem GIF, PNG ou regra procedural para os 27 slugs ativos', () => {
+  it('tem GIF/PNG nas demos prontas e não carrega animação procedural no runtime', () => {
     const css = readFileSync(resolve(import.meta.dirname, '../../client/src/styles/library.css'), 'utf8');
     for (const slug of activeSlugs) {
       const media = getExerciseMediaDefinition(slug);
-      expect(
-        media?.format === 'gif' ||
-          media?.format === 'png' ||
-          css.includes(`.exercise-motion--${slug}`),
-        `${slug}: sem mídia renderizável`,
-      ).toBe(true);
+      if (media?.status === 'missing') continue;
+      expect(media?.format === 'gif' || media?.format === 'png', `${slug}: mídia pronta deve ser arquivo`).toBe(true);
     }
-    expect(css).toContain('@keyframes exercise-v-ups-upper');
+    expect(css).not.toContain('exercise-motion');
     expect(css).not.toContain('exercise-jackknife');
     expect(css).toContain('@media (prefers-reduced-motion: reduce)');
   });

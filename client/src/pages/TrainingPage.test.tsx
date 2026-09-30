@@ -4,6 +4,9 @@ import type { DragEndEvent } from '@dnd-kit/core';
 import type { IExerciseDocument, IWorkoutPresetDocument, SavedWorkoutPreset, TreinoSugerido, WorkoutQueueItem } from '@/types';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { TrainingPage } from './TrainingPage';
+
+const confirmation = vi.hoisted(() => ({ confirmAction: vi.fn(async () => true) }));
+vi.mock('@/context/confirmation-dialog-context', () => ({ useConfirmation: () => confirmation }));
 import { showGameToast } from '@/lib/game-toast';
 
 const mocks = vi.hoisted(() => ({
@@ -168,6 +171,7 @@ const createAppContext = (overrides: Record<string, unknown> = {}) => ({
 describe('TrainingPage recommendation flow', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    confirmation.confirmAction.mockReset().mockResolvedValue(true);
     localStorage.removeItem('evolyn:treino-tab');
     Element.prototype.scrollIntoView = vi.fn();
     mocks.navigate.mockReset();
@@ -265,7 +269,7 @@ describe('TrainingPage recommendation flow', () => {
   });
 
   it('keeps edited queue changes when the user cancels a swap', async () => {
-    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    confirmation.confirmAction.mockResolvedValueOnce(false);
 
     render(
       <MemoryRouter initialEntries={['/treino?preset=preset-a']}>
@@ -279,9 +283,10 @@ describe('TrainingPage recommendation flow', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Trocar treino' }));
 
-    expect(confirmSpy).toHaveBeenCalledWith(
-      'Descartar as alterações feitas na sequência e trocar o treino?',
-    );
+    expect(confirmation.confirmAction).toHaveBeenCalledWith(expect.objectContaining({
+      title: 'Trocar treino?',
+      variant: 'destructive',
+    }));
     expect(mocks.getRecommendWorkout).not.toHaveBeenCalled();
     expect(screen.getByRole('list', { name: 'Fila de exercícios' }).textContent).toBe('deadbugplank');
   });
@@ -297,7 +302,14 @@ describe('TrainingPage recommendation flow', () => {
     );
 
     await screen.findByRole('button', { name: 'Trocar treino' });
-    fireEvent.click(screen.getByRole('button', { name: 'Adaptar treino' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Montar meu treino' }));
+
+    await screen.findByRole('tabpanel', { name: 'Meus treinos' });
+    const queue = screen.getByRole('list', { name: 'Fila de exercícios' });
+    expect(queue).toBeEmptyDOMElement();
+    expect(screen.getByRole('button', { name: 'Salvar treino' })).toBeDisabled();
+    fireEvent.click(await screen.findByRole('button', { name: /^plank/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar ao treino' }));
 
     const saveButton = await screen.findByRole('button', { name: 'Salvar treino' });
     expect(screen.queryByRole('button', { name: 'Treinar' })).not.toBeInTheDocument();
@@ -327,7 +339,10 @@ describe('TrainingPage recommendation flow', () => {
     );
 
     await screen.findByRole('button', { name: 'Trocar treino' });
-    fireEvent.click(screen.getByRole('button', { name: 'Adaptar treino' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Montar meu treino' }));
+    await screen.findByRole('tabpanel', { name: 'Meus treinos' });
+    fireEvent.click(await screen.findByRole('button', { name: /^plank/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar ao treino' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Salvar treino' }));
     const dialog = await screen.findByRole('dialog', { name: 'Salvar treino' });
     fireEvent.change(dialog.querySelector('input')!, { target: { value: 'Core QA' } });

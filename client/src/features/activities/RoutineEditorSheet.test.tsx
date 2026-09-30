@@ -4,6 +4,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ActivityRecord } from '@shared/activities';
 import { RoutineEditorSheet } from './RoutineEditorSheet';
 
+const confirmation = vi.hoisted(() => ({ confirmAction: vi.fn(async () => true) }));
+vi.mock('@/context/confirmation-dialog-context', () => ({ useConfirmation: () => confirmation }));
+
 const activity: ActivityRecord = {
   id: 'activity-1',
   user_id: 'qa-user',
@@ -44,7 +47,7 @@ describe('RoutineEditorSheet workspace', () => {
   });
 
   it('preserves an unsaved routine draft when the user cancels closing', async () => {
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    confirmation.confirmAction.mockReset().mockResolvedValueOnce(false).mockResolvedValueOnce(true);
     const pushState = vi.spyOn(window.history, 'pushState');
     const view = render(<Harness />);
     fireEvent.change(screen.getByPlaceholderText('Ex.: Segunda-feira, Manhã, Pós-treino'), {
@@ -54,12 +57,14 @@ describe('RoutineEditorSheet workspace', () => {
     view.rerender(<Harness activities={[{ ...activity, name: 'Ler diariamente' }]} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Fechar' }));
-    expect(confirm).toHaveBeenCalledWith('Descartar a rotina que ainda não foi salva?');
+    expect(confirmation.confirmAction).toHaveBeenCalledWith(expect.objectContaining({
+      title: 'Descartar rotina?',
+      variant: 'destructive',
+    }));
     expect(screen.getByDisplayValue('Rotina da manhã')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Ler/ })).toHaveAttribute('aria-pressed', 'true');
     await waitFor(() => expect(pushState).toHaveBeenCalledTimes(2));
 
-    confirm.mockReturnValue(true);
     fireEvent.click(screen.getByRole('button', { name: 'Fechar' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });

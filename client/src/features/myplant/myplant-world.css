@@ -795,3 +795,41 @@
   .myplant-garden-controls { top: 6.35rem; gap: .6rem; }
   .myplant-tree-lab-anchor { top: 9.15rem; }
 }
+
+/* MyPlant layout refinements. */
+.myplant-hud__identity { width: 100%; border: 0; padding: 0; color: inherit; background: transparent; font: inherit; text-align: left; cursor: pointer; }
+.myplant-hud__identity:focus-visible { outline: 3px solid #178764; outline-offset: 4px; border-radius: .45rem; }
+.myplant-garden-controls--music { flex-direction: column; align-items: center; gap: .45rem; }
+.myplant-game-button__glow { display: none; }
+.myplant-tree-lab-anchor { top: 10.3rem; right: .8rem; }
+.myplant-page .myplant-tree-lab-trigger { border-radius: .9rem; }
+.myplant-care-summary ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.myplant-care-summary li { display: flex; min-height: 4.5rem; flex-direction: column; align-items: center; justify-content: center; gap: .15rem; text-align: center; }
+.myplant-care-summary li strong { font-size: 1rem; }
+.myplant-care-summary li span { font-size: .65rem; }
+.myplant-care-summary li:nth-child(2) { color: #b37a17; background: linear-gradient(145deg, #fffdf2, #fff7db); }
+.myplant-workbench { margin-top: -1.5rem; border-radius: 1.65rem 1.65rem 0 0; }
+.myplant-garden-controls .myplant-game-button--amber { background: linear-gradient(145deg, #ffe992, #d9a93d 65%, #a97d23); }
+.myplant-bee-fab.is-active { box-shadow: 0 4px 0 #628b4a, 0 0 0 3px rgb(217 255 176 / 42%), 0 0 18px rgb(209 247 135 / 54%), 0 8px 16px rgb(73 109 38 / 20%); }
+.myplant-bee-fab.is-active::after, .myplant-bee-fab.is-active::before { position: absolute; z-index: 2; color: #fff8ae; content: '✦'; pointer-events: none; animation: myplant-bee-sparkle 1.8s ease-in-out infinite; }
+.myplant-bee-fab.is-active::before { top: -.35rem; right: .35rem; font-size: .55rem; }
+.myplant-bee-fab.is-active::after { bottom: -.22rem; left: 1.8rem; font-size: .42rem; animation-delay: .65s; }
+.myplant-ground-leaves__action { min-height: 3.15rem; border-radius: .95rem; box-shadow: 0 4px 0 #16583a, 0 8px 16px rgb(34 85 53 / 16%); }
+.myplant-ground-leaves__rake { width: 1.25rem; height: 1.25rem; overflow: visible; filter: drop-shadow(0 1px 1px rgb(24 72 45 / 25%)); }
+.myplant-ground-leaves__rake path:first-child { fill: none; stroke: #79583a; stroke-width: 5; stroke-linecap: round; }
+.myplant-ground-leaves__rake path:nth-child(2) { fill: none; stroke: #d5b76e; stroke-width: 3; stroke-linecap: round; }
+.myplant-ground-leaves__rake path:last-child { fill: none; stroke: #80633d; stroke-width: 4; stroke-linecap: round; }
+.myplant-ground-leaves--raking .myplant-ground-leaves__action { min-height: 3.15rem; border-color: #fff; color: #244d34; background: linear-gradient(145deg, #f4ffdf, #b8e08f); box-shadow: 0 4px 0 #6e9856, 0 8px 16px rgb(34 85 53 / 16%); }
+.myplant-garden-controls--music .myplant-camera-toggle { background: linear-gradient(145deg, #6eddeb, #258ca8 68%, #176c88); }
+@keyframes myplant-bee-sparkle { 0%, 100% { opacity: .35; transform: scale(.75) rotate(-12deg); } 50% { opacity: 1; transform: scale(1.12) rotate(12deg); } }
+@media (max-width: 420px) {
+  .myplant-garden-controls--music { gap: .34rem; }
+  .myplant-tree-lab-anchor { top: 9.15rem; right: .4rem; }
+  .myplant-ground-leaves__action, .myplant-ground-leaves--raking .myplant-ground-leaves__action, .myplant-bee-fab { min-height: 2.8rem; }
+}
+@media (max-width: 370px) {
+  .myplant-care-summary ul { gap: .25rem; }
+  .myplant-care-summary li { min-height: 4.25rem; padding: .35rem .2rem; }
+  .myplant-care-summary li span { font-size: .57rem; }
+}
+@media (prefers-reduced-motion: reduce) { .myplant-bee-fab.is-active::before, .myplant-bee-fab.is-active::after { animation: none; } }

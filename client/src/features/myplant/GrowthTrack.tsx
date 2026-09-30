@@ -1,6 +1,11 @@
 import { Check, Gift, LockKeyhole } from 'lucide-react';
 import type { PlantGrowthReward } from '@shared/myplant';
 import { GameLeafIcon, GoldenLeafIcon } from '@/components/ui/CurrencyIcon';
+import { LottieView } from '@/components/ui/LottieView';
+import { useLottieAsset } from '@/hooks/useLottieAsset';
+import { useReducedMotion } from 'framer-motion';
+
+const GIFT_LOTTIE_URL = '/assets/Gift.json';
 
 interface Props {
   growthDay: number;
@@ -12,6 +17,8 @@ interface Props {
 }
 
 export function GrowthTrack({ growthDay, plantAgeLabel, rewards, claimingDay, onClaim, onOpenGift }: Props) {
+  const reduceMotion = useReducedMotion();
+  const giftAnimation = useLottieAsset(GIFT_LOTTIE_URL, !reduceMotion);
   return (
     <section className="myplant-panel myplant-growth-panel" aria-labelledby="growth-track-title">
       <header>
@@ -42,7 +49,7 @@ export function GrowthTrack({ growthDay, plantAgeLabel, rewards, claimingDay, on
                     : onClaim(reward.day, event.currentTarget)}
                   aria-label={`${label}. ${state}`}
                 >
-                  <span>{reward.status === 'claimed' ? <Check aria-hidden /> : reward.status === 'locked' ? <LockKeyhole aria-hidden /> : <Gift aria-hidden />}</span>
+                  <span>{reward.status === 'claimed' ? <Check aria-hidden /> : reward.status === 'locked' ? <LockKeyhole aria-hidden /> : giftAnimation ? <LottieView data={giftAnimation} loop={false} contain /> : <Gift aria-hidden />}</span>
                   <strong>{label}</strong>
                   <small>
                     {reward.status === 'gift_pending' ? <em>No jardim</em> : null}

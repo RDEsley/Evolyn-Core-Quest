@@ -14,7 +14,8 @@ describe('routines lifecycle UX guards', () => {
     const tab = readSrc('client/src/features/activities/RoutinesTab.tsx');
     const archiveHandler = editor.split('const handleArchive = () => {')[1]?.split('\n  };')[0] ?? '';
     expect(archiveHandler).not.toMatch(/window\.confirm/);
-    expect(editor).toContain('if (hasUnsavedChanges && !window.confirm(');
+    expect(editor).toContain('if (hasUnsavedChanges && !(await confirmAction(');
+    expect(editor).toContain("title: 'Descartar rotina?'");
     expect(tab).not.toMatch(/window\.confirm/);
     expect(editor).toContain('Removendo…');
     expect(tab).toContain('Rotina removida');
@@ -96,7 +97,7 @@ describe('training loading + core plan polish', () => {
     expect(page).not.toContain('Aguardando recomendação de treino');
     expect(page).not.toContain('Ajustar Plano de Core');
     expect(page).not.toContain('Recomendado para hoje');
-    expect(page).toContain('Adaptar treino');
+    expect(page).toContain('Montar meu treino');
     expect(page).toContain('Trocar treino');
     expect(page).toContain('builder-recommendation-actions__button');
     const builderCss = readSrc('client/src/styles/builder.css');

@@ -3,6 +3,7 @@ import { User } from '../domain/User.js';
 import type { AuthRequest } from '../middleware/auth.js';
 import { requireAuth } from '../middleware/auth.js';
 import type { LeaderboardMetric } from '../types/index.js';
+import { RANKINGS_ENABLED } from '../../../shared/feature-flags.js';
 import { LEADERBOARD_DISPLAY_LIMIT, xpLevelFromTotal } from '../types/index.js';
 import { readLifetimeMoedas, readMoedaBalance } from '../services/economy.js';
 import { syncMoedaBalancesForLeaderboard } from '../services/moeda-leaderboard.js';
@@ -20,6 +21,14 @@ import {
 export const leaderboardRouter = Router();
 
 leaderboardRouter.use(requireAuth);
+
+leaderboardRouter.use((_req, res, next) => {
+  if (!RANKINGS_ENABLED) {
+    res.status(404).json({ error: 'Esta experiência está temporariamente indisponível.' });
+    return;
+  }
+  next();
+});
 
 function levelFromXp(xp: number): number {
   return xpLevelFromTotal(xp);

@@ -802,6 +802,20 @@
   outline-offset: 2px;
 }
 
+.builder-start-btn--save {
+  border-color: #71420d;
+  background: linear-gradient(160deg, #e9a83f 0%, #cf7b19 54%, #a95513 100%);
+  box-shadow: 3px 3px 0 #71420d, 0 0 16px rgb(207 123 25 / 22%);
+}
+
+.builder-start-btn--save:hover:not(:disabled) {
+  box-shadow: 4px 4px 0 #71420d, 0 0 20px rgb(207 123 25 / 32%);
+}
+
+.builder-start-btn--save:active:not(:disabled) {
+  box-shadow: 1px 1px 0 #71420d, 0 0 10px rgb(207 123 25 / 24%);
+}
+
 /* Superfície reutilizável do card de treino/ciclo. */
 .game-cycle-card {
   overflow: hidden;

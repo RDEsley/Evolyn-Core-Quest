@@ -50,8 +50,9 @@ describe('catálogo educacional do programa', () => {
 
       const mediaPath = resolve(process.cwd(), '../client/public/media/exercises', media.fileName);
       if (media.format === 'procedural') {
-        expect(existsSync(mediaPath), `${slug}: mídia procedural não deve duplicar binário`).toBe(false);
-        expect(isExerciseMediaRenderable(media)).toBe(true);
+        expect(existsSync(mediaPath), `${slug}: não deve depender do desenho procedural legado`).toBe(false);
+        expect(media.status, `${slug}: falta uma imagem/GIF de substituição`).toBe('missing');
+        expect(isExerciseMediaRenderable(media)).toBe(false);
       } else {
         expect(existsSync(mediaPath)).toBe(isExerciseMediaRenderable(media));
       }

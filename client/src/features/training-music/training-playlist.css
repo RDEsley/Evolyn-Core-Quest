@@ -7,14 +7,16 @@
   justify-items: center;
   padding: 0.75rem;
   padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+  overflow-y: auto;
 }
 
-.training-playlist-sheet__backdrop {
+.training-playlist-sheet::before {
+  content: '';
   position: absolute;
   inset: 0;
-  border: 0;
   background: rgb(12 28 22 / 42%);
   backdrop-filter: blur(4px);
+  cursor: pointer;
 }
 
 .training-playlist-sheet__panel {
@@ -112,14 +114,24 @@
 
 .training-playlist-sheet__list li {
   display: grid;
-  grid-template-columns: 2rem minmax(0, 1fr) 1.4rem;
-  gap: 0.55rem;
+  grid-template-columns: 2rem minmax(0, 1fr) 2.75rem 2.75rem;
+  gap: 0.45rem;
   align-items: center;
   border: 1px solid #d5e6dc;
   border-radius: 0.95rem;
   padding: 0.55rem 0.62rem;
   background: linear-gradient(180deg, #fff, #f4faf6);
   box-shadow: 0 4px 0 rgb(48 91 62 / 8%);
+}
+
+.training-playlist-sheet__list li.is-blocked {
+  background: #f0f3f1;
+  border-color: #d7dfda;
+}
+
+.training-playlist-sheet__list li.is-blocked strong,
+.training-playlist-sheet__list li.is-blocked small {
+  color: #78847d;
 }
 
 .training-playlist-sheet__num {
@@ -145,10 +157,34 @@
   font-weight: 750;
 }
 
-.training-playlist-sheet__note {
-  font-size: 0.95rem;
-  line-height: 1;
-  opacity: 0.85;
+.training-playlist-sheet__track-action {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  border: 1px solid #c8ded3;
+  border-radius: 0.8rem;
+  color: #17664f;
+  background: #fff;
+}
+
+.training-playlist-sheet__track-action:hover,
+.training-playlist-sheet__track-action.is-active {
+  border-color: #0b8764;
+  color: #fff;
+  background: #0b8764;
+}
+
+.training-playlist-sheet__track-action:focus-visible {
+  outline: 3px solid rgb(10 152 117 / 25%);
+  outline-offset: 2px;
+}
+
+.training-playlist-sheet__error {
+  margin: 0;
+  color: #a33622;
+  font-size: 0.75rem;
+  font-weight: 750;
 }
 
 .game-player-toggle--music {
@@ -168,7 +204,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .training-playlist-sheet__backdrop {
+  .training-playlist-sheet::before {
     backdrop-filter: none;
   }
 }

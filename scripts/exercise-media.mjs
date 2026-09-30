@@ -151,8 +151,8 @@ function validate(inventory) {
     if (item.status === 'ready' && !procedural && (!origin || !license)) {
       errors.push(`${item.slug}: ready exige origem e licença registradas`);
     }
-    if (procedural && item.status !== 'ready') {
-      errors.push(`${item.slug}: renderer procedural precisa estar ready`);
+    if (procedural && item.status !== 'ready' && item.status !== 'missing') {
+      errors.push(`${item.slug}: renderer procedural precisa estar pronto ou explicitamente ausente`);
     }
     if (!item.exists) continue;
 

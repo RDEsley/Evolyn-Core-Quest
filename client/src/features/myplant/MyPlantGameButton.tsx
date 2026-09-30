@@ -20,7 +20,6 @@ export function MyPlantGameButton({ variant, icon: Icon, label, onClick, disable
       aria-label={label}
       title={title}
     >
-      <span className="myplant-game-button__glow" aria-hidden="true" />
       <Icon aria-hidden="true" strokeWidth={2.55} />
     </button>
   );

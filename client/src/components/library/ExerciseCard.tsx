@@ -23,6 +23,7 @@ interface Props {
   isBlocked?: boolean;
   onTogglePin?: (slug: string) => void;
   onToggleBlock?: (slug: string) => void;
+  onAddToWorkout?: (slug: string) => void;
 }
 
 export const ExerciseCard = memo(function ExerciseCard({
@@ -34,6 +35,7 @@ export const ExerciseCard = memo(function ExerciseCard({
   isBlocked = false,
   onTogglePin,
   onToggleBlock,
+  onAddToWorkout,
 }: Props) {
   const [unlocking, setUnlocking] = useState(false);
   const displayName = formatExerciseName(exercise);
@@ -115,6 +117,16 @@ export const ExerciseCard = memo(function ExerciseCard({
         )}
         <footer className="library-exercise-card__actions">
           <ExercisePlayButton onClick={handlePlay} className="library-exercise-card__play" />
+          {onAddToWorkout ? (
+            <button
+              type="button"
+              className="library-exercise-card__add"
+              onClick={() => onAddToWorkout(exercise.slug)}
+              aria-label={`Adicionar ${displayName} ao meu treino`}
+            >
+              Adicionar
+            </button>
+          ) : null}
           {onTogglePin && onToggleBlock && (
             <PreferenceToggleButtons
               isPinned={isPinned}

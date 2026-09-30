@@ -2,11 +2,8 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Check,
-  Cloud,
-  Cog,
-  Flame,
   GraduationCap,
-  Leaf,
+  Music2,
   Shuffle,
   SlidersHorizontal,
 } from 'lucide-react';
@@ -35,6 +32,7 @@ import { GamePageHeader } from '@/components/ui/GamePageHeader';
 import { showGameToast } from '@/lib/game-toast';
 import { useApp } from '@/hooks/useApp';
 import { useAuth } from '@/hooks/useAuth';
+import { useConfirmation } from '@/context/confirmation-dialog-context';
 import { useUserPreferences } from '@/hooks/useUserPreferences';
 import { getPresets, getRecommendWorkout, updateAbTrainingProfileV2 } from '@/lib/api';
 import { getErrorMessage } from '@/lib/api-errors';
@@ -61,11 +59,10 @@ import {
   getExerciseParamsForNivel,
   isSavedPresetId,
   normalizeCicloTreinos,
-  toSavedPresetId,
   MUSCULO_TAG_LABELS,
 } from '@/types';
 
-const TREINO_TABS = ['train', 'customize'] as const;
+const TREINO_TABS = ['train', 'customize', 'library'] as const;
 
 const CreateSchemeModal = lazy(() => import('@/components/builder/CreateSchemeModal').then((m) => ({ default: m.CreateSchemeModal })));
 const SaveWorkoutModal = lazy(() => import('@/components/builder/SaveWorkoutModal').then((m) => ({ default: m.SaveWorkoutModal })));
@@ -75,41 +72,37 @@ const ExerciseConfigModal = lazy(() => import('@/components/builder/ExerciseConf
 const CoreJourneySection = lazy(() => import('@/components/training/CoreJourneySection').then((m) => ({ default: m.CoreJourneySection })));
 const MuscleBarChart = lazy(() => import('@/components/dashboard/MuscleBarChart').then((m) => ({ default: m.MuscleBarChart })));
 const TrainingPlaylistSheet = lazy(() => import('@/features/training-music/TrainingPlaylistSheet').then((m) => ({ default: m.TrainingPlaylistSheet })));
+const LibraryTab = lazy(() => import('@/components/library/LibraryBuilderTab').then((m) => ({ default: m.LibraryBuilderTab })));
 
 const PLAN_INTENSITY_OPTIONS: {
   id: AbTrainingIntensity | 'custom';
   title: string;
   subcopy: string;
   variant: 'leve' | 'moderado' | 'evolyn' | 'custom';
-  Ambient: typeof Cloud;
 }[] = [
   {
     id: 'leve',
     title: 'Leve',
     subcopy: 'Menor volume para começar no seu ritmo.',
     variant: 'leve',
-    Ambient: Cloud,
   },
   {
     id: 'moderado',
     title: 'Moderado',
     subcopy: 'Equilíbrio entre esforço e recuperação.',
     variant: 'moderado',
-    Ambient: Leaf,
   },
   {
     id: 'evolyn',
     title: 'Evolyn',
     subcopy: 'Mais desafio para quem quer intensidade.',
     variant: 'evolyn',
-    Ambient: Flame,
   },
   {
     id: 'custom',
     title: 'Personalizado',
     subcopy: 'Exercícios, séries e descanso do seu jeito.',
     variant: 'custom',
-    Ambient: Cog,
   },
 ];
 
@@ -124,7 +117,6 @@ export function TrainingPage() {
     ensureHistory,
     loadRecommendations,
     setCustomWorkout,
-    setCustomWorkoutName,
     saveWorkoutPreset,
     getRepSchemes,
     addRepScheme,
@@ -137,6 +129,7 @@ export function TrainingPage() {
     user,
   } = useApp();
   const { user: authUser, applyUser } = useAuth();
+  const { confirmAction } = useConfirmation();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const presetFromUrl = searchParams.get('preset');
@@ -151,6 +144,9 @@ export function TrainingPage() {
   const [allPresets, setAllPresets] = useState<IWorkoutPresetDocument[]>([]);
   const [selectedPresetId, setSelectedPresetId] = useState<string | 'custom'>('custom');
   const [draftQueue, setDraftQueue] = useState<WorkoutQueueItem[] | null>(null);
+  const [builderQueue, setBuilderQueue] = useState<WorkoutQueueItem[]>([]);
+  const [selectedBuilderWorkoutId, setSelectedBuilderWorkoutId] = useState<string | null>(null);
+  const [builderWorkoutName, setBuilderWorkoutName] = useState('Meu Treino');
   const [configExerciseIndex, setConfigExerciseIndex] = useState<number | null>(null);
   const [swapExerciseIndex, setSwapExerciseIndex] = useState<number | null>(null);
   const [globalDescanso, setGlobalDescanso] = useState<number>(
@@ -407,7 +403,18 @@ export function TrainingPage() {
     globalDescanso,
   ]);
 
-  const activeQueue = draftQueue ?? baseQueue;
+  const activeQueue = activeTab === 'train' ? draftQueue ?? baseQueue : builderQueue;
+  const selectedBuilderWorkout = selectedBuilderWorkoutId
+    ? savedWorkouts.find((entry) => entry.id === selectedBuilderWorkoutId)
+    : undefined;
+  const setVisibleQueue = useCallback((next: WorkoutQueueItem[]) => {
+    if (activeTab !== 'train') {
+      setBuilderQueue(next);
+      return;
+    }
+    setDraftQueue(next);
+    if (selectedPresetId === 'custom') setCustomWorkout(next);
+  }, [activeTab, selectedPresetId, setCustomWorkout]);
   const sortableIds = activeQueue.map((item, i) => `${item.slug}-${i}`);
   const sessionFocusMuscles = Array.from(new Set(
     activeQueue
@@ -524,7 +531,7 @@ export function TrainingPage() {
       if (options?.persistSelection !== false) {
         setSelectedRepSchemeId(nivel, scheme.id);
       }
-      const base = options?.sourceQueue ?? draftQueue ?? baseQueue;
+      const base = options?.sourceQueue ?? activeQueue;
       const force = options?.force ?? false;
 
       const next = base.map((item, idx) => {
@@ -543,8 +550,7 @@ export function TrainingPage() {
         };
       });
 
-      setDraftQueue(next);
-      if (selectedPresetId === 'custom') setCustomWorkout(next);
+      setVisibleQueue(next);
 
       if (scope === 'all' && force) {
         setCustomizedIndices(new Set());
@@ -553,10 +559,8 @@ export function TrainingPage() {
       }
     },
     [
-      draftQueue,
-      baseQueue,
-      selectedPresetId,
-      setCustomWorkout,
+      activeQueue,
+      setVisibleQueue,
       customizedIndices,
       nivel,
       setSelectedRepSchemeId,
@@ -565,6 +569,7 @@ export function TrainingPage() {
 
   useEffect(() => {
     if (
+      activeTab !== 'train' ||
       authUser?.ab_training_profile_v2 ||
       draftQueue !== null ||
       !selectedSchemeId ||
@@ -581,6 +586,7 @@ export function TrainingPage() {
 
     applyRepScheme(scheme, 'all', { force: true, sourceQueue: baseQueue });
   }, [
+    activeTab,
     authUser?.ab_training_profile_v2,
     selectedPresetId,
     baseQueue,
@@ -589,13 +595,6 @@ export function TrainingPage() {
     schemes,
     applyRepScheme,
   ]);
-
-  const persistDraftIfCustom = useCallback(
-    (next: WorkoutQueueItem[]) => {
-      if (selectedPresetId === 'custom') setCustomWorkout(next);
-    },
-    [selectedPresetId, setCustomWorkout],
-  );
 
   const [schemeLevelBusy, setSchemeLevelBusy] = useState(false);
 
@@ -773,8 +772,7 @@ export function TrainingPage() {
       };
 
       const next = activeQueue.map((item, i) => (i === swapExerciseIndex ? replacement : item));
-      setDraftQueue(next);
-      persistDraftIfCustom(next);
+      setVisibleQueue(next);
       setSwapExerciseIndex(null);
       showGameToast(`Trocado por ${formatExerciseName(replacement)}.`, { variant: 'success' });
     },
@@ -784,7 +782,7 @@ export function TrainingPage() {
       activeQueue,
       abdominalLevel,
       globalDescanso,
-      persistDraftIfCustom,
+      setVisibleQueue,
       selectedSchemeId,
       schemes,
     ],
@@ -794,11 +792,6 @@ export function TrainingPage() {
 
   const beginCustomWorkout = () => {
     manualQueueSelectionRef.current += 1;
-    setCustomWorkout(activeQueue);
-    setDraftQueue(activeQueue);
-    setSelectedPresetId('custom');
-    setCustomizedIndices(new Set());
-    lastAppliedQueueKeyRef.current = '';
     setActiveTab('customize');
   };
 
@@ -820,8 +813,7 @@ export function TrainingPage() {
     if (oldIndex < 0 || newIndex < 0) return;
 
     const next = arrayMove(activeQueue, oldIndex, newIndex);
-    setDraftQueue(next);
-    persistDraftIfCustom(next);
+    setVisibleQueue(next);
 
     setCustomizedIndices((prev) => {
       const remapped = new Set<number>();
@@ -857,15 +849,13 @@ export function TrainingPage() {
     };
 
     const next = [...activeQueue, item];
-    setDraftQueue(next);
-    persistDraftIfCustom(next);
+    setVisibleQueue(next);
     scrollToSection('builder-queue', 80);
   };
 
   const removeExercise = (index: number) => {
     const next = activeQueue.filter((_, i) => i !== index);
-    setDraftQueue(next);
-    persistDraftIfCustom(next);
+    setVisibleQueue(next);
     setCustomizedIndices((prev) => {
       const updated = new Set<number>();
       prev.forEach((idx) => {
@@ -878,8 +868,7 @@ export function TrainingPage() {
 
   const updateQueueItem = (index: number, patch: Partial<WorkoutQueueItem>) => {
     const next = activeQueue.map((item, i) => (i === index ? { ...item, ...patch } : item));
-    setDraftQueue(next);
-    persistDraftIfCustom(next);
+    setVisibleQueue(next);
 
     if ('series' in patch || 'repeticoes' in patch) {
       setCustomizedIndices((prev) => new Set(prev).add(index));
@@ -889,7 +878,7 @@ export function TrainingPage() {
   const handleSaveWorkout = async (nome: string): Promise<boolean> => {
     if (activeQueue.length === 0) return false;
 
-    const existingId = selectedSavedWorkout?.id;
+    const existingId = selectedBuilderWorkout?.id;
     const stableId = existingId ?? saveAttemptIdRef.current ?? `saved-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     saveAttemptIdRef.current = stableId;
     const preset: SavedWorkoutPreset = {
@@ -907,13 +896,12 @@ export function TrainingPage() {
     if (!persisted) return false;
 
     saveAttemptIdRef.current = null;
-    setCustomWorkoutName(nome);
-    setSelectedPresetId(toSavedPresetId(preset.id));
-    setDraftQueue(null);
-    setCustomizedIndices(new Set());
-    setActiveTab('train');
+    setBuilderWorkoutName(nome);
+    setSelectedBuilderWorkoutId(preset.id);
+    setBuilderQueue(preset.queue);
+    if (activeTab === 'library') setActiveTab('customize');
     showGameToast(
-      selectedSavedWorkout ? 'Treino atualizado em Treinos salvos.' : 'Treino salvo em Treinos salvos.',
+      selectedBuilderWorkout ? 'Treino atualizado em Treinos salvos.' : 'Treino salvo em Treinos salvos.',
       { variant: 'success' },
     );
     return true;
@@ -937,7 +925,6 @@ export function TrainingPage() {
     void actionHaptic();
     if (!authUser?.id) return;
     webWorkoutSessionStorage.write(createWorkoutSnapshot(payload, authUser.id));
-    if (selectedPresetId === 'custom') setCustomWorkout(activeQueue);
     navigate('/player');
   };
 
@@ -946,10 +933,8 @@ export function TrainingPage() {
     scrollToSection('builder-queue-preview', 120);
   }, [presetFromUrl, scrollToSection]);
 
-  const canSaveWorkout =
-    activeQueue.length > 0 && (selectedPresetId === 'custom' || selectedSavedWorkout);
-  const saveWorkoutDefaultName =
-    selectedSavedWorkout?.nome ?? (customWorkoutName.trim() || 'Meu Treino');
+  const canSaveWorkout = builderQueue.length > 0;
+  const saveWorkoutDefaultName = selectedBuilderWorkout?.nome ?? (builderWorkoutName.trim() || 'Meu Treino');
 
   const estimatedMinutes = useMemo(() => {
     if (activeQueue.length === 0) return null;
@@ -968,10 +953,12 @@ export function TrainingPage() {
 
   const handleSwapWorkout = async () => {
     if (swappingWorkout) return;
-    if (
-      hasUnsavedQueueChanges &&
-      !window.confirm('Descartar as alterações feitas na sequência e trocar o treino?')
-    ) {
+    if (hasUnsavedQueueChanges && !(await confirmAction({
+      title: 'Trocar treino?',
+      description: 'As alterações ainda não salvas na sequência serão descartadas.',
+      confirmLabel: 'Trocar treino',
+      variant: 'destructive',
+    }))) {
       return;
     }
     if (selectedPresetId && fixedWorkoutIds.includes(selectedPresetId)) {
@@ -1047,7 +1034,7 @@ export function TrainingPage() {
 
   return (
     <div className="builder-page flex flex-col gap-5">
-      <GamePageHeader eyebrow="Sua sessão recomendada" title="Treino de hoje">
+      <GamePageHeader eyebrow="Sua sessão recomendada" title="Treino">
       </GamePageHeader>
 
       <BuilderTabs active={activeTab} onChange={handleTabChange} />
@@ -1084,7 +1071,7 @@ export function TrainingPage() {
           <div className={`builder-recommendation-actions${activeQueue.length > 0 && (selectedPreset || selectedSavedWorkout || selectedPlanWorkout) ? '' : ' builder-recommendation-actions--single'}`}>
             <GameButton variant="secondary" className="builder-recommendation-actions__button" onClick={beginCustomWorkout}>
               <SlidersHorizontal size={17} aria-hidden />
-              <span>Adaptar treino</span>
+              <span>Montar meu treino</span>
             </GameButton>
             {activeQueue.length > 0 && (selectedPreset || selectedSavedWorkout || selectedPlanWorkout) ? (
               <GameButton
@@ -1138,6 +1125,70 @@ export function TrainingPage() {
             )}
           </section>
 
+          <details className="builder-advanced glass-card glass-card--treino">
+            <summary className="builder-advanced__summary">
+              <span className="builder-advanced__icon" aria-hidden>
+                <GraduationCap size={18} />
+              </span>
+              <span className="builder-advanced__copy-block">
+                <strong>Intensidade do plano</strong>
+                <small>Controla o Plano de Core — não o nível da conta.</small>
+              </span>
+              <span className="builder-advanced__badge">
+                {authUser?.ab_training_profile_v2
+                  ? isCustomAbTrainingProfile(authUser.ab_training_profile_v2)
+                    ? 'Personalizado'
+                    : AB_INTENSITY_LABELS[authUser.ab_training_profile_v2.intensity]
+                  : '—'}
+              </span>
+            </summary>
+            <div className="builder-advanced__panel">
+              <button
+                type="button"
+                className="builder-playlist-trigger"
+                onClick={() => setShowTrainingPlaylist(true)}
+              >
+                <Music2 size={18} aria-hidden />
+                <span>Trilha sonora</span>
+                <small>Ouça e escolha quais músicas podem tocar</small>
+              </button>
+              <div className="builder-level-options" role="group" aria-label="Intensidade do plano">
+                {PLAN_INTENSITY_OPTIONS.map((option) => {
+                  const profile = authUser?.ab_training_profile_v2;
+                  const active = isPlanIntensityOptionActive(profile, option.id);
+                  return (
+                    <button
+                      key={option.id}
+                      type="button"
+                      aria-pressed={active}
+                      className={`builder-level-switch builder-level-switch--${option.variant}${
+                        active ? ' is-active' : ''
+                      }`}
+                      disabled={
+                        option.id === 'custom' ? schemeLevelBusy : !profile || schemeLevelBusy
+                      }
+                      onClick={() => {
+                        if (option.id === 'custom') {
+                          openAbPlan('custom');
+                          return;
+                        }
+                        void applyPlanIntensity(option.id);
+                      }}
+                    >
+                      <span className="builder-level-switch__title">{option.title}</span>
+                      <span className="builder-level-switch__sub">{option.subcopy}</span>
+                      {active ? (
+                        <span className="builder-level-switch__selected">
+                          <Check size={15} aria-hidden /> Selecionado
+                        </span>
+                      ) : null}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </details>
+
           <Suspense fallback={<p className="text-sm text-stone-500">Carregando sua jornada…</p>}>
             <CoreJourneySection workoutDates={history.map((entry) => entry.concluido_em)} />
           </Suspense>
@@ -1174,70 +1225,6 @@ export function TrainingPage() {
             </section>
           ) : null}
 
-          <details className="builder-advanced glass-card glass-card--treino">
-            <summary className="builder-advanced__summary">
-              <span className="builder-advanced__icon" aria-hidden>
-                <GraduationCap size={18} />
-              </span>
-              <span className="builder-advanced__copy-block">
-                <strong>Intensidade do plano</strong>
-                <small>Controla o Plano de Core — não o nível da conta.</small>
-              </span>
-              <span className="builder-advanced__badge">
-                {authUser?.ab_training_profile_v2
-                  ? isCustomAbTrainingProfile(authUser.ab_training_profile_v2)
-                    ? 'Personalizado'
-                    : AB_INTENSITY_LABELS[authUser.ab_training_profile_v2.intensity]
-                  : '—'}
-              </span>
-            </summary>
-            <div className="builder-advanced__panel">
-            <button
-              type="button"
-              className="game-tab mb-3 flex w-full items-center justify-center gap-2"
-              onClick={() => setShowTrainingPlaylist(true)}
-            >
-              Trilha sonora
-            </button>
-            <div className="builder-level-options" role="listbox" aria-label="Intensidade do plano">
-              {PLAN_INTENSITY_OPTIONS.map((option) => {
-                const profile = authUser?.ab_training_profile_v2;
-                const active = isPlanIntensityOptionActive(profile, option.id);
-                const Ambient = option.Ambient;
-                return (
-                  <button
-                    key={option.id}
-                    type="button"
-                    role="option"
-                    aria-selected={active}
-                    className={`builder-level-switch builder-level-switch--${option.variant}${
-                      active ? ' is-active' : ''
-                    }`}
-                    disabled={
-                      option.id === 'custom' ? schemeLevelBusy : !profile || schemeLevelBusy
-                    }
-                    onClick={() => {
-                      if (option.id === 'custom') {
-                        openAbPlan('custom');
-                        return;
-                      }
-                      void applyPlanIntensity(option.id);
-                    }}
-                  >
-                    <span className="builder-level-switch__ambient" aria-hidden>
-                      <Ambient size={56} strokeWidth={1.2} />
-                    </span>
-                    <span className="builder-level-switch__title">{option.title}</span>
-                    <span className="builder-level-switch__sub">{option.subcopy}</span>
-                    {active ? (
-                      <Check className="builder-level-switch__check" size={16} aria-hidden />
-                    ) : null}
-                  </button>
-                );
-              })}
-            </div>
-            </div>
-          </details>
         </div>
       )}
 
@@ -1262,8 +1249,8 @@ export function TrainingPage() {
             <input
               id="custom-workout-name"
               className="game-input mt-2 w-full"
-              value={customWorkoutName}
-              onChange={(e) => setCustomWorkoutName(e.target.value)}
+              value={builderWorkoutName}
+              onChange={(e) => setBuilderWorkoutName(e.target.value)}
               placeholder="Ex.: Treino em casa"
               autoComplete="off"
               maxLength={64}
@@ -1284,9 +1271,13 @@ export function TrainingPage() {
                   <button
                     type="button"
                     key={entry.id}
-                    aria-pressed={selectedSavedWorkout?.id === entry.id}
-                    className={`game-tab flex w-full items-center justify-between text-left${selectedSavedWorkout?.id === entry.id ? ' game-tab--active' : ''}`}
-                    onClick={() => selectPreset(toSavedPresetId(entry.id))}
+                    aria-pressed={selectedBuilderWorkoutId === entry.id}
+                    className={`game-tab flex w-full items-center justify-between text-left${selectedBuilderWorkoutId === entry.id ? ' game-tab--active' : ''}`}
+                    onClick={() => {
+                      setSelectedBuilderWorkoutId(entry.id);
+                      setBuilderWorkoutName(entry.nome);
+                      setBuilderQueue(entry.queue.map((item) => ({ ...item })));
+                    }}
                   >
                     <span>{entry.nome}</span>
                     <span className="text-xs text-stone-500">{entry.queue.length} exercícios</span>
@@ -1323,10 +1314,18 @@ export function TrainingPage() {
         onClose={() => setShowCreateScheme(false)}
         onCreate={handleCreateScheme}
       /></Suspense>}
+      {activeTab === 'library' && (
+        <div id="builder-panel-library" role="tabpanel" aria-labelledby="builder-tab-library">
+          <Suspense fallback={<p className="text-sm text-stone-500">Carregando biblioteca…</p>}>
+            <LibraryTab onAddToWorkout={addExercise} />
+          </Suspense>
+        </div>
+      )}
+
       {showSaveWorkout && <Suspense fallback={null}><SaveWorkoutModal
         open={showSaveWorkout}
         defaultName={saveWorkoutDefaultName}
-        isUpdate={Boolean(selectedSavedWorkout)}
+        isUpdate={Boolean(selectedBuilderWorkout)}
         onClose={() => setShowSaveWorkout(false)}
         onSave={handleSaveWorkout}
       /></Suspense>}
@@ -1403,11 +1402,11 @@ export function TrainingPage() {
       <BuilderStickyBar
         exerciseCount={activeQueue.length}
         estimatedMinutes={estimatedMinutes}
-        disabled={activeTab === 'customize' ? !canSaveWorkout : activeQueue.length === 0}
+        disabled={activeTab === 'train' ? activeQueue.length === 0 : !canSaveWorkout}
         onStart={proceedToWorkout}
-        mode={activeTab === 'customize' ? 'save' : 'start'}
+        mode={activeTab === 'train' ? 'start' : 'save'}
         onSave={() => setShowSaveWorkout(true)}
-        saveLabel={selectedSavedWorkout ? 'Atualizar treino salvo' : 'Salvar treino'}
+        saveLabel={selectedBuilderWorkout ? 'Atualizar treino salvo' : 'Salvar treino'}
         resumeAvailable={activeTab === 'train' && Boolean(resumableSnapshot)}
         onResume={() => navigate('/player', { state: { resumingWorkout: true } })}
       />

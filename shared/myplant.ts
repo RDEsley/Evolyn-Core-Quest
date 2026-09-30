@@ -129,6 +129,11 @@ export interface PlantHomeSnapshot {
   settings: PlantSettings;
   rewards: PlantGrowthReward[];
   pending_gifts: PlantPendingGift[];
+  collected?: {
+    leaves: number;
+    golden_leaves: number;
+    gifts: number;
+  };
 }
 
 export type PlantLevelLabel =
