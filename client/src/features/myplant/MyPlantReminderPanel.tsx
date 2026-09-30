@@ -10,6 +10,7 @@ import { GameSwitch } from '@/components/ui/GameSwitch';
 
 interface MyPlantReminderPanelProps {
   id?: string;
+  view?: 'all' | 'hydration' | 'notifications';
   settings: PlantSettings;
   saving: boolean;
   recommendedGoalMl: number;
@@ -70,6 +71,7 @@ function HydrationSelect({ label, value, options, disabled, onChange }: {
 
 export function MyPlantReminderPanel({
   id,
+  view = 'all',
   settings,
   saving,
   recommendedGoalMl,
@@ -106,42 +108,42 @@ export function MyPlantReminderPanel({
   return (
     <section id={id} className="myplant-reminders-view" aria-labelledby="myplant-reminders-title">
       <header className="myplant-reminders-view__head">
-        <span aria-hidden><BellRing strokeWidth={2.7} /></span>
+        <span aria-hidden>{view === 'hydration' ? <Droplets strokeWidth={2.7} /> : <BellRing strokeWidth={2.7} />}</span>
         <div>
-          <h2 id="myplant-reminders-title">Hidratação e lembretes</h2>
-          <p>Meta diária, tamanho do copo e avisos para beber água.</p>
+          <h2 id="myplant-reminders-title">{view === 'hydration' ? 'Hidratação' : view === 'notifications' ? 'Notificações de água' : 'Hidratação e lembretes'}</h2>
+          <p>{view === 'hydration' ? 'Acompanhe sua meta e ajuste o tamanho do copo.' : view === 'notifications' ? 'Escolha quando o jardim deve lembrar você de beber água.' : 'Meta diária, tamanho do copo e avisos para beber água.'}</p>
         </div>
-        <b className={settings.reminders_enabled ? 'is-on' : ''}>
+        {view !== 'hydration' ? <b className={settings.reminders_enabled ? 'is-on' : ''}>
           {settings.reminders_enabled ? 'Ativos' : 'Pausados'}
-        </b>
+        </b> : null}
       </header>
 
       <div className="myplant-settings" aria-label="Configurações de hidratação">
-        <div className="myplant-settings__toggle">
+        {view !== 'hydration' ? <div className="myplant-settings__toggle">
           <span>
             <Droplets aria-hidden />
             <span><strong>Lembrar de beber água</strong><small>O jardim avisa você ao longo do dia.</small></span>
           </span>
           <GameSwitch ariaLabel="Lembrar de beber água" disabled={saving} checked={settings.reminders_enabled} onCheckedChange={(checked) => onChange({ reminders_enabled: checked })} />
-        </div>
+        </div> : null}
 
-        <div className="myplant-settings__pair myplant-settings__pair--time">
+        {view !== 'hydration' ? <div className="myplant-settings__pair myplant-settings__pair--time">
           <label><span><Clock3 aria-hidden /> Início</span><input disabled={saving} type="time" lang="pt-BR" value={settings.reminder_start} onChange={(event) => onChange({ reminder_start: event.target.value })} /></label>
           <label><span><Clock3 aria-hidden /> Fim</span><input disabled={saving} type="time" lang="pt-BR" value={settings.reminder_end} onChange={(event) => onChange({ reminder_end: event.target.value })} /></label>
-        </div>
+        </div> : null}
 
-        <div className="myplant-settings__pair">
+        {view !== 'hydration' ? <div className="myplant-settings__pair">
           <label>
             <span><BellRing aria-hidden /> Frequência</span>
             <HydrationSelect label="Frequência" disabled={saving} value={settings.reminder_interval_minutes} onChange={(value) => onChange({ reminder_interval_minutes: value })} options={[60, 120, 180, 240].map((value) => ({ value, label: `A cada ${value / 60} ${value === 60 ? 'hora' : 'horas'}` }))} />
           </label>
-          <label>
+          {view === 'all' ? <label>
             <span><CupSoda aria-hidden /> Meu copo</span>
             <HydrationSelect label="Meu copo" disabled={saving} value={settings.cup_size_ml} onChange={(value) => onChange({ cup_size_ml: value })} options={[150, 200, 250, 300, 350, 500].map((value) => ({ value, label: `${value} ml` }))} />
-          </label>
-        </div>
+          </label> : null}
+        </div> : null}
 
-        <fieldset className="myplant-water-goal">
+        {view !== 'notifications' ? <fieldset className="myplant-water-goal">
           <legend><Droplets aria-hidden /> Meta diária</legend>
           <div className="myplant-water-goal__modes" aria-label="Tipo da meta diária">
             {([
@@ -172,7 +174,12 @@ export function MyPlantReminderPanel({
               <HydrationSelect label="Valor diário" disabled={saving} value={STANDARD_GOALS.includes(settings.daily_water_goal_ml) ? settings.daily_water_goal_ml : 2_000} onChange={(value) => onChange({ water_goal_mode: 'standard', daily_water_goal_ml: value })} options={STANDARD_GOALS.map((value) => ({ value, label: `${value.toLocaleString('pt-BR')} ml` }))} />
             </label>
           )}
+          {view === 'hydration' ? <label className="myplant-settings__cup-size">
+            <span><CupSoda aria-hidden /> Meu copo</span>
+            <HydrationSelect label="Meu copo" disabled={saving} value={settings.cup_size_ml} onChange={(value) => onChange({ cup_size_ml: value })} options={[150, 200, 250, 300, 350, 500].map((value) => ({ value, label: `${value} ml` }))} />
+          </label> : null}
         </fieldset>
+        : null}
 
         <output className="myplant-settings__status" aria-live="polite">{saving ? 'Salvando…' : 'Alterações salvas automaticamente'}</output>
       </div>

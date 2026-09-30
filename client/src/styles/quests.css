@@ -661,3 +661,216 @@
 .missions-board__pane--weekly .quest-card__xp,
 .missions-board__pane--monthly .quest-card__xp { color: #186f4b; }
 @media (prefers-reduced-motion: reduce) { .missions-board__period-progress span { transition: none; } }
+
+.missions-week {
+  display: grid;
+  gap: 0.85rem;
+  padding: 1rem;
+  border: 1px solid #d7e9df;
+  border-radius: 1.2rem;
+  color: #204538;
+  background:
+    radial-gradient(circle at 100% 0%, rgb(194 236 213 / 40%), transparent 11rem),
+    linear-gradient(150deg, #fff, #f4fbf6);
+  box-shadow: 0 8px 22px rgb(26 78 53 / 6%);
+}
+
+.missions-week__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.missions-week__header span {
+  color: #16805c;
+  font-size: 0.58rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+}
+
+.missions-week__header h3 {
+  margin: 0.08rem 0 0;
+  font-size: 0.98rem;
+  font-weight: 850;
+}
+
+.missions-week__header > p {
+  margin: 0;
+  padding: 0.38rem 0.6rem;
+  border-radius: 999px;
+  color: #0c7859;
+  background: #e4f7ed;
+  font-size: 0.68rem;
+  font-weight: 850;
+  white-space: nowrap;
+}
+
+.missions-week__stats {
+  display: flex;
+  gap: 1.2rem;
+}
+
+.missions-week__stats div {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+}
+
+.missions-week__stats strong {
+  color: #17664d;
+  font-size: 1.05rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.missions-week__stats span {
+  color: #718078;
+  font-size: 0.66rem;
+  font-weight: 700;
+}
+
+.missions-week__chart {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.38rem;
+  align-items: end;
+  padding: 0.35rem 0 0.1rem;
+}
+
+.missions-week__day {
+  display: grid;
+  grid-template-rows: 3.2rem auto auto;
+  min-width: 0;
+  min-height: 4.7rem;
+  justify-items: center;
+  gap: 0.15rem;
+  padding: 0.28rem 0.12rem;
+  border: 1px solid transparent;
+  border-radius: 0.75rem;
+  color: #6b7d74;
+  background: transparent;
+}
+
+.missions-week__day.is-selected {
+  border-color: #a7d9bf;
+  color: #145a42;
+  background: #eaf7ef;
+}
+
+.missions-week__bar-wrap {
+  display: flex;
+  width: min(1.2rem, 65%);
+  height: 100%;
+  align-items: end;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e4eee7;
+}
+
+.missions-week__bar-wrap i {
+  display: block;
+  width: 100%;
+  min-height: 0.2rem;
+  border-radius: inherit;
+  background: #42a87a;
+}
+
+.missions-week__day strong,
+.missions-week__day small {
+  font-size: 0.63rem;
+  font-weight: 850;
+  line-height: 1.15;
+}
+
+.missions-week__day small {
+  color: #829087;
+  font-size: 0.58rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.missions-week__selected {
+  padding-top: 0.7rem;
+  border-top: 1px solid #deebe2;
+}
+
+.missions-week__selected > strong {
+  font-size: 0.73rem;
+  font-weight: 850;
+  text-transform: capitalize;
+}
+
+.missions-week__selected > p {
+  margin: 0.22rem 0 0;
+  color: #78877f;
+  font-size: 0.7rem;
+}
+
+.missions-week__selected ul {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0.38rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.missions-week__selected li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.7rem;
+  color: #435c50;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.missions-week__selected li small {
+  color: #18815c;
+  font-size: 0.63rem;
+  font-weight: 850;
+}
+
+.missions-week__selected .missions-week__more {
+  color: #6e8076;
+  font-size: 0.64rem;
+}
+
+.missions-insights {
+  display: grid;
+  gap: 0.55rem;
+}
+
+.missions-insights__card {
+  padding: 0.8rem 0.9rem;
+  border: 1px solid #d9e9df;
+  border-radius: 1rem;
+  background: #f9fcfa;
+}
+
+.missions-insights__card h3 {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 850;
+}
+
+.missions-insights__card p {
+  margin: 0.22rem 0 0;
+  color: #6d7d74;
+  font-size: 0.68rem;
+  line-height: 1.45;
+}
+
+.missions-week__day:focus-visible {
+  outline: 3px solid rgb(21 132 93 / 30%);
+  outline-offset: 2px;
+}
+
+@media (max-width: 350px) {
+  .missions-week { padding: 0.8rem; }
+  .missions-week__chart { gap: 0.15rem; }
+  .missions-week__day { min-height: 4.35rem; }
+  .missions-week__stats { gap: 0.7rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .missions-week *, .missions-insights * { transition-duration: 0.01ms !important; }
+}

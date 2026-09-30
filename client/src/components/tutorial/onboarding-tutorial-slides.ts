@@ -6,7 +6,6 @@ import {
   ListChecks,
   Sprout,
   Target,
-  Trophy,
 } from 'lucide-react';
 import type { TutorialSlide } from '@/components/tutorial/TutorialOverlay';
 
@@ -48,8 +47,8 @@ export const ONBOARDING_TUTORIAL_SLIDES: readonly TutorialSlide[] = [
     body: 'Acesse MyPlant pela barra principal. Uma experiência totalmente nova chegará em breve.',
   },
   {
-    icon: Trophy,
-    title: 'Suba no ranking',
-    body: 'Dispute a Arena semanal de XP e Folhas contra outros jogadores e mantenha sua sequência de dias no topo.',
+    icon: Flame,
+    title: 'Cuide da sua sequência',
+    body: 'Registre seus treinos e atividades para acompanhar sua constância ao longo dos dias.',
   },
 ];

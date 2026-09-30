@@ -30,7 +30,7 @@ export function PassiveGroundLeaves({ leaves, busy, disabled = false, raking, se
           else onStartRaking();
         }}
       >
-        {raking ? <span className="myplant-ground-leaves__dock" aria-hidden="true"><span>〰</span></span> : <img src="/media/myplant/leaves/leaf-plant-variant-1.png" alt="" aria-hidden="true" />}
+        {raking ? <svg className="myplant-ground-leaves__rake" viewBox="0 0 56 56" aria-hidden="true"><path d="M13 9 40 36" /><path d="m31 37 13-13M35 41l13-13M39 45l13-13" /><path d="m29 34 15 15" /></svg> : <img src="/media/myplant/leaves/leaf-plant-variant-1.png" alt="" aria-hidden="true" />}
         <span>{busy ? 'Colhendo' : raking ? 'Guardar rastelo' : 'Colher'}</span>
       </button>
       <span className="myplant-ground-leaves__status" role="status" aria-live="polite">

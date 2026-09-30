@@ -1,6 +1,10 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ActivityCreatorSheet } from './ActivityCreatorSheet';
+
+vi.mock('@/context/confirmation-dialog-context', () => ({
+  useConfirmation: () => ({ confirmAction: async () => true }),
+}));
 
 vi.mock('@/hooks/useEnsureReminderPermission', () => ({
   reminderPermissionHint: () => null,
@@ -17,10 +21,6 @@ function renderCreator(onCreate: (body: Record<string, unknown>) => Promise<unkn
 }
 
 describe('ActivityCreatorSheet', () => {
-  beforeEach(() => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
-  });
-
   afterEach(() => {
     vi.restoreAllMocks();
     window.history.replaceState(null, '', window.location.href);
@@ -49,6 +49,7 @@ describe('ActivityCreatorSheet', () => {
     fireEvent.click(screen.getByRole('button', { name: /Selecionar.*Estudo/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
     await screen.findByText(/Quando você quer fazer\?/);
+    fireEvent.click(screen.getByRole('button', { name: 'Seg' }));
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
     await screen.findByText('Quando');
     fireEvent.click(screen.getByRole('button', { name: 'Criar' }));
@@ -58,6 +59,20 @@ describe('ActivityCreatorSheet', () => {
       category: 'mente',
       template_id: 'tpl_estudo',
     })));
+  });
+
+  it('requires at least one weekday before advancing to the activity summary', async () => {
+    renderCreator(vi.fn(async () => undefined));
+    fireEvent.change(screen.getByPlaceholderText('Ex.: estudar japonês'), { target: { value: 'tricotar' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Livre/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    await screen.findByText(/Quando você quer fazer\?/);
+
+    const continueButton = screen.getByRole('button', { name: 'Continuar' });
+    expect(continueButton).toBeDisabled();
+    expect(screen.getByText('Escolha ao menos um dia para continuar.')).toBeInTheDocument();
+    expect(screen.queryByText('Quando', { selector: 'span' })).not.toBeInTheDocument();
   });
 
   it('keeps the draft after API failure and retries a neutral free activity', async () => {
@@ -72,7 +87,7 @@ describe('ActivityCreatorSheet', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Livre/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
     await screen.findByText(/Quando você quer fazer\?/);
-    fireEvent.click(screen.getByRole('button', { name: 'Qualquer horário' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Seg' }));
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
     await screen.findByText('Quando');
 

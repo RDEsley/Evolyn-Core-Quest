@@ -136,6 +136,7 @@ function makeSnapshot(waterMl: number, pendingGifts: Array<{ id: string; kind: '
     },
     rewards: [],
     pending_gifts: pendingGifts,
+    collected: { leaves: 0, golden_leaves: 0, gifts: 0 },
   };
 }
 
@@ -192,9 +193,10 @@ describe('MyPlantPage watering notification', () => {
     mocks.getHome.mockResolvedValue(snapshot);
     render(<MemoryRouter><MyPlantPage /></MemoryRouter>);
 
-    expect(await screen.findByText('Ela cresce com sua constância. Ative a câmera para girar, aproximar e explorar seu jardim.')).toBeInTheDocument();
+    expect(await screen.findByText('Regue para crescer, use o rastelo nas Folhas e toque nos presentes para abri-los.')).toBeInTheDocument();
+    expect(screen.getByText('Ative a câmera para girar e aproximar.')).toBeInTheDocument();
     expect(screen.queryByText(/Arraste a cena/)).not.toBeInTheDocument();
-    expect(await screen.findByText('Use o rastelo para recolher folhas e toque nos presentes para abri-los.')).toBeInTheDocument();
+    expect(screen.getByText(/use o rastelo nas Folhas e toque nos presentes/i)).toBeInTheDocument();
   });
 
   it('does not reuse the previous account cache when the signed-in user changes', async () => {
@@ -230,7 +232,7 @@ describe('MyPlantPage watering notification', () => {
     expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
   });
 
-  it('shows real pending leaf and gift counts in the Cuidar summary', async () => {
+  it('shows persistent per-tree reward totals in the Cuidar summary', async () => {
     const snapshot = makeSnapshot(0, [
       { id: 'gift-1', kind: 'watering', source: 'watering', reward_day: null, created_at: '2026-09-29T12:00:00.000Z' },
       { id: 'gift-2', kind: 'watering', source: 'watering', reward_day: null, created_at: '2026-09-29T12:00:00.000Z' },
@@ -239,14 +241,18 @@ describe('MyPlantPage watering notification', () => {
       { id: 'leaf-1', tone: 'common', created_at: '2026-09-29T12:00:00.000Z' },
       { id: 'leaf-2', tone: 'golden', created_at: '2026-09-29T12:01:00.000Z' },
     ];
+    snapshot.collected = { leaves: 1234, golden_leaves: 56, gifts: 7 };
     mocks.getHome.mockResolvedValue(snapshot);
 
     render(<MemoryRouter><MyPlantPage /></MemoryRouter>);
 
-    const summary = await screen.findByRole('region', { name: 'Esperando no jardim' });
-    expect(within(summary).getAllByText('2', { selector: 'strong' })).toHaveLength(2);
-    expect(within(summary).getByText('Folhas para colher')).toBeInTheDocument();
-    expect(within(summary).getByText('presentes para abrir')).toBeInTheDocument();
+    const summary = await screen.findByRole('region', { name: 'Histórico desta árvore' });
+    expect(within(summary).getByText('1234')).toBeInTheDocument();
+    expect(within(summary).getByText('56')).toBeInTheDocument();
+    expect(within(summary).getByText('7')).toBeInTheDocument();
+    expect(within(summary).getByText('Folhas coletadas')).toBeInTheDocument();
+    expect(within(summary).getByText('Folhas douradas')).toBeInTheDocument();
+    expect(within(summary).getByText('Presentes abertos')).toBeInTheDocument();
   });
 
   it('confirms one notification action despite snapshot refresh and unavailable local cache', async () => {
@@ -326,10 +332,10 @@ describe('MyPlantPage watering notification', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Abrir presente' }));
     await waitFor(() => expect(mocks.claimGift).toHaveBeenCalledWith('gift-qa', expect.any(String)));
     expect(await screen.findByRole('heading', { name: 'Presente da MyPlant aberto!' })).toBeInTheDocument();
-    expect(screen.getByText('+17 Folhas')).toBeInTheDocument();
-    expect(screen.getByText('+2 Folhas douradas')).toBeInTheDocument();
-    expect(screen.getByText('+25 XP')).toBeInTheDocument();
-    expect(screen.getByText('Frozen Streak ×1')).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: '17 Folhas' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: '2 Folhas Douradas' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: '25 XP' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: '1 Frozen Streak' })).toBeInTheDocument();
     expect(mocks.applyUser).not.toHaveBeenCalled();
     const leafFlights: Event[] = [];
     const xpFlights: Event[] = [];
@@ -378,7 +384,7 @@ describe('MyPlantPage watering notification', () => {
     render(<MemoryRouter><MyPlantPage /></MemoryRouter>);
     fireEvent.click(await screen.findByRole('button', { name: 'Abrir presente QA' }));
     fireEvent.click(screen.getByRole('button', { name: 'Abrir presente' }));
-    expect(await screen.findByText('+17 Folhas')).toBeInTheDocument();
+    expect(await screen.findByRole('group', { name: '17 Folhas' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
 
     expect(mocks.claimGift).toHaveBeenCalledTimes(1);
@@ -405,15 +411,15 @@ describe('MyPlantPage watering notification', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Abrir recibo local' }));
 
     expect(screen.getByRole('heading', { name: 'Mega Gift' })).toBeInTheDocument();
-    expect(screen.queryByText('+120 Folhas')).not.toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: '120 Folhas' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Abrir presente' }));
     expect(await screen.findByRole('heading', { name: 'Mega Gift aberto!' })).toBeInTheDocument();
     expect(screen.getByText('Prévia local · sem gravação')).toBeInTheDocument();
     expect(screen.getByText('Prévia local: nenhuma recompensa foi gravada.')).toBeInTheDocument();
-    expect(screen.getByText('+120 Folhas')).toBeInTheDocument();
-    expect(screen.getByText('+2 Folhas douradas')).toBeInTheDocument();
-    expect(screen.getByText('+25 XP')).toBeInTheDocument();
-    expect(screen.getByText('Frozen Streak ×1')).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: '120 Folhas' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: '2 Folhas Douradas' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: '25 XP' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: '1 Frozen Streak' })).toBeInTheDocument();
     expect(mocks.claimGift).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
     expect(mocks.claimGift).not.toHaveBeenCalled();

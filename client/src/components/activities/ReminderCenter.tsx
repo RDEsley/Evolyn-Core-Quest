@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { BellRing, Pencil, Plus, Trash2 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
+import { useConfirmation } from '@/context/confirmation-dialog-context';
 import { useUserPreferences } from '@/hooks/useUserPreferences';
 import { useEnsureReminderPermission } from '@/hooks/useEnsureReminderPermission';
 import { notificationScheduler } from '@/lib/platform/notification-scheduler';
@@ -156,6 +157,7 @@ export function ReminderCenter({
   const { user } = useAuth();
   const { persistPreferencesStrict } = useUserPreferences();
   const { ensureCanEnableReminder } = useEnsureReminderPermission();
+  const { confirmAction } = useConfirmation();
   const unlockedPacks = listUnlockedReminderPacks(user?.cosmeticos?.desbloqueados);
   const reminders = useMemo(
     () => normalizePersonalizedReminders(user?.preferencias?.lembretes_personalizados),
@@ -172,10 +174,15 @@ export function ReminderCenter({
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const baselineDraft = useRef<Draft>(emptyDraft());
 
-  const closeForm = (force = false) => {
+  const closeForm = async (force = false) => {
     if (saving && !force) return;
     if (!force && JSON.stringify(draft) !== JSON.stringify(baselineDraft.current)
-      && !window.confirm('Descartar as alterações desta notificação?')) return;
+      && !(await confirmAction({
+        title: 'Descartar notificação?',
+        description: 'As alterações deste aviso ainda não foram salvas.',
+        confirmLabel: 'Descartar',
+        variant: 'destructive',
+      }))) return;
     setEditing(false);
     setDraft(emptyDraft());
     baselineDraft.current = emptyDraft();
@@ -409,6 +416,7 @@ export function ReminderCenter({
 
   return (
     <>
+    <div className="notification-centers">
     <section className="personal-notifications">
       <header className="personal-notifications__header">
         <div>
@@ -417,8 +425,7 @@ export function ReminderCenter({
           </h2>
           {!editing ? (
             <p>
-              Crie avisos para lembrar do que fizer sentido. Eles só notificam; não criam atividade,
-              conclusão ou recompensa. Cada atividade mantém seus dias e horários em Hoje.
+              Crie avisos para lembrar do que fizer sentido. Eles apenas notificam e te ajudam a lembrar.
             </p>
           ) : null}
 
@@ -545,6 +552,7 @@ export function ReminderCenter({
       </div>
     </section>
       <DerivedNotificationCenter activities={activities} updateActivity={updateActivity} />
+    </div>
 
       <Modal
         open={Boolean(pendingDelete)}

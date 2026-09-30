@@ -356,6 +356,127 @@
   overflow: visible;
 }
 
+/* Activity detail and notification editors are focused dialogs, not full-page surfaces. */
+.app-surface-layer > .app-surface.activity-details-workspace,
+.app-surface-layer > .app-surface.personal-notification-workspace,
+.app-surface-layer > .app-surface.notification-source-workspace {
+  inset: 50% auto auto 50%;
+  width: min(calc(100vw - 1rem), 43rem);
+  height: auto;
+  max-height: calc(100% - 1rem);
+  min-height: 0;
+  border: 1px solid #d7e6dd;
+  border-radius: 1.3rem;
+  background: #f8fbf9;
+  box-shadow: 0 20px 64px rgb(16 46 33 / 22%);
+  transform: translate(-50%, -50%);
+}
+
+.activity-details-workspace .app-surface__content,
+.personal-notification-workspace .app-surface__content,
+.notification-source-workspace .app-surface__content {
+  width: 100%;
+  min-height: 0;
+  padding: 3.45rem 1rem 1rem;
+}
+
+.activity-details-workspace .activity-details-workspace__content {
+  min-height: 0;
+  gap: 0.7rem;
+}
+
+.activity-details-workspace .activity-details-edit-form__actions {
+  position: static;
+  margin-top: 0.15rem;
+  padding: 0.25rem 0;
+  background: transparent;
+}
+
+.personal-notification-workspace .personal-notification-form {
+  width: 100%;
+  gap: 0.85rem;
+  margin: 0;
+  padding: 0.95rem;
+  border: 1px solid #dbe9e1;
+  border-radius: 1.1rem;
+  background: #fff;
+  box-shadow: 0 6px 18px rgb(24 65 40 / 5%);
+}
+
+.personal-notification-workspace .personal-notification-form__actions {
+  position: static;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+}
+
+.notification-source-workspace .notification-source-editor {
+  width: 100%;
+  display: grid;
+  gap: 0.8rem;
+  margin: 0;
+  padding: 1rem;
+  border: 1px solid #dbe9e1;
+  border-radius: 1.1rem;
+  background: #fff;
+  box-shadow: 0 6px 18px rgb(24 65 40 / 5%);
+}
+
+.notification-centers {
+  display: grid;
+  gap: 1rem;
+}
+
+.personal-notifications__header h2,
+.evolyn-notifications__heading h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.48rem;
+  margin: 0;
+  color: #244237;
+  font-size: 1.02rem;
+  font-weight: 850;
+  line-height: 1.3;
+}
+
+.personal-notification-card__action {
+  width: 2.75rem;
+  height: 2.75rem;
+  min-height: 2.75rem;
+  place-self: center;
+  border-radius: 50%;
+  color: #146b51;
+  background: #f1faf5;
+  box-shadow: 0 2px 6px rgb(24 65 40 / 6%);
+}
+
+.evolyn-notifications .personal-notification-card--derived {
+  align-items: center;
+}
+
+.evolyn-notifications .personal-notification-card__action {
+  grid-column: 3;
+  grid-row: 1;
+  justify-self: center;
+  align-self: center;
+}
+
+@media (max-width: 390px) {
+  .app-surface-layer > .app-surface.activity-details-workspace,
+  .app-surface-layer > .app-surface.personal-notification-workspace,
+  .app-surface-layer > .app-surface.notification-source-workspace {
+    width: calc(100vw - 0.75rem);
+    max-height: calc(100% - 0.5rem);
+    border-radius: 1.1rem;
+  }
+
+  .activity-details-workspace .app-surface__content,
+  .personal-notification-workspace .app-surface__content,
+  .notification-source-workspace .app-surface__content {
+    padding-inline: 0.75rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .app-surface,
   .app-surface__content {

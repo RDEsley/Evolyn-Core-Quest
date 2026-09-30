@@ -210,7 +210,7 @@ function WorldScene({ stage, growthDay, seed, theme = 'default', appearance, qua
         <DistantHills haze={sky.haze} distant={sky.distant} />
       </group>
       <group ref={worldRef}>
-        <VoxelGround seed={seed ?? 'evolyn'} palette={palette} />
+        <VoxelGround seed={seed ?? 'evolyn'} palette={palette} growthScale={growth.scale} background={background} />
         <EvolynVoxelTree
           stage={stage}
           growthDay={growthDay}

@@ -41,10 +41,10 @@ describe('MyPlantGiftOpening', () => {
     );
 
     expect(await screen.findByRole('heading', { name: 'Mega Gift aberto!' })).toBeInTheDocument();
-    expect(screen.getByText('+100 Folhas')).toBeInTheDocument();
-    expect(screen.getByText('+2 Folhas douradas')).toBeInTheDocument();
-    expect(screen.getByText('+25 XP')).toBeInTheDocument();
-    expect(screen.getByText('Frozen Streak ×1')).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: '100 Folhas' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: '2 Folhas Douradas' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: '25 XP' })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: '1 Frozen Streak' })).toBeInTheDocument();
     expect(onContinue).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
     expect(onContinue).toHaveBeenCalledTimes(1);

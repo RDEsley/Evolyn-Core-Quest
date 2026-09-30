@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PlantHomeSnapshot, PlantSettings } from '@shared/myplant';
 import { MyPlantCustomizePage } from './MyPlantCustomizePage';
 
+vi.mock('@/context/confirmation-dialog-context', () => ({ useConfirmation: () => ({ confirmAction: async () => true }) }));
+
 const mocks = vi.hoisted(() => ({
   getHome: vi.fn(),
   getCatalog: vi.fn(),
@@ -72,7 +74,6 @@ describe('MyPlantCustomizePage phrase slots', () => {
         ...[11, 12, 13, 14, 15].map((slot) => ({ slot, currency: 'golden_leaves', amount: 100 })),
       ],
     });
-    vi.spyOn(window, 'confirm').mockReturnValue(true);
   });
 
   it('shows current capacity and applies an idempotent purchase to settings and wallet', async () => {
@@ -144,7 +145,7 @@ describe('MyPlantCustomizePage phrase slots', () => {
     const savePhrases = screen.getByRole('button', { name: 'Salvar frases' });
     expect(savePhrases).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'Restaurar frases padrão' }));
-    expect(savePhrases).toBeEnabled();
+    await waitFor(() => expect(savePhrases).toBeEnabled());
     expect(screen.getByText('4/15')).toBeInTheDocument();
   });
 

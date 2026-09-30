@@ -3,6 +3,7 @@ import { AppSurface } from '@/components/ui/AppSurface';
 import { GameButton } from '@/components/ui/GameButton';
 import { GameSwitch } from '@/components/ui/GameSwitch';
 import { PickerField } from '@/components/ui/PickerField';
+import { useConfirmation } from '@/context/confirmation-dialog-context';
 import {
   reminderPermissionHint,
   useEnsureReminderPermission,
@@ -45,13 +46,13 @@ export function ActivityCreatorSheet({
   const [skippedModelStep, setSkippedModelStep] = useState(false);
   const [category, setCategory] = useState<ActivityCategory>('mente');
   const [days, setDays] = useState<number[]>([]);
-  const [flexible, setFlexible] = useState(false);
   const [time, setTime] = useState('');
   const [remind, setRemind] = useState(false);
   const [busy, setBusy] = useState(false);
   const [createError, setCreateError] = useState('');
   const { permission, capability, canDeliverReminders, ensureCanEnableReminder } =
     useEnsureReminderPermission();
+  const { confirmAction } = useConfirmation();
   const reminderHint = reminderPermissionHint(
     capability === 'opt_out' ? 'opt_out' : permission,
     canDeliverReminders,
@@ -73,18 +74,22 @@ export function ActivityCreatorSheet({
   const catalogForCategory = templatesByCategoryForCreate(category);
 
   const scheduleSummary = (() => {
-    if (flexible || days.length === 0) return 'Qualquer horário';
     if (days.length === 7) return 'Todos os dias';
     return days.map((day) => WEEKDAY_LABELS[day] ?? '?').join(', ');
   })();
 
-  const canEnableReminder = !flexible && days.length > 0;
-  const createBlocked = busy || (!name.trim() && !template) || (remind && !time);
+  const canEnableReminder = days.length > 0;
+  const createBlocked = busy || days.length === 0 || (!name.trim() && !template) || (remind && !time);
   const hasDraft = Boolean(name.trim() || templateId || days.length || time || remind);
 
-  const requestClose = () => {
+  const requestClose = async () => {
     if (busy) return;
-    if (hasDraft && !window.confirm('Descartar esta atividade que ainda não foi criada?')) return;
+    if (hasDraft && !(await confirmAction({
+      title: 'Descartar atividade?',
+      description: 'O que você preencheu ainda não foi salvo.',
+      confirmLabel: 'Descartar',
+      variant: 'destructive',
+    }))) return;
     onClose();
   };
 
@@ -103,7 +108,6 @@ export function ActivityCreatorSheet({
     setSkippedModelStep(false);
     setCategory('mente');
     setDays([]);
-    setFlexible(false);
     setTime('');
     setRemind(false);
     setBusy(false);
@@ -180,7 +184,6 @@ export function ActivityCreatorSheet({
   };
 
   const toggleDay = (value: number) => {
-    setFlexible(false);
     setDays((current) =>
       current.includes(value)
         ? current.filter((day) => day !== value)
@@ -188,24 +191,13 @@ export function ActivityCreatorSheet({
     );
   };
 
-  const chooseFlexible = () => {
-    setFlexible(true);
-    setDays([]);
-    setRemind(false);
-    setTime('');
-  };
-
   const submit = async () => {
-    if (!name.trim() && !template) return;
+    if ((!name.trim() && !template) || days.length === 0) return;
     setBusy(true);
     setCreateError('');
     try {
-      const scheduled = !flexible && days.length > 0;
-      const kind: ActivitySchedule['kind'] = !scheduled
-        ? 'unscheduled'
-        : days.length === 7
-          ? 'daily'
-          : 'weekdays';
+      const scheduled = true;
+      const kind: ActivitySchedule['kind'] = days.length === 7 ? 'daily' : 'weekdays';
       await onCreate({
         name: displayName,
         category: template?.category ?? category,
@@ -366,21 +358,17 @@ export function ActivityCreatorSheet({
                   key={`${day.value}-${index}`}
                   type="button"
                   aria-label={WEEKDAY_LABELS[day.value]}
-                  className={`activity-day-chip${days.includes(day.value) && !flexible ? ' is-on' : ''}`}
-                  aria-pressed={days.includes(day.value) && !flexible}
+                  className={`activity-day-chip${days.includes(day.value) ? ' is-on' : ''}`}
+                  aria-pressed={days.includes(day.value)}
                   onClick={() => toggleDay(day.value)}
                 >
                   {day.label}
                 </button>
               ))}
             </div>
-            <button
-              type="button"
-              className={`activity-template${flexible ? ' activity-template--on' : ''}`}
-              onClick={chooseFlexible}
-            >
-              Qualquer horário
-            </button>
+            {days.length === 0 ? (
+              <p className="text-xs font-semibold text-amber-700" role="status">Escolha ao menos um dia para continuar.</p>
+            ) : null}
           </div>
         )}
 
@@ -456,7 +444,7 @@ export function ActivityCreatorSheet({
           {step < STEPS.length - 1 ? (
             <GameButton
               className="flex-1"
-              disabled={step === 0 && !name.trim() && !template}
+              disabled={(step === 0 && !name.trim() && !template) || (step === 2 && days.length === 0)}
               onClick={() => {
                 if (step === 0) {
                   advanceFromNameStep();

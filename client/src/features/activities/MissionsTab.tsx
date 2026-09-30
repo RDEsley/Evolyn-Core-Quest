@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { addDaysSaoPaulo, getTodaySaoPaulo, getWeekStartSaoPaulo } from '@shared/utils/timezone';
-import { consistencyLast30Days, type ActivityLogRecord } from '@shared/activities';
+import type { ActivityLogRecord } from '@shared/activities';
 import { QuestCard } from '@/components/quests/QuestCard';
 import { hasCachedQuests } from '@/components/quests/quest-cache';
 import { PageLoader } from '@/components/ui/PageLoader';
@@ -33,6 +33,18 @@ export function MissionsTab({ data }: { data: ReturnType<typeof useActivitiesDat
     return map;
   }, [data.logs]);
   const selectedLogs = logsByDay.get(selected) ?? [];
+  const weekCounts = useMemo(() => week.map((day) => logsByDay.get(day)?.length ?? 0), [week, logsByDay]);
+  const weekLogCount = weekCounts.reduce((sum, count) => sum + count, 0);
+  const activeDays = weekCounts.filter((count) => count > 0).length;
+  const uniqueActivities = new Set(
+    week.flatMap((day) => (logsByDay.get(day) ?? []).map((log) => log.activity_id)),
+  ).size;
+  const maxDayCount = Math.max(1, ...weekCounts);
+  const selectedLabel = selected === today
+    ? 'Hoje'
+    : new Date(`${selected}T12:00:00-03:00`).toLocaleDateString('pt-BR', {
+        weekday: 'long', day: 'numeric', month: 'long',
+      });
 
   return (
     <div className="missions-tab">
@@ -40,71 +52,66 @@ export function MissionsTab({ data }: { data: ReturnType<typeof useActivitiesDat
       <div className={`missions-tab__content${questsReady ? '' : ' missions-tab__content--loading'}`}>
       <QuestCard onInitialLoadComplete={() => setQuestsReady(true)} />
 
-      <section className="flex flex-col gap-2">
-        <h3 className="game-section-title">Seu ritmo</h3>
-        {data.insights.length === 0 ? (
-          <p className="text-sm font-bold text-stone-500">
-            Insights aparecem quando houver consistência suficiente.
-          </p>
-        ) : (
-          data.insights.map((insight) => (
-            <article key={insight.id} className="glass-card glass-card--rotina p-3">
-              <h4 className="text-sm font-extrabold text-stone-800">{insight.title}</h4>
-              <p className="mt-1 text-xs font-semibold text-stone-500">{insight.body}</p>
+      {data.insights.length > 0 ? (
+        <section className="missions-insights" aria-label="Insights de atividade">
+          {data.insights.map((insight) => (
+            <article key={insight.id} className="missions-insights__card">
+              <h3>{insight.title}</h3>
+              <p>{insight.body}</p>
             </article>
-          ))
-        )}
-      </section>
+          ))}
+        </section>
+      ) : null}
 
-      <section className="glass-card p-4">
-        <h3 className="game-section-title">Semana</h3>
-        <div className="mt-3 flex justify-between gap-1">
+      <section className="missions-week" aria-labelledby="missions-week-title">
+        <header className="missions-week__header">
+          <div>
+            <span>ATIVIDADES</span>
+            <h3 id="missions-week-title">Seu ritmo esta semana</h3>
+          </div>
+          <p>{weekLogCount} registro{weekLogCount === 1 ? '' : 's'}</p>
+        </header>
+        <div className="missions-week__stats" aria-label={`${activeDays} dias ativos, ${uniqueActivities} atividades diferentes`}>
+          <div><strong>{activeDays}</strong><span>dias ativos</span></div>
+          <div><strong>{uniqueActivities}</strong><span>atividades</span></div>
+        </div>
+        <div className="missions-week__chart" role="group" aria-label="Registros por dia nesta semana">
           {week.map((day, index) => {
-            const has = (logsByDay.get(day)?.length ?? 0) > 0;
+            const count = weekCounts[index] ?? 0;
+            const has = count > 0;
+            const barHeight = has ? Math.max(16, count / maxDayCount * 100) : 6;
             return (
               <button
                 key={day}
                 type="button"
-                className={`home-week-day${day === selected ? ' home-week-day--on' : ''}${has ? ' home-week-day--active' : ''}`}
+                className={`missions-week__day${day === selected ? ' is-selected' : ''}${has ? ' has-activity' : ''}`}
                 onClick={() => setSelected(day)}
+                aria-pressed={day === selected}
+                aria-label={`${LABELS[index]}, dia ${day.slice(8)}: ${count} registro${count === 1 ? '' : 's'}`}
               >
-                <span>{LABELS[index]}</span>
-                <strong>{day.slice(8)}</strong>
+                <span className="missions-week__bar-wrap"><i style={{ height: `${barHeight}%` }} /></span>
+                <strong>{LABELS[index]}</strong>
+                <small>{day.slice(8)}</small>
               </button>
             );
           })}
         </div>
-        <ul className="mt-4 flex flex-col gap-2">
-          {selectedLogs.length === 0 && (
-            <li className="text-sm font-bold text-stone-500">Nada registrado neste dia.</li>
+        <div className="missions-week__selected" aria-live="polite">
+          <strong>{selectedLabel}</strong>
+          {selectedLogs.length === 0 ? (
+            <p>Nenhuma atividade registrada.</p>
+          ) : (
+            <ul>
+              {selectedLogs.slice(0, 3).map((log) => (
+                <li key={log.id}>
+                  <span>{log.activity_name_snapshot}</span>
+                  {log.xp_awarded > 0 ? <small>+{log.xp_awarded} XP</small> : null}
+                </li>
+              ))}
+              {selectedLogs.length > 3 ? <li className="missions-week__more">+{selectedLogs.length - 3} outras atividades</li> : null}
+            </ul>
           )}
-          {selectedLogs.map((log) => (
-            <li key={log.id} className="text-sm font-bold text-stone-700">
-              {log.activity_name_snapshot}
-              {log.xp_awarded > 0 ? ` · +${log.xp_awarded} XP` : ''}
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section className="glass-card p-4">
-        <h3 className="game-section-title">Consistência (até 30 dias)</h3>
-        <ul className="mt-2 flex flex-col gap-2">
-          {data.activities.slice(0, 8).map((activity) => {
-            const consistency = consistencyLast30Days(activity.id, data.logs, today, 30, activity.created_at);
-            return (
-              <li
-                key={activity.id}
-                className="flex justify-between text-sm font-bold text-stone-700"
-              >
-                <span>{activity.name}</span>
-                <span>
-                  {consistency.days_done}/{consistency.days_window}
-                </span>
-              </li>
-            );
-          })}
-        </ul>
+        </div>
       </section>
       </div>
     </div>

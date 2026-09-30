@@ -4,6 +4,7 @@ import { AppSurface } from '@/components/ui/AppSurface';
 import { GameButton } from '@/components/ui/GameButton';
 import { showGameToast } from '@/lib/game-toast';
 import { PickerField } from '@/components/ui/PickerField';
+import { useConfirmation } from '@/context/confirmation-dialog-context';
 import type { ActivityOccurrence, ActivityRecord, ActivitySchedule } from '@shared/activities';
 import { ACTIVITY_CATEGORIES, ACTIVITY_NAME_MAX } from '@shared/activities';
 
@@ -57,6 +58,7 @@ export function ActivityDetailsSheet({
   const [timeChanged, setTimeChanged] = useState(false);
   const [scheduleChanged, setScheduleChanged] = useState(false);
   const [saving, setSaving] = useState(false);
+  const { confirmAction } = useConfirmation();
   const activityRef = useRef(activity);
 
   useEffect(() => {
@@ -94,15 +96,25 @@ export function ActivityDetailsSheet({
     scheduleChanged ||
     timeChanged;
   const hasUnsubmittedLog = Boolean(note.trim() || value.trim() || minimum);
-  const requestClose = () => {
+  const requestClose = async () => {
     if (saving) return;
     if ((mode === 'edit' && editHasChanges) || (mode === 'view' && hasUnsubmittedLog)) {
-      if (!window.confirm('Descartar as alterações não salvas?')) return;
+      if (!(await confirmAction({
+        title: 'Descartar alterações?',
+        description: 'As alterações ainda não salvas nesta atividade serão perdidas.',
+        confirmLabel: 'Descartar',
+        variant: 'destructive',
+      }))) return;
     }
     onClose();
   };
-  const cancelEdit = () => {
-    if (editHasChanges && !window.confirm('Descartar as alterações desta atividade?')) return;
+  const cancelEdit = async () => {
+    if (editHasChanges && !(await confirmAction({
+      title: 'Descartar alterações?',
+      description: 'As mudanças desta atividade ainda não foram salvas.',
+      confirmLabel: 'Descartar',
+      variant: 'destructive',
+    }))) return;
     setName(activity.name);
     setCategory(activity.category);
     const schedule = activity.schedule;

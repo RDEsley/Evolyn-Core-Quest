@@ -26,6 +26,7 @@ import { resolveEquippedTitle } from '@/lib/cosmetic-title';
 import { resolveIdentityBorder } from '@/lib/identity-border';
 import { formatTrainingDuration } from '@/lib/utils';
 import { useAuth } from '@/hooks/useAuth';
+import { RANKINGS_ENABLED } from '@shared/feature-flags';
 import type { MolduraId, PublicProfile } from '@/types';
 
 function molduraCountOf(profile: PublicProfile, moldura: MolduraId | null): number | null {
@@ -241,17 +242,17 @@ export function PublicProfilePage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-3">
+      <div className={`grid gap-3 ${RANKINGS_ENABLED ? 'grid-cols-3' : 'grid-cols-2'}`}>
         <div className="public-profile-stat">
           <Flame size={16} className="text-orange-500" aria-hidden />
           <strong>{profile.streak_atual}d</strong>
           <span>Streak Evolyn</span>
         </div>
-        <div className="public-profile-stat">
+        {RANKINGS_ENABLED ? <div className="public-profile-stat">
           <Trophy size={16} className="text-amber-500" aria-hidden />
           <strong>{podiumTotal}</strong>
           <span>Pódios</span>
-        </div>
+        </div> : null}
         <div className="public-profile-stat">
           <Timer size={16} className="text-sky-600" aria-hidden />
           <strong>{formatTrainingDuration(profile.tempo_jogo_minutos * 60)}</strong>
@@ -259,7 +260,7 @@ export function PublicProfilePage() {
         </div>
       </div>
 
-      {podiumTotal > 0 && (
+      {RANKINGS_ENABLED && podiumTotal > 0 && (
         <div className="public-profile-podium" aria-label="Pódios no ranking semanal">
           <span className="public-profile-podium__chip public-profile-podium__chip--gold">
             <Medal size={15} aria-hidden />

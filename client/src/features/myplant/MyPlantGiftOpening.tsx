@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Gift, PackageOpen, X, Zap } from 'lucide-react';
+import { Gift, PackageOpen, Snowflake, X, Zap } from 'lucide-react';
 import type { PlantGiftKind, PlantGiftReward } from '@shared/myplant';
 import { GameLeafIcon, GoldenLeafIcon } from '@/components/ui/CurrencyIcon';
 import { LottieView } from '@/components/ui/LottieView';
@@ -118,11 +118,25 @@ export function MyPlantGiftOpening({ gift, receipt, claiming, error, onOpen, onC
                 <div className="myplant-gift-opening__rewards" aria-live="polite">
                   {receipt.rewards.map((reward, index) => {
                     const key = `${reward.type}-${index}`;
-                    if (reward.type === 'leaves') return <span key={key}><GameLeafIcon size={22} aria-hidden /> +{formatWalletAmount(reward.amount)} Folhas</span>;
-                    if (reward.type === 'golden_leaves') return <span key={key}><GoldenLeafIcon size={22} aria-hidden /> +{formatWalletAmount(reward.amount)} Folhas douradas</span>;
-                    if (reward.type === 'xp') return <span key={key}><Zap size={20} aria-hidden /> +{formatWalletAmount(reward.amount)} XP</span>;
-                    const itemLabel = reward.label || reward.item_id.replace(/[_-]+/g, ' ').replace(/\b\w/g, (letter) => letter.toLocaleUpperCase('pt-BR'));
-                    return <span key={key}><PackageOpen size={21} aria-hidden /> {itemLabel} ×{reward.amount}</span>;
+                    const quantity = formatWalletAmount(reward.amount);
+                    const itemLabel = reward.type === 'item'
+                      ? reward.label || reward.item_id.replace(/[_-]+/g, ' ').replace(/\b\w/g, (letter) => letter.toLocaleUpperCase('pt-BR'))
+                      : null;
+                    const label = reward.type === 'leaves'
+                      ? reward.amount === 1 ? 'Folha' : 'Folhas'
+                      : reward.type === 'golden_leaves'
+                        ? reward.amount === 1 ? 'Folha Dourada' : 'Folhas Douradas'
+                        : reward.type === 'xp' ? 'XP' : itemLabel!;
+                    const icon = reward.type === 'leaves'
+                      ? <GameLeafIcon size={34} aria-hidden />
+                      : reward.type === 'golden_leaves'
+                        ? <GoldenLeafIcon size={34} aria-hidden />
+                        : reward.type === 'xp'
+                          ? <Zap size={31} aria-hidden />
+                          : reward.item_id === 'frozen_streak' ? <Snowflake size={31} aria-hidden /> : <PackageOpen size={31} aria-hidden />;
+                    return <span className={`myplant-gift-reward myplant-gift-reward--${reward.type}`} key={key} role="group" aria-label={`${quantity} ${label}`}>
+                      <i>{icon}</i><strong>{quantity}</strong><small>{label}</small>
+                    </span>;
                   })}
                 </div>
               ) : null}

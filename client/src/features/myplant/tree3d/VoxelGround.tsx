@@ -1,5 +1,6 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import { Color, InstancedMesh, Object3D } from 'three';
+import type { GardenTime } from '@shared/myplant';
 import type { TreePalette, TreePoint } from './tree3d.types';
 
 interface GroundTile {
@@ -72,7 +73,7 @@ function TileInstances({ tiles, colors, geometrySize, yOffset }: {
   );
 }
 
-export function VoxelGround({ seed, palette }: { seed: string; palette: TreePalette }) {
+export function VoxelGround({ seed, palette, growthScale = 1, background = 'day' }: { seed: string; palette: TreePalette; growthScale?: number; background?: GardenTime }) {
   const tiles = useMemo(() => makeGround(seed), [seed]);
   const grassTop = useMemo(() => tiles.map((tile) => ({ ...tile, position: [tile.position[0], 0.12 + tile.position[1], tile.position[2]] as TreePoint })), [tiles]);
   const soilBlocks = useMemo(() => tiles.map((tile) => ({ ...tile, position: [tile.position[0], -0.075 + tile.position[1], tile.position[2]] as TreePoint })), [tiles]);
@@ -81,9 +82,9 @@ export function VoxelGround({ seed, palette }: { seed: string; palette: TreePale
     <group>
       <TileInstances tiles={soilBlocks} colors={palette.soil} geometrySize={[0.57, 0.33, 0.55]} yOffset={0} />
       <TileInstances tiles={grassTop} colors={palette.grass} geometrySize={[0.575, 0.13, 0.555]} yOffset={0} />
-      <mesh position={[0, 0.19, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={[1.45, 0.92, 1]}>
+      <mesh position={[0, 0.19, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={[1.45 * growthScale, 0.92 * growthScale, 1]}>
         <circleGeometry args={[1, 24]} />
-        <meshBasicMaterial color="#214c36" transparent opacity={0.17} depthWrite={false} />
+        <meshBasicMaterial color="#214c36" transparent opacity={background === 'night' ? 0.13 : background === 'sunset' ? 0.16 : 0.17} depthWrite={false} />
       </mesh>
       <GrassVoxels seed={seed} palette={palette} />
       {palette.groundVariant === 'bloom' && palette.flowers ? <BloomFlowers seed={seed} colors={palette.flowers} /> : null}

@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { AppSurface } from '@/components/ui/AppSurface';
 import { GameSwitch } from '@/components/ui/GameSwitch';
 import { useAuth } from '@/hooks/useAuth';
+import { useConfirmation } from '@/context/confirmation-dialog-context';
 import { useEnsureReminderPermission } from '@/hooks/useEnsureReminderPermission';
 import { upsertNutritionProfile } from '@/lib/api/nutrition';
 import { updateMyPlantSettings } from '@/lib/api/plant';
@@ -222,6 +223,7 @@ export function DerivedNotificationCenter({
   updateActivity: (id: string, body: Record<string, unknown>) => Promise<ActivityRecord>;
 }) {
   const { user, applyUser } = useAuth();
+  const { confirmAction } = useConfirmation();
   const { canDeliverReminders, capability, ensureCanEnableReminder, openSettings } = useEnsureReminderPermission();
   const { snapshot, setSnapshot, loading, error, retry } = useReminderSources(user?.id ?? '');
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -245,12 +247,17 @@ export function DerivedNotificationCenter({
     return {};
   };
 
-  const closeEditor = () => {
+  const closeEditor = async () => {
     if (savingId === editingId) return;
     const entry = entries.find((item) => item.id === editingId);
     const baseline = editorBaseline.current;
     if (entry && baseline?.id === entry.id && JSON.stringify(currentEditorValues(entry)) !== baseline.value
-      && !window.confirm('Descartar as alterações ainda não salvas?')) return;
+      && !(await confirmAction({
+        title: 'Descartar alterações?',
+        description: 'As configurações deste aviso ainda não foram salvas.',
+        confirmLabel: 'Descartar',
+        variant: 'destructive',
+      }))) return;
     editorBaseline.current = null;
     setEditingId(null);
   };

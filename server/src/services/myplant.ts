@@ -72,7 +72,7 @@ function normalizeSettings(raw: Partial<PlantSettings> | null | undefined): Plan
 
 function normalizeSnapshot(
   raw: RawPlantSnapshot,
-  extras: { displayName?: string; settings?: Partial<PlantSettings>; rewards?: PlantGrowthReward[]; pendingGifts?: PlantPendingGift[] } = {},
+  extras: { displayName?: string; settings?: Partial<PlantSettings>; rewards?: PlantGrowthReward[]; pendingGifts?: PlantPendingGift[]; collected?: PlantHomeSnapshot['collected'] } = {},
 ): PlantHomeSnapshot {
   const growthDay = Math.max(0, Math.min(30, Number(raw.growth_day) || 0));
   return {
@@ -115,6 +115,7 @@ function normalizeSnapshot(
     settings: normalizeSettings(extras.settings),
     rewards: extras.rewards ?? [],
     pending_gifts: extras.pendingGifts ?? [],
+    collected: extras.collected ?? { leaves: 0, golden_leaves: 0, gifts: 0 },
   };
 }
 
@@ -126,15 +127,18 @@ export async function getMyPlantHome(userId: string): Promise<PlantHomeSnapshot>
   });
   if (error) throw error;
   const raw = data as RawPlantSnapshot;
-  const [plantResult, settingsResult, rewardsResult, claimsResult, giftsResult] = await Promise.all([
+  const [plantResult, settingsResult, rewardsResult, claimsResult, giftsResult, legacyClaimsResult, harvestsResult, claimedGiftsResult] = await Promise.all([
     db.from('user_plants').select('display_name').eq('id', raw.plant_id).eq('user_id', userId).maybeSingle(),
     db.from('user_plant_settings').select('*').eq('user_id', userId).maybeSingle(),
     db.from('plant_growth_rewards').select('reward_day, leaves, golden_leaves').order('reward_day'),
     db.from('plant_growth_reward_claims').select('reward_day, reward_snapshot').eq('user_plant_id', raw.plant_id),
     db.from('plant_gifts').select('id, gift_kind, source_kind, growth_reward_day, created_at')
       .eq('user_id', userId).eq('user_plant_id', raw.plant_id).eq('status', 'pending').order('created_at'),
+    db.from('plant_passive_claim_executions').select('leaves_awarded, golden_leaves_awarded').eq('user_id', userId).eq('user_plant_id', raw.plant_id),
+    db.from('plant_passive_harvest_executions').select('leaves_awarded, golden_leaves_awarded').eq('user_id', userId).eq('user_plant_id', raw.plant_id),
+    db.from('plant_gifts').select('id', { count: 'exact', head: true }).eq('user_id', userId).eq('user_plant_id', raw.plant_id).eq('status', 'claimed'),
   ]);
-  for (const result of [plantResult, settingsResult, rewardsResult, claimsResult, giftsResult]) {
+  for (const result of [plantResult, settingsResult, rewardsResult, claimsResult, giftsResult, legacyClaimsResult, harvestsResult, claimedGiftsResult]) {
     if (result.error) throw result.error;
   }
   const plant = plantResult.data;
@@ -163,11 +167,18 @@ export async function getMyPlantHome(userId: string): Promise<PlantHomeSnapshot>
     reward_day: row.growth_reward_day === null ? null : Number(row.growth_reward_day),
     created_at: String(row.created_at),
   }));
+  const executions = [...(legacyClaimsResult.data ?? []), ...(harvestsResult.data ?? [])];
+  const collected = {
+    leaves: executions.reduce((sum, row) => sum + Math.max(0, Number(row.leaves_awarded) || 0), 0),
+    golden_leaves: executions.reduce((sum, row) => sum + Math.max(0, Number(row.golden_leaves_awarded) || 0), 0),
+    gifts: claimedGiftsResult.count ?? 0,
+  };
   return normalizeSnapshot(raw, {
     displayName: typeof plant?.display_name === 'string' ? plant.display_name : undefined,
     settings: (settings as Partial<PlantSettings> | null) ?? undefined,
     rewards,
     pendingGifts,
+    collected,
   });
 }
 

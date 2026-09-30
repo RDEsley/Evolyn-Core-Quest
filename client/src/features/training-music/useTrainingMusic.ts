@@ -1,5 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { TRAINING_MUSIC_SRCS, TRAINING_MUSIC_TRACKS, shuffleTrainingTracks } from './training-music-tracks';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { TRAINING_MUSIC_TRACKS, shuffleTrainingTracks } from './training-music-tracks';
+import {
+  readBlockedTrainingTrackIds,
+  TRAINING_MUSIC_PREFERENCES_EVENT,
+} from './training-track-preferences';
 
 /** Ausente ou `1` = mutado (padrão). Só toca quando o user desmuta no player. */
 const MUTE_KEY = 'evolyn:training-music-muted';
@@ -23,7 +27,15 @@ type VolumeTarget = { audio: HTMLAudioElement; from: number; to: number };
  * Independente dos SFX (`som_habilitado`).
  */
 export function useTrainingMusic(active: boolean, musicVolume: number) {
-  const available = TRAINING_MUSIC_SRCS.length > 0;
+  const [blockedTrackIds, setBlockedTrackIds] = useState(readBlockedTrainingTrackIds);
+  const blockedTrackKey = blockedTrackIds.join('|');
+  const blockedTrackSet = useMemo(() => new Set(blockedTrackIds), [blockedTrackIds]);
+  const allowedTracks = useMemo(
+    () => TRAINING_MUSIC_TRACKS.filter((track) => !blockedTrackSet.has(track.id)),
+    [blockedTrackSet],
+  );
+  const allowedSources = useMemo(() => allowedTracks.map((track) => track.src), [allowedTracks]);
+  const available = allowedSources.length > 0;
   const [locallyMuted, setLocallyMuted] = useState(readMutedDefault);
   const [blocked, setBlocked] = useState(false);
   const [currentLabel, setCurrentLabel] = useState<string | null>(null);
@@ -48,15 +60,30 @@ export function useTrainingMusic(active: boolean, musicVolume: number) {
   const nextTrack = useCallback(() => {
     if (!available) return undefined;
     if (queue.current.length === 0) {
-      queue.current = shuffleTrainingTracks(TRAINING_MUSIC_SRCS, currentTrack.current);
+      queue.current = shuffleTrainingTracks(allowedSources, currentTrack.current);
     }
-    const next = queue.current.shift() ?? TRAINING_MUSIC_SRCS[0];
+    const next = queue.current.shift() ?? allowedSources[0];
     if (!next) return undefined;
     currentTrack.current = next;
-    const match = TRAINING_MUSIC_SRCS.indexOf(next);
-    setCurrentLabel(match >= 0 ? (TRAINING_MUSIC_TRACKS[match]?.label ?? 'Playlist') : 'Playlist');
+    const match = allowedTracks.find((track) => track.src === next);
+    setCurrentLabel(match?.label ?? 'Playlist');
     return next;
-  }, [available]);
+  }, [available, allowedSources, allowedTracks]);
+
+  useEffect(() => {
+    const updateBlockedTracks = (event: Event) => {
+      const detail = event instanceof CustomEvent && Array.isArray(event.detail)
+        ? event.detail.filter((id): id is string => typeof id === 'string')
+        : readBlockedTrainingTrackIds();
+      setBlockedTrackIds(detail);
+    };
+    window.addEventListener(TRAINING_MUSIC_PREFERENCES_EVENT, updateBlockedTracks);
+    window.addEventListener('storage', updateBlockedTracks);
+    return () => {
+      window.removeEventListener(TRAINING_MUSIC_PREFERENCES_EVENT, updateBlockedTracks);
+      window.removeEventListener('storage', updateBlockedTracks);
+    };
+  }, []);
 
   const animateVolumes = useCallback((targets: VolumeTarget[], duration: number, complete?: () => void) => {
     const generation = ++animationGeneration.current;
@@ -98,6 +125,24 @@ export function useTrainingMusic(active: boolean, musicVolume: number) {
       setBlocked(true);
     }
   }, [animateVolumes, nextTrack]);
+
+  useEffect(() => {
+    queue.current = [];
+    const currentIsBlocked = currentTrack.current
+      ? !allowedSources.includes(currentTrack.current)
+      : false;
+    if (!currentIsBlocked) return;
+    players.current.forEach((audio) => {
+      audio.pause();
+      audio.removeAttribute('src');
+      audio.load();
+    });
+    currentTrack.current = undefined;
+    activeIndex.current = 0;
+    transitionRunning.current = false;
+    setCurrentLabel(null);
+    if (effectiveEnabledRef.current) void playActive(true);
+  }, [blockedTrackKey, allowedSources, playActive]);
 
   const advance = useCallback(async () => {
     if (transitionRunning.current || players.current.length < 2 || !effectiveEnabledRef.current) return;

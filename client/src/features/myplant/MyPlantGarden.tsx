@@ -1,4 +1,4 @@
-import { Backpack, Camera, Droplets, LoaderCircle, Pencil, Share2, Sprout } from 'lucide-react';
+import { Backpack, Camera, Droplets, LoaderCircle, Palette, Share2, Sprout } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -59,7 +59,6 @@ interface Props {
   onClaimPassive: (leafIds: string[], origins: LeafFlightSpawn[]) => void;
   sharingPhoto: boolean;
   onShare: () => void;
-  onCustomize: () => void;
   onBeeBoost: () => void;
   onBeeActiveChange: (active: boolean) => void;
   onButterflyCollect: () => void;
@@ -114,10 +113,10 @@ export function MyPlantGarden(props: Props) {
 
       <div className="myplant-hud">
         <span className="myplant-hud__avatar" aria-hidden><Sprout strokeWidth={2.6} /></span>
-        <div className="myplant-hud__identity">
+        <button type="button" className="myplant-hud__identity" onClick={() => navigate('/myplant/customize')} aria-label={`Editar nome e frases de ${props.snapshot.display_name}`}>
           <span><Sprout size={12} aria-hidden /> MyPlant · Dia {props.growthDay} de 30</span>
           <h1 id="myplant-title">{props.snapshot.display_name}</h1>
-          <div className="myplant-hud__meta"><span>{props.ageLabel} de vida</span>{props.previewActive ? <b>Prévia admin · Dia {props.growthDay}</b> : null}{preview.pendingEvolution ? <b>evolução pendente</b> : null}</div>
+          <div className="myplant-hud__meta"><span>{props.ageLabel}</span>{props.previewActive ? <b>Prévia admin · Dia {props.growthDay}</b> : null}{preview.pendingEvolution ? <b>evolução pendente</b> : null}</div>
           <div className="myplant-hud__water-row">
             <Droplets aria-hidden strokeWidth={2.75} />
             <b>
@@ -137,7 +136,7 @@ export function MyPlantGarden(props: Props) {
             </div>
             <strong>{percent}%</strong>
           </div>
-        </div>
+        </button>
       </div>
 
       <MyPlantScene
@@ -207,8 +206,8 @@ export function MyPlantGarden(props: Props) {
       <FloatingFeedbackLayer items={props.feedbacks} onExpire={props.onFeedbackExpire} />
 
       <div className="myplant-garden-controls myplant-garden-controls--top">
-        <MyPlantGameButton variant="violet" icon={Pencil} label="Personalizar planta" onClick={props.onCustomize} disabled={previewOnly} />
-        <MyPlantGameButton variant="emerald" icon={Backpack} label="Inventário" title="Inventário" onClick={() => navigate('/myplant/inventory')} />
+        <MyPlantGameButton variant="violet" icon={Palette} label="Coleção e personalização visual" title="Coleção" onClick={() => navigate('/myplant/collection')} disabled={previewOnly} />
+        <MyPlantGameButton variant="amber" icon={Backpack} label="Inventário" title="Inventário" onClick={() => navigate('/myplant/inventory')} />
         <MyPlantGameButton
           variant="blue"
           icon={props.sharingPhoto ? LoaderCircle : Share2}

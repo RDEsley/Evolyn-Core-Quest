@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BellRing, CircleHelp, Droplets, Gift, Grid2x2, Leaf, RefreshCw, Sprout, Zap } from 'lucide-react';
+import { BellRing, CircleHelp, Droplets, Gift, Leaf, RefreshCw, Sprout } from 'lucide-react';
+import { useReducedMotion } from 'framer-motion';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   formatPlantAgeLabel,
@@ -44,6 +45,8 @@ import { MyPlantShareCard } from '@/features/myplant/MyPlantShareCard';
 import { GrowthTrack } from '@/features/myplant/GrowthTrack';
 import { MyPlantGiftOpening, type MyPlantGiftReceipt } from '@/features/myplant/MyPlantGiftOpening';
 import { MyPlantReminderPanel } from '@/features/myplant/MyPlantReminderPanel';
+import { LottieView } from '@/components/ui/LottieView';
+import { useLottieAsset } from '@/hooks/useLottieAsset';
 import { EMPTY_MYPLANT_QA_PREVIEW, type MyPlantQaPreview } from '@/features/myplant/myplant-qa-preview';
 import { useMyPlantMusicContext } from '@/features/myplant/MyPlantMusicContext';
 import { showGameToast } from '@/lib/game-toast';
@@ -60,9 +63,10 @@ import '@/features/myplant/myplant.css';
 import '@/features/myplant/myplant-workbench-mobile.css';
 import '@/features/myplant/myplant-world.css';
 
-type WorkbenchView = 'care' | 'reminders';
+type WorkbenchView = 'care' | 'hydration' | 'notifications';
 type PlantSceneCapture = () => Promise<string | null>;
 const MYPLANT_INTRO_KEY = 'evolyn:myplant-intro:v2';
+const TREE_INTRO_LOTTIE_URL = '/assets/tree-animation.json';
 
 function shouldShowMyPlantIntro() {
   try {
@@ -171,6 +175,8 @@ export function MyPlantPage() {
   const reactionTimer = useRef<number | undefined>(undefined);
   const globalSound = user?.preferencias?.som_habilitado ?? true;
   const music = useMyPlantMusicContext();
+  const reduceMotion = useReducedMotion();
+  const introTreeAnimation = useLottieAsset(TREE_INTRO_LOTTIE_URL, introOpen && !reduceMotion);
 
   const registerSceneCapture = useCallback((capture: PlantSceneCapture | null) => {
     sceneCaptureRef.current = capture;
@@ -710,14 +716,13 @@ export function MyPlantPage() {
     }
     setIntroOpen(false);
   };
-  const openHydration = () => {
-    if (workbenchView === 'reminders') return;
-    setWorkbenchView('reminders');
+  const openWorkbenchView = (view: WorkbenchView) => {
+    setWorkbenchView(view);
     if (hydrationScrollFrameRef.current !== null) {
       window.cancelAnimationFrame(hydrationScrollFrameRef.current);
     }
     hydrationScrollFrameRef.current = window.requestAnimationFrame(() => {
-      const panel = document.getElementById('myplant-hydration-panel');
+      const panel = document.getElementById(`myplant-${view}-panel`);
       if (!panel) return;
       const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       panel.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
@@ -784,7 +789,6 @@ export function MyPlantPage() {
         onClaimPassive={(leafIds, origins) => void handleClaimPassive(leafIds, origins)}
         sharingPhoto={sharingPhoto}
         onShare={() => void sharePlantPhoto()}
-        onCustomize={() => navigate('/myplant/customize')}
         boostActive={boostActive}
         onBeeBoost={() => void activateBoost('free')}
         onBeeActiveChange={setBoostActive}
@@ -802,17 +806,18 @@ export function MyPlantPage() {
         <div className="myplant-workbench__content">
         <nav className="myplant-section-tabs" aria-label="Seções da MyPlant">
           <button type="button" className={workbenchView === 'care' ? 'is-active' : ''} aria-pressed={workbenchView === 'care'} onClick={() => setWorkbenchView('care')}><Sprout size={16} aria-hidden />Cuidar</button>
-          <button type="button" className={workbenchView === 'reminders' ? 'is-active' : ''} aria-pressed={workbenchView === 'reminders'} onClick={openHydration}><BellRing size={16} aria-hidden />Hidratação</button>
-          <button type="button" onClick={() => navigate('/myplant/collection')}><Grid2x2 size={16} aria-hidden />Coleção</button>
+          <button type="button" className={workbenchView === 'hydration' ? 'is-active' : ''} aria-pressed={workbenchView === 'hydration'} onClick={() => openWorkbenchView('hydration')}><Droplets size={16} aria-hidden />Hidratação</button>
+          <button type="button" className={workbenchView === 'notifications' ? 'is-active' : ''} aria-pressed={workbenchView === 'notifications'} onClick={() => openWorkbenchView('notifications')}><BellRing size={16} aria-hidden />Notificações</button>
         </nav>
-        {workbenchView === 'reminders' ? (
+        {workbenchView !== 'care' ? (
           <MyPlantReminderPanel
+            view={workbenchView}
             settings={snapshot.settings}
             saving={settingsSaving}
             recommendedGoalMl={recommendedWaterGoal.amountMl}
             recommendationPersonalized={recommendedWaterGoal.personalized}
             onChange={(patch) => void saveSettings(patch)}
-            id="myplant-hydration-panel"
+            id={`myplant-${workbenchView}-panel`}
           />
         ) : (
           <>
@@ -825,26 +830,22 @@ export function MyPlantPage() {
             </section>
             <section className="myplant-care-summary" aria-labelledby="myplant-care-summary-title">
               <div className="myplant-care-summary__heading">
-                <h2 id="myplant-care-summary-title">Esperando no jardim</h2>
-                <p>Itens que você pode recolher agora.</p>
+                <h2 id="myplant-care-summary-title">Histórico desta árvore</h2>
+                <p>Recompensas coletadas desde o plantio.</p>
               </div>
               <ul>
                 <li>
                   <Leaf size={17} aria-hidden />
-                  <strong>{snapshot.passive.pending_leaves.length}</strong>
-                  <span>{snapshot.passive.pending_leaves.length === 1 ? 'Folha para colher' : 'Folhas para colher'}</span>
+                  <strong>{snapshot.collected?.leaves ?? 0}</strong>
+                  <span>Folhas coletadas</span>
                 </li>
                 <li>
-                  <Gift size={17} aria-hidden />
-                  <strong>{snapshot.pending_gifts.length}</strong>
-                  <span>{snapshot.pending_gifts.length === 1 ? 'presente para abrir' : 'presentes para abrir'}</span>
+                  <Leaf size={17} aria-hidden />
+                  <strong>{snapshot.collected?.golden_leaves ?? 0}</strong>
+                  <span>Folhas douradas</span>
                 </li>
+                <li><Gift size={17} aria-hidden /><strong>{snapshot.collected?.gifts ?? 0}</strong><span>Presentes abertos</span></li>
               </ul>
-              <p className="myplant-care-summary__hint">
-                {snapshot.passive.pending_leaves.length || snapshot.pending_gifts.length
-                  ? 'Use o rastelo para recolher folhas e toque nos presentes para abri-los.'
-                  : 'Seu jardim está em dia. Volte quando houver algo novo para recolher.'}
-              </p>
             </section>
             <GrowthTrack
               growthDay={snapshot.growth_day}
@@ -866,14 +867,13 @@ export function MyPlantPage() {
       </div>
       <Modal open={introOpen} onClose={closeIntro} labelledBy="myplant-intro-title">
         <section className="myplant-intro-modal">
+          <div className="myplant-intro-modal__tree" aria-hidden="true"><LottieView data={introTreeAnimation} loop={false} contain /></div>
           <div className="myplant-intro-modal__eyebrow"><Sprout size={16} aria-hidden /> MyPlant</div>
           <h2 id="myplant-intro-title">Sua árvore Evolyn</h2>
-          <p>Ela cresce com sua constância. Ative a câmera para girar, aproximar e explorar seu jardim.</p>
+          <p>Regue para crescer, use o rastelo nas Folhas e toque nos presentes para abri-los.</p>
           <ul>
-            <li><Droplets size={19} aria-hidden /><span><strong>Regue todos os dias</strong><small>Complete sua meta de hidratação.</small></span></li>
-            <li><Sprout size={19} aria-hidden /><span><strong>Veja ela crescer</strong><small>O visual evolui ao longo dos dias.</small></span></li>
-            <li><Leaf size={19} aria-hidden /><span><strong>Colha Folhas</strong><small>Elas aparecem no jardim e podem ser coletadas.</small></span></li>
-            <li><Zap size={19} aria-hidden /><span><strong>Use Boosts</strong><small>A abelha acelera suas Folhas quando disponível.</small></span></li>
+            <li><Droplets size={18} aria-hidden /><span><strong>Cuide todos os dias</strong><small>Acompanhe sua meta de hidratação.</small></span></li>
+            <li><Sprout size={18} aria-hidden /><span><strong>Explore o jardim</strong><small>Ative a câmera para girar e aproximar.</small></span></li>
           </ul>
           <button type="button" className="myplant-intro-modal__action" onClick={closeIntro}>Cuidar da minha árvore</button>
         </section>

@@ -3,7 +3,7 @@ import { getMyPlantSnapshotCacheKey, persistMyPlantSnapshot } from './myplant-sn
 
 describe('persistMyPlantSnapshot', () => {
   it('versions the cache key so snapshots predating the gift schema are ignored', () => {
-    expect(getMyPlantSnapshotCacheKey('user-1')).toBe('evolyn:myplant:snapshot:v2:user-1');
+    expect(getMyPlantSnapshotCacheKey('user-1')).toBe('evolyn:myplant:snapshot:v3:user-1');
   });
 
   it('does not let unavailable browser storage turn an in-memory server result into an error', () => {
