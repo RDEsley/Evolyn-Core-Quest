@@ -44,6 +44,8 @@ presetsRouter.get('/recommend', async (req: AuthRequest, res) => {
         : undefined;
     const diaParam = Number(req.query.dia);
     const forceDia = Number.isInteger(diaParam) && diaParam >= 0 ? diaParam : undefined;
+    const shuffleSeedRaw = typeof req.query.shuffleSeed === 'string' ? req.query.shuffleSeed : '';
+    const shuffleSeed = /^[a-zA-Z0-9_-]{1,80}$/.test(shuffleSeedRaw) ? shuffleSeedRaw : undefined;
 
     const treino = await getSuggestedWorkout(user, {
       allowRepeats,
@@ -52,6 +54,7 @@ presetsRouter.get('/recommend', async (req: AuthRequest, res) => {
       excludePresetId,
       forceCiclo,
       forceDia,
+      shuffleSeed,
     });
     if (!treino) {
       res.status(404).json({ error: 'Nenhum treino recomendado encontrado.' });

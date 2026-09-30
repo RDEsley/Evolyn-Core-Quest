@@ -4,6 +4,7 @@ import type { DragEndEvent } from '@dnd-kit/core';
 import type { IExerciseDocument, IWorkoutPresetDocument, SavedWorkoutPreset, TreinoSugerido, WorkoutQueueItem } from '@/types';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { TrainingPage } from './TrainingPage';
+import { showGameToast } from '@/lib/game-toast';
 
 const mocks = vi.hoisted(() => ({
   useApp: vi.fn(),
@@ -221,9 +222,46 @@ describe('TrainingPage recommendation flow', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Trocar treino' }));
 
     await waitFor(() => expect(screen.getByText('side-plank')).toBeInTheDocument());
-    expect(mocks.getRecommendWorkout).toHaveBeenCalledWith({ shuffle: true, excludePresetId: 'preset-a' });
+    expect(mocks.getRecommendWorkout).toHaveBeenCalledWith(expect.objectContaining({
+      shuffle: true,
+      excludePresetId: 'preset-a',
+      shuffleSeed: expect.any(String),
+    }));
     expect(screen.getByText('Nova variação')).toBeInTheDocument();
     expect(confirmSpy).not.toHaveBeenCalled();
+  });
+
+  it('retries bounded identical candidates and reports success only after a real variation', async () => {
+    mocks.getRecommendWorkout
+      .mockResolvedValueOnce(recommendation)
+      .mockResolvedValueOnce(replacement);
+    render(<MemoryRouter initialEntries={['/treino?preset=preset-a']}><TrainingPage /></MemoryRouter>);
+    await screen.findByRole('button', { name: 'Trocar treino' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Trocar treino' }));
+
+    await waitFor(() => expect(screen.getByText('Nova variação')).toBeInTheDocument());
+    expect(mocks.getRecommendWorkout).toHaveBeenCalledTimes(2);
+    expect(mocks.getRecommendWorkout.mock.calls[0][0]?.shuffleSeed)
+      .not.toBe(mocks.getRecommendWorkout.mock.calls[1][0]?.shuffleSeed);
+    expect(showGameToast).toHaveBeenCalledWith('Nova variação do treino selecionada.', { variant: 'success' });
+  });
+
+  it('does not claim a successful swap when all three candidates repeat the current queue', async () => {
+    mocks.getRecommendWorkout.mockResolvedValue(recommendation);
+    render(<MemoryRouter initialEntries={['/treino?preset=preset-a']}><TrainingPage /></MemoryRouter>);
+    await screen.findByRole('button', { name: 'Trocar treino' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Trocar treino' }));
+
+    await waitFor(() => expect(showGameToast).toHaveBeenCalledWith(
+      'Não encontramos outra variação compatível com suas preferências agora.',
+      { variant: 'info' },
+    ));
+    expect(mocks.getRecommendWorkout).toHaveBeenCalledTimes(3);
+    expect(showGameToast).not.toHaveBeenCalledWith('Nova variação do treino selecionada.', { variant: 'success' });
+    expect(screen.getByText('plank')).toBeInTheDocument();
+    expect(screen.getByText('deadbug')).toBeInTheDocument();
   });
 
   it('keeps edited queue changes when the user cancels a swap', async () => {

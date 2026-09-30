@@ -67,6 +67,7 @@ interface Props {
   onGiftCollect: (giftId: string, origin: HTMLElement) => void;
   boostActionBusy: boolean;
   onCaptureReady: (capture: (() => Promise<string | null>) | null) => void;
+  onRendererReady?: () => void;
 }
 export function MyPlantGarden(props: Props) {
   const [cameraOffsetY, setCameraOffsetY] = useState(0);
@@ -178,6 +179,7 @@ export function MyPlantGarden(props: Props) {
         cameraResetKey={cameraResetKey}
         background={gardenTime}
         onCaptureReady={props.onCaptureReady}
+        onRendererReady={props.onRendererReady}
       >
         <PassiveGroundLeaves
           leaves={pendingLeaves}

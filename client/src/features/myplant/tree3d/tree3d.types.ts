@@ -96,4 +96,5 @@ export interface MyPlantWorldProps {
   cameraResetKey?: number;
   onCaptureReady?: (capture: (() => Promise<string | null>) | null) => void;
   onTreeAnchorChange?: (anchor: MyPlantTreeAnchor | null) => void;
+  onRendererReady?: () => void;
 }

@@ -3,7 +3,6 @@ import { lazyWithRecovery } from '@/lib/lazy-with-recovery';
 import type { GardenTime, PlantAppearance, PlantExpression, PlantPendingGift, PlantPendingLeaf, PlantStage } from '@shared/myplant';
 import type { LeafFlightSpawn } from '@/lib/leaf-flight';
 import type { EvolynTreeQuality, EvolynTreeTheme, MyPlantTreeAnchor, MyPlantWorldProps } from './tree3d/tree3d.types';
-import { MyPlantTreeFallback } from './tree3d/MyPlantTreeFallback';
 
 const MyPlantWorld = lazyWithRecovery<MyPlantWorldProps>('MyPlantWorld', () => import('./tree3d/MyPlantWorld').then((module) => ({ default: module.MyPlantWorld })));
 
@@ -35,6 +34,7 @@ interface Props {
   cameraOffsetY?: number;
   cameraResetKey?: number;
   onCaptureReady?: (capture: (() => Promise<string | null>) | null) => void;
+  onRendererReady?: () => void;
   children?: ReactNode;
 }
 
@@ -66,6 +66,7 @@ export function MyPlantScene({
   cameraOffsetY = 0,
   cameraResetKey = 0,
   onCaptureReady,
+  onRendererReady,
   children,
 }: Props) {
   const sceneRef = useRef<HTMLDivElement>(null);
@@ -140,7 +141,7 @@ export function MyPlantScene({
       data-motion={animated ? 'animated' : 'static'}
       style={{ '--water-progress': Math.max(0, Math.min(1, waterProgress)) } as CSSProperties}
     >
-      <Suspense fallback={<MyPlantTreeFallback growthDay={growthDay} stage={stage} appearance={appearance} />}>
+      <Suspense fallback={null}>
         <MyPlantWorld
           stage={stage}
           growthDay={growthDay}
@@ -170,6 +171,7 @@ export function MyPlantScene({
           animated={animated}
           onCaptureReady={onCaptureReady}
           onTreeAnchorChange={updateTreeAnchor}
+          onRendererReady={onRendererReady}
         />
       </Suspense>
       {waterProgress > 0 ? (

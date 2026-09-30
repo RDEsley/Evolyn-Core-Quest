@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { MemoryRouter, useSearchParams } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PlantPendingLeaf } from '@shared/myplant';
+import { getMyPlantSnapshotCacheKey } from '@/features/myplant/myplant-snapshot-cache';
 import { MyPlantPage } from './MyPlantPage';
 
 const originalScrollIntoView = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollIntoView');
@@ -32,15 +33,20 @@ vi.mock('@shared/utils/idempotency', () => ({
   idempotencyKeyToUuid: vi.fn().mockResolvedValue('00000000-0000-4000-8000-000000000001'),
 }));
 
-vi.mock('@/features/myplant/MyPlantGarden', () => ({
-  MyPlantGarden: (props: {
+vi.mock('@/features/myplant/MyPlantGarden', async () => {
+  const { useEffect } = await import('react');
+  return { MyPlantGarden: (props: {
     snapshot: { today: { water_ml: number }; pending_gifts: Array<{ id: string }> };
     feedbacks: Array<{ id: string; text: string }>;
     isAdmin: boolean;
     onAdminPreviewModeChange: (active: boolean) => void;
     onAdminPreviewGiftOpen: (kind: 'mega') => void;
     onGiftCollect: (giftId: string, origin: HTMLElement) => void;
-  }) => (
+    onRendererReady: () => void;
+  }) => {
+    const { onRendererReady } = props;
+    useEffect(() => onRendererReady(), [onRendererReady]);
+    return (
     <section>
       <output data-testid="water-ml">{props.snapshot.today.water_ml}</output>
       <output data-testid="feedbacks">{props.feedbacks.map((item) => item.text).join('|')}</output>
@@ -55,8 +61,9 @@ vi.mock('@/features/myplant/MyPlantGarden', () => ({
         </>
       ) : null}
     </section>
-  ),
-}));
+    );
+  } };
+});
 
 vi.mock('@/features/myplant/MyPlantShareCard', async () => {
   const { forwardRef } = await import('react');
@@ -148,13 +155,23 @@ describe('MyPlantPage watering notification', () => {
     localStorage.clear();
   });
 
-  it('renders this user\'s cached snapshot while the server refresh is still pending', () => {
-    localStorage.setItem('evolyn:myplant:snapshot:synthetic-qa', JSON.stringify(makeSnapshot(750)));
+  it('keeps the route loader visible while the server refresh is pending instead of showing cached game state', () => {
+    localStorage.setItem(getMyPlantSnapshotCacheKey('synthetic-qa'), JSON.stringify(makeSnapshot(750)));
     mocks.getHome.mockReturnValue(new Promise(() => undefined));
 
     render(<MemoryRouter><MyPlantPage /></MemoryRouter>);
 
-    expect(screen.getByTestId('water-ml')).toHaveTextContent('750');
+    expect(screen.getByText('Carregando')).toBeInTheDocument();
+    expect(screen.queryByTestId('water-ml')).not.toBeInTheDocument();
+  });
+
+  it('uses a compatible cached snapshot only after the server refresh fails', async () => {
+    localStorage.setItem(getMyPlantSnapshotCacheKey('synthetic-qa'), JSON.stringify(makeSnapshot(750)));
+    mocks.getHome.mockRejectedValue(new Error('offline'));
+
+    render(<MemoryRouter><MyPlantPage /></MemoryRouter>);
+
+    expect(await screen.findByTestId('water-ml')).toHaveTextContent('750');
   });
 
   it('does not mark the personal intro as seen when it is closed during admin preview', async () => {
@@ -169,11 +186,9 @@ describe('MyPlantPage watering notification', () => {
   });
 
   it('does not reuse the previous account cache when the signed-in user changes', async () => {
-    localStorage.setItem('evolyn:myplant:snapshot:synthetic-qa', JSON.stringify(makeSnapshot(1000)));
-    localStorage.setItem('evolyn:myplant:snapshot:synthetic-qa-2', JSON.stringify(makeSnapshot(500)));
-    mocks.getHome.mockReturnValue(new Promise(() => undefined));
+    mocks.getHome.mockResolvedValueOnce(makeSnapshot(1000)).mockResolvedValueOnce(makeSnapshot(500));
     const view = render(<MemoryRouter><MyPlantPage /></MemoryRouter>);
-    expect(screen.getByTestId('water-ml')).toHaveTextContent('1000');
+    expect(await screen.findByTestId('water-ml')).toHaveTextContent('1000');
 
     mocks.userId = 'synthetic-qa-2';
     view.rerender(<MemoryRouter><MyPlantPage /></MemoryRouter>);

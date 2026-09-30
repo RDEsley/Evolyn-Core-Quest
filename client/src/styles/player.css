@@ -1447,6 +1447,44 @@
   font-weight: 650;
 }
 
+.core-journey {
+  padding: 0.8rem 0.9rem;
+}
+
+.core-journey__header {
+  align-items: center;
+  margin-bottom: 0.45rem;
+}
+
+.core-journey__titles strong {
+  margin-top: 0.05rem;
+  font-size: 1rem;
+}
+
+.core-journey__hint {
+  margin: 0;
+  font-size: 0.68rem;
+}
+
+.core-journey__meter {
+  height: 0.42rem;
+  margin-bottom: 0.45rem;
+}
+
+.core-journey__trail {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.35rem 0.55rem;
+  color: #39705b;
+  font-size: 0.68rem;
+  font-weight: 850;
+}
+
+.core-journey__trail > span.is-complete {
+  color: #047857;
+}
+
 .core-journey.is-complete .core-journey__hint {
   color: #b45309;
 }
