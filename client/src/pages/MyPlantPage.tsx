@@ -35,7 +35,7 @@ import {
 import { useAuth } from '@/hooks/useAuth';
 import { idempotencyKeyToUuid } from '@shared/utils/idempotency';
 import { MyPlantGarden } from '@/features/myplant/MyPlantGarden';
-import { persistMyPlantSnapshot } from '@/features/myplant/myplant-snapshot-cache';
+import { getMyPlantSnapshotCacheKey, persistMyPlantSnapshot } from '@/features/myplant/myplant-snapshot-cache';
 import { requestWateringWithRecovery } from '@/features/myplant/watering-request';
 import { MyPlantShareCard } from '@/features/myplant/MyPlantShareCard';
 import { GrowthTrack } from '@/features/myplant/GrowthTrack';
@@ -124,12 +124,12 @@ export function MyPlantPage() {
   const pendingGiftClaimKeysRef = useRef(new Map<string, string>());
   const giftActionLockRef = useRef(false);
   const { user, applyUser } = useAuth();
-  const cacheKey = `evolyn:myplant:snapshot:${user?.id ?? 'anonymous'}`;
+  const cacheKey = getMyPlantSnapshotCacheKey(user?.id);
   const [snapshotState, setSnapshotState] = useState(() => ({
     cacheKey,
-    snapshot: readCachedSnapshot(cacheKey),
+    snapshot: null as PlantHomeSnapshot | null,
   }));
-  const cachedSnapshotRef = useRef(snapshotState);
+  const cachedSnapshotRef = useRef({ cacheKey, snapshot: readCachedSnapshot(cacheKey) });
   const snapshot = snapshotState.cacheKey === cacheKey ? snapshotState.snapshot : null;
   const [bootState, setBootState] = useState(() => ({ cacheKey, booting: true }));
   const booting = bootState.cacheKey === cacheKey ? bootState.booting : true;
@@ -157,6 +157,7 @@ export function MyPlantPage() {
   const boostActionLock = useRef(false);
   const [settingsSaving, setSettingsSaving] = useState(false);
   const [introOpen, setIntroOpen] = useState(shouldShowMyPlantIntro);
+  const [sceneReady, setSceneReady] = useState(false);
   const requestVersion = useRef(0);
   const reactionTimer = useRef<number | undefined>(undefined);
   const globalSound = user?.preferencias?.som_habilitado ?? true;
@@ -165,6 +166,7 @@ export function MyPlantPage() {
   const registerSceneCapture = useCallback((capture: PlantSceneCapture | null) => {
     sceneCaptureRef.current = capture;
   }, []);
+  const handleSceneReady = useCallback(() => setSceneReady(true), []);
 
   const commitSnapshot = useCallback(
     (next: PlantHomeSnapshot) => {
@@ -191,8 +193,7 @@ export function MyPlantPage() {
       ? cachedSnapshotRef.current.snapshot
       : readCachedSnapshot(cacheKey);
     cachedSnapshotRef.current = { cacheKey, snapshot: cached };
-    if (cached) commitSnapshot(cached);
-    else setBootState({ cacheKey, booting: true });
+    setBootState({ cacheKey, booting: true });
     try {
       const next = await getMyPlantHome();
       if (version !== requestVersion.current) return;
@@ -205,6 +206,8 @@ export function MyPlantPage() {
       if (version === requestVersion.current) setBootState({ cacheKey, booting: false });
     }
   }, [cacheKey, commitSnapshot]);
+
+  useEffect(() => setSceneReady(false), [cacheKey]);
 
   useEffect(() => {
     void load();
@@ -650,9 +653,17 @@ export function MyPlantPage() {
   };
 
   return (
+    <>
+    {!sceneReady ? (
+      <div className="myplant-scene-boot-overlay">
+        <PageLoader />
+      </div>
+    ) : null}
     <main
       className={`myplant-page myplant-page--${background}`}
       aria-labelledby="myplant-title"
+      aria-hidden={!sceneReady}
+      inert={!sceneReady}
     >
       {error ? (
         <button type="button" className="myplant-offline" onClick={() => void load()}>
@@ -708,6 +719,7 @@ export function MyPlantPage() {
         onGiftCollect={(giftId, origin) => void handleOpenGift(giftId, origin)}
         boostActionBusy={boostActionBusy}
         onCaptureReady={registerSceneCapture}
+        onRendererReady={handleSceneReady}
       />
       <div className="myplant-share-card-export" aria-hidden="true">
         <MyPlantShareCard ref={shareCardRef} snapshot={snapshot} background={background} sceneImage={shareSceneImage} />
@@ -795,5 +807,6 @@ export function MyPlantPage() {
       </Modal>
       <MyPlantGiftOpening receipt={giftReceipt} onClose={() => setGiftReceipt(null)} />
     </main>
+    </>
   );
 }

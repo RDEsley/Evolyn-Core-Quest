@@ -16,6 +16,7 @@ vi.mock('./tree3d/MyPlantWorld', async () => {
       animated,
       onCaptureReady,
       onTreeAnchorChange,
+      onRendererReady,
     }: {
       growthDay?: number;
       theme: string;
@@ -25,15 +26,17 @@ vi.mock('./tree3d/MyPlantWorld', async () => {
       animated: boolean;
       onCaptureReady?: (capture: (() => Promise<string | null>) | null) => void;
       onTreeAnchorChange?: (anchor: { x: number; y: number } | null) => void;
+      onRendererReady?: () => void;
     }) => {
       useEffect(() => {
         onCaptureReady?.(async () => 'data:image/png;base64,qa');
         onTreeAnchorChange?.({ x: 120, y: 180 });
+        onRendererReady?.();
         return () => {
           onCaptureReady?.(null);
           onTreeAnchorChange?.(null);
         };
-      }, [onCaptureReady, onTreeAnchorChange]);
+      }, [onCaptureReady, onTreeAnchorChange, onRendererReady]);
 
       return <div data-testid="myplant-world" data-growth-day={growthDay} data-theme={theme} data-quality={quality} data-leaf-skin={appearance?.leaf_skin_id} data-water-amount={waterAmountMl} data-animated={animated} />;
     },
@@ -45,8 +48,9 @@ describe('MyPlantScene tree integration', () => {
 
   it('loads the 3D world lazily and preserves watering and capture state', async () => {
     const onCaptureReady = vi.fn();
+    const onRendererReady = vi.fn();
     const { container } = render(
-      <MyPlantScene stage="d7" growthDay={30} seed="qa-plant" theme="summer" appearance={{ tree_skin_id: 'myplant_tree_ancient', ground_skin_id: 'myplant_ground_bloom', leaf_skin_id: 'myplant_leaves_autumn' }} quality="low" className="qa-scene" reaction="idle" waterProgress={0.5} waterAmountMl={200} staticRender onCaptureReady={onCaptureReady} />,
+      <MyPlantScene stage="d7" growthDay={30} seed="qa-plant" theme="summer" appearance={{ tree_skin_id: 'myplant_tree_ancient', ground_skin_id: 'myplant_ground_bloom', leaf_skin_id: 'myplant_leaves_autumn' }} quality="low" className="qa-scene" reaction="idle" waterProgress={0.5} waterAmountMl={200} staticRender onCaptureReady={onCaptureReady} onRendererReady={onRendererReady} />,
     );
 
     expect(await screen.findByTestId('myplant-world')).toHaveAttribute('data-growth-day', '30');
@@ -63,6 +67,8 @@ describe('MyPlantScene tree integration', () => {
       '--myplant-tree-anchor-y': '180px',
     }));
     await waitFor(() => expect(onCaptureReady).toHaveBeenCalledWith(expect.any(Function)));
+    expect(onRendererReady).toHaveBeenCalledOnce();
+    expect(container.querySelector('.myplant-tree-fallback')).not.toBeInTheDocument();
   });
 
   it('provides a compact seedling fallback for day zero', () => {

@@ -45,6 +45,7 @@ export interface RecommendWorkoutOptions {
   forceCiclo?: TreinoBase;
   /** Força um dia específico do plano corpo-todo (modo plano). */
   forceDia?: number;
+  shuffleSeed?: string;
   /** Nível físico do plano abdominal; separado do Level global da conta. */
   recommendationLevel?: NivelUsuario;
 }
@@ -349,6 +350,7 @@ export async function getSuggestedWorkout(
       allowRepeats: options.allowRepeats,
       shuffle: options.shuffle,
       forceDia: options.forceDia,
+      shuffleSeed: options.shuffleSeed,
     });
   }
   const profile = user.ab_training_profile_v2;
@@ -481,14 +483,13 @@ async function recommendWorkout(
   }
 
   if (shuffle && candidates.length > 1) {
-    const seed = `${user.id}:${getTodaySaoPaulo()}:${excludePresetId ?? 'x'}`;
-    let hash = 0;
-    for (let i = 0; i < seed.length; i += 1) hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
-    candidates = [...candidates].sort((a, b) => {
-      const ha = (hash + a.id.charCodeAt(0)) % 1000;
-      const hb = (hash + b.id.charCodeAt(0)) % 1000;
-      return ha - hb;
-    });
+    const seed = `${user.id}:${getTodaySaoPaulo()}:${excludePresetId ?? 'x'}:${options.shuffleSeed ?? ''}`;
+    const score = (id: string) => {
+      let hash = 0;
+      for (const char of `${seed}:${id}`) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+      return hash;
+    };
+    candidates = [...candidates].sort((a, b) => score(a.id) - score(b.id));
   }
 
   let preset: PresetDoc | null = candidates[0] ?? null;

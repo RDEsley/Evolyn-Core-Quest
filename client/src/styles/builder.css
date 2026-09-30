@@ -834,6 +834,12 @@
   }
 }
 
+@media (max-width: 350px) and (max-height: 600px) {
+  .builder-page {
+    gap: 0.25rem;
+  }
+}
+
 @media (min-width: 768px) {
   .builder-action-shelf {
     position: sticky;

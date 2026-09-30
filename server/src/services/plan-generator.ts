@@ -27,6 +27,7 @@ export interface PlanRecommendOptions {
   allowRepeats?: boolean;
   shuffle?: boolean;
   forceDia?: number;
+  shuffleSeed?: string;
 }
 
 const MAX_NIVEL_BY_USER: Record<NivelUsuario, number> = {
@@ -212,7 +213,9 @@ export async function recommendFromPlano(
   );
 
   const recent = options.allowRepeats ? new Set<string>() : await recentExerciseSlugs(user.id);
-  const shuffleSeed = options.shuffle ? `${user.id}:${getTodaySaoPaulo()}:${dia.indice}` : null;
+  const shuffleSeed = options.shuffle
+    ? `${user.id}:${getTodaySaoPaulo()}:${dia.indice}:${options.shuffleSeed ?? ''}`
+    : null;
 
   const target = SESSION_EXERCISE_COUNT[perfil.tempo_por_sessao_min] ?? 6;
 

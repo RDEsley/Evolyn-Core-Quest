@@ -8,7 +8,7 @@ import { LoadingMascot } from './LoadingMascot';
 export function PageLoader() {
   const reduceMotion = useReducedMotion();
   return (
-    <div className="flex min-h-40 flex-col items-center justify-center gap-6 px-4 py-8 text-center" role="status" aria-live="polite" aria-busy="true">
+    <div className="page-loader flex w-full flex-col items-center justify-center gap-6 px-4 py-8 text-center" role="status" aria-live="polite" aria-busy="true">
       <div className="relative flex h-36 w-36 items-center justify-center">
         <motion.div
           className="absolute inset-0 rounded-full bg-emerald-400/15 blur-2xl"

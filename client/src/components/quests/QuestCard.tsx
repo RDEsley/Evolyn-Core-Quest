@@ -31,6 +31,7 @@ import {
   resolveQuestBoardPhase,
   shouldWipeQuestsOnLoadFailure,
 } from '@shared/quests/load-state';
+import { completesQuestScopeOnClaim } from './quest-claim-celebration';
 
 type QuestScope = QuestStatus['scope'];
 
@@ -241,7 +242,6 @@ export function QuestCard({ compact }: { compact?: boolean }) {
   const handleClaim = async (
     quest: QuestStatus,
     origin: HTMLElement | null,
-    withConfetti: boolean,
   ) => {
     if (claiming) return;
     setClaiming(quest.id);
@@ -253,8 +253,9 @@ export function QuestCard({ compact }: { compact?: boolean }) {
       emitProgressionFeedback({ level_up: res.level_up });
       void successHaptic();
       showGameToast(`+${res.xp_ganho} XP pela missão "${quest.title}"!`, { variant: 'success' });
+      const completesScope = completesQuestScopeOnClaim(quests, quest.id);
       setQuests((prev) => prev.map((q) => (q.id === quest.id ? { ...q, claimed: true } : q)));
-      if (withConfetti) setCelebrateClaim(true);
+      if (completesScope) setCelebrateClaim(true);
       window.dispatchEvent(new Event('evolyn:quests-changed'));
     } catch (err) {
       showGameToast(err instanceof Error ? err.message : 'Erro ao coletar.', { variant: 'error' });
@@ -360,7 +361,7 @@ export function QuestCard({ compact }: { compact?: boolean }) {
           <GameButton
             size="sm"
             disabled={claiming === highlight.id}
-            onClick={(event) => void handleClaim(highlight, event.currentTarget, false)}
+            onClick={(event) => void handleClaim(highlight, event.currentTarget)}
           >
             Coletar
           </GameButton>
@@ -482,7 +483,7 @@ export function QuestCard({ compact }: { compact?: boolean }) {
                       key={quest.id}
                       quest={quest}
                       claiming={claiming}
-                      onClaim={(q, origin) => void handleClaim(q, origin, true)}
+                      onClaim={(q, origin) => void handleClaim(q, origin)}
                     />
                   ))
                 )}

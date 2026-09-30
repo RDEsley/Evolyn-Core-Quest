@@ -8,6 +8,7 @@ import { frameMyPlantCamera, stepPlantCameraYawReturn } from './camera-framing';
 import { capturePlantWorld } from './capture-plant-world';
 import { trackRendererLookupTexture } from './renderer-texture-scope';
 import { MyPlantTreeFallback } from './MyPlantTreeFallback';
+import type { PlantAppearance, PlantStage } from '@shared/myplant';
 import { AmbientTreeParticles, FloatingLeafVoxels, WateringParticles } from './TreeParticles';
 import { VoxelGround } from './VoxelGround';
 import { EVOLYN_GARDEN_SKIES, resolvePlantPalette } from './tree-palette';
@@ -296,9 +297,8 @@ function DistantHills({ haze, distant }: { haze: string; distant: string }) {
   );
 }
 
-export function MyPlantWorld({ stage, growthDay, seed, theme = 'default', appearance, quality = 'auto', background = 'day', reaction, waterProgress, waterAmountMl, pendingLeaves = [], pendingGifts = [], passiveBusy = false, giftBusy = false, rakeActive = false, boostActive = false, butterflyAvailable = false, onCollectPassive, onRakeFinished, onRakeCursorChange, onRakeSelectionChange, onCollectButterfly, onCollectGift, animated, cameraOffsetY = 0, cameraResetKey = 0, onCaptureReady, onTreeAnchorChange }: MyPlantWorldProps) {
+export function MyPlantWorld({ stage, growthDay, seed, theme = 'default', appearance, quality = 'auto', background = 'day', reaction, waterProgress, waterAmountMl, pendingLeaves = [], pendingGifts = [], passiveBusy = false, giftBusy = false, rakeActive = false, boostActive = false, butterflyAvailable = false, onCollectPassive, onRakeFinished, onRakeCursorChange, onRakeSelectionChange, onCollectButterfly, onCollectGift, animated, cameraOffsetY = 0, cameraResetKey = 0, onCaptureReady, onTreeAnchorChange, onRendererReady }: MyPlantWorldProps) {
   const [contextLost, setContextLost] = useState(false);
-  const [rendererReady, setRendererReady] = useState(false);
   const [rendererAttempt, setRendererAttempt] = useState(0);
   const [reducedMotion, setReducedMotion] = useState(
     () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -370,7 +370,7 @@ export function MyPlantWorld({ stage, growthDay, seed, theme = 'default', appear
     }
     const canvas = gl.domElement;
     canvasRef.current = canvas;
-    setRendererReady(true);
+    onRendererReady?.();
     const lost: EventListener = (event) => {
       event.preventDefault();
       setContextLost(true);
@@ -379,7 +379,7 @@ export function MyPlantWorld({ stage, growthDay, seed, theme = 'default', appear
     canvas.addEventListener('webglcontextlost', lost, false);
     canvas.addEventListener('webglcontextrestored', restored, false);
     listenersRef.current = { lost, restored };
-  }, []);
+  }, [onRendererReady]);
 
   useEffect(() => () => {
     const canvas = canvasRef.current;
@@ -392,7 +392,6 @@ export function MyPlantWorld({ stage, growthDay, seed, theme = 'default', appear
   }, [onCaptureReady]);
 
   const retryRenderer = () => {
-    setRendererReady(false);
     setContextLost(false);
     setRendererAttempt((attempt) => attempt + 1);
   };
@@ -408,7 +407,7 @@ export function MyPlantWorld({ stage, growthDay, seed, theme = 'default', appear
         frameloop={animated && !contextLost ? 'always' : 'demand'}
         gl={{ alpha: true, antialias: resolvedQuality !== 'low', powerPreference: 'low-power', preserveDrawingBuffer: false }}
         onCreated={handleCreated}
-        fallback={<MyPlantTreeFallback growthDay={growthDay} stage={stage} appearance={appearance} />}
+        fallback={<RendererUnavailableFallback growthDay={growthDay} stage={stage} appearance={appearance} onRendererReady={onRendererReady} />}
         aria-hidden="true"
       >
         <WorldScene
@@ -442,11 +441,6 @@ export function MyPlantWorld({ stage, growthDay, seed, theme = 'default', appear
           onTreeAnchorChange={onTreeAnchorChange}
         />
       </Canvas>
-      {!rendererReady && !contextLost ? (
-        <div className="myplant-world__loading-fallback" aria-hidden="true">
-          <MyPlantTreeFallback growthDay={growthDay} stage={stage} appearance={appearance} />
-        </div>
-      ) : null}
       {butterflyAvailable ? (
         <button
           ref={butterflyOverlayRef}
@@ -490,4 +484,19 @@ export function MyPlantWorld({ stage, growthDay, seed, theme = 'default', appear
       <span className="sr-only">{stageDescription}</span>
     </div>
   );
+}
+
+function RendererUnavailableFallback({
+  growthDay,
+  stage,
+  appearance,
+  onRendererReady,
+}: {
+  growthDay?: number;
+  stage: PlantStage;
+  appearance?: PlantAppearance;
+  onRendererReady?: () => void;
+}) {
+  useEffect(() => onRendererReady?.(), [onRendererReady]);
+  return <MyPlantTreeFallback growthDay={growthDay} stage={stage} appearance={appearance} />;
 }

@@ -211,6 +211,19 @@
   background: linear-gradient(180deg, transparent 0 55%, rgb(244 248 216 / 30%) 80%, transparent 100%);
 }
 
+.myplant-scene-boot-overlay {
+  position: fixed;
+  z-index: calc(var(--z-navigation, 40) + 1);
+  inset: var(--top-navbar-height, 4.4rem) 0 0;
+  display: grid;
+  background: rgb(244 250 247 / 96%);
+  backdrop-filter: blur(8px);
+}
+
+.myplant-scene-boot-overlay .page-loader {
+  min-height: 100%;
+}
+
 .myplant-world__loading-fallback { position: absolute; z-index: 2; inset: 0; overflow: hidden; pointer-events: none; }
 
 .myplant-tree-fallback__haze { position: absolute; top: 35%; left: 50%; width: 74%; height: 46%; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(ellipse, rgb(226 243 183 / 45%), transparent 70%); }

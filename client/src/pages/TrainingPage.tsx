@@ -19,6 +19,7 @@ import { BuilderStickyBar } from '@/components/builder/BuilderStickyBar';
 import { BuilderSkeleton } from '@/components/builder/BuilderSkeleton';
 import { TrainPresetSection } from '@/components/builder/TrainPresetSection';
 import { WorkoutQueueList } from '@/components/builder/WorkoutQueueList';
+import { isValidWorkoutVariation } from '@/components/builder/workout-swap';
 import { AbTrainingProfileWizard } from '@/components/training/AbTrainingProfileWizard';
 import { presetToQueue, sugeridoToQueue } from '@/components/builder/queue-utils';
 import { filterSimilarExercises, pickPresetForCycle } from '@/components/builder/similar-exercises';
@@ -963,6 +964,7 @@ export function TrainingPage() {
 
   const hasUnsavedQueueChanges =
     draftQueue !== null && JSON.stringify(draftQueue) !== JSON.stringify(baseQueue);
+  const hasCoreBalance = stats ? Object.values(stats.musculos_semana).some((count) => count > 0) : false;
 
   const handleSwapWorkout = async () => {
     if (swappingWorkout) return;
@@ -972,26 +974,59 @@ export function TrainingPage() {
     ) {
       return;
     }
+    if (selectedPresetId && fixedWorkoutIds.includes(selectedPresetId)) {
+      showGameToast('Este treino está fixado nas suas preferências.', { variant: 'info' });
+      return;
+    }
     setSwappingWorkout(true);
     try {
-      if (selectedPlanWorkout?.plano_dia_indice != null) {
-        const replacement = await getRecommendWorkout({
+      const eligibleSlugs = new Set(exercises.filter((exercise) => isEligibleAbdominalExercise(exercise, {
+        level: abdominalLevel,
+        restrictions: authUser?.perfil_treino?.restricoes,
+        blockedSlugs: blockedExerciseSlugs,
+      })).map((exercise) => exercise.slug));
+      let replacement: TreinoSugerido | null = null;
+      let excludePresetId = selectedPreset?.id ?? null;
+
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        const shuffleSeed = typeof crypto !== 'undefined' && 'randomUUID' in crypto
+          ? crypto.randomUUID()
+          : `${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
+        const candidate = await getRecommendWorkout({
           shuffle: true,
-          allowRepeats: true,
-          dia: selectedPlanWorkout.plano_dia_indice,
+          shuffleSeed,
+          ...(selectedPlanWorkout?.plano_dia_indice != null
+            ? { allowRepeats: true, dia: selectedPlanWorkout.plano_dia_indice }
+            : excludePresetId ? { excludePresetId } : {}),
         });
-        setPlanOverride(replacement);
-        setDraftQueue(null);
-        setCustomizedIndices(new Set());
-      } else {
-        const replacement = await getRecommendWorkout({
-          shuffle: true,
-          ...(selectedPreset ? { excludePresetId: selectedPreset.id } : {}),
-        });
-        setRecommendationOverride(replacement);
-        selectPreset(replacement.preset_id);
-        void runRecommendLoad('background');
+        const queue = sugeridoToQueue(candidate, exerciseMap);
+        const valid = !blockedWorkoutIds.includes(candidate.preset_id)
+          && isValidWorkoutVariation(activeQueue, queue, {
+            pinnedSlugs: fixedExerciseSlugs,
+            blockedSlugs: blockedExerciseSlugs,
+            eligibleSlugs,
+          });
+        if (valid) {
+          replacement = candidate;
+          break;
+        }
+        excludePresetId = candidate.preset_id;
       }
+
+      if (!replacement) {
+        showGameToast('Não encontramos outra variação compatível com suas preferências agora.', { variant: 'info' });
+        return;
+      }
+
+      if (selectedPlanWorkout?.plano_dia_indice != null) setPlanOverride(replacement);
+      else setRecommendationOverride(replacement);
+      manualQueueSelectionRef.current += 1;
+      setSelectedPresetId(replacement.preset_id);
+      setActiveTab('train');
+      setDraftQueue(null);
+      setCustomizedIndices(new Set());
+      lastAppliedQueueKeyRef.current = '';
+      scrollToSection('builder-queue-preview');
       showGameToast('Nova variação do treino selecionada.', { variant: 'success' });
     } catch (error) {
       showGameToast(getErrorMessage(error, 'Não foi possível trocar o treino.'), { variant: 'warn' });
@@ -1122,8 +1157,7 @@ export function TrainingPage() {
                 <span>Descanso de {globalDescanso}s</span>
               </div>
               <div className="builder-session-focus__tags">
-                <span>Core</span>
-                <span>{activeQueue.some((item) => exerciseMap.get(item.slug)?.equipamento) ? 'Com equipamento' : 'Sem equipamento especial'}</span>
+                <span>Core · {activeQueue.some((item) => exerciseMap.get(item.slug)?.equipamento) ? 'Com equipamento' : 'Sem equipamento especial'}</span>
               </div>
             </section>
           ) : null}
@@ -1131,7 +1165,9 @@ export function TrainingPage() {
           {stats ? (
             <section className="glass-card p-4" aria-labelledby="core-balance-title">
               <h2 id="core-balance-title" className="game-section-title !mb-1">Equilíbrio do core</h2>
-              <p className="mb-3 text-xs font-semibold text-stone-500">Como seus treinos distribuíram os estímulos nesta semana.</p>
+              {hasCoreBalance ? (
+                <p className="mb-3 text-xs font-semibold text-stone-500">Como seus treinos distribuíram os estímulos nesta semana.</p>
+              ) : null}
               <Suspense fallback={<p className="text-sm text-stone-500">Carregando equilíbrio…</p>}>
                 <MuscleBarChart muscles={stats.musculos_semana} />
               </Suspense>

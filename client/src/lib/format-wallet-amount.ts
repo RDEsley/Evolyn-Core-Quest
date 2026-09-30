@@ -1,8 +1,9 @@
 const walletAmountFormatter = new Intl.NumberFormat('pt-BR', {
   maximumFractionDigits: 0,
-  useGrouping: true,
+  useGrouping: false,
 });
 
 export function formatWalletAmount(value: number): string {
-  return walletAmountFormatter.format(Number.isFinite(value) ? Math.trunc(value) : 0);
+  const amount = walletAmountFormatter.format(Number.isFinite(value) ? Math.trunc(value) : 0);
+  return amount.replace(/\B(?=(\d{3})+(?!\d))/g, '\u202F');
 }

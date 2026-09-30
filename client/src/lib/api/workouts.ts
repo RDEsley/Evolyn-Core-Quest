@@ -61,6 +61,7 @@ export function getRecommendWorkout(options?: {
   allowRepeats?: boolean;
   shuffle?: boolean;
   extra?: number;
+  shuffleSeed?: string;
   excludePresetId?: string | null;
   ciclo?: TreinoBase;
   dia?: number;
@@ -69,6 +70,7 @@ export function getRecommendWorkout(options?: {
   if (options?.allowRepeats) params.set('allowRepeats', 'true');
   if (options?.shuffle === false) params.set('shuffle', 'false');
   if (options?.extra) params.set('extra', String(options.extra));
+  if (options?.shuffleSeed) params.set('shuffleSeed', options.shuffleSeed);
   if (options?.excludePresetId) params.set('excludePresetId', options.excludePresetId);
   if (options?.ciclo) params.set('ciclo', options.ciclo);
   if (options?.dia != null) params.set('dia', String(options.dia));

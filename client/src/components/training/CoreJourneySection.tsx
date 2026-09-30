@@ -1,9 +1,9 @@
 import { useMemo } from 'react';
-import { Check, Sprout } from 'lucide-react';
+import { Sprout } from 'lucide-react';
 import { toLocalDateKey } from '@/lib/utils';
 
 const JOURNEY_LENGTH = 30;
-const MILESTONES = new Set([10, 20, 30]);
+const MILESTONES = [10, 20, 30] as const;
 
 interface Props {
   /** Datas de treinos (histórico). 1 avanço por dia com treino. */
@@ -26,7 +26,6 @@ export function CoreJourneySection({ workoutDates, includeToday = false }: Props
     return Math.min(days.size, JOURNEY_LENGTH);
   }, [workoutDates, includeToday]);
 
-  const pct = Math.round((completedDays / JOURNEY_LENGTH) * 100);
   const done = completedDays >= JOURNEY_LENGTH;
   const nextMilestone =
     completedDays < 10 ? 10 : completedDays < 20 ? 20 : completedDays < 30 ? 30 : null;
@@ -46,20 +45,11 @@ export function CoreJourneySection({ workoutDates, includeToday = false }: Props
       <div className="core-journey__header">
         <div className="core-journey__titles">
           <small>Jornada de Core</small>
-          <strong>
-            {done
-              ? '30 de 30 · concluída'
-              : `${completedDays} de ${JOURNEY_LENGTH}`}
-          </strong>
-          <p className="core-journey__sub">
-            {done
-              ? 'Você completou o ciclo de consistência.'
-              : 'Um avanço por dia com treino — a planta sobe com você.'}
-          </p>
+          <strong>{completedDays}/{JOURNEY_LENGTH}</strong>
         </div>
-        <div className="core-journey__pct-wrap" aria-hidden>
-          <span className="core-journey__pct">{pct}%</span>
-        </div>
+        <span className="core-journey__hint">
+          {done ? 'Concluída' : `Próximo marco: dia ${nextMilestone}`}
+        </span>
       </div>
 
       <div
@@ -70,58 +60,21 @@ export function CoreJourneySection({ workoutDates, includeToday = false }: Props
         aria-valuenow={completedDays}
         aria-label={`${completedDays} de ${JOURNEY_LENGTH} dias com treino`}
       >
-        <span style={{ width: `${pct}%` }} />
+        <span style={{ width: `${(completedDays / JOURNEY_LENGTH) * 100}%` }} />
       </div>
 
       <div
         className="core-journey__trail"
-        role="img"
-        aria-label={`${completedDays} de ${JOURNEY_LENGTH} dias com treino. Marcadores 10, 20 e 30 são marcos. Os dias concluídos têm check, o dia atual tem contorno e os futuros ficam vazios.`}
+        aria-hidden="true"
       >
-        {Array.from({ length: JOURNEY_LENGTH }, (_, index) => {
-          const day = index + 1;
-          const complete = day <= completedDays;
-          const current = !done && completedDays > 0 && day === completedDays;
-          const milestone = MILESTONES.has(day);
-          const state = current ? 'current' : complete ? 'complete' : 'future';
-          const classes = [
-            'core-journey__seed',
-            complete ? 'is-complete' : '',
-            current ? 'is-current' : '',
-            milestone ? 'is-milestone' : '',
-          ]
-            .filter(Boolean)
-            .join(' ');
-
-          return (
-            <span
-              key={day}
-              className={classes}
-              data-day={day}
-              data-state={state}
-              aria-current={current ? 'step' : undefined}
-              title={milestone ? `Marco ${day}` : `Dia ${day}`}
-            >
-              {milestone ? <em>{day}</em> : complete ? <Check aria-hidden="true" /> : null}
-            </span>
-          );
-        })}
+        {MILESTONES.map((day) => (
+          <span key={day} className={completedDays >= day ? 'is-complete' : ''}>
+            {completedDays >= day ? '✓ ' : ''}{day}
+          </span>
+        ))}
       </div>
 
-      <div className="core-journey__legend" aria-label="Legenda dos marcadores">
-        <span><i className="is-complete"><Check size={10} aria-hidden="true" /></i>Concluído</span>
-        <span><i className="is-current" />Atual</span>
-        <span><i className="is-future" />Futuro</span>
-        <span><i className="is-milestone">10</i>Marcos 10 · 20 · 30</span>
-      </div>
-
-      <p className="core-journey__hint">
-        {done
-          ? 'Jornada concluída — 30 dias com treino.'
-          : nextMilestone
-            ? `Próximo marco: dia ${nextMilestone}`
-            : '1 avanço por dia com treino'}
-      </p>
+      <span className="sr-only" role="progressbar" aria-valuemin={0} aria-valuemax={JOURNEY_LENGTH} aria-valuenow={completedDays} aria-label={`${completedDays} de ${JOURNEY_LENGTH} dias com treino`} />
     </section>
   );
 }

@@ -1,6 +1,14 @@
 -- Persist MyPlant gifts as entitlements; only opening a gift credits the wallet.
 -- Existing plant_growth_reward_claims already paid before this migration and stay immutable.
 
+-- The app supports the configured cup sizes; the older table constraint still
+-- allowed only 250 ml and would reject five valid settings during water logging.
+alter table public.plant_water_logs
+  drop constraint if exists plant_water_logs_amount_ml_check;
+alter table public.plant_water_logs
+  add constraint plant_water_logs_amount_ml_check
+  check (amount_ml in (150, 200, 250, 300, 350, 500));
+
 create table public.plant_gift_config (
   source_kind text primary key check (source_kind = 'watering'),
   chance_basis_points integer not null check (chance_basis_points between 0 and 10000),

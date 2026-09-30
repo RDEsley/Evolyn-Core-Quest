@@ -45,13 +45,10 @@ export function MuscleBarChart({ muscles }: Props) {
 
   if (total === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-emerald-200 bg-emerald-50/70 px-4 py-5 text-center">
-        <Activity className="mx-auto text-emerald-600" size={24} aria-hidden />
-        <p className="mt-2 text-sm font-extrabold text-stone-700">
+      <div className="flex items-center gap-2 rounded-xl bg-emerald-50/70 px-3 py-2.5 text-left" role="status">
+        <Activity className="shrink-0 text-emerald-600" size={17} aria-hidden />
+        <p className="text-xs font-bold text-stone-600">
           Seu mapa começa no próximo treino
-        </p>
-        <p className="mt-1 text-xs font-semibold text-stone-500">
-          Conclua um treino para revelar o equilíbrio dos estímulos.
         </p>
       </div>
     );
