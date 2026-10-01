@@ -1,16 +1,30 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { MyPlantTreeLab } from './MyPlantTreeLab';
+import type { PlantBoostState } from '@shared/myplant';
+
+const realBoost: PlantBoostState = {
+  active: false,
+  boost_until: null,
+  multiplier: 1,
+  free_used_today: false,
+  rewarded_ads_used: 0,
+  rewarded_ads_remaining: 0,
+  rewarded_ads_available: false,
+  butterfly_available: false,
+  butterfly_next_check_at: '2026-10-02T00:00:00.000Z',
+  golden_bonus_pp: 0,
+};
 
 describe('MyPlantTreeLab', () => {
   it('does not render for non-admin users', () => {
-    render(<MyPlantTreeLab isAdmin={false} realGrowthDay={6} previewDay={null} onPreviewChange={vi.fn()} />);
+    render(<MyPlantTreeLab isAdmin={false} realGrowthDay={6} realBoost={realBoost} previewDay={null} onPreviewChange={vi.fn()} />);
     expect(screen.queryByRole('button', { name: 'Prévia admin do MyPlant' })).not.toBeInTheDocument();
   });
 
   it('only updates the local preview value and exposes a reset to real state', () => {
     const onPreviewChange = vi.fn();
-    render(<MyPlantTreeLab isAdmin realGrowthDay={6} previewDay={null} onPreviewChange={onPreviewChange} />);
+    render(<MyPlantTreeLab isAdmin realGrowthDay={6} realBoost={realBoost} previewDay={null} onPreviewChange={onPreviewChange} />);
     fireEvent.click(screen.getByRole('button', { name: 'Prévia admin do MyPlant' }));
     expect(screen.getAllByText('Real')).toHaveLength(3);
     fireEvent.click(screen.getByRole('button', { name: '15' }));
@@ -24,6 +38,7 @@ describe('MyPlantTreeLab', () => {
     render(<MyPlantTreeLab
       isAdmin
       realGrowthDay={6}
+      realBoost={realBoost}
       previewDay={null}
       onPreviewChange={vi.fn()}
       onOpenChange={onOpenChange}
@@ -42,6 +57,7 @@ describe('MyPlantTreeLab', () => {
     render(<MyPlantTreeLab
       isAdmin
       realGrowthDay={6}
+      realBoost={realBoost}
       previewDay={null}
       onPreviewChange={vi.fn()}
       onPreviewPatch={onPreviewPatch}
@@ -68,6 +84,7 @@ describe('MyPlantTreeLab', () => {
     render(<MyPlantTreeLab
       isAdmin
       realGrowthDay={6}
+      realBoost={realBoost}
       previewDay={null}
       onPreviewChange={onPreviewChange}
       onPreviewReset={onPreviewReset}
@@ -87,7 +104,7 @@ describe('MyPlantTreeLab', () => {
 
   it('uses a switch for pending evolution and styled scene controls', () => {
     const onPreviewPatch = vi.fn();
-    render(<MyPlantTreeLab isAdmin realGrowthDay={6} previewDay={null} onPreviewChange={vi.fn()} onPreviewPatch={onPreviewPatch} />);
+    render(<MyPlantTreeLab isAdmin realGrowthDay={6} realBoost={realBoost} previewDay={null} onPreviewChange={vi.fn()} onPreviewPatch={onPreviewPatch} />);
     fireEvent.click(screen.getByRole('button', { name: 'Prévia admin do MyPlant' }));
     fireEvent.click(screen.getByRole('switch', { name: 'Marcar evolução pendente' }));
     expect(onPreviewPatch).toHaveBeenCalledWith({ pendingEvolution: true });
@@ -95,8 +112,23 @@ describe('MyPlantTreeLab', () => {
     expect(screen.getByLabelText('Período do jardim')).toHaveClass('game-select');
   });
 
+  it('offers local real, visible-preview, and hidden-preview butterfly states', () => {
+    const onPreviewPatch = vi.fn();
+    render(<MyPlantTreeLab isAdmin realGrowthDay={6} realBoost={realBoost} previewDay={null} onPreviewChange={vi.fn()} onPreviewPatch={onPreviewPatch} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Pr\u00e9via admin do MyPlant' }));
+    const characters = screen.getByRole('group', { name: 'Personagens' });
+
+    fireEvent.click(within(characters).getByRole('button', { name: 'Mostrar borboleta de preview' }));
+    expect(onPreviewPatch).toHaveBeenLastCalledWith({ butterflyAvailable: true, butterflyPreviewCollected: false });
+    fireEvent.click(within(characters).getByRole('button', { name: 'Ocultar borboleta de preview' }));
+    expect(onPreviewPatch).toHaveBeenLastCalledWith({ butterflyAvailable: false, butterflyPreviewCollected: false });
+    fireEvent.click(within(characters).getByRole('button', { name: 'Usar disponibilidade real da borboleta' }));
+    expect(onPreviewPatch).toHaveBeenLastCalledWith({ butterflyAvailable: null, butterflyPreviewCollected: false });
+    expect(screen.getByText(/Pr\u00f3xima checagem:/)).toBeInTheDocument();
+  });
+
   it('keeps the QA heading and uses compact status and preview labels', () => {
-    render(<MyPlantTreeLab isAdmin realGrowthDay={6} previewDay={null} onPreviewChange={vi.fn()} />);
+    render(<MyPlantTreeLab isAdmin realGrowthDay={6} realBoost={realBoost} previewDay={null} onPreviewChange={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: 'Prévia admin do MyPlant' }));
 
     expect(screen.getByRole('heading', { name: 'MyPlant QA' })).toBeInTheDocument();

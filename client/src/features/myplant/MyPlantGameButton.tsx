@@ -1,4 +1,5 @@
 import type { LucideIcon } from 'lucide-react';
+import { playClick } from '@/lib/sounds';
 
 interface Props {
   variant: 'emerald' | 'violet' | 'blue' | 'amber';
@@ -15,7 +16,11 @@ export function MyPlantGameButton({ variant, icon: Icon, label, onClick, disable
     <button
       type="button"
       className={['myplant-game-button', `myplant-game-button--${variant}`, className].filter(Boolean).join(' ')}
-      onClick={onClick}
+      onClick={() => {
+        if (disabled) return;
+        playClick();
+        onClick();
+      }}
       disabled={disabled}
       aria-label={label}
       title={title}

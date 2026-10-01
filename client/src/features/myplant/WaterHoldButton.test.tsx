@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { startPlantWateringSound, stopPlantWateringSound } from '@/lib/sounds/engine';
 import { WaterHoldButton } from './WaterHoldButton';
 
 vi.mock('@/lib/platform/native-runtime', () => ({
@@ -13,6 +14,8 @@ vi.mock('@/lib/sounds/engine', () => ({
 }));
 
 describe('WaterHoldButton', () => {
+  beforeEach(() => vi.clearAllMocks());
+
   it.each([150, 200, 250, 300, 350, 500])('exibe e registra o copo de %i ml selecionado', async (amountMl) => {
     let frame: FrameRequestCallback | undefined;
     vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
@@ -42,6 +45,8 @@ describe('WaterHoldButton', () => {
 
     await waitFor(() => expect(onComplete).toHaveBeenCalledWith(amountMl));
     expect(onHoldingChange).toHaveBeenCalledWith(false, 1, amountMl);
+    expect(startPlantWateringSound).toHaveBeenCalledOnce();
+    expect(stopPlantWateringSound).toHaveBeenCalledWith(0);
   });
 
   it('mantém a dose escolhida quando a opção muda durante o gesto', async () => {
@@ -94,10 +99,14 @@ describe('WaterHoldButton', () => {
     rerender(<WaterHoldButton {...props} amountMl={500} />);
     fireEvent.keyUp(button, { key: ' ' });
     expect(onHoldingChange).toHaveBeenLastCalledWith(false, 0, 350);
+    expect(startPlantWateringSound).toHaveBeenCalledOnce();
+    expect(stopPlantWateringSound).toHaveBeenCalledWith(80);
 
     fireEvent.keyDown(button, { key: ' ' });
     act(() => frames.at(-1)?.(1_500));
     expect(onHoldingChange).toHaveBeenLastCalledWith(false, 1, 500);
     expect(onComplete).toHaveBeenCalledWith(500);
+    expect(startPlantWateringSound).toHaveBeenCalledTimes(2);
+    expect(stopPlantWateringSound).toHaveBeenCalledWith(0);
   });
 });

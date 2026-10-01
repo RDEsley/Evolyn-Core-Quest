@@ -1,10 +1,12 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PlantBoostState } from '@shared/myplant';
 import { BeeBoostButton } from './BeeBoostButton';
 
-const mocks = vi.hoisted(() => ({ useLottieAsset: vi.fn() }));
+const mocks = vi.hoisted(() => ({ useLottieAsset: vi.fn(), playClick: vi.fn(), playSuccess: vi.fn(), successHaptic: vi.fn() }));
 vi.mock('@/hooks/useLottieAsset', () => ({ useLottieAsset: mocks.useLottieAsset }));
+vi.mock('@/lib/sounds', () => ({ playClick: mocks.playClick, playSuccess: mocks.playSuccess }));
+vi.mock('@/lib/platform/native-runtime', () => ({ successHaptic: mocks.successHaptic }));
 vi.mock('@/components/ui/LottieView', () => ({
   LottieView: ({ loop }: { loop: boolean }) => <div data-testid="bee-lottie" data-loop={String(loop)} />,
 }));
@@ -23,6 +25,8 @@ const boost: PlantBoostState = {
 };
 
 describe('BeeBoostButton', () => {
+  beforeEach(() => vi.clearAllMocks());
+
   it('uses the restored bee Lottie once as the boost control animation', () => {
     mocks.useLottieAsset.mockReturnValue({ layers: [] });
     render(<BeeBoostButton boost={boost} onActivate={vi.fn()} onActiveChange={vi.fn()} />);
@@ -50,6 +54,30 @@ describe('BeeBoostButton', () => {
     expect(screen.queryByTestId('bee-lottie')).not.toBeInTheDocument();
     expect(screen.getByText('🐝')).toBeInTheDocument();
     matchMedia.mockRestore();
+  });
+
+  it('plays click and success once only after server activation', async () => {
+    const onActivate = vi.fn().mockResolvedValue({ status: 'activated' });
+    mocks.useLottieAsset.mockReturnValue(null);
+    render(<BeeBoostButton boost={boost} onActivate={onActivate} onActiveChange={vi.fn()} />);
+
+    fireEvent.click(screen.getByRole('button', { name: /Ativar boost/ }));
+
+    await waitFor(() => expect(onActivate).toHaveBeenCalledOnce());
+    expect(mocks.playClick).toHaveBeenCalledOnce();
+    expect(mocks.playSuccess).toHaveBeenCalledOnce();
+    expect(mocks.successHaptic).toHaveBeenCalledOnce();
+  });
+
+  it.each(['already_active', 'free_already_used', 'error'])('does not play success for %s', async (status) => {
+    mocks.useLottieAsset.mockReturnValue(null);
+    render(<BeeBoostButton boost={boost} onActivate={vi.fn().mockResolvedValue({ status })} onActiveChange={vi.fn()} />);
+
+    fireEvent.click(screen.getByRole('button', { name: /Ativar boost/ }));
+
+    await waitFor(() => expect(mocks.playClick).toHaveBeenCalledOnce());
+    expect(mocks.playSuccess).not.toHaveBeenCalled();
+    expect(mocks.successHaptic).not.toHaveBeenCalled();
   });
 
   it('disables the free control when the daily boost is spent and no ad is available', () => {

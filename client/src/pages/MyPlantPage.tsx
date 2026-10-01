@@ -30,9 +30,13 @@ import { emitLeafFlight, LEAF_FLIGHT_CANCELLED_EVENT, type LeafFlightSpawn } fro
 import { emitXpEarned } from '@/lib/xp-orbs';
 import { successHaptic } from '@/lib/platform/native-runtime';
 import {
+  playClick,
   playPlantGrowthSound,
   playPlantHappy,
+  playLeafCollect,
   playPlantWaterComplete,
+  playSuccess,
+  playTabSwitch,
   preloadEventSounds,
   stopPlantGrowthSound,
 } from '@/lib/sounds/engine';
@@ -345,7 +349,6 @@ export function MyPlantPage() {
         reactFor('growth_surprise', 1_350);
         pushFeedback('Crescimento registrado. Sincronizando...', 'growth');
       } else {
-        playPlantHappy();
         reactFor(result.snapshot?.today.growth_awarded ? 'complete_today' : 'happy');
       }
       return true;
@@ -406,6 +409,8 @@ export function MyPlantPage() {
       pendingHarvestRef.current = null;
       commitSnapshot(result.snapshot);
       applyUser(result.user);
+      if (result.golden_leaves > 0) playLeafCollect('golden');
+      else if (result.leaves > 0) playLeafCollect('leaf');
       if (result.wallet_event.length > 0) {
         const commonOrigins = origins.filter((spawn) => spawn.tone !== 'golden');
         const goldenOrigins = origins.filter((spawn) => spawn.tone === 'golden');
@@ -454,6 +459,7 @@ export function MyPlantPage() {
         reactFor('happy');
         pushFeedback(day === 30 ? 'Mega Plant liberado na árvore!' : 'Presente liberado na árvore!', 'reward');
       } else if (result.status === 'claimed') {
+        playSuccess();
         for (const event of result.wallet_events) {
           emitLeafFlight(event.delta, event.currency === 'leaves' ? 'leaf' : 'golden', origin);
           emitWalletChanged(event);
@@ -639,6 +645,11 @@ export function MyPlantPage() {
     try {
       const result = await activateMyPlantBoost(action, crypto.randomUUID());
       setBoostActive(result.active);
+      if (action === 'butterfly' && result.status !== 'activated' && result.status !== 'butterfly_unavailable') {
+        showGameToast('O boost da abelhinha j\u00E1 est\u00E1 ativo.');
+        await load();
+        return result;
+      }
       if (action === 'butterfly') {
         showGameToast(result.status === 'butterfly_unavailable' ? 'A borboleta já voou para longe.' : 'Borboleta encontrada! +5 min de boost');
       } else if (result.status === 'activated') {
@@ -649,6 +660,7 @@ export function MyPlantPage() {
         showGameToast('O boost gratuito de hoje já foi usado.');
       }
       await load();
+      return result;
     } catch {
       showGameToast(action === 'butterfly' ? 'Não foi possível coletar a borboleta.' : 'Não foi possível ativar o boost agora.', { variant: 'error' });
       void load();
@@ -817,9 +829,9 @@ export function MyPlantPage() {
         sharingPhoto={sharingPhoto}
         onShare={() => void preparePlantShare()}
         boostActive={boostActive}
-        onBeeBoost={() => void activateBoost('free')}
+        onBeeBoost={() => activateBoost('free')}
         onBeeActiveChange={setBoostActive}
-        onButterflyCollect={() => void activateBoost('butterfly')}
+        onButterflyCollect={() => activateBoost('butterfly')}
         onGiftCollect={(giftId) => handleOpenGift(giftId)}
         boostActionBusy={boostActionBusy}
         onCaptureReady={registerSceneCapture}
@@ -834,10 +846,10 @@ export function MyPlantPage() {
         {sharePreview ? <section className="myplant-share-preview">
           <header>
             <h2 id="myplant-share-preview-title" className="myplant-share-preview__title">Prévia para compartilhar</h2>
-            <button type="button" aria-label="Fechar prévia de compartilhamento" onClick={() => setSharePreview(null)}>×</button>
+            <button type="button" aria-label="Fechar prévia de compartilhamento" onClick={() => { playClick(); setSharePreview(null); }}>×</button>
           </header>
           <img src={sharePreview.url} alt={`Imagem que será compartilhada: ${snapshot.display_name}, sua planta MyPlant`} />
-          <button type="button" className="myplant-share-preview__action" disabled={sharingPhoto} onClick={() => void sharePreparedPlant()}>
+          <button type="button" className="myplant-share-preview__action" disabled={sharingPhoto} onClick={() => { playClick(); void sharePreparedPlant(); }}>
             {sharingPhoto ? 'Abrindo opções…' : 'Compartilhar'}
           </button>
         </section> : null}
@@ -846,9 +858,9 @@ export function MyPlantPage() {
       <div className={`myplant-workbench${workbenchView === 'care' ? '' : ' myplant-workbench--subview'}`}>
         <div className="myplant-workbench__content">
         <nav className="myplant-section-tabs" aria-label="Seções da MyPlant">
-          <button type="button" className={workbenchView === 'care' ? 'is-active' : ''} aria-pressed={workbenchView === 'care'} onClick={() => setWorkbenchView('care')}><Sprout size={16} aria-hidden />Cuidar</button>
-          <button type="button" className={workbenchView === 'hydration' ? 'is-active' : ''} aria-pressed={workbenchView === 'hydration'} onClick={() => openWorkbenchView('hydration')}><Droplets size={16} aria-hidden />Hidratação</button>
-          <button type="button" className={workbenchView === 'notifications' ? 'is-active' : ''} aria-pressed={workbenchView === 'notifications'} onClick={() => openWorkbenchView('notifications')}><BellRing size={16} aria-hidden />Notificações</button>
+          <button type="button" className={workbenchView === 'care' ? 'is-active' : ''} aria-pressed={workbenchView === 'care'} onClick={() => { playTabSwitch(); setWorkbenchView('care'); }}><Sprout size={16} aria-hidden />Cuidar</button>
+          <button type="button" className={workbenchView === 'hydration' ? 'is-active' : ''} aria-pressed={workbenchView === 'hydration'} onClick={() => { playTabSwitch(); openWorkbenchView('hydration'); }}><Droplets size={16} aria-hidden />Hidratação</button>
+          <button type="button" className={workbenchView === 'notifications' ? 'is-active' : ''} aria-pressed={workbenchView === 'notifications'} onClick={() => { playTabSwitch(); openWorkbenchView('notifications'); }}><BellRing size={16} aria-hidden />Notificações</button>
         </nav>
         {workbenchView !== 'care' ? (
           <MyPlantReminderPanel
@@ -899,7 +911,7 @@ export function MyPlantPage() {
                 if (gift) handleOpenGift(gift.id);
               }}
             />
-            <button type="button" className="myplant-intro-link" onClick={() => setIntroOpen(true)}>
+            <button type="button" className="myplant-intro-link" onClick={() => { playClick(); setIntroOpen(true); }}>
               <CircleHelp size={15} aria-hidden /> Como funciona a MyPlant
             </button>
           </>
@@ -916,7 +928,7 @@ export function MyPlantPage() {
             <li><Droplets size={18} aria-hidden /><span><strong>Cuide todos os dias</strong><small>Acompanhe sua meta de hidratação.</small></span></li>
             <li><Sprout size={18} aria-hidden /><span><strong>Explore o jardim</strong><small>Ative a câmera para girar e aproximar.</small></span></li>
           </ul>
-          <button type="button" className="myplant-intro-modal__action" onClick={closeIntro}>Cuidar da minha árvore</button>
+          <button type="button" className="myplant-intro-modal__action" onClick={() => { playClick(); closeIntro(); }}>Cuidar da minha árvore</button>
         </section>
       </Modal>
       <MyPlantGiftOpening

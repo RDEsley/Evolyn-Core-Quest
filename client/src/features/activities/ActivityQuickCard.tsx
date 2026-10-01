@@ -3,6 +3,7 @@ import { Archive, Check, Info } from 'lucide-react';
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'framer-motion';
 import { ACHIEVEMENT_ICON_COMPONENTS } from '@/components/gamification/achievement-icons';
 import { actionHaptic } from '@/lib/platform/native-runtime';
+import { playClick } from '@/lib/sounds';
 import { markActivitySwipeHintDone, shouldPlayActivitySwipeHint } from '@/lib/activity-swipe-hint';
 import type { AchievementIcon } from '@/types';
 import type { ActivityOccurrence } from '@shared/activities';
@@ -317,7 +318,7 @@ export function ActivityQuickCard({
         <button
           type="button"
           className="activity-quick-card__body"
-          onClick={openDetails}
+          onClick={() => { playClick(); openDetails(); }}
           aria-label={`Detalhes de ${occurrence.name}`}
           disabled={interactionLocked}
         >
@@ -350,7 +351,7 @@ export function ActivityQuickCard({
           <button
             type="button"
             className="activity-quick-card__details"
-            onClick={openDetails}
+            onClick={() => { playClick(); openDetails(); }}
             aria-label="Detalhes da atividade"
             disabled={interactionLocked}
           >

@@ -107,7 +107,7 @@ export function WaterHoldButton({ amountMl, busy, previewOnly = false, completeT
         holding.current = false;
         completedHold.current = true;
         stopFrame();
-        stopPlantWateringSound(90);
+        stopPlantWateringSound(0);
         onHoldingChangeRef.current?.(false, 1, doseMl);
         resetTimer.current = window.setTimeout(() => {
           applyProgress(0);

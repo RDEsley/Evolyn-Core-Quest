@@ -10,7 +10,6 @@ import { ReminderCenter } from '@/components/activities/ReminderCenter';
 import { MissionsTab } from '@/features/activities/MissionsTab';
 import { usePageTab } from '@/hooks/usePageTab';
 import { useClaimableQuestCount } from '@/hooks/useClaimableQuests';
-import { playTabSwitch } from '@/lib/sounds';
 import { showGameToast } from '@/lib/game-toast';
 import { idempotencyKeyToUuid } from '@shared/utils/idempotency';
 
@@ -120,10 +119,7 @@ export function ActivitiesPage() {
         id="activities"
         label="Áreas de atividades"
         value={tab}
-        onChange={(next) => {
-          playTabSwitch();
-          setTab(next as Tab);
-        }}
+        onChange={(next) => setTab(next as Tab)}
         items={[
           { id: 'hoje', label: 'Hoje' },
           { id: 'notificacoes', label: 'Notificações' },

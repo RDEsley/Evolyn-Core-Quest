@@ -6,7 +6,9 @@ import type { PlantHomeSnapshot } from '@shared/myplant';
 import { EMPTY_MYPLANT_QA_PREVIEW } from './myplant-qa-preview';
 import { MyPlantGarden } from './MyPlantGarden';
 
-vi.mock('./MyPlantScene', () => ({ MyPlantScene: ({ children }: PropsWithChildren) => <div>{children}</div> }));
+vi.mock('./MyPlantScene', () => ({ MyPlantScene: ({ children, butterflyAvailable, onCollectButterfly }: PropsWithChildren<{ butterflyAvailable?: boolean; onCollectButterfly?: () => void }>) => (
+  <div>{children}{butterflyAvailable ? <button type="button" data-testid="scene-butterfly" disabled={!onCollectButterfly} onClick={onCollectButterfly}>Scene butterfly</button> : null}</div>
+) }));
 vi.mock('./PassiveGroundLeaves', () => ({ PassiveGroundLeaves: () => null }));
 vi.mock('./MyPlantTreeSpeech', () => ({ MyPlantTreeSpeech: () => null }));
 vi.mock('./MyPlantTreeLab', () => ({ MyPlantTreeLab: () => null }));
@@ -15,6 +17,10 @@ vi.mock('./FloatingFeedbackLayer', () => ({ FloatingFeedbackLayer: () => null })
 vi.mock('./MyPlantGameButton', () => ({ MyPlantGameButton: () => null }));
 vi.mock('./MyPlantMusicButton', () => ({ MyPlantMusicButton: () => null }));
 vi.mock('./WaterHoldButton', () => ({ WaterHoldButton: () => null }));
+
+const soundMocks = vi.hoisted(() => ({ playClick: vi.fn(), playLeafCollect: vi.fn(), playSuccess: vi.fn(), successHaptic: vi.fn() }));
+vi.mock('@/lib/sounds', () => soundMocks);
+vi.mock('@/lib/platform/native-runtime', () => ({ successHaptic: soundMocks.successHaptic }));
 
 const snapshot = {
   plant_id: 'plant-1',
@@ -39,7 +45,12 @@ function LocationProbe() {
   return <output data-testid="route-location">{location.pathname}</output>;
 }
 
-function renderGarden(introOpen = false) {
+function renderGarden(introOpen = false, overrides: {
+  previewActive?: boolean;
+  adminPreview?: typeof EMPTY_MYPLANT_QA_PREVIEW;
+  onAdminPreviewPatch?: (patch: Partial<typeof EMPTY_MYPLANT_QA_PREVIEW>) => void;
+  onButterflyCollect?: () => Promise<{ status: string } | undefined> | { status: string } | undefined;
+} = {}) {
   return render(
     <MemoryRouter initialEntries={['/myplant']}>
       <LocationProbe />
@@ -47,13 +58,13 @@ function renderGarden(introOpen = false) {
         snapshot={snapshot}
         growthDay={7}
         growthStage="d4"
-        previewActive={false}
+        previewActive={overrides.previewActive ?? false}
         ageLabel="17 dias de vida"
         isAdmin={false}
         previewDay={null}
         onPreviewChange={vi.fn()}
-        adminPreview={EMPTY_MYPLANT_QA_PREVIEW}
-        onAdminPreviewPatch={vi.fn()}
+        adminPreview={overrides.adminPreview ?? EMPTY_MYPLANT_QA_PREVIEW}
+        onAdminPreviewPatch={overrides.onAdminPreviewPatch ?? (() => undefined)}
         onAdminPreviewReset={vi.fn()}
         onAdminPreviewModeChange={vi.fn()}
         onAdminPreviewGiftOpen={vi.fn()}
@@ -81,7 +92,7 @@ function renderGarden(introOpen = false) {
         onShare={vi.fn()}
         onBeeBoost={vi.fn()}
         onBeeActiveChange={vi.fn()}
-        onButterflyCollect={vi.fn()}
+        onButterflyCollect={overrides.onButterflyCollect ?? (() => undefined)}
         onGiftCollect={vi.fn()}
         boostActionBusy={false}
         onCaptureReady={vi.fn()}
@@ -92,12 +103,64 @@ function renderGarden(introOpen = false) {
 }
 
 describe('MyPlantGarden navigation and first-visit camera hint', () => {
-  beforeEach(() => localStorage.removeItem('evolyn:myplant-camera-hint:v1'));
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.removeItem('evolyn:myplant-camera-hint:v1');
+  });
 
   it('opens plant editing from anywhere in the plant header', () => {
     renderGarden();
     fireEvent.click(screen.getByRole('link', { name: 'Editar nome e frases de Plantinha' }));
     expect(screen.getByTestId('route-location')).toHaveTextContent('/myplant/customize');
+  });
+
+  it('lets QA collect a preview butterfly locally with success feedback', () => {
+    const onAdminPreviewPatch = vi.fn<(patch: Partial<typeof EMPTY_MYPLANT_QA_PREVIEW>) => void>();
+    const onButterflyCollect = vi.fn<() => { status: string }>();
+    renderGarden(false, {
+      previewActive: true,
+      adminPreview: { ...EMPTY_MYPLANT_QA_PREVIEW, butterflyAvailable: true },
+      onAdminPreviewPatch,
+      onButterflyCollect,
+    });
+
+    const butterfly = screen.getByTestId('scene-butterfly');
+    expect(butterfly).toBeEnabled();
+    fireEvent.click(butterfly);
+
+    expect(onButterflyCollect).not.toHaveBeenCalled();
+    expect(onAdminPreviewPatch).toHaveBeenCalledWith(expect.objectContaining({
+      butterflyAvailable: false,
+      butterflyPreviewCollected: true,
+      beeBoostActive: true,
+      beeBoostUntil: expect.any(String),
+    }));
+    expect(soundMocks.playClick).toHaveBeenCalledOnce();
+    expect(soundMocks.playSuccess).toHaveBeenCalledOnce();
+    expect(soundMocks.successHaptic).toHaveBeenCalledOnce();
+  });
+
+  it('keeps the accessible butterfly action clickable during a QA preview', () => {
+    const onAdminPreviewPatch = vi.fn<(patch: Partial<typeof EMPTY_MYPLANT_QA_PREVIEW>) => void>();
+    const onButterflyCollect = vi.fn<() => { status: string }>();
+    renderGarden(false, {
+      previewActive: true,
+      adminPreview: { ...EMPTY_MYPLANT_QA_PREVIEW, butterflyAvailable: true },
+      onAdminPreviewPatch,
+      onButterflyCollect,
+    });
+
+    const action = screen.getByRole('button', { name: 'Coletar borboleta e receber cinco minutos de boost' });
+    expect(action).toBeEnabled();
+    fireEvent.click(action);
+
+    expect(onButterflyCollect).not.toHaveBeenCalled();
+    expect(onAdminPreviewPatch).toHaveBeenCalledWith(expect.objectContaining({
+      butterflyAvailable: false,
+      butterflyPreviewCollected: true,
+      beeBoostActive: true,
+      beeBoostUntil: expect.any(String),
+    }));
   });
 
   it('shows a camera hint after the intro and hides it once the camera is activated', () => {

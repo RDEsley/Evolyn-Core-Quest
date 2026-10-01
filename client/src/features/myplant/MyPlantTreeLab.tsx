@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { SlidersHorizontal, X } from 'lucide-react';
-import { resolvePlantStage, type PlantGiftKind } from '@shared/myplant';
+import { resolvePlantStage, type PlantBoostState, type PlantGiftKind } from '@shared/myplant';
 import { Modal } from '@/components/ui/Modal';
 import { GameSwitch } from '@/components/ui/GameSwitch';
 import { resolvePlantTreeGrowth } from './tree3d/tree-growth-model';
 import { createPreviewGift, createPreviewLeaves, EMPTY_MYPLANT_QA_PREVIEW, type MyPlantQaPreview } from './myplant-qa-preview';
+import { getBeeBoostRemainingMs } from './bee-boost';
+import { playClick } from '@/lib/sounds';
 import './myplant-tree-lab-refinement.css';
 
 const QUICK_DAYS = [0, 3, 6, 10, 15, 20, 25, 30] as const;
@@ -14,9 +16,19 @@ const GIFT_KINDS: Array<{ kind: PlantGiftKind; label: string }> = [
   { kind: 'mega', label: 'Mega Plant' },
 ];
 
+function formatRemaining(ms: number): string {
+  const total = Math.ceil(ms / 1_000);
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+}
+
+function createPreviewBoostExpiry(): string {
+  return new Date(Date.now() + 5 * 60_000).toISOString();
+}
+
 interface Props {
   isAdmin: boolean;
   realGrowthDay: number;
+  realBoost: PlantBoostState;
   previewDay: number | null;
   onPreviewChange: (day: number | null) => void;
   preview?: MyPlantQaPreview;
@@ -31,6 +43,7 @@ interface Props {
 export function MyPlantTreeLab({
   isAdmin,
   realGrowthDay,
+  realBoost,
   previewDay,
   onPreviewChange,
   preview = EMPTY_MYPLANT_QA_PREVIEW,
@@ -42,11 +55,34 @@ export function MyPlantTreeLab({
   onOpenChange,
 }: Props) {
   const [open, setOpen] = useState(false);
+  const [now, setNow] = useState(0);
   useEffect(() => onOpenChange?.(open), [onOpenChange, open]);
+  useEffect(() => {
+    if (!open) return undefined;
+    const timer = window.setInterval(() => setNow(Date.now()), 1_000);
+    return () => window.clearInterval(timer);
+  }, [open]);
   if (!isAdmin) return null;
   const selectedDay = previewDay ?? realGrowthDay;
   const stage = resolvePlantStage(selectedDay);
   const model = resolvePlantTreeGrowth(selectedDay, stage);
+  const butterflyAvailable = preview.butterflyAvailable ?? realBoost.butterfly_available;
+  const isBoostPreview = preview.beeBoostActive !== null;
+  const boostRemainingMs = isBoostPreview
+    ? preview.beeBoostUntil ? Math.max(0, Date.parse(preview.beeBoostUntil) - now) : 0
+    : getBeeBoostRemainingMs(realBoost.boost_until);
+  const boostActive = isBoostPreview ? Boolean(preview.beeBoostActive && boostRemainingMs > 0) : boostRemainingMs > 0;
+  const nextButterflyCheck = preview.butterflyAvailable === null && realBoost.butterfly_next_check_at
+    ? new Date(realBoost.butterfly_next_check_at).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+    : null;
+
+  const setBeePreview = (value: string) => {
+    const active = value === 'true';
+    patchPreview({
+      beeBoostActive: value === 'real' ? null : active,
+      beeBoostUntil: value === 'real' || !active ? null : createPreviewBoostExpiry(),
+    });
+  };
 
   const patchPreview = (patch: Partial<MyPlantQaPreview>) => {
     onPreviewModeChange?.(true);
@@ -65,11 +101,14 @@ export function MyPlantTreeLab({
 
   return (
     <>
-      <button type="button" className="myplant-tree-lab-trigger" onClick={() => setOpen(true)} aria-label="Prévia admin do MyPlant" title="Prévia admin do MyPlant">
+      <button type="button" className="myplant-tree-lab-trigger" onClick={() => { playClick(); setNow(Date.now()); setOpen(true); }} aria-label="Prévia admin do MyPlant" title="Prévia admin do MyPlant">
         <SlidersHorizontal size={19} aria-hidden />
       </button>
       <Modal open={open} onClose={() => setOpen(false)} variant="bare" overlayClassName="myplant-tree-lab-overlay" panelClassName="myplant-tree-lab-modal" labelledBy="myplant-tree-lab-title">
-        <section className="myplant-tree-lab">
+        <section className="myplant-tree-lab" onClickCapture={(event) => {
+          const button = (event.target as HTMLElement).closest('button');
+          if (button && !button.disabled && !button.dataset.sfx) playClick();
+        }}>
           <header>
             <h2 id="myplant-tree-lab-title">MyPlant QA</h2>
             <button type="button" onClick={() => setOpen(false)} aria-label="Fechar laboratório MyPlant"><X size={20} aria-hidden /></button>
@@ -88,7 +127,7 @@ export function MyPlantTreeLab({
               {QUICK_DAYS.map((day) => <button type="button" key={day} className={selectedDay === day ? 'is-selected' : ''} aria-pressed={selectedDay === day} onClick={() => setDay(day)}>{day}</button>)}
             </div>
             <div className="myplant-tree-lab__switch"><span>Marcar evolução pendente</span><GameSwitch checked={preview.pendingEvolution} onCheckedChange={(checked) => patchPreview({ pendingEvolution: checked })} ariaLabel="Marcar evolução pendente" /></div>
-            <button type="button" className="myplant-tree-lab__secondary" onClick={() => { onPreviewModeChange?.(true); onReplayGrowth?.(); }}>Reproduzir prévia de evolução</button>
+            <button type="button" data-sfx="event" className="myplant-tree-lab__secondary" onClick={() => { onPreviewModeChange?.(true); onReplayGrowth?.(); }}>Reproduzir prévia de evolução</button>
           </fieldset>
 
           <fieldset className="myplant-tree-lab__group">
@@ -133,15 +172,23 @@ export function MyPlantTreeLab({
           <fieldset className="myplant-tree-lab__group">
             <legend>Personagens</legend>
             <label>Boost da abelha
-              <select className="game-select" value={preview.beeBoostActive === null ? 'real' : String(preview.beeBoostActive)} onChange={(event) => patchPreview({ beeBoostActive: event.target.value === 'real' ? null : event.target.value === 'true' })}>
+              <select className="game-select" value={preview.beeBoostActive === null ? 'real' : String(preview.beeBoostActive)} onChange={(event) => setBeePreview(event.target.value)}>
                 <option value="real">Estado atual</option><option value="true">Ativo</option><option value="false">Inativo</option>
               </select>
             </label>
             <label>Borboleta
-              <select className="game-select" value={preview.butterflyAvailable === null ? 'real' : String(preview.butterflyAvailable)} onChange={(event) => patchPreview({ butterflyAvailable: event.target.value === 'real' ? null : event.target.value === 'true' })}>
-                <option value="real">Disponibilidade atual</option><option value="true">Disponível</option><option value="false">Oculta</option>
-              </select>
+              <span className="myplant-tree-lab__actions">
+                <button type="button" aria-label="Usar disponibilidade real da borboleta" aria-pressed={preview.butterflyAvailable === null} onClick={() => patchPreview({ butterflyAvailable: null, butterflyPreviewCollected: false })}>Estado real</button>
+                <button type="button" aria-label="Mostrar borboleta de preview" aria-pressed={preview.butterflyAvailable === true} onClick={() => patchPreview({ butterflyAvailable: true, butterflyPreviewCollected: false })}>Mostrar preview</button>
+                <button type="button" aria-label="Ocultar borboleta de preview" aria-pressed={preview.butterflyAvailable === false && !preview.butterflyPreviewCollected} onClick={() => patchPreview({ butterflyAvailable: false, butterflyPreviewCollected: false })}>Ocultar preview</button>
+              </span>
             </label>
+            <div className="myplant-tree-lab__current" role="status" aria-live="polite">
+              <span className="myplant-tree-lab__badge">Borboleta: {preview.butterflyAvailable === null ? butterflyAvailable ? 'disponível' : 'oculta' : preview.butterflyPreviewCollected ? 'coletada no preview' : butterflyAvailable ? 'preview disponível' : 'preview oculta'}</span>
+              <span className="myplant-tree-lab__badge">Boost: {boostActive ? 'ativo' : 'inativo'}</span>
+              {preview.beeBoostUntil && boostRemainingMs > 0 ? <span className="myplant-tree-lab__badge">Tempo restante: {formatRemaining(boostRemainingMs)}</span> : null}
+              {nextButterflyCheck ? <span className="myplant-tree-lab__badge">Próxima checagem: {nextButterflyCheck}</span> : null}
+            </div>
           </fieldset>
 
           <fieldset className="myplant-tree-lab__group">

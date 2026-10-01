@@ -7,6 +7,7 @@ import {
   type PlantWaterGoalMode,
 } from '@shared/myplant';
 import { GameSwitch } from '@/components/ui/GameSwitch';
+import { playClick } from '@/lib/sounds';
 
 interface MyPlantReminderPanelProps {
   id?: string;
@@ -36,7 +37,10 @@ function HydrationOptionGroup({ label, value, options, disabled, onChange }: {
           disabled={disabled}
           aria-pressed={option.value === value}
           aria-label={`${label}: ${option.label}`}
-          onClick={() => onChange(option.value)}
+          onClick={() => {
+            playClick();
+            onChange(option.value);
+          }}
         >
           {option.label}
         </button>
@@ -127,7 +131,7 @@ export function MyPlantReminderPanel({
               ['custom', 'Personalizada', SlidersHorizontal],
               ['recommended', 'Recomendada', Droplets],
             ] as const).map(([mode, label, Icon]) => (
-              <button key={mode} type="button" disabled={saving} className={settings.water_goal_mode === mode ? 'is-active' : ''} aria-pressed={settings.water_goal_mode === mode} onClick={() => chooseMode(mode)}>
+              <button key={mode} type="button" disabled={saving} className={settings.water_goal_mode === mode ? 'is-active' : ''} aria-pressed={settings.water_goal_mode === mode} onClick={() => { playClick(); chooseMode(mode); }}>
                 <Icon aria-hidden /> {label}
               </button>
             ))}

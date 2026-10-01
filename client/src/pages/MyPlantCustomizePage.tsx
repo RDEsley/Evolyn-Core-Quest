@@ -15,6 +15,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useConfirmation } from '@/context/confirmation-dialog-context';
 import { emitWalletChanged } from '@/lib/wallet-events';
 import { formatWalletAmount } from '@/lib/format-wallet-amount';
+import { playClick, playPurchase, playSuccess } from '@/lib/sounds';
 import { MyPlantScene } from '@/features/myplant/MyPlantScene';
 import { PageLoader } from '@/components/ui/PageLoader';
 import '@/features/myplant/myplant.css';
@@ -74,6 +75,7 @@ export function MyPlantCustomizePage() {
     setSavingName(true);
     try {
       const result = await renameMyPlant(snapshot.plant_id, name);
+      playSuccess();
       setSnapshot((current) => current ? { ...current, display_name: result.name } : current);
       setName(result.name);
       setMessage('Nome salvo.');
@@ -99,6 +101,7 @@ export function MyPlantCustomizePage() {
     setSavingPhrases(true);
     try {
       const settings = await updateMyPlantSettings({ custom_phrases: normalized });
+      playSuccess();
       setSnapshot((current) => current ? { ...current, settings } : current);
       setPhrases(settings.custom_phrases.length > 0 ? settings.custom_phrases : [...DEFAULT_MYPLANT_PHRASES]);
       setMessage('Frases da árvore salvas.');
@@ -133,6 +136,7 @@ export function MyPlantCustomizePage() {
       }
 
       purchaseKey.current = null;
+      playPurchase();
       setSnapshot((current) => current ? { ...current, settings: result.settings } : current);
       setShowSlotDialog(false);
       setSlotCatalog((current) => current ? { ...current, capacity: result.settings.custom_phrase_capacity } : current);
@@ -148,6 +152,7 @@ export function MyPlantCustomizePage() {
   };
 
   const restoreDefaultPhrases = async () => {
+    playClick();
     const currentPhrases = phrases.map((phrase) => phrase.trim()).filter(Boolean);
     const isDefault = JSON.stringify(currentPhrases) === JSON.stringify(DEFAULT_MYPLANT_PHRASES);
     if (!isDefault && !(await confirmAction({
@@ -165,7 +170,7 @@ export function MyPlantCustomizePage() {
       <main className="myplant-subpage myplant-subpage--customize">
         <header className="myplant-subpage__top">
           <div><span>MyPlant</span><h1>Personalizar árvore</h1></div>
-          <button type="button" className="myplant-subpage__close" onClick={() => navigate('/myplant')} aria-label="Voltar para Minha Planta">
+          <button type="button" className="myplant-subpage__close" onClick={() => { playClick(); navigate('/myplant'); }} aria-label="Voltar para Minha Planta">
             <X aria-hidden />
           </button>
         </header>
@@ -192,7 +197,7 @@ export function MyPlantCustomizePage() {
           <h1>Personalizar árvore</h1>
           <p>Um nome e algumas palavras para deixar o jardim com a sua cara.</p>
         </div>
-        <button type="button" className="myplant-subpage__close" onClick={() => navigate('/myplant')} aria-label="Voltar para Minha Planta">
+        <button type="button" className="myplant-subpage__close" onClick={() => { playClick(); navigate('/myplant'); }} aria-label="Voltar para Minha Planta">
           <X aria-hidden />
         </button>
       </header>
@@ -220,7 +225,7 @@ export function MyPlantCustomizePage() {
         <label htmlFor="plant-name">Nome</label>
         <input id="plant-name" value={name} maxLength={24} onChange={(event) => setName(event.target.value)} />
         <small>2 a 24 caracteres. Letras, números, espaços, ponto, hífen e apóstrofo.</small>
-        <button type="button" aria-label="Salvar nome" disabled={savingName || !nameDirty} onClick={() => void saveName()}>
+        <button type="button" aria-label="Salvar nome" disabled={savingName || !nameDirty} onClick={() => { playClick(); void saveName(); }}>
           {savingName ? 'Salvando…' : 'Salvar'}
         </button>
       </section>
@@ -247,7 +252,7 @@ export function MyPlantCustomizePage() {
                 aria-label={`Frase ${index + 1} da árvore`}
               />
               <small>{Array.from(phrase).length}/{MAX_CUSTOM_PLANT_PHRASE_LENGTH}</small>
-              <button type="button" onClick={() => setPhrases((current) => current.filter((_, itemIndex) => itemIndex !== index))} aria-label={`Remover frase ${index + 1}`}>
+              <button type="button" onClick={() => { playClick(); setPhrases((current) => current.filter((_, itemIndex) => itemIndex !== index)); }} aria-label={`Remover frase ${index + 1}`}>
                 <Trash2 size={16} aria-hidden />
               </button>
             </label>
@@ -259,26 +264,30 @@ export function MyPlantCustomizePage() {
             type="button"
             className="myplant-phrases-form__secondary"
             disabled={savingPhrases || purchasingSlot || (phrases.length >= phraseCapacity && !nextSlotPrice)}
-            onClick={() => phrases.length >= phraseCapacity ? setShowSlotDialog(true) : setPhrases((current) => [...current, ''])}
+            onClick={() => {
+              playClick();
+              if (phrases.length >= phraseCapacity) setShowSlotDialog(true);
+              else setPhrases((current) => [...current, '']);
+            }}
           >
             <Plus size={16} aria-hidden /> Adicionar frase
           </button>
-          <button type="button" aria-label="Salvar frases" disabled={savingPhrases || purchasingSlot || !phrasesDirty} onClick={() => void savePhrases()}>
+          <button type="button" aria-label="Salvar frases" disabled={savingPhrases || purchasingSlot || !phrasesDirty} onClick={() => { playClick(); void savePhrases(); }}>
             {savingPhrases ? 'Salvando…' : 'Salvar'}
           </button>
         </div>
         {!nextSlotPrice && phraseCapacity >= MAX_CUSTOM_PLANT_PHRASES ? <small>Todos os 15 espaços estão disponíveis.</small> : null}
       </section>
       {showSlotDialog && nextSlotPrice ? (
-        <div className="myplant-slot-dialog-backdrop" onClick={() => !purchasingSlot && setShowSlotDialog(false)}>
+          <div className="myplant-slot-dialog-backdrop" onClick={() => !purchasingSlot && setShowSlotDialog(false)}>
           <div className="myplant-slot-dialog" role="dialog" aria-modal="true" aria-labelledby="myplant-slot-dialog-title" onClick={(event) => event.stopPropagation()} onKeyDown={(event) => { if (event.key === 'Escape' && !purchasingSlot) setShowSlotDialog(false); }}>
             <span className="myplant-slot-dialog__eyebrow">Frases da árvore</span>
             <h2 id="myplant-slot-dialog-title">Desbloquear {phraseCapacity + 1}ª frase</h2>
             <p>Mais um espaço para dar voz à sua árvore.</p>
             <strong className={nextSlotPrice.currency === 'golden_leaves' ? 'is-golden' : ''}>{formatWalletAmount(nextSlotPrice.amount)} {slotCurrency}</strong>
             <div className="myplant-slot-dialog__actions">
-              <button ref={cancelSlotButtonRef} type="button" disabled={purchasingSlot} onClick={() => setShowSlotDialog(false)}>Cancelar</button>
-              <button type="button" disabled={purchasingSlot} onClick={() => void purchaseNextPhraseSlot()}>{purchasingSlot ? 'Desbloqueando…' : 'Desbloquear'}</button>
+              <button ref={cancelSlotButtonRef} type="button" disabled={purchasingSlot} onClick={() => { playClick(); setShowSlotDialog(false); }}>Cancelar</button>
+              <button type="button" disabled={purchasingSlot} onClick={() => { playClick(); void purchaseNextPhraseSlot(); }}>{purchasingSlot ? 'Desbloqueando…' : 'Desbloquear'}</button>
             </div>
           </div>
         </div>

@@ -4,6 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { BlocoNotasCard } from '@/components/dashboard/BlocoNotasCard';
 import { usePreferencesPersist } from '@/hooks/usePreferencesPersist';
 import { ordenarNotas, resolveBlocoNotas } from '@shared/bloco-notas';
+import { playClick } from '@/lib/sounds';
 
 /**
  * Notas rápidas no topo de Hoje — recolhível para não empurrar as Activities.
@@ -26,7 +27,7 @@ export function QuickNote() {
         className={`quick-notes-toggle${open ? ' is-open' : ''}`}
         aria-expanded={open}
         aria-controls="quick-notes-panel"
-        onClick={() => setOpen((value) => !value)}
+        onClick={() => { playClick(); setOpen((value) => !value); }}
       >
         <span className="quick-notes-toggle__lead">
           <NotebookPen size={16} aria-hidden />

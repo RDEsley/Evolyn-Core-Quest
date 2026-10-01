@@ -87,9 +87,15 @@ vi.mock('@/features/myplant/MyPlantMusicContext', () => ({
   useMyPlantMusicContext: () => ({ muted: true, available: false, blocked: false, toggle: vi.fn() }),
 }));
 vi.mock('@/lib/sounds/engine', () => ({
+  playClick: vi.fn(),
+  playLeafCollect: vi.fn(),
   playPlantGrowthSound: vi.fn(),
   playPlantHappy: vi.fn(),
   playPlantWaterComplete: vi.fn(),
+  playSuccess: vi.fn(),
+  playTabSwitch: vi.fn(),
+  playGiftOpeningSound: vi.fn((fallback?: () => void) => fallback?.()),
+  stopGiftOpeningSound: vi.fn(),
   preloadEventSounds: vi.fn(),
   stopPlantGrowthSound: vi.fn(),
 }));
@@ -487,11 +493,18 @@ describe('MyPlantPage watering notification', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Abrir presente' }));
     expect(await screen.findByRole('heading', { name: 'Mega Plant aberto!' })).toBeInTheDocument();
     expect(screen.getByText('Prévia local · sem gravação')).toBeInTheDocument();
+    expect(screen.getByText('Recompensa 1 de 4')).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: /Recompensa 1 de 4: 120 Folhas/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Próximo item' }));
+    expect(screen.getByRole('group', { name: /Recompensa 2 de 4: 2 Folhas Douradas/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Próximo item' }));
+    expect(screen.getByRole('group', { name: /Recompensa 3 de 4: 25 XP/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Próximo item' }));
+    expect(screen.getByRole('group', { name: /Recompensa 4 de 4: 1 Frozen Streak/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Ver resumo' }));
     expect(screen.getByText('Prévia local: nenhuma recompensa foi gravada.')).toBeInTheDocument();
-    expect(screen.getByRole('group', { name: '120 Folhas' })).toBeInTheDocument();
-    expect(screen.getByRole('group', { name: '2 Folhas Douradas' })).toBeInTheDocument();
-    expect(screen.getByRole('group', { name: '25 XP' })).toBeInTheDocument();
-    expect(screen.getByRole('group', { name: '1 Frozen Streak' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Recompensas' })).toHaveTextContent('120');
+    expect(screen.getByRole('region', { name: 'Recompensas' })).toHaveTextContent('Frozen Streak');
     expect(mocks.claimGift).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
     expect(mocks.claimGift).not.toHaveBeenCalled();

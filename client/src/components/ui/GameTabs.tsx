@@ -1,5 +1,6 @@
 import type { ReactNode, KeyboardEvent } from 'react';
 import { getGameTabId, getGameTabPanelId } from '@/lib/game-tab-ids';
+import { playTabSwitch } from '@/lib/sounds';
 
 export interface GameTabItem {
   id: string;
@@ -28,6 +29,11 @@ export function GameTabs({
   buttonClassName = 'game-tab',
   activeClassName = 'game-tab--active',
 }: Props) {
+  const changeTab = (nextValue: string) => {
+    if (nextValue === value) return;
+    playTabSwitch();
+    onChange(nextValue);
+  };
   const handleKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
     const selectedIndex = items.findIndex((item) => item.id === value);
     if (selectedIndex < 0 || items.length < 2) return;
@@ -40,7 +46,7 @@ export function GameTabs({
     if (nextIndex === null) return;
 
     event.preventDefault();
-    onChange(items[nextIndex].id);
+    changeTab(items[nextIndex].id);
     event.currentTarget.parentElement
       ?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[nextIndex]
       ?.focus();
@@ -60,7 +66,7 @@ export function GameTabs({
             aria-controls={getGameTabPanelId(id, item.id)}
             tabIndex={selected ? 0 : -1}
             className={`${buttonClassName}${selected && activeClassName ? ` ${activeClassName}` : ''}`}
-            onClick={() => onChange(item.id)}
+            onClick={() => changeTab(item.id)}
             onKeyDown={handleKeyDown}
           >
             {item.label}

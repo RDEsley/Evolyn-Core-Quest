@@ -430,7 +430,19 @@ export function playClick() {
 }
 
 /** Short harvest cue; intentionally local and much lighter than a reward fanfare. */
+const LEAF_COLLECT_SOUND_WINDOW_MS = 180;
+let lastLeafCollectAt = Number.NEGATIVE_INFINITY;
+let lastLeafCollectTone: 'leaf' | 'golden' | null = null;
+
 export function playLeafCollect(tone: 'leaf' | 'golden' = 'leaf') {
+  const now = Date.now();
+  if (now - lastLeafCollectAt < LEAF_COLLECT_SOUND_WINDOW_MS) {
+    // Let a golden reward upgrade a recent common cue, but never repeat the
+    // same leaf sound rapidly during a large rake sweep.
+    if (tone !== 'golden' || lastLeafCollectTone === 'golden') return;
+  }
+  lastLeafCollectAt = now;
+  lastLeafCollectTone = tone;
   if (tone === 'golden') {
     playTone(760, 0.08, 'sine', 0.045);
     setTimeout(() => playTone(1_020, 0.1, 'sine', 0.035), 55);

@@ -18,6 +18,7 @@ import { getTodaySaoPaulo } from '@shared/utils/timezone';
 import { showGameToast } from '@/lib/game-toast';
 import { getErrorMessage } from '@/lib/api-errors';
 import { actionHaptic } from '@/lib/platform/native-runtime';
+import { playClick } from '@/lib/sounds';
 import { ActivityQuickCard } from './ActivityQuickCard';
 import { markActivitySwipeHintDone } from '@/lib/activity-swipe-hint';
 import { ActivityDetailsSheet } from './ActivityDetailsSheet';
@@ -255,7 +256,7 @@ export function TodayTab({
           title="Nenhuma atividade por aqui ainda"
           description="Crie algo que você quer repetir e o Evolyn organiza o resto."
           action={
-            <button type="button" className="activities-toolbar__primary" onClick={() => setCreatorOpen(true)}>
+            <button type="button" className="activities-toolbar__primary" onClick={() => { playClick(); setCreatorOpen(true); }}>
               <Plus size={16} aria-hidden /> Nova atividade
             </button>
           }
@@ -270,6 +271,7 @@ export function TodayTab({
                   className="activities-toolbar__primary is-compact"
                   aria-label="Nova atividade"
                   onClick={() => {
+                    playClick();
                     closeSearch();
                     setCreatorOpen(true);
                   }}
@@ -289,7 +291,7 @@ export function TodayTab({
                 </label>
               </>
             ) : (
-              <button type="button" className="activities-toolbar__primary" onClick={() => setCreatorOpen(true)}>
+              <button type="button" className="activities-toolbar__primary" onClick={() => { playClick(); setCreatorOpen(true); }}>
                 <Plus size={16} aria-hidden /> Nova atividade
               </button>
             )}
@@ -299,7 +301,7 @@ export function TodayTab({
                 className={`activities-toolbar__icon${query.trim() ? ' is-on' : ''}`}
                 aria-label="Buscar atividades"
                 aria-pressed={false}
-                onClick={() => setSearchOpen(true)}
+                onClick={() => { playClick(); setSearchOpen(true); }}
               >
                 <Search size={17} aria-hidden />
               </button>
@@ -310,7 +312,7 @@ export function TodayTab({
               aria-expanded={filtersOpen}
               aria-pressed={filtersOpen || filter !== 'todas'}
               aria-label="Filtros de atividades"
-              onClick={() => setFiltersOpen((value) => !value)}
+              onClick={() => { playClick(); setFiltersOpen((value) => !value); }}
             >
               <Filter size={17} aria-hidden />
             </button>
@@ -327,7 +329,7 @@ export function TodayTab({
               role="option"
               aria-selected={filter === entry.id}
               className={filter === entry.id ? 'is-on' : undefined}
-              onClick={() => setFilter(entry.id)}
+              onClick={() => { playClick(); setFilter(entry.id); }}
             >
               {entry.label}
             </button>

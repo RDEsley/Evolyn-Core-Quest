@@ -6,6 +6,7 @@ import { formatPlantAgeLabel, resolvePlantAgeDays } from '@shared/myplant';
 import { getMyPlantCollection, updateMyPlantSettings } from '@/lib/api/plant';
 import { MyPlantScene } from '@/features/myplant/MyPlantScene';
 import { PageLoader } from '@/components/ui/PageLoader';
+import { playClick, playEquip, playTabSwitch } from '@/lib/sounds';
 import '@/features/myplant/myplant.css';
 import '@/features/myplant/myplant-world.css';
 
@@ -40,6 +41,7 @@ export function MyPlantCollectionPage() {
     setMessage(null);
     try {
       const settings = await updateMyPlantSettings({ [settingKey]: id });
+      playEquip();
       setCollection((current) => current ? {
         ...current,
         appearance: {
@@ -62,7 +64,7 @@ export function MyPlantCollectionPage() {
     return (
       <div className="myplant-loading">
         <p>Não foi possível abrir a coleção.</p>
-        <button type="button" onClick={() => navigate('/myplant')}>Fechar</button>
+        <button type="button" onClick={() => { playClick(); navigate('/myplant'); }}>Fechar</button>
       </div>
     );
   }
@@ -71,7 +73,7 @@ export function MyPlantCollectionPage() {
     <main className="myplant-subpage myplant-subpage--collection">
       <header className="myplant-subpage__top">
         <div><span>MyPlant · visuais</span><h1>Coleção</h1><p>Combine a sua árvore, o terreno e as folhas.</p></div>
-        <button type="button" className="myplant-subpage__close" onClick={() => navigate('/myplant')} aria-label="Voltar para Minha Planta"><X aria-hidden /></button>
+        <button type="button" className="myplant-subpage__close" onClick={() => { playClick(); navigate('/myplant'); }} aria-label="Voltar para Minha Planta"><X aria-hidden /></button>
       </header>
 
       {plant ? (
@@ -90,7 +92,7 @@ export function MyPlantCollectionPage() {
         <div className="myplant-skin-catalog__heading"><div><span>Visual sem efeito na gameplay</span><h2 id="myplant-skins-title">Visuais da árvore</h2></div><small>{collection.skins.filter((skin) => skin.unlocked).length}/{collection.skins.length} liberados</small></div>
         <div className="myplant-skin-tabs" role="tablist" aria-label="Categoria de visual">
           {(Object.keys(SLOT_LABELS) as PlantSkinSlot[]).map((slot) => (
-            <button key={slot} type="button" role="tab" id={`skin-tab-${slot}`} aria-selected={activeSlot === slot} aria-controls="myplant-skin-items" onClick={() => setActiveSlot(slot)}>{SLOT_LABELS[slot]}</button>
+            <button key={slot} type="button" role="tab" id={`skin-tab-${slot}`} aria-selected={activeSlot === slot} aria-controls="myplant-skin-items" onClick={() => { playTabSwitch(); setActiveSlot(slot); }}>{SLOT_LABELS[slot]}</button>
           ))}
         </div>
         <div className="myplant-skin-grid" id="myplant-skin-items" role="tabpanel" aria-labelledby={`skin-tab-${activeSlot}`}>
@@ -103,7 +105,7 @@ export function MyPlantCollectionPage() {
                 <div className="myplant-skin-card__status">
                   {skin.equipped ? <span><Check size={14} aria-hidden /> Equipado</span> : skin.unlocked ? <span>Liberado</span> : <span><LockKeyhole size={13} aria-hidden /> {skin.unlock_label}</span>}
                 </div>
-                {skin.unlocked && !skin.equipped ? <button type="button" disabled={savingId !== null} onClick={() => void equipSkin(skin.id, skin.slot)}>{savingId === skin.id ? 'Equipando…' : 'Equipar'}</button> : null}
+                {skin.unlocked && !skin.equipped ? <button type="button" disabled={savingId !== null} onClick={() => { playClick(); void equipSkin(skin.id, skin.slot); }}>{savingId === skin.id ? 'Equipando…' : 'Equipar'}</button> : null}
               </div>
             </article>
           ))}

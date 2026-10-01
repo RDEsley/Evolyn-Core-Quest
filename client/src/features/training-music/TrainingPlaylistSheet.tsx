@@ -1,6 +1,7 @@
 import { Ban, Music, Pause, Play, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Modal } from '@/components/ui/Modal';
+import { playClick } from '@/lib/sounds';
 import { TRAINING_MUSIC_TRACKS } from './training-music-tracks';
 import {
   readBlockedTrainingTrackIds,
@@ -11,13 +12,21 @@ import './training-playlist.css';
 interface Props {
   open: boolean;
   onClose: () => void;
+  soundEnabled: boolean;
+  musicVolume: number;
 }
 
-export function TrainingPlaylistSheet({ open, onClose }: Props) {
+export function TrainingPlaylistSheet({ open, onClose, soundEnabled, musicVolume }: Props) {
   const [blockedIds, setBlockedIds] = useState(readBlockedTrainingTrackIds);
   const [previewTrackId, setPreviewTrackId] = useState<string | null>(null);
   const [previewError, setPreviewError] = useState('');
   const previewAudio = useRef<HTMLAudioElement | null>(null);
+
+  const close = () => {
+    previewAudio.current?.pause();
+    setPreviewTrackId(null);
+    onClose();
+  };
 
   useEffect(() => {
     const audio = new Audio();
@@ -31,9 +40,20 @@ export function TrainingPlaylistSheet({ open, onClose }: Props) {
     };
   }, []);
 
-  const togglePreview = async (track: (typeof TRAINING_MUSIC_TRACKS)[number]) => {
+  useEffect(() => {
     const audio = previewAudio.current;
     if (!audio) return;
+    if (!open || !soundEnabled || musicVolume <= 0) {
+      audio.pause();
+      setPreviewTrackId(null);
+      return;
+    }
+    audio.volume = Math.max(0, Math.min(1, musicVolume));
+  }, [musicVolume, open, soundEnabled]);
+
+  const togglePreview = async (track: (typeof TRAINING_MUSIC_TRACKS)[number]) => {
+    const audio = previewAudio.current;
+    if (!audio || !soundEnabled || musicVolume <= 0) return;
     setPreviewError('');
     if (previewTrackId === track.id) {
       audio.pause();
@@ -65,7 +85,7 @@ export function TrainingPlaylistSheet({ open, onClose }: Props) {
   return (
     <Modal
       open={open}
-      onClose={onClose}
+    onClose={close}
       variant="bare"
       overlayClassName="training-playlist-sheet"
       panelClassName="training-playlist-sheet__panel"
@@ -80,7 +100,7 @@ export function TrainingPlaylistSheet({ open, onClose }: Props) {
             <h2 id="training-playlist-title">Músicas do treino</h2>
             <small>Ouça uma prévia e bloqueie as faixas que não quer no treino.</small>
           </div>
-          <button type="button" className="training-playlist-sheet__close" onClick={onClose} aria-label="Fechar">
+          <button type="button" className="training-playlist-sheet__close" onClick={() => { playClick(); close(); }} aria-label="Fechar">
             <X aria-hidden />
           </button>
         </header>
@@ -103,6 +123,7 @@ export function TrainingPlaylistSheet({ open, onClose }: Props) {
                 type="button"
                 className="training-playlist-sheet__track-action"
                 onClick={() => void togglePreview(track)}
+                disabled={!soundEnabled || musicVolume <= 0}
                 aria-label={previewTrackId === track.id ? `Pausar ${track.label}` : `Ouvir ${track.label}`}
               >
                 {previewTrackId === track.id ? <Pause size={17} aria-hidden /> : <Play size={17} aria-hidden />}
@@ -110,7 +131,7 @@ export function TrainingPlaylistSheet({ open, onClose }: Props) {
               <button
                 type="button"
                 className={`training-playlist-sheet__track-action${blockedIds.includes(track.id) ? ' is-active' : ''}`}
-                onClick={() => toggleBlocked(track.id)}
+                onClick={() => { playClick(); toggleBlocked(track.id); }}
                 aria-pressed={blockedIds.includes(track.id)}
                 aria-label={blockedIds.includes(track.id) ? `Permitir ${track.label} no treino` : `Bloquear ${track.label} no treino`}
                 title={blockedIds.includes(track.id) ? 'Permitir no treino' : 'Não tocar no treino'}

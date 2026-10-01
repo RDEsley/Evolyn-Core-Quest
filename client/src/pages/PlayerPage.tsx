@@ -154,6 +154,7 @@ export function PlayerPage() {
   const trainingMusic = useTrainingMusic(
     trainingMusicActive,
     authUser?.preferencias?.music_volume ?? authUser?.preferencias?.sfx_volume ?? 0.7,
+    authUser?.preferencias?.som_habilitado ?? true,
   );
   /** 3, 2, 1 antes de um exercício de tempo começar; null = sem contagem rolando. */
   const [countdownValue, setCountdownValue] = useState<number | null>(null);

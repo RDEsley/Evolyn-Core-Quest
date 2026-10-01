@@ -1,4 +1,5 @@
 import { Bookmark, Dumbbell, Play, Timer } from 'lucide-react';
+import { playClick } from '@/lib/sounds';
 
 interface Props {
   exerciseCount: number;
@@ -48,7 +49,10 @@ export function BuilderStickyBar({
           <button
             type="button"
             className={`builder-start-btn${savingMode ? ' builder-start-btn--save' : ''}`}
-            onClick={savingMode ? onSave : resumeAvailable && onResume ? onResume : onStart}
+            onClick={() => {
+              playClick();
+              (savingMode ? onSave : resumeAvailable && onResume ? onResume : onStart)?.();
+            }}
             disabled={savingMode ? disabled || !onSave : resumeAvailable ? !onResume : disabled}
           >
             <span className="builder-start-btn__icon" aria-hidden>
