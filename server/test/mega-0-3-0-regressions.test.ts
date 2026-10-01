@@ -53,7 +53,7 @@ describe('native reminder schedule packing', () => {
 describe('Activity Meta points migration', () => {
   it('separates the 100 point gift goal from the 500 XP activity pool', () => {
     const economy = read('shared/economy/activity-xp.ts');
-    const migration = read('supabase/migrations/20261001042128_activity_meta_points_xp_separation.sql');
+    const migration = read('supabase/migrations/20261001171758_activity_meta_points_xp_separation.sql');
     expect(economy).toContain('ACTIVITY_META_POINTS_TARGET = 100');
     expect(economy).toContain('ACTIVITY_NOTE_DAILY_XP_CAP = 500');
     expect(migration).toContain("'activity_pontos_hoje'");

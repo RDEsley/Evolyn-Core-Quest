@@ -60,6 +60,21 @@ describe('Nutrition A × B visibility boundary', () => {
     expect(repository).not.toContain('replaceRecipeItems(');
   });
 
+  it('looks up legacy hyphenated names without widening ownership or archived-food access', async () => {
+    const chain = {
+      select: vi.fn().mockReturnThis(), is: vi.fn().mockReturnThis(),
+      in: vi.fn().mockReturnThis(), or: vi.fn().mockReturnThis(),
+      limit: vi.fn().mockResolvedValue({ data: [], error: null }),
+    };
+    db.from.mockReturnValue(chain);
+    await Foods.visibleByNames('A', ['Batata-doce cozida', 'Grão-de-bico cozido']);
+    expect(chain.in).toHaveBeenCalledWith('name_fold', [
+      'batata doce cozida', 'batata-doce cozida', 'grao de bico cozido', 'grao-de-bico cozido',
+    ]);
+    expect(chain.is).toHaveBeenCalledWith('archived_at', null);
+    expect(chain.or).toHaveBeenCalledWith('source.eq.global,owner_user_id.eq.A');
+  });
+
   it('keeps weight writes canonical per day and refreshes recorded_at', () => {
     const repository = readFileSync(
       fileURLToPath(new URL('../src/repositories/nutrition-repository.ts', import.meta.url)),

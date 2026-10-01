@@ -827,23 +827,45 @@
 .myplant-camera-anchor { position:relative; display:grid; place-items:center; }
 .myplant-camera-hint { position:absolute; z-index:30; top:50%; left:calc(100% + .55rem); width:min(10.5rem,58vw); transform:translateY(-50%); border:1px solid rgb(255 255 255 / 92%); border-radius:.9rem; padding:.48rem .6rem; color:#195b43; background:#f8fff9; box-shadow:0 7px 20px rgb(18 65 44 / 20%); font-size:.62rem; font-weight:850; line-height:1.25; }
 .myplant-camera-hint::before { position:absolute; top:50%; left:-.34rem; width:.6rem; height:.6rem; transform:translateY(-50%) rotate(45deg); border-left:1px solid #fff; border-bottom:1px solid #fff; background:#f8fff9; content:''; }
-.myplant-growth-day--locked { opacity:1; color:#334765; text-shadow:none; }
-.myplant-growth-day--locked strong { color:#34445e; }
-.myplant-growth-day--locked small { color:#586b89; }
-.myplant-growth-day--locked>span { border-color:#d7e1f3; color:#536d99; background:linear-gradient(145deg,#f2f6ff,#cad7ec); box-shadow:0 5px 0 #8194b6,0 8px 14px rgb(46 67 103 / 16%); }
-.myplant-growth-day--claimable { color:#f7fff7; }
-.myplant-growth-day--claimable strong { color:#f7fff7; }
-.myplant-growth-day--claimable small { color:#e7ffed; }
-.myplant-growth-day--claimed { opacity:.86; color:#e7f1e8; }
-.myplant-growth-day--claimed strong { color:#eaf5eb; }
-.myplant-growth-day--claimed small { color:#d1e5d6; }
-.myplant-growth-day--claimed>span { border-color:#deecd9; color:#4f7b60; background:linear-gradient(145deg,#e4f3df,#a8c9a8); box-shadow:0 5px 0 #718e70,0 7px 12px rgb(32 63 37 / 14%); }
-.myplant-growth-day--gift_pending { color:#fffaf0; }
-.myplant-growth-day--gift_pending strong { color:#fff9e8; }
-.myplant-growth-day--gift_pending small { color:#fff1c4; }
+.myplant-page .myplant-growth-day--locked { opacity:1; color:#334765; text-shadow:none; }
+.myplant-page .myplant-growth-day--locked strong { color:#34445e; }
+.myplant-page .myplant-growth-day--locked small { color:#586b89; }
+.myplant-page .myplant-growth-day--locked>span { border-color:#d7e1f3; color:#536d99; background:linear-gradient(145deg,#f2f6ff,#cad7ec); box-shadow:0 5px 0 #8194b6,0 8px 14px rgb(46 67 103 / 16%); }
+.myplant-page .myplant-growth-day--claimable>span { border-color:#167a55; color:#fff; background:linear-gradient(145deg,#269769,#07694b); box-shadow:0 5px 0 #07553d; }
+.myplant-page .myplant-growth-day--claimable { color:#075b40; background:#e2f8e8; }
+.myplant-page .myplant-growth-day--claimable strong { color:#075b40; }
+.myplant-page .myplant-growth-day--claimable small { color:#226247; }
+.myplant-page .myplant-growth-day--claimed { opacity:1; color:#496254; }
+.myplant-page .myplant-growth-day--claimed strong { color:#496254; }
+.myplant-page .myplant-growth-day--claimed small { color:#587062; }
+.myplant-page .myplant-growth-day--claimed>span { border-color:#deecd9; color:#4f7b60; background:linear-gradient(145deg,#e4f3df,#a8c9a8); box-shadow:0 5px 0 #718e70,0 7px 12px rgb(32 63 37 / 14%); }
+.myplant-page .myplant-growth-day--gift_pending { color:#654316; background:#fff2ce; }
+.myplant-page .myplant-growth-day--gift_pending strong { color:#654316; }
+.myplant-page .myplant-growth-day--gift_pending small { color:#765421; }
+.myplant-page .myplant-growth-day--gift_pending>span { color:#654316; background:linear-gradient(145deg,#fff5c7,#eab958); border-color:#c49538; box-shadow:0 5px 0 #9d6d21; }
 .myplant-growth-day--gift-milestone strong { letter-spacing:.01em; }
-.myplant-growth-day--mega>span { width:2.45rem; height:2.45rem; border-color:#fff0b0; background:linear-gradient(145deg,#fff5c7,#eab958); box-shadow:0 6px 0 #9d6d21,0 0 18px rgb(255 218 119 / 42%); }
-.myplant-growth-day--mega strong { color:#fff2c6; }
+.myplant-page .myplant-growth-day--mega>span { width:2.45rem; height:2.45rem; border-color:#c49538; color:#654316; background:linear-gradient(145deg,#fff5c7,#eab958); box-shadow:0 6px 0 #9d6d21,0 0 18px rgb(255 218 119 / 42%); }
+.myplant-page .myplant-growth-day--mega strong { color:#654316; }
+.myplant-page .myplant-growth-day--mega.myplant-growth-day--locked > span { color:#536d99; background:linear-gradient(145deg,#f2f6ff,#cad7ec); border-color:#d7e1f3; box-shadow:0 5px 0 #8194b6; }
+.myplant-page .myplant-growth-day--mega.myplant-growth-day--claimed > span { color:#4f7b60; background:linear-gradient(145deg,#e4f3df,#a8c9a8); border-color:#deecd9; box-shadow:0 5px 0 #718e70; }
+.myplant-hud__edit { position:absolute; top:.7rem; right:.75rem; color:#24795c; }
+.myplant-hud h1 { padding-right:1.25rem; }
+.myplant-hud__meta { display:flex; flex-wrap:wrap; gap:.2rem .55rem; color:#60776c; font-size:.65rem; line-height:1.35; }
+.myplant-hud__meta b { color:#216c52; font-size:inherit; font-weight:750; background:#e8f5eb; }
+.myplant-page .myplant-growth-panel { padding:.85rem .65rem; border:1px solid #d9e8da; background:rgb(250 255 247 / 90%); }
+.myplant-growth-panel__age { margin:.35rem .35rem .6rem; color:#577164; font-size:.75rem; line-height:1.4; }
+.myplant-growth-panel__meter { height:.4rem; margin:0 .35rem .65rem; border-radius:999px; overflow:hidden; background:#dce9dc; }
+.myplant-growth-panel__meter > span { display:block; height:100%; border-radius:inherit; background:linear-gradient(90deg,#2da16c,#93bf55); }
+.myplant-growth-panel__legend { display:flex; flex-wrap:wrap; gap:.4rem .85rem; margin:0 .35rem .7rem; color:#426153; font-size:.65rem; }
+.myplant-growth-panel__legend span { display:flex; align-items:center; gap:.3rem; }
+.myplant-growth-panel__legend span::before { content:''; width:.5rem; height:.5rem; border-radius:50%; background:#8194b6; }
+.myplant-growth-panel__legend span:nth-child(2)::before { background:#14855b; }
+.myplant-growth-panel__legend span:nth-child(3)::before { background:#718e70; }
+.myplant-page .myplant-growth-day small { flex-wrap:wrap; font-size:.65rem; }
+.myplant-page .myplant-growth-day small em { font-style:normal; }
+.myplant-page .myplant-growth-day strong { font-size:.7rem; }
+.myplant-page .myplant-growth-complete { color:#426153; text-shadow:none; }
+.myplant-boost-info { margin:.75rem 0 0; color:#557164; font-size:.75rem; line-height:1.45; }
 @media (max-width:767px) {
   .myplant-water-button,.myplant-ground-leaves,.myplant-bee-fab { bottom:max(2.7rem,calc(env(safe-area-inset-bottom,0px) + 2.25rem)); }
 }
@@ -851,8 +873,12 @@
   .myplant-water-button,.myplant-ground-leaves,.myplant-bee-fab { bottom:max(2.4rem,calc(env(safe-area-inset-bottom,0px) + 1.9rem)); }
   .myplant-camera-hint { width:min(9.5rem,54vw); font-size:.58rem; }
 }
+@media (min-width:768px) {
+  .myplant-water-button,.myplant-ground-leaves,.myplant-bee-fab { bottom:2.7rem; }
+}
 @media (prefers-reduced-motion:reduce) { .myplant-camera-hint { animation:none; } }
 .myplant-rake-hint { position:absolute; z-index:90; bottom:calc(.75rem + 5.2rem + .45rem); left:50%; width:max-content; max-width:min(88vw,18rem); transform:translateX(-50%); border:1px solid rgb(255 255 255 / 88%); border-radius:999px; padding:.38rem .62rem; color:#183b2c; background:rgb(250 255 245 / 96%); box-shadow:0 5px 14px rgb(26 56 36 / 20%); font-size:.6rem; font-weight:850; line-height:1.25; text-align:center; pointer-events:none; }
 @media (max-width:767px) { .myplant-rake-hint { bottom:calc(max(2.7rem,env(safe-area-inset-bottom,0px) + 2.25rem) + 5.2rem + .45rem); } }
 @media (max-width:420px) { .myplant-rake-hint { bottom:calc(max(2.7rem,env(safe-area-inset-bottom,0px) + 2.25rem) + 4.6rem + .45rem); } }
 @media (max-width:370px) { .myplant-rake-hint { bottom:calc(max(2.4rem,env(safe-area-inset-bottom,0px) + 1.9rem) + 4.6rem + .45rem); max-width:min(88vw,16rem); font-size:.56rem; } }
+@media (min-width:768px) { .myplant-rake-hint { bottom:calc(2.7rem + 5.2rem + .45rem); } }

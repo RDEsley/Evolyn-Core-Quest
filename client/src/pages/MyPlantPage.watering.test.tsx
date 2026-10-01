@@ -203,7 +203,22 @@ describe('MyPlantPage watering notification', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Ativar prévia local' }));
     fireEvent.click(screen.getByRole('button', { name: 'Cuidar da minha árvore' }));
 
-    expect(localStorage.getItem('evolyn:myplant-intro:v2')).toBeNull();
+    expect(localStorage.getItem('evolyn:myplant-intro:v3:synthetic-qa')).toBeNull();
+  });
+
+  it('shows the welcome once per account instead of sharing the old device-wide flag', async () => {
+    localStorage.setItem('evolyn:myplant-intro:v2', 'seen');
+    mocks.getHome.mockResolvedValue(makeSnapshot(0));
+    const first = render(<MemoryRouter><MyPlantPage /></MemoryRouter>);
+    fireEvent.click(await screen.findByRole('button', { name: 'Cuidar da minha árvore' }));
+    expect(localStorage.getItem('evolyn:myplant-intro:v3:synthetic-qa')).toBe('seen');
+    first.unmount();
+    const second = render(<MemoryRouter><MyPlantPage /></MemoryRouter>);
+    await screen.findByTestId('water-ml');
+    expect(screen.queryByRole('heading', { name: 'Sua árvore Evolyn' })).not.toBeInTheDocument();
+    mocks.userId = 'another-synthetic-qa';
+    second.rerender(<MemoryRouter><MyPlantPage /></MemoryRouter>);
+    expect(await screen.findByRole('heading', { name: 'Sua árvore Evolyn' })).toBeInTheDocument();
   });
 
   it('explains the current camera and rake interactions in short MyPlant copy', async () => {

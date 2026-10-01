@@ -894,6 +894,23 @@
 }
 
 /* Meal composer. */
+.nutrition-composer-workspace .app-surface__content {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 42rem);
+  padding-bottom: 0;
+}
+
+.nutrition-composer__hint,
+.nutrition-composer__serving {
+  margin: .8rem 0 0;
+  color: var(--nutrition-muted);
+  font-size: .78rem;
+  line-height: 1.4;
+}
+
+.nutrition-composer__serving { margin: 0; }
+
 .nutrition-composer__head {
   display: flex;
   align-items: flex-start;
@@ -1077,11 +1094,19 @@
 }
 
 .nutrition-composer__footer {
+  position: sticky;
+  z-index: 2;
+  bottom: 0;
   display: flex;
   justify-content: flex-end;
   gap: 0.45rem;
-  margin-top: 1rem;
+  margin-top: auto;
+  padding: 1rem 0 max(1rem, env(safe-area-inset-bottom, 0px));
+  background: #f8fbf9;
 }
+
+.nutrition-composer__footer > button { flex: 1; min-width: 0; }
+.nutrition-composer__line > span { min-width: 0; overflow-wrap: anywhere; }
 
 /* Plan edit, cancel, and pin controls. */
 .nutrition-plan-meal__edit-chip {
@@ -1128,7 +1153,40 @@
   max-width: 100%;
   align-items: center;
   gap: 0.1rem;
+  border-radius: 1rem;
+  background: rgb(255 255 255 / 88%);
 }
+
+.nutrition-plan-meal__foods .nutrition-plan-meal__food {
+  min-width: 0;
+  min-height: 2.75rem;
+  background: transparent;
+}
+
+.nutrition-plan-meal__food > span { min-width: 0; overflow-wrap: anywhere; }
+
+.nutrition-plan-meal__remove-food {
+  display: grid;
+  flex: 0 0 2rem;
+  width: 2rem;
+  min-height: 2.75rem;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: 0 1rem 1rem 0;
+  color: #687b71;
+  background: transparent;
+}
+
+.nutrition-plan-meal__remove-food:hover { color: #b91c1c; background: #fff2f2; }
+.nutrition-plan-meal__remove-food:focus-visible { outline: 3px solid #087c66; outline-offset: 2px; }
+
+.nutrition-prefs-step { gap: 1.4rem; }
+.nutrition-prefs-step .nutrition-field-label { margin: 0 0 .5rem; }
+.nutrition-preference-hint { margin: 0 0 .7rem; color: #51695e; font-size: .8rem; line-height: 1.4; }
+.nutrition-prefs-step .nutrition-diet-chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+.nutrition-prefs-step .nutrition-diet-chips > button { min-height: 2.85rem; padding: .65rem .6rem; border-radius: .85rem; }
+.nutrition-prefs-step .nutrition-allergy-chips > button { min-height: 2.75rem; }
 
 .nutrition-plan-meal__pin-btn {
   display: inline-flex;

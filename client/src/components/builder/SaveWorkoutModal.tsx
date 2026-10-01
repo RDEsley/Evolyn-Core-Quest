@@ -13,7 +13,7 @@ interface Props {
 
 export function SaveWorkoutModal({
   open,
-  defaultName = 'Meu Treino',
+  defaultName = '',
   isUpdate,
   onClose,
   onSave,

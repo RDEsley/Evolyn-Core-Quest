@@ -30,16 +30,16 @@ import { Capacitor } from '@capacitor/core';
 const FIRE_STREAK_URL = '/assets/fire-streak.json';
 
 /**
- * Timeline streak_up (~5s): número anterior, saída atenuada, novo número e fogo.
+ * Timeline streak_up (~2.5s): número anterior, saída atenuada, novo número e fogo.
  * Não é dismissível pelo toque.
  */
-const STREAK_HOLD_FROM_MS = 720;
-const STREAK_FADE_MS = 320;
-const STREAK_EXIT_MS = 320;
+const STREAK_HOLD_FROM_MS = 360;
+const STREAK_FADE_MS = 160;
+const STREAK_EXIT_MS = 160;
 const STREAK_IMPACT_MS = STREAK_HOLD_FROM_MS + STREAK_FADE_MS + STREAK_EXIT_MS;
-const STREAK_SETTLE_MS = 420;
-const STREAK_HOLD_AFTER_MS = 3100;
-const STREAK_TOTAL_MS = STREAK_IMPACT_MS + STREAK_SETTLE_MS + STREAK_HOLD_AFTER_MS + 280;
+const STREAK_SETTLE_MS = 210;
+const STREAK_HOLD_AFTER_MS = 1550;
+const STREAK_TOTAL_MS = STREAK_IMPACT_MS + STREAK_SETTLE_MS + STREAK_HOLD_AFTER_MS + 140;
 const STREAK_REDUCED_CHANGE_MS = 620;
 const STREAK_REDUCED_MS = 1550;
 const HOLD_FROZEN_MS = 3400;

@@ -40,7 +40,7 @@ function CaptureBridge({ onCaptureReady, focusY, frameWidth, frameHeight, treeHe
     try {
       if (world) world.rotation.y = 0;
       frameMyPlantCamera(orthographicCamera, frameWidth, frameHeight, treeHeight);
-      return await capturePlantWorld(gl, scene, camera, focusY);
+      return await capturePlantWorld(gl, scene, camera, focusY, treeHeight);
     } finally {
       if (world) world.rotation.y = rotation;
       camera.position.copy(cameraPosition);
@@ -211,7 +211,7 @@ function WorldScene({ stage, growthDay, seed, theme = 'default', appearance, qua
         <DistantHills haze={sky.haze} distant={sky.distant} />
       </group>
       <group ref={worldRef}>
-        <VoxelGround seed={seed ?? 'evolyn'} palette={palette} growthScale={growth.scale} background={background} />
+        <VoxelGround seed={seed ?? 'evolyn'} palette={palette} treeHeight={growth.height} background={background} />
         <EvolynVoxelTree
           stage={stage}
           growthDay={growthDay}

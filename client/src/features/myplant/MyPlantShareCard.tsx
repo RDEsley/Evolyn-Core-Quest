@@ -27,7 +27,7 @@ export const MyPlantShareCard = forwardRef<HTMLElement, Props>(function MyPlantS
         <span className="myplant-share-card__brand"><Sprout size={15} aria-hidden="true" /> MyPlant</span>
         <span className="myplant-share-card__level"><Sprout size={13} aria-hidden="true" /> {snapshot.level.label}</span>
         <h2>{snapshot.display_name}</h2>
-        <p>{ageLabel} · Dia {snapshot.growth_day} de 30</p>
+        <p>{ageLabel} · {snapshot.growth_day}/30 dias de cuidado</p>
       </header>
 
       <div className="myplant-share-card__scene" aria-hidden="true">

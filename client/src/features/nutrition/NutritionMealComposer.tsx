@@ -4,6 +4,7 @@ import { GameButton } from '@/components/ui/GameButton';
 import { AppSurface } from '@/components/ui/AppSurface';
 import { showGameToast } from '@/lib/game-toast';
 import { getErrorMessage } from '@/lib/api-errors';
+import { playClick } from '@/lib/sounds';
 import { searchFoods } from '@/lib/api/nutrition';
 import {
   mealComposerLineFromFood,
@@ -47,6 +48,7 @@ export function NutritionMealComposer({
     setQuery('');
     setResults([]);
     setActiveKey(initialLines[0]?.key ?? null);
+    setManualPortionKey(null);
   }, [open, initialLines]);
 
   useEffect(() => {
@@ -74,7 +76,7 @@ export function NutritionMealComposer({
   const active = lines.find((line) => line.key === activeKey) ?? null;
 
   const setQuantity = (key: string, quantity: number) => {
-    if (!Number.isFinite(quantity) || quantity <= 0) return;
+    if (!Number.isFinite(quantity) || quantity < 0.25 || quantity > 20) return;
     setLines((current) =>
       current.map((line) => (line.key === key ? { ...line, quantity, needs_quantity_review: false } : line)),
     );
@@ -148,11 +150,11 @@ export function NutritionMealComposer({
   const confirm = async () => {
     if (saving) return;
     if (lines.some((line) => line.needs_quantity_review)) {
-      showGameToast('Revise a porção do alimento escolhido para confirmar a quantidade original.', { variant: 'warn' });
+      showGameToast('Confirme a porção do item destacado.', { variant: 'warn' });
       return;
     }
     if (lines.some((line) => !line.food_id)) {
-      showGameToast('Resolva ou remova explicitamente cada alimento pendente.', { variant: 'warn' });
+      showGameToast('Escolha ou remova o alimento pendente.', { variant: 'warn' });
       return;
     }
     if (lines.some((line) => !Number.isFinite(line.quantity) || line.quantity <= 0)) {
@@ -175,25 +177,23 @@ export function NutritionMealComposer({
   };
 
   return (
-    <AppSurface open={open} onClose={onClose} labelledBy="nutrition-meal-composer-title">
+    <AppSurface open={open} coverBottomNav className="nutrition-composer-workspace" onClose={() => { if (!saving) onClose(); }} labelledBy="nutrition-meal-composer-title">
       <header className="nutrition-composer__head">
         <div>
           <h2 id="nutrition-meal-composer-title">{title}</h2>
           {subtitle ? <p>{subtitle}</p> : null}
         </div>
-        <button type="button" className="nutrition-composer__close" aria-label="Fechar" onClick={onClose}>
+        <button type="button" className="nutrition-composer__close" aria-label="Fechar" disabled={saving} onClick={() => { playClick(); onClose(); }}>
           <X size={18} />
         </button>
       </header>
 
-      <div className="nutrition-composer__totals" aria-live="polite">
-        {totals.known ? (
-          <>
-            <strong>{Math.round(totals.calories)} kcal</strong>
-            <span>P {Math.round(totals.protein_g)}g · C {Math.round(totals.carbs_g)}g · G {Math.round(totals.fat_g)}g</span>
-          </>
-        ) : <strong>Macros indisponíveis até resolver os itens destacados</strong>}
-      </div>
+      {totals.known ? <div className="nutrition-composer__totals" aria-live="polite">
+        <strong>{Math.round(totals.calories)} kcal</strong>
+        <span>P {Math.round(totals.protein_g)}g · C {Math.round(totals.carbs_g)}g · G {Math.round(totals.fat_g)}g</span>
+      </div> : null}
+
+      <p className="nutrition-composer__hint">Toque em um alimento para ajustar a porção.</p>
 
       <ul className="nutrition-composer__list">
         {lines.map((line) => (
@@ -201,7 +201,9 @@ export function NutritionMealComposer({
             <button
               type="button"
               className={`nutrition-composer__line${activeKey === line.key ? ' is-active' : ''}${line.food_id == null ? ' is-pending' : ''}`}
-              onClick={() => setActiveKey(line.key)}
+              aria-pressed={activeKey === line.key}
+              disabled={saving}
+              onClick={() => { playClick(); setActiveKey(line.key); }}
             >
               <FoodEmojiMark
                 className="nutrition-food-row__emoji nutrition-food-row__emoji--inline"
@@ -213,10 +215,10 @@ export function NutritionMealComposer({
                 <strong>{line.name}</strong>
                 <small>
                   {line.food_id == null
-                    ? `Pendente · quantidade original: ${line.source_quantity ?? 'não informada'}${line.source_unit ? ` ${line.source_unit}` : ''}`
+                    ? 'Escolher no catálogo'
                     : `${line.quantity}×${line.serving_description ? ` · ${line.serving_description}` : ''} · ${Math.round((line.calories ?? 0) * line.quantity)} kcal`}
                 </small>
-                {line.needs_quantity_review ? <small>Revise a porção do catálogo antes de salvar.</small> : null}
+                {line.needs_quantity_review && line.food_id ? <small>Confirme a porção abaixo.</small> : null}
               </span>
             </button>
             {onTogglePinned && line.food_id ? (
@@ -225,18 +227,19 @@ export function NutritionMealComposer({
                 className={`nutrition-composer__pin${pinnedFoods.includes(line.name) ? ' is-on' : ''}`}
                 aria-label={`${pinnedFoods.includes(line.name) ? 'Desafixar' : 'Fixar'} ${line.name} no plano`}
                 aria-pressed={pinnedFoods.includes(line.name)}
-                disabled={pinBusyName !== null}
-                onClick={() => void togglePinned(line)}
+                title={pinnedFoods.includes(line.name) ? 'Fixada no plano' : 'Fixar no plano'}
+                disabled={pinBusyName !== null || saving}
+                onClick={() => { playClick(); void togglePinned(line); }}
               >
                 <Pin size={14} aria-hidden />
-                <span>{pinnedFoods.includes(line.name) ? 'Fixada' : 'Fixar'}</span>
               </button>
             ) : null}
             <button
               type="button"
               className="nutrition-composer__remove"
               aria-label={`Remover ${line.name}`}
-              onClick={() => removeLine(line.key)}
+              disabled={saving}
+              onClick={() => { playClick(); removeLine(line.key); }}
             >
               <Trash2 size={14} />
             </button>
@@ -246,13 +249,17 @@ export function NutritionMealComposer({
 
       {active ? (
         <div className="nutrition-composer__portions">
-          <p className="nutrition-picker-caption">{active.food_id ? `Porção · ${active.name}` : `Escolha um alimento para substituir · ${active.name}`}</p>
+          <p className="nutrition-picker-caption">{active.food_id ? `Porção de ${active.name}` : `Substituir ${active.name}`}</p>
+          {active.food_id && active.serving_description ? <small className="nutrition-composer__serving">1× = {active.serving_description}</small> : null}
+          {active.food_id ? <>
           <div className="nutrition-composer__portion-controls">
             <button
               type="button"
               className={`nutrition-composer__portion-default${active.quantity === 1 ? ' is-on' : ''}`}
               aria-pressed={active.quantity === 1}
+              disabled={saving}
               onClick={() => {
+                playClick();
                 setQuantity(active.key, 1);
                 setManualPortionKey(null);
               }}
@@ -263,14 +270,15 @@ export function NutritionMealComposer({
               type="button"
               className={`nutrition-composer__portion-manual${manualPortionKey === active.key ? ' is-on' : ''}`}
               aria-expanded={manualPortionKey === active.key}
-              onClick={() => setManualPortionKey((current) => current === active.key ? null : active.key)}
+              disabled={saving}
+              onClick={() => { playClick(); setManualPortionKey((current) => current === active.key ? null : active.key); }}
             >
               {active.quantity === 1 ? 'Outra quantidade' : `${active.quantity}× ajustado`}
             </button>
           </div>
           {manualPortionKey === active.key ? (
             <div className="nutrition-composer__portion-stepper" aria-label={`Quantidade de porções de ${active.name}`}>
-              <button type="button" aria-label="Diminuir porção" onClick={() => adjustQuantity(active, -0.25)}>
+              <button type="button" aria-label="Diminuir porção" disabled={active.quantity <= 0.25 || saving} onClick={() => { playClick(); adjustQuantity(active, -0.25); }}>
                 <Minus size={15} aria-hidden />
               </button>
               <label>
@@ -282,15 +290,17 @@ export function NutritionMealComposer({
                   max={20}
                   step={0.25}
                   value={active.quantity}
+                  disabled={saving}
                   onChange={(event) => setQuantity(active.key, Number(event.target.value))}
                 />
                 <small>vezes</small>
               </label>
-              <button type="button" aria-label="Aumentar porção" onClick={() => adjustQuantity(active, 0.25)}>
+              <button type="button" aria-label="Aumentar porção" disabled={active.quantity >= 20 || saving} onClick={() => { playClick(); adjustQuantity(active, 0.25); }}>
                 <Plus size={15} aria-hidden />
               </button>
             </div>
           ) : null}
+          </> : null}
         </div>
       ) : null}
 
@@ -298,15 +308,17 @@ export function NutritionMealComposer({
         <Search size={15} aria-hidden />
         <input
           value={query}
+          disabled={saving}
+          aria-label={active && !active.food_id ? `Substituir ${active.name}` : 'Adicionar alimento'}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Buscar alimento para adicionar ou substituir"
+          placeholder={active && !active.food_id ? 'Buscar substituto' : 'Adicionar alimento'}
           autoComplete="off"
         />
       </label>
       {results.length > 0 ? (
         <div className="nutrition-composer__results">
           {results.slice(0, 8).map((food) => (
-            <button key={food.id} type="button" className="nutrition-food-row" onClick={() => addFood(food)}>
+            <button key={food.id} type="button" className="nutrition-food-row" disabled={saving} onClick={() => { playClick(); addFood(food); }}>
               <span className="nutrition-food-row__main" style={{ pointerEvents: 'none' }}>
                 <FoodEmojiMark
                   className="nutrition-food-row__emoji"

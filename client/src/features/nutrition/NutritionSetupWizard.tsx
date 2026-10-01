@@ -579,7 +579,7 @@ export function NutritionSetupWizard({
       labelledBy="nutrition-setup-title"
       overlayClassName="nutrition-wizard-overlay"
       panelClassName="nutrition-wizard"
-      lockScroll={false}
+      lockScroll
       trapFocus={false}
       autoFocus={false}
       disableDismiss={saving}
@@ -736,6 +736,7 @@ export function NutritionSetupWizard({
               <div className="nutrition-prefs-step">
                 <div>
                   <p className="nutrition-field-label">Estilo alimentar</p>
+                  <p className="nutrition-preference-hint">As sugestões seguem esta escolha.</p>
                   <div
                     className="nutrition-chip-row nutrition-diet-chips"
                     role="radiogroup"
@@ -800,7 +801,7 @@ export function NutritionSetupWizard({
                     />
                   )}
                   <p className="nutrition-wizard-disclaimer mt-2">
-                    O Evolyn não verifica alergênicos. Confira rótulos — isto é só lembrete pessoal.
+                    Confira também os alergênicos nos rótulos.
                   </p>
                 </div>
               </div>

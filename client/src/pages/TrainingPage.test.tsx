@@ -319,11 +319,13 @@ describe('TrainingPage recommendation flow', () => {
     );
 
     await screen.findByRole('button', { name: 'Trocar treino' });
-    fireEvent.click(screen.getByRole('button', { name: 'Montar meu treino' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Criar treino' }));
 
     await screen.findByRole('tabpanel', { name: 'Treinos' });
     const queue = screen.getByRole('list', { name: 'Fila de exercícios' });
     expect(queue).toBeEmptyDOMElement();
+    expect(screen.getByLabelText('Nome do treino')).toHaveValue('');
+    expect(screen.queryByText('Mais espaço para treinar')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Salvar treino' })).toBeDisabled();
     fireEvent.click(await screen.findByRole('button', { name: /^plank/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Adicionar ao treino' }));
@@ -369,22 +371,24 @@ describe('TrainingPage recommendation flow', () => {
 
     render(<MemoryRouter initialEntries={['/treino']}><TrainingPage /></MemoryRouter>);
     await screen.findByRole('button', { name: 'Trocar treino' });
-    fireEvent.click(screen.getByRole('button', { name: 'Montar meu treino' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Criar treino' }));
     await screen.findByRole('tabpanel', { name: 'Treinos' });
     fireEvent.click(screen.getByText('Treino atual').closest('button')!);
 
-    expect(screen.queryByRole('button', { name: 'Novo treino' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Novo treino' })).toBeInTheDocument();
+    expect(screen.queryByText('Mais espaço para treinar')).not.toBeInTheDocument();
     const savedCount = screen.getByRole('region', { name: 'Treinos salvos' })
       .querySelector('.training-saved-workouts__count');
     expect(savedCount).toHaveTextContent('1 exercício');
-    fireEvent.click(screen.getByRole('button', { name: /Desbloquear/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Novo treino' }));
 
-    expect(confirmation.confirmAction).toHaveBeenCalledWith(expect.objectContaining({
+    await waitFor(() => expect(confirmation.confirmAction).toHaveBeenCalledWith(expect.objectContaining({
       title: 'Liberar o slot 2?',
       description: expect.stringContaining('1\u00a0000 Folhas Douradas'),
-    }));
+    })));
     await waitFor(() => expect(purchaseSavedWorkoutSlot).toHaveBeenCalledOnce());
-    expect(screen.getByRole('list', { name: 'Fila de exercícios' })).toHaveTextContent('plank');
+    await waitFor(() => expect(screen.getByRole('list', { name: 'Fila de exercícios' })).toBeEmptyDOMElement());
+    expect(screen.getByLabelText('Nome do treino')).toHaveValue('');
   });
 
   it('keeps the sequence and retries a failed save with the same preset id', async () => {
@@ -398,7 +402,7 @@ describe('TrainingPage recommendation flow', () => {
     );
 
     await screen.findByRole('button', { name: 'Trocar treino' });
-    fireEvent.click(screen.getByRole('button', { name: 'Montar meu treino' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Criar treino' }));
     await screen.findByRole('tabpanel', { name: 'Treinos' });
     fireEvent.click(await screen.findByRole('button', { name: /^plank/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Adicionar ao treino' }));
@@ -415,6 +419,23 @@ describe('TrainingPage recommendation flow', () => {
     await waitFor(() => expect(saveWorkoutPreset).toHaveBeenCalledTimes(2));
     expect(saveWorkoutPreset.mock.calls[1][0].id).toBe(saveWorkoutPreset.mock.calls[0][0].id);
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Salvar treino' })).not.toBeInTheDocument());
+  });
+
+  it('shows the three-workout limit without offering an invalid extra slot', async () => {
+    const savedWorkouts: SavedWorkoutPreset[] = Array.from({ length: 3 }, (_, index) => ({
+      id: `saved-${index}`, nome: `Treino ${index + 1}`, queue: [],
+      descanso_padrao_seg: 30, savedAt: '2026-09-30T00:00:00.000Z',
+    }));
+    mocks.useApp.mockReturnValue(createAppContext({
+      savedWorkouts,
+      user: { id: 'isolated-test-user', saved_workout_slots: 3, gems: 5000 },
+    }));
+    render(<MemoryRouter initialEntries={['/treino']}><TrainingPage /></MemoryRouter>);
+    fireEvent.click(screen.getByRole('tab', { name: 'Treinos' }));
+    await screen.findByRole('tabpanel', { name: 'Treinos' });
+    expect(screen.getByText('Os 3 treinos estão preenchidos. Selecione um para editar.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Novo treino' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Mais espaço para treinar')).not.toBeInTheDocument();
   });
 
   it('keeps the library selection visible and rejects duplicate exercises before saving', async () => {

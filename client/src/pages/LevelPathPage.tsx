@@ -28,6 +28,7 @@ import { FloatingRewardBurst, type FloatingRewardBurstItem, type FloatingRewardT
 import { GameLeafIcon, GoldenLeafIcon } from '@/components/ui/CurrencyIcon';
 import { GamePageHeader } from '@/components/ui/GamePageHeader';
 import { LottieView } from '@/components/ui/LottieView';
+import { Modal } from '@/components/ui/Modal';
 import { PageLoader } from '@/components/ui/PageLoader';
 import { useApp } from '@/hooks/useApp';
 import { useLottieAsset } from '@/hooks/useLottieAsset';
@@ -39,10 +40,14 @@ import {
 import { showGameToast } from '@/lib/game-toast';
 import { emitLeafFlight } from '@/lib/leaf-flight';
 import { successHaptic } from '@/lib/platform/native-runtime';
-import { playGiftOpeningSound, stopGiftOpeningSound } from '@/lib/sounds/engine';
+import { playGiftOpeningSound, playSuccess, stopGiftOpeningSound } from '@/lib/sounds/engine';
 
 const CONFETTI_URL = '/assets/Confetti.json';
 const GIFT_LOTTIE_URL = '/assets/Gift.json';
+const OPENING_GIFT_LOTTIE_URL = '/assets/OpeningGift.json';
+const OPENING_SAFETY_MS = 3_400;
+const OPENING_ASSET_FALLBACK_MS = 1_800;
+const REDUCED_OPENING_MS = 450;
 
 interface LocationState {
   focusLevel?: number;
@@ -403,8 +408,9 @@ function ClaimSummary({
 }: {
   result: LevelRewardClaimResponse;
   reduceMotion: boolean;
-  onClose: () => void;
+  onClose: (origin?: HTMLElement) => void;
 }) {
+  const [revealed, setRevealed] = useState(false);
   const { summary } = result;
   const megaRewards = result.rewards.filter((reward) => reward.megaPlant?.resolved);
   const giftRolls = result.rewards.flatMap((reward) =>
@@ -416,43 +422,72 @@ function ClaimSummary({
   );
   const floatingItems = useMemo(() => buildClaimFloatingItems(result), [result]);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const openingSoundPlayed = useRef(false);
   const multi = result.claimedLevels.length > 1;
-  const confettiData = useLottieAsset(CONFETTI_URL, !reduceMotion);
+  const confettiData = useLottieAsset(CONFETTI_URL, revealed && !reduceMotion);
+  const openingData = useLottieAsset(OPENING_GIFT_LOTTIE_URL, !reduceMotion);
 
   useEffect(() => {
-    closeRef.current?.focus();
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', closeOnEscape);
-    return () => {
-      window.removeEventListener('keydown', closeOnEscape);
-      stopGiftOpeningSound();
-    };
-  }, [onClose]);
+    if (revealed) {
+      closeRef.current?.focus();
+      return undefined;
+    }
+    const timer = window.setTimeout(() => setRevealed(true), reduceMotion ? REDUCED_OPENING_MS : OPENING_SAFETY_MS);
+    return () => window.clearTimeout(timer);
+  }, [reduceMotion, revealed]);
+
+  useEffect(() => {
+    if (revealed || reduceMotion || openingData) return undefined;
+    const timer = window.setTimeout(() => setRevealed(true), OPENING_ASSET_FALLBACK_MS);
+    return () => window.clearTimeout(timer);
+  }, [openingData, reduceMotion, revealed]);
+
+  useEffect(() => {
+    if (revealed) return undefined;
+    if (!openingSoundPlayed.current) {
+      openingSoundPlayed.current = true;
+      playGiftOpeningSound(playSuccess);
+      void successHaptic();
+    }
+    return () => stopGiftOpeningSound(90);
+  }, [revealed]);
 
   return (
-    <motion.div
-      className="level-claim-overlay"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="level-claim-title"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
+    <Modal
+      open
+      onClose={() => onClose(closeRef.current ?? undefined)}
+      disableDismiss={!revealed}
+      variant="bare"
+      overlayClassName="level-claim-overlay"
+      panelClassName="level-claim-shell"
+      labelledBy="level-claim-title"
+      autoFocus={false}
     >
-      {!reduceMotion && confettiData ? (
+      {revealed && !reduceMotion && confettiData ? (
         <div className="level-claim-confetti" aria-hidden>
           <LottieView data={confettiData} loop={false} contain />
         </div>
       ) : null}
       <motion.div
-        className={`level-claim-card${megaRewards.length > 0 ? ' level-claim-card--mega' : ''}`}
+        className={`level-claim-card${megaRewards.length > 0 ? ' level-claim-card--mega' : ''}${!revealed ? ' level-claim-card--opening' : ''}`}
         initial={reduceMotion ? false : { y: 24, scale: 0.94 }}
         animate={{ y: 0, scale: 1 }}
         transition={{ type: 'spring', stiffness: 320, damping: 24 }}
       >
-        <FloatingRewardBurst items={floatingItems} reduceMotion={reduceMotion} />
+        {revealed ? <FloatingRewardBurst items={floatingItems} reduceMotion={reduceMotion} /> : null}
+        {!revealed ? (
+          <>
+            <p className="level-claim-card__eyebrow">Caminho da Evolução</p>
+            <h2 id="level-claim-title">{megaRewards.length > 0 ? 'Mega Plant' : 'Seu presente'}</h2>
+            <div className="level-claim-opening" aria-hidden>
+              {openingData && !reduceMotion ? (
+                <LottieView data={openingData} loop={false} contain onComplete={() => setRevealed(true)} />
+              ) : reduceMotion ? <Gift size={92} /> : <GiftLottieIcon size={160} ready />}
+            </div>
+            <p className="level-claim-opening__status" role="status">Abrindo seu presente…</p>
+          </>
+        ) : (
+          <>
         <span className="level-claim-card__burst" aria-hidden>
           {megaRewards.length > 0 ? <Gift /> : <Sparkles />}
         </span>
@@ -530,11 +565,13 @@ function ClaimSummary({
             ))}
           </div>
         )}
-        <button ref={closeRef} type="button" onClick={onClose}>
+        <button ref={closeRef} type="button" onClick={(event) => onClose(event.currentTarget)}>
           Continuar
         </button>
+          </>
+        )}
       </motion.div>
-    </motion.div>
+    </Modal>
   );
 }
 
@@ -581,20 +618,21 @@ export function LevelPathPage() {
   const [passModal, setPassModal] = useState(false);
   const currentNodeRef = useRef<HTMLElement | null>(null);
   const didInitialScrollRef = useRef(false);
+  const settledSummaryRef = useRef<LevelRewardClaimResponse | null>(null);
 
   const openPassUpsell = useCallback(() => {
     setPassModal(true);
   }, []);
 
-  const playRewardFeedback = useCallback((result: LevelRewardClaimResponse, origin: HTMLElement) => {
-    if (result.alreadyClaimed) return;
-    playGiftOpeningSound();
-    void successHaptic();
+  const closeSummary = useCallback((origin?: HTMLElement) => {
+    if (!summary || settledSummaryRef.current === summary) return;
+    settledSummaryRef.current = summary;
+    setSummary(null);
     if (!reduceMotion) {
-      emitLeafFlight(result.summary.leaves, 'leaf', origin);
-      emitLeafFlight(result.summary.goldenLeaves, 'golden', origin);
+      emitLeafFlight(summary.summary.leaves, 'leaf', origin);
+      emitLeafFlight(summary.summary.goldenLeaves, 'golden', origin);
     }
-  }, [reduceMotion]);
+  }, [reduceMotion, summary]);
 
   const updateReturnHint = useCallback(() => {
     const node = currentNodeRef.current;
@@ -664,12 +702,11 @@ export function LevelPathPage() {
     return () => observer.disconnect();
   }, [track]);
 
-  const claim = async (level: number, origin: HTMLElement) => {
+  const claim = async (level: number) => {
     setBusyLevel(level);
     try {
       const result = await claimLevelReward(level);
       if (!result.alreadyClaimed) {
-        playRewardFeedback(result, origin);
         setSummary(result);
       }
       await Promise.all([loadTrack(), refresh()]);
@@ -686,12 +723,11 @@ export function LevelPathPage() {
     }
   };
 
-  const claimAll = async (origin: HTMLElement) => {
+  const claimAll = async () => {
     setBusyLevel('all');
     try {
       const result = await claimAllLevelRewards();
       if (!result.alreadyClaimed) {
-        playRewardFeedback(result, origin);
         setSummary(result);
       }
       await Promise.all([loadTrack(), refresh()]);
@@ -773,8 +809,8 @@ export function LevelPathPage() {
           <button
             type="button"
             className="level-path-hero__claim"
-            onClick={(event) => void claimAll(event.currentTarget)}
-            disabled={busyLevel !== null}
+            onClick={() => void claimAll()}
+            disabled={busyLevel !== null || summary !== null}
           >
             <Gift size={18} />
             {busyLevel === 'all' ? 'Coletando…' : `Coletar disponíveis · ${track.unclaimedCount}`}
@@ -816,9 +852,9 @@ export function LevelPathPage() {
                 key={node.level}
                 node={node}
                 busy={busyLevel === node.level}
-                disabled={busyLevel !== null}
+                disabled={busyLevel !== null || summary !== null}
                 inClouds={inClouds}
-                onClaim={(level, origin) => void claim(level, origin)}
+                onClaim={(level) => void claim(level)}
                 onPassLocked={openPassUpsell}
               />
             );
@@ -863,7 +899,7 @@ export function LevelPathPage() {
           <ClaimSummary
             result={summary}
             reduceMotion={reduceMotion}
-            onClose={() => setSummary(null)}
+            onClose={closeSummary}
           />
         )}
       </AnimatePresence>

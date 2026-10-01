@@ -68,6 +68,43 @@ describe('scheduled quest progress', () => {
   });
 });
 
+describe('daily active-day mission progress', () => {
+  const ids = ['daily_any_action', 'daily_open_evolyn'];
+
+  it('credits a persisted active day in both new and existing assignments', () => {
+    const context = ctx({
+      activeToday: true,
+      hasActivities: false,
+      hasRoutines: false,
+      hasRoutineScheduledToday: false,
+      hasScheduledActivityToday: false,
+      trainingDayToday: false,
+      weeklyTrainingDays: 0,
+      categoriesUsed: new Set(),
+    });
+    const selected = selectQuestsForUser('active-day-user', context);
+    const assigned = resolveAssignedQuests(ids, context);
+
+    for (const quests of [selected, assigned]) {
+      for (const id of ids) {
+        const quest = quests.find((entry) => entry.id === id)!;
+        expect(quest).toBeTruthy();
+        expect(quest.progress(context)).toBe(1);
+        expect(quest.goal).toBe(1);
+        expect(quest.xp).toBe(10);
+      }
+    }
+  });
+
+  it('does not credit an earlier active day or fabricate progress without confirmation', () => {
+    const context = ctx({ activeToday: false, activeDaysThisWeek: 1, activeDaysThisMonth: 1 });
+    for (const quest of resolveAssignedQuests(ids, context)) {
+      expect(quest.progress(context)).toBe(0);
+      expect(quest.progress(ctx())).toBe(0);
+    }
+  });
+});
+
 describe('monthly reachable goals', () => {
   it('caps monthly_workouts_plan by remaining capacity', () => {
     const template = QUEST_TEMPLATE_POOL.find((q) => q.id === 'monthly_workouts_plan')!;

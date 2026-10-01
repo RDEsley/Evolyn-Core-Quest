@@ -40,6 +40,8 @@ import { notificationScheduler } from '@/lib/platform/notification-scheduler';
 import { ensureWebPushSubscription, removeWebPushSubscription } from '@/lib/platform/web-push';
 import { Capacitor } from '@capacitor/core';
 import { AB_INTENSITY_LABELS } from '@shared/ab-training-profile';
+import { WORKOUT_DAILY_XP_MIN, WORKOUT_DAILY_XP_MAX } from '@shared/economy/workout-xp';
+import { ACTIVITY_XP_FULL_HIGH, ACTIVITY_XP_MINIMUM_HIGH, ACTIVITY_XP_AFTER_HIGH_TIER, QUICK_NOTE_XP, ACTIVITY_META_POINTS_PER_ACTIVITY, QUICK_NOTE_META_POINTS, ACTIVITY_META_POINTS_TARGET } from '@shared/economy/activity-xp';
 import {
   buildAudioPreferenciasPatch,
   createCoalescingAudioPersister,
@@ -56,14 +58,6 @@ import {
   CURRENCY_NAME,
   formatFrozenStreakDescription,
   FROZEN_STREAK_LABEL,
-  XP_ACHIEVEMENT_BONUS,
-  XP_DAILY_CAP_BASE,
-  XP_DAILY_CAP_PER_ACHIEVEMENT,
-  XP_DAILY_CAP_PER_LEVEL,
-  XP_DAILY_MIN_EXERCISES,
-  XP_DAILY_PER_EXERCISE,
-  XP_STREAK_BONUS_MAX,
-  XP_STREAK_BONUS_PER_DAY,
 } from '@/types';
 
 export function SettingsPage() {
@@ -564,41 +558,22 @@ export function SettingsPage() {
                 <p className="mb-2 font-semibold text-stone-700">Treino diário</p>
                 <ul className="mb-3 list-disc space-y-1 pl-5">
                   <li>
-                    <strong>{XP_DAILY_PER_EXERCISE} XP</strong> por exercício concluído (treino com
-                    mínimo de <strong>{XP_DAILY_MIN_EXERCISES}</strong> exercícios).
+                    O primeiro treino válido do dia rende <strong>{WORKOUT_DAILY_XP_MIN}–{WORKOUT_DAILY_XP_MAX} XP</strong>, com recompensa confirmada pelo servidor.
                   </li>
                   <li>
-                    Máx. diário unificado: <strong>{XP_DAILY_CAP_BASE}</strong> base +{' '}
-                    <strong>{XP_DAILY_CAP_PER_LEVEL}</strong> por nível +{' '}
-                    <strong>{XP_DAILY_CAP_PER_ACHIEVEMENT}</strong> por conquista desbloqueada.
+                    Repetir o treino no mesmo dia mantém o registro, sem repetir o XP diário.
                   </li>
                   <li>
-                    Exercícios, streak, conquistas do treino e desbloqueios da Biblioteca
-                    compartilham esse mesmo limite. Códigos presente creditam suas recompensas
-                    diretamente.
-                  </li>
-                  <li>
-                    Após atingir o máx., o restante do dia não rende mais XP desse teto diário
-                    compartilhado.
-                  </li>
-                </ul>
-                <p className="mb-2 font-semibold text-stone-700">Bônus de treino</p>
-                <ul className="mb-3 list-disc space-y-1 pl-5">
-                  <li>
-                    Streak: até <strong>+{XP_STREAK_BONUS_MAX} XP</strong> (+
-                    {XP_STREAK_BONUS_PER_DAY} por dia de sequência).
-                  </li>
-                  <li>
-                    Conquistas novas: <strong>+{XP_ACHIEVEMENT_BONUS} XP</strong> cada.
+                    O XP permanece acumulado no nível. O contador de hoje reinicia à meia-noite de São Paulo.
                   </li>
                 </ul>
                 <p className="mb-2 font-semibold text-stone-700">Atividades</p>
                 <ul className="mb-3 list-disc space-y-1 pl-5">
-                  <li>As primeiras 5 atividades distintas do dia dão +50 XP (ou +25 XP na versão mínima); depois, cada nova atividade dá +5 XP.</li>
-                  <li>Cada atividade distinta também soma +20 pontos à Meta. Notas Rápidas somam +5 XP e +5 pontos na primeira conclusão do dia.</li>
-                  <li>A Meta usa pontos e libera o Presente Diário ao chegar a 100. XP é contabilizado separadamente.</li>
+                  <li>As primeiras 5 atividades distintas do dia dão +{ACTIVITY_XP_FULL_HIGH} XP (ou +{ACTIVITY_XP_MINIMUM_HIGH} XP na versão mínima); depois, cada nova atividade dá +{ACTIVITY_XP_AFTER_HIGH_TIER} XP.</li>
+                  <li>Cada atividade distinta também soma +{ACTIVITY_META_POINTS_PER_ACTIVITY} pontos à Meta. Notas Rápidas somam +{QUICK_NOTE_XP} XP e +{QUICK_NOTE_META_POINTS} pontos na primeira conclusão do dia.</li>
+                  <li>Reabrir e concluir o mesmo item no dia não repete a recompensa. A Meta libera o Presente Diário com {ACTIVITY_META_POINTS_TARGET} pontos e é separada do XP.</li>
                   <li>Rotina completa: <strong>+10 XP</strong> uma vez por dia, por rotina.</li>
-                  <li>Qualquer ação válida (treino, atividade ou rotina) garante o Dia Ativo e sustenta a sequência.</li>
+                  <li>Uma ação válida de treino, atividade, rotina, alimentação ou hidratação garante o Dia Ativo e sustenta a sequência.</li>
                 </ul>
                 <p className="mb-2 font-semibold text-stone-700">{FROZEN_STREAK_LABEL}</p>
                 <ul className="mb-3 list-disc space-y-1 pl-5">

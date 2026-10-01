@@ -47,7 +47,7 @@ describe('wallet balance feedback', () => {
     expect(walletBalanceTweenDuration(true)).toBe(0);
   });
 
-  it('nÃ£o deixa uma resposta antiga de dÃ©bito sobrescrever o saldo mais novo', () => {
+  it('não deixa uma resposta antiga de débito sobrescrever o saldo mais novo', () => {
     const latest = resolveAuthoritativeWalletTarget(null, { delta: -80, balanceAfter: 190 });
     const afterLateOlderResponse = resolveAuthoritativeWalletTarget(latest, {
       delta: -80,

@@ -114,10 +114,11 @@ function filterHints(hints: string[], blocked: string[]): string[] {
 
 function isCompatibleWithDiet(name: string, diet: ReturnType<typeof resolveDiet>): boolean {
   const fold = foldText(name);
-  const animal = ['ovo', 'frango', 'peru', 'atum', 'carne', 'peixe', 'presunto', 'leite', 'iogurte', 'queijo'];
+  const dairy = ['leite', 'iogurte', 'queijo', 'requeijao', 'whey', 'manteiga', 'mingau de aveia'];
+  const animal = ['ovo', 'frango', 'peru', 'atum', 'carne', 'peixe', 'presunto', ...dairy];
   if (diet.vegan && animal.some((token) => fold.includes(token))) return false;
   if (diet.vegetarian && !diet.vegan && ['frango', 'peru', 'atum', 'carne', 'peixe', 'presunto'].some((token) => fold.includes(token))) return false;
-  if (diet.lactoseFree && ['leite', 'iogurte', 'queijo', 'requeijao', 'whey'].some((token) => fold.includes(token))) return false;
+  if (diet.lactoseFree && dairy.some((token) => fold.includes(token))) return false;
   return true;
 }
 
@@ -200,13 +201,8 @@ function gainCombos(diet: ReturnType<typeof resolveDiet>): string[] {
       'Tapioca com pasta de amendoim',
     ];
   }
-  if (diet.lactoseFree) {
-    return combos.filter((c) => !foldText(c).includes('leite') && !foldText(c).includes('iogurte') && !foldText(c).includes('queijo'));
-  }
-  if (diet.vegetarian) {
-    return combos.map((c) => c.replace('frango', 'ovos')).filter((c) => !foldText(c).includes('frango'));
-  }
-  return combos;
+  const vegetarianCombos = diet.vegetarian ? combos.map((combo) => combo.replace('frango', 'ovos')) : combos;
+  return vegetarianCombos.filter((combo) => isCompatibleWithDiet(combo, diet));
 }
 
 /** Alimentos típicos de almoço/jantar — proibidos no café/lanche/ceia padrão. */
@@ -307,13 +303,49 @@ function mealAllowedCatalog(meal: MealType, diet: ReturnType<typeof resolveDiet>
       'Wrap de frango e salada',
       'Sopa de legumes',
       ...animalProtein,
-      ...(diet.vegan ? ['Tofu', 'Lentilha'] : []),
+      ...(diet.vegan ? ['Lentilha'] : []),
     ];
   }
   return [...animalProtein, 'Aveia', 'Banana', 'Pão'];
 }
 
 type MealCombo = { foods: string[]; reason: string };
+
+/** Automatic suggestions use exact names from the shipped catalog. Imported names stay untouched. */
+const PLAN_CATALOG_NAMES: Record<string, string> = {
+  arroz: 'Arroz branco cozido',
+  'arroz integral': 'Arroz integral cozido',
+  feijao: 'Feijão carioca cozido',
+  ovos: 'Ovo cozido',
+  frango: 'Frango grelhado',
+  pao: 'Pão francês',
+  leite: 'Leite integral',
+  iogurte: 'Iogurte natural',
+  'iogurte grego': 'Iogurte grego natural',
+  'queijo minas': 'Queijo minas frescal',
+  aveia: 'Aveia em flocos',
+  banana: 'Banana prata',
+  papaia: 'Mamão papaia',
+  batata: 'Batata cozida',
+  'batata doce': 'Batata-doce cozida',
+  macarrao: 'Macarrão cozido',
+  tapioca: 'Tapioca (goma hidratada)',
+  cafe: 'Café preto sem açúcar',
+  brocolis: 'Brócolis cozido',
+  verduras: 'Alface',
+  salada: 'Alface',
+  amendoim: 'Amendoim torrado',
+  lentilha: 'Lentilha cozida',
+  'grao de bico': 'Grão-de-bico cozido',
+  cuscuz: 'Cuscuz de milho cozido',
+  'castanha de caju': 'Castanha de caju torrada',
+  fruta: 'Maçã',
+  'iogurte com frutas': 'Iogurte com granola e banana',
+};
+
+function planCatalogName(name: string): string {
+  return PLAN_CATALOG_NAMES[foldText(name)] ?? name;
+}
 
 function mealCombos(
   meal: MealType,
@@ -328,16 +360,16 @@ function mealCombos(
       combos.push({ foods: ['Cuscuz com ovo', 'Mamão formosa'], reason: 'Café nordestino leve' });
     }
     if (!diet.lactoseFree && !diet.vegan) {
-      combos.push({ foods: ['Aveia', 'Banana', 'Leite'], reason: 'Aveia cremosa' });
+      combos.push({ foods: ['Aveia', 'Banana', 'Leite'], reason: 'Misture a aveia e o leite; finalize com banana.' });
       combos.push({ foods: ['Iogurte grego', 'Granola', 'Morango'], reason: 'Iogurte com fruta' });
       combos.push({ foods: ['Vitamina de banana com leite', 'Pão'], reason: 'Vitamina prática' });
     }
     if (diet.vegan || diet.lactoseFree) {
-      combos.push({ foods: ['Aveia', 'Banana', 'Pasta de amendoim'], reason: 'Café vegetal denso' });
+      combos.push({ foods: ['Aveia', 'Banana', 'Pasta de amendoim'], reason: 'Amasse a banana e misture com aveia e pasta de amendoim.' });
       combos.push({ foods: ['Tapioca', 'Pasta de amendoim', 'Maçã'], reason: 'Tapioca + fruta' });
     }
     if (goal === 'gain' && !diet.vegan) {
-      combos.push({ foods: ['Aveia', 'Banana', 'Pasta de amendoim', 'Leite'], reason: 'Café mais calórico' });
+      combos.push({ foods: ['Aveia', 'Banana', 'Pasta de amendoim'], reason: 'Amasse a banana e misture com aveia e pasta de amendoim.' });
     }
   } else if (meal === 'lunch') {
     if (diet.vegan) {
@@ -354,6 +386,9 @@ function mealCombos(
   } else if (meal === 'dinner') {
     if (diet.vegan) {
       combos.push({ foods: ['Arroz', 'Feijão', 'Sopa de legumes'], reason: 'Jantar vegetal' });
+    } else if (diet.vegetarian) {
+      combos.push({ foods: ['Arroz', 'Feijão', 'Ovos'], reason: 'Arroz e feijão com ovo.' });
+      combos.push({ foods: ['Sopa de legumes', 'Pão integral'], reason: 'Sopa com pão para acompanhar.' });
     } else {
       combos.push({ foods: ['Arroz', 'Feijão', 'Frango grelhado', 'Salada'], reason: 'Jantar completo' });
       combos.push({ foods: ['Wrap de frango e salada'], reason: 'Jantar prático' });
@@ -417,7 +452,7 @@ function buildCandidates(input: RecommendationInput): Candidate[] {
       : null;
 
   const constrainHints = (hints: string[]) => {
-    let next = filterHints(hints, blocked);
+    let next = filterHints(hints, blocked).filter((hint) => isCompatibleWithDiet(hint, diet));
     if (allowed) {
       next = next.filter((h) => {
         const fold = foldText(h);
@@ -571,7 +606,7 @@ function buildCandidates(input: RecommendationInput): Candidate[] {
     if (hints.length > 0) {
       const mealMessages: Record<string, string[]> = {
         breakfast: [
-          'Que tal um café da manhã prático com ovo, fruta ou aveia?',
+          'Que tal um café da manhã simples com fruta ou aveia?',
           'Um café simples com proteína ou fruta pode abrir bem o dia.',
         ],
         lunch: [
@@ -584,10 +619,10 @@ function buildCandidates(input: RecommendationInput): Candidate[] {
         ],
         snack: [
           'Banana com granola pode ser um lanche rápido.',
-          'Um lanche curto com fruta ou iogurte pode encaixar agora.',
+          'Um lanche com fruta pode encaixar agora.',
         ],
         supper: [
-          'Na ceia, algo leve como iogurte ou fruta pode bastar.',
+          'Na ceia, uma opção leve pode bastar.',
           'Uma ceia simples ajuda a fechar o dia sem complicar.',
         ],
         other: ['Uma opção simples do catálogo já ajuda a registrar.'],
@@ -606,13 +641,13 @@ function buildCandidates(input: RecommendationInput): Candidate[] {
 
   // Bebida calórica só como opção secundária no gain (não hidratação).
   if (goal === 'gain' && remaining.calories >= 400 && !diet.lactoseFree) {
-    const drinkHints = filterHints(['Leite', 'Suco de uva integral'], blocked);
+    const drinkHints = constrainHints(['Leite', 'Suco de uva integral']);
     if (drinkHints.length > 0) {
       out.push({
         kind: 'energy',
         weight: 45,
         messages: [
-          'Quer aumentar energia da refeição? Um copo de leite, vitamina ou bebida calórica pode encaixar.',
+          'Uma bebida pode complementar a energia da refeição.',
           'Uma bebida mais energética pode complementar — sem substituir a fruta inteira.',
         ],
         reasons: ['Opção calórica líquida auxiliar'],
@@ -622,7 +657,10 @@ function buildCandidates(input: RecommendationInput): Candidate[] {
     }
   }
 
-  return out;
+  return out.map((candidate) => ({
+    ...candidate,
+    recipeHints: filterHints(candidate.recipeHints, blocked).filter((hint) => isCompatibleWithDiet(hint, diet)),
+  }));
 }
 
 /**
@@ -731,11 +769,13 @@ export function enrichMealPlanWithCatalog(
   plan: MealPlanSuggestion[],
   catalog: FoodRecord[],
 ): MealPlanSuggestion[] {
-  const byFold = new Map(catalog.map((food) => [food.name_fold, food]));
+  const byFold = new Map(catalog.map((food) => [foldText(food.name_fold), food]));
   return plan.map((meal) => {
     const foods = meal.foods.map((item) => {
       const food = item.imported_status === 'unmatched' ? undefined : byFold.get(foldText(item.name));
-      if (!food || item.quantity == null) {
+      const isImported = meal.slot_id?.startsWith('imported:') || item.imported_status != null;
+      const quantity = item.quantity ?? (!isImported && item.quantity === undefined ? 1 : null);
+      if (!food || quantity == null || !Number.isFinite(quantity) || quantity <= 0) {
         return {
           ...item,
           food_id: null,
@@ -746,7 +786,6 @@ export function enrichMealPlanWithCatalog(
           resolved_quantity: null,
         };
       }
-      const quantity = item.quantity != null && item.quantity > 0 ? item.quantity : 1;
       let multiplier = quantity;
       if (item.unit === 'g') {
         if (!food.serving_grams || food.serving_grams <= 0) {
@@ -812,9 +851,11 @@ function mealFoodPool(
   const merged = [...hints, ...catalog];
   const seen = new Set<string>();
   const out: string[] = [];
-  for (const name of merged) {
+  for (const rawName of merged) {
+    const name = planCatalogName(rawName);
     const key = foldText(name);
     if (!key || seen.has(key)) continue;
+    if (!isCompatibleWithDiet(name, diet)) continue;
     if ((meal === 'breakfast' || meal === 'snack' || meal === 'supper') && isHeavyMainDish(name)) {
       continue;
     }
@@ -856,6 +897,7 @@ function pickCoherentCombo(
   excludeSignature?: string,
 ): MealCombo | null {
   const raw = mealCombos(meal, goal, diet)
+    .map((combo) => ({ ...combo, foods: combo.foods.map(planCatalogName) }))
     .map((combo) => filterComboForDiet(combo, diet, blocked))
     .filter((c): c is MealCombo => Boolean(c));
   if (raw.length === 0) return null;
@@ -995,7 +1037,7 @@ export function summarizeMealPlanDay(
   );
   const target = calorieTarget != null && calorieTarget > 0 ? calorieTarget : null;
   const pct = target != null && totals.known ? Math.round((totals.calories / target) * 100) : null;
-  let note = 'Sugestões práticas — bem-estar, não orientação clínica.';
+  let note = 'Ideias para o dia. Ajuste ao seu apetite e à sua rotina.';
   if (pct != null && goal === 'gain' && pct < 85) {
     note = `Se seguir o plano, você chega a ~${pct}% da meta — pode reforçar uma refeição.`;
   } else if (pct != null && goal === 'lose' && pct > 100) {

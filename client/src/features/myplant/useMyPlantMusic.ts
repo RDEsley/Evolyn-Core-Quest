@@ -79,6 +79,8 @@ export function useMyPlantMusic(globalEnabled: boolean, globalVolume: number) {
   const playActive = useCallback(async (fadeIn = true) => {
     const current = players.current[activeIndex.current];
     if (!current || !effectiveEnabledRef.current || document.hidden) return;
+    // A first gesture may unlock autoplay, but must not restart a playing track's fade.
+    if (!current.paused) return;
     try {
       if (!current.src) {
         const next = nextTrack();

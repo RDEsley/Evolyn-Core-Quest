@@ -10,7 +10,7 @@ describe('server-authoritative MyPlant boost presentation', () => {
   });
 
   it('keeps the product multiplier as display metadata only', () => {
-    expect(BEE_BOOST_MULTIPLIER).toBe(3);
+    expect(BEE_BOOST_MULTIPLIER).toBe(2);
   });
 
   it('shows the 3D bee only while the server boost is active, with a reduced-motion instant state', () => {

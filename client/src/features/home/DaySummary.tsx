@@ -1,10 +1,23 @@
 import { useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { CheckCircle2, ChevronRight, Flame, Gift, Moon, Sprout, Sun, TrendingUp, Zap } from 'lucide-react';
 import { countDaySummaryActions } from '@shared/home/day-summary-actions';
 import { getHourSaoPaulo } from '@shared/utils/timezone';
 import { ACTIVITY_META_POINTS_TARGET } from '@shared/economy/activity-xp';
 import type { DaySnapshot } from '@/lib/api/day';
+import { playClick } from '@/lib/sounds';
 
 type DaySummaryTone = 'morning' | 'pending' | 'risk' | 'first_action' | 'progressing' | 'secured' | 'meta_full';
+
+const TONE_ICON = {
+  morning: Sun,
+  pending: Sprout,
+  risk: Moon,
+  first_action: Sprout,
+  progressing: TrendingUp,
+  secured: CheckCircle2,
+  meta_full: Gift,
+} as const;
 
 function resolveTone(input: {
   diaAtivo: boolean;
@@ -31,32 +44,31 @@ function buildCopy(
   treinoHoje: boolean,
   giftReady: boolean,
   activityPoints: number,
-  activityTarget: number,
 ): { kicker: string; title: string; hint: string } {
   switch (tone) {
     case 'morning':
       return {
         kicker: 'Bom dia',
-        title: 'O dia ainda está aberto.',
-        hint: 'Uma atividade, Nota Rápida ou treino válido já garante o Dia Ativo.',
+        title: 'Comece com um pequeno passo.',
+        hint: 'Uma atividade, um treino ou uma refeição registrada já conta para o Dia Ativo.',
       };
     case 'pending':
       return {
-        kicker: 'Ainda dá tempo',
-        title: 'Nenhuma ação registrada ainda.',
-        hint: 'Atividade, Nota Rápida ou treino — qualquer ação válida planta a sequência.',
+        kicker: 'No seu ritmo',
+        title: 'Seu próximo passo está aqui.',
+        hint: 'Escolha algo que cabe no seu dia. Uma ação válida mantém a sequência.',
       };
     case 'risk':
       return {
         kicker: 'Quase virando o dia',
-        title: 'Ainda dá para garantir a sequência.',
-        hint: 'Uma ação válida hoje mantém o ritmo. Frozen protege se você tiver.',
+        title: 'Ainda dá tempo de cuidar do seu dia.',
+        hint: 'Uma pequena ação hoje já garante o Dia Ativo.',
       };
     case 'first_action':
       return {
         kicker: 'Primeiro passo',
-        title: treinoHoje ? 'Treino registrado hoje.' : 'Você já começou o dia.',
-        hint: 'Dia Ativo em andamento. A Meta de Atividade segue separada do XP.',
+        title: treinoHoje ? 'Treino registrado. Bom começo!' : 'Você já deu o primeiro passo.',
+        hint: 'A sequência está segura. Continue quando fizer sentido.',
       };
     case 'progressing':
       return {
@@ -64,25 +76,25 @@ function buildCopy(
         title: actionsDone === 1 ? '1 ação concluída hoje.' : `${actionsDone} ações concluídas hoje.`,
         hint: treinoHoje
           ? 'Treino registrado. Continue quando fizer sentido.'
-          : `Meta de Atividade: ${activityPoints}/${activityTarget} pontos · libera o Presente Diário.`,
+          : 'Cada atividade e Nota Rápida aproxima você do Presente Diário.',
       };
     case 'meta_full':
       return {
         kicker: 'Meta de Atividade',
-        title: giftReady ? 'Presente Diário liberado.' : 'Meta de Atividade completa.',
+        title: giftReady ? 'Seu Presente Diário está pronto.' : 'Meta de Atividade completa!',
         hint: giftReady
-          ? 'Resgate o presente quando quiser. XP é contabilizado à parte.'
-          : 'Presente já resgatado hoje. XP é contabilizado à parte.',
+          ? 'Você completou os pontos de hoje. Abra seu presente nas Atividades.'
+          : 'Seu progresso de hoje está completo. Amanhã tem mais.',
       };
     case 'secured':
     default:
       return {
         kicker: 'Dia ativo garantido',
         title: actionsDone > 0
-          ? `${actionsDone} ação${actionsDone === 1 ? '' : 'ões'} · sequência segura.`
+          ? `${actionsDone} ${actionsDone === 1 ? 'ação concluída' : 'ações concluídas'} · sequência segura.`
           : 'Sequência do dia garantida.',
         hint: activityPoints > 0
-          ? `Meta de Atividade: ${activityPoints}/${activityTarget} pontos · Presente Diário ao completar.`
+          ? 'Continue somando pontos para liberar o Presente Diário.'
           : 'Pode seguir no seu ritmo — a sequência está segura.',
       };
   }
@@ -115,15 +127,36 @@ export function DaySummary({
     () => resolveTone({ diaAtivo, hour, actionsDone, treinoHoje, activityPoints, activityTarget }),
     [actionsDone, activityPoints, activityTarget, diaAtivo, hour, treinoHoje],
   );
-  const copy = buildCopy(tone, actionsDone, treinoHoje, giftReady, activityPoints, activityTarget);
+  const copy = buildCopy(tone, actionsDone, treinoHoje, giftReady, activityPoints);
+  const ToneIcon = TONE_ICON[tone];
+  const nextAction = day?.next_up.find((entry) => entry.kind !== 'rest' && entry.kind !== 'review');
+  const action = giftReady
+    ? { href: '/atividades?focus=presente-diario', label: 'Abrir presente' }
+    : nextAction
+      ? { href: nextAction.href, label: nextAction.cta || 'Próximo passo' }
+      : { href: '/atividades', label: 'Ver atividades' };
 
   return (
     <section className={`day-summary glass-card day-summary--${tone}`} aria-live="polite">
       <div className="day-summary__ambient" aria-hidden />
-      <p className="day-summary__kicker">{copy.kicker}</p>
+      <div className="day-summary__heading">
+        <span className="day-summary__mark" aria-hidden><ToneIcon size={19} strokeWidth={2.3} /></span>
+        <p className="day-summary__kicker">{copy.kicker}</p>
+      </div>
       <h2 className="day-summary__title">{copy.title}</h2>
-      <p className="day-summary__meta">Sequência {streak} · {xpHoje} XP hoje</p>
       <p className="day-summary__hint">{copy.hint}</p>
+      <div className="day-summary__footer">
+        <div className="day-summary__meta">
+          <span><Flame size={13} aria-hidden />{streak} {streak === 1 ? 'dia' : 'dias'} de sequência</span>
+          <span><Zap size={13} aria-hidden />{xpHoje} XP hoje</span>
+        </div>
+        <Link className="day-summary__action" to={action.href} onClick={() => playClick()}>
+          {action.label}<ChevronRight size={15} aria-hidden />
+        </Link>
+      </div>
+      {activityPoints > 0 && (
+        <p className="day-summary__points">Meta de Atividade <strong>{Math.min(activityTarget, activityPoints)}/{activityTarget} pontos</strong></p>
+      )}
     </section>
   );
 }

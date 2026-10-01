@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {
@@ -14,7 +14,29 @@ import {
   resolvePlantStage,
 } from '../../shared/myplant.js';
 import { deriveMyPlantReminder, reminderDeepLinkUrl } from '../../shared/reminders.js';
-import { normalizePlantName } from '../src/services/myplant.js';
+import { activateMyPlantBoost, getMyPlantHome, normalizePlantName } from '../src/services/myplant.js';
+
+const { rpc } = vi.hoisted(() => ({ rpc: vi.fn() }));
+vi.mock('../src/db.js', () => ({
+  getSupabase: () => ({
+    rpc,
+    from: (table: string) => {
+      const result = {
+        data: table === 'user_plants' ? { display_name: 'QA Tree' } : table === 'user_plant_settings' ? {} : [],
+        error: null,
+        count: 0,
+      };
+      const query = {
+        select: () => query,
+        eq: () => query,
+        order: () => query,
+        maybeSingle: () => Promise.resolve(result),
+        then: (resolve: (value: typeof result) => unknown) => Promise.resolve(result).then(resolve),
+      };
+      return query;
+    },
+  }),
+}));
 
 const migration = readFileSync(
   resolve(process.cwd(), '../supabase/migrations/20260914141228_myplant_vertical_slice.sql'),
@@ -122,6 +144,30 @@ describe('MyPlant passive economy', () => {
     expect(calculatePassiveLeaves(0, 43_200)).toBe(50);
     expect(calculatePassiveLeaves(50, 86_400)).toBe(100);
     expect(calculatePassiveLeaves(100, 500_000)).toBe(100);
+  });
+});
+
+describe('MyPlant boost snapshot contract', () => {
+  it.each([2, 3])('keeps the server-confirmed active multiplier %sx in Home', async (multiplier) => {
+    rpc.mockResolvedValueOnce({ data: {
+      plant_id: 'qa-plant', species: 'sprout_01', pot: 'default', growth_day: 0, total_water_ml: 0,
+      planted_at: '2026-10-01T12:00:00Z', today: { water_ml: 0, goal_ml: 2000, percent: 0 },
+      passive: { accrued_leaves: 0, cap: 100 },
+      boost: { active: true, multiplier, boost_until: '2026-10-01T12:15:00Z', free_used_today: true, rewarded_ads_remaining: 3 },
+    }, error: null });
+    const home = await getMyPlantHome('qa-user');
+    expect(home.boost.multiplier).toBe(multiplier);
+    expect(home.boost.active).toBe(true);
+    expect(home.boost.rewarded_ads_remaining).toBe(3);
+  });
+
+  it('forwards the action and idempotency key without overriding the confirmed multiplier', async () => {
+    const result = { status: 'activated', active: true, multiplier: 2, boost_until: '2026-10-01T12:15:00Z' };
+    rpc.mockResolvedValueOnce({ data: result, error: null });
+    expect(await activateMyPlantBoost('qa-user', 'free', 'qa-execution')).toEqual(result);
+    expect(rpc).toHaveBeenLastCalledWith('activate_myplant_boost_atomic', {
+      p_user_id: 'qa-user', p_action: 'free', p_idempotency_key: 'qa-execution',
+    });
   });
 });
 

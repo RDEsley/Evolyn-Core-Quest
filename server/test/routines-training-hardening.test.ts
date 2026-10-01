@@ -97,7 +97,7 @@ describe('training loading + core plan polish', () => {
     expect(page).not.toContain('Aguardando recomendação de treino');
     expect(page).not.toContain('Ajustar Plano de Core');
     expect(page).not.toContain('Recomendado para hoje');
-    expect(page).toContain('Montar meu treino');
+    expect(page).toContain('Criar treino');
     expect(page).toContain('Trocar treino');
     expect(page).toContain('builder-recommendation-actions__button');
     const builderCss = readSrc('client/src/styles/builder.css');

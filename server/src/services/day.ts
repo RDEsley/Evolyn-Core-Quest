@@ -63,6 +63,7 @@ function baseQuestContext(partial: Partial<QuestContext>): QuestContext {
     afternoonComplete: false,
     eveningComplete: false,
     trainedToday: false,
+    activeToday: false,
     trainingDayToday: false,
     weeklyTrainingDays: 0,
     activeDaysThisWeek: 0,
@@ -235,6 +236,7 @@ export async function getDaySnapshot(userId: string) {
     eveningComplete:
       periodBuckets.noite.planned > 0 && periodBuckets.noite.done === periodBuckets.noite.planned,
     trainedToday: treinoHoje,
+    activeToday: diaAtivo,
     trainingDayToday: trainingDays.includes(weekday),
     weeklyTrainingDays: trainingDays.length,
     activeDaysThisWeek: weekDays.length,
@@ -618,6 +620,7 @@ export async function buildQuestContext(userId: string): Promise<QuestContext> {
     afternoonComplete,
     eveningComplete,
     trainedToday: treinoHoje,
+    activeToday: weekDays.some((day) => day.day_key === today),
     trainingDayToday: trainingDays.includes(weekday),
     weeklyTrainingDays: trainingDays.length,
     activeDaysThisWeek: weekDays.length,

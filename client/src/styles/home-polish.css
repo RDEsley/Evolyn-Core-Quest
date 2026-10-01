@@ -1,9 +1,71 @@
+.activities-today .evolyn-empty-state {
+  display: flex;
+  min-height: 15rem;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 1.75rem 1rem;
+  text-align: center;
+}
+
+.activities-today .evolyn-empty-state > div {
+  width: min(100%, 25rem);
+}
+
+.activities-today .evolyn-empty-state p {
+  display: block;
+  margin: .45rem auto 0;
+  line-height: 1.5;
+}
+
+.activities-today .evolyn-empty-state h3 {
+  line-height: 1.35;
+}
+
+.activities-today .evolyn-empty-state__art {
+  width: 4rem;
+  height: 4rem;
+  flex: none;
+}
+
+.activities-filter-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .55rem;
+  padding: 1.75rem 1rem;
+  text-align: center;
+  color: #60776c;
+}
+
+.activities-filter-empty strong { color: #214f39; font-size: .95rem; }
+.activities-filter-empty p { margin: 0; font-size: .8rem; }
+.activities-filter-empty button {
+  min-height: 2.75rem;
+  padding: .5rem .85rem;
+  border: 1px solid #cde2d6;
+  border-radius: .75rem;
+  color: #076f55;
+  background: #f6fcf8;
+  font-size: .8rem;
+  font-weight: 750;
+}
+.activities-filter-empty button:focus-visible { outline: 2px solid #07856e; outline-offset: 3px; }
+
+@media (max-width: 350px) and (max-height: 600px) {
+  .activities-page .activities-today .evolyn-empty-state { min-height: 12rem; gap: .8rem; padding: 1.2rem .75rem; }
+  .activities-page .activities-today .evolyn-empty-state__art { width: 3.25rem; height: 3.25rem; }
+  .activities-page .activities-today .evolyn-empty-state p { display: block; }
+}
+
 /* DaySummary — estados dinâmicos + ambient.
    Borda/radius/sombra cartoon vêm de .glass-card (mesmo chrome do Nível & XP).
    Backgrounds usam especificidade >= `.game-app .glass-card` (product-polish)
    para não perderem o gradient por tom. */
 
 .day-summary {
+  --summary-accent: #087f62;
   position: relative;
   overflow: hidden;
   padding: 1rem 1.05rem;
@@ -38,11 +100,12 @@
 }
 
 .game-app .day-summary.day-summary--morning {
+  --summary-accent: #946013;
   border-color: rgb(173 137 78 / 24%);
   background:
     radial-gradient(circle at 92% 0%, rgb(220 177 92 / 0.13), transparent 9rem),
     radial-gradient(circle at 0% 100%, rgb(235 215 171 / 0.18), transparent 10rem),
-    linear-gradient(155deg, #fffdf8 0%, #fbf7ee 48%, #faf6ef 100%);
+    linear-gradient(155deg, #fffbe9 0%, #fff2cc 48%, #fff9e8 100%);
 }
 .day-summary--morning .day-summary__ambient {
   background:
@@ -61,7 +124,7 @@
   background:
     radial-gradient(circle at 95% 0%, rgb(82 177 139 / 0.14), transparent 9rem),
     radial-gradient(circle at 0% 100%, rgb(91 171 148 / 0.08), transparent 10rem),
-    linear-gradient(150deg, #f4fbf7, #edf8f3 45%, #f7fbf9);
+    linear-gradient(150deg, #effff8, #d9f6e8 45%, #f0fcf6);
 }
 .day-summary--pending .day-summary__ambient {
   background:
@@ -70,11 +133,12 @@
 }
 
 .game-app .day-summary.day-summary--risk {
+  --summary-accent: #a3481e;
   border-color: rgb(185 109 67 / 28%);
   background:
     radial-gradient(circle at 95% 0%, rgb(218 139 91 / 0.16), transparent 9rem),
     radial-gradient(circle at 0% 100%, rgb(224 172 126 / 0.09), transparent 10rem),
-    linear-gradient(150deg, #fffaf6, #fbf3ec 42%, #faf7ef);
+    linear-gradient(150deg, #fff5e9, #ffe6d5 42%, #fff7ec);
 }
 .day-summary--risk .day-summary__ambient {
   background:
@@ -90,11 +154,12 @@
 
 .game-app .day-summary.day-summary--first_action,
 .game-app .day-summary.day-summary--progressing {
+  --summary-accent: #08796f;
   border-color: rgb(53 137 126 / 27%);
   background:
     radial-gradient(circle at 95% 0%, rgb(79 170 155 / 0.14), transparent 9rem),
     radial-gradient(circle at 0% 100%, rgb(103 178 184 / 0.08), transparent 10rem),
-    linear-gradient(150deg, #f2faf8, #ebf6f5 40%, #f6fbfa);
+    linear-gradient(150deg, #ebfff9, #d5f6ef 40%, #eefcf8);
 }
 .day-summary--first_action .day-summary__ambient,
 .day-summary--progressing .day-summary__ambient {
@@ -115,7 +180,7 @@
   background:
     radial-gradient(circle at 95% 0%, rgb(70 171 127 / 0.16), transparent 9rem),
     radial-gradient(circle at 0% 100%, rgb(125 193 157 / 0.09), transparent 10rem),
-    linear-gradient(150deg, #f1faf4, #e7f5ec 38%, #f6fbf8);
+    linear-gradient(150deg, #eaffef, #d5f5e0 38%, #edfcf3);
 }
 .day-summary--secured .day-summary__ambient {
   background:
@@ -130,12 +195,13 @@
 }
 
 .game-app .day-summary.day-summary--meta_full {
+  --summary-accent: #76519a;
   border-color: rgb(126 101 157 / 26%);
   background:
     radial-gradient(circle at 95% 0%, rgb(145 122 177 / 0.16), transparent 10rem),
     radial-gradient(circle at 0% 100%, rgb(191 133 164 / 0.07), transparent 11rem),
     radial-gradient(circle at 55% 90%, rgb(89 166 145 / 0.06), transparent 8rem),
-    linear-gradient(150deg, #faf8fc 0%, #f3eff8 38%, #f8f3f6 72%, #faf9fb 100%);
+    linear-gradient(150deg, #faf1ff 0%, #eadffa 38%, #fceaf3 72%, #fcf4fd 100%);
 }
 .day-summary--meta_full .day-summary__ambient {
   background:
@@ -164,8 +230,49 @@
   font-weight: 900;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #78716c;
+  color: #4f665c;
 }
+
+.day-summary__heading,
+.day-summary__footer,
+.day-summary__points {
+  position: relative;
+  z-index: 1;
+}
+
+.day-summary__heading { display: flex; align-items: center; gap: .5rem; }
+.day-summary__mark {
+  display: grid;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  color: var(--summary-accent);
+  border-radius: .7rem;
+  background: rgb(255 255 255 / 66%);
+}
+.day-summary__footer { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem 1rem; margin-top: .85rem; }
+.day-summary .day-summary__meta { display: flex; flex-wrap: wrap; flex: 1 1 12rem; gap: .35rem .75rem; margin: 0; color: #385649; font-size: .7rem; }
+.day-summary__meta span { display: inline-flex; align-items: center; gap: .25rem; }
+.day-summary__action {
+  display: inline-flex;
+  min-height: 2.75rem;
+  max-width: 100%;
+  align-items: center;
+  gap: .25rem;
+  padding: .5rem .7rem;
+  border: 1px solid rgb(255 255 255 / 72%);
+  border-radius: .8rem;
+  color: var(--summary-accent);
+  background: rgb(255 255 255 / 72%);
+  font-size: .75rem;
+  font-weight: 850;
+  text-decoration: none;
+}
+.day-summary__action svg { flex: none; }
+.day-summary__action:focus-visible { outline: 2px solid var(--summary-accent); outline-offset: 3px; }
+.day-summary__points { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem .6rem; margin: .75rem 0 0; padding-top: .65rem; border-top: 1px solid rgb(32 83 62 / 12%); color: #52685b; font-size: .7rem; }
+.day-summary__points strong { color: var(--summary-accent); font-weight: 800; }
 
 .day-summary--morning .day-summary__kicker { color: #8b682b; }
 .day-summary--pending .day-summary__kicker { color: #35765f; }
@@ -3400,7 +3507,13 @@
   box-shadow:
     0 4px 0 rgb(22 51 46 / 16%),
     0 12px 28px rgb(15 118 110 / 8%);
+  color: inherit;
+  text-decoration: none;
 }
+
+.home-quest-teaser:focus-visible { outline: 3px solid #07856e; outline-offset: 4px; }
+.home-quest-teaser--ready { border-color: #6eb596; background: linear-gradient(135deg, #e0f9e9, #f1fcf6 65%, #fff9e8); }
+.home-quest-teaser--ready .home-quest-teaser__icon { color: #08734f; }
 
 .home-quest-teaser__icon {
   flex-shrink: 0;
@@ -3427,9 +3540,7 @@
   font-weight: 800;
   color: #1c1917;
   line-height: 1.25;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .home-quest-teaser__bar {
@@ -3453,17 +3564,21 @@
   color: #78716c;
 }
 
-.home-quest-teaser__actions {
-  flex-shrink: 0;
-}
-
 .home-quest-teaser__link {
+  display: inline-flex;
+  flex: none;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  gap: .25rem;
   font-size: 0.68rem;
   font-weight: 800;
   color: #0e7490;
   text-decoration: none;
   white-space: nowrap;
 }
+
+.home-quest-teaser__link--ready { padding: .55rem .7rem; border-radius: .8rem; background: #08795f; color: #fff; }
 
 .home-quest-teaser__link:hover {
   text-decoration: underline;
@@ -3480,6 +3595,13 @@
 
 .home-quest-teaser--skeleton {
   pointer-events: none;
+}
+
+@media (max-width: 360px) {
+  .home-quest-teaser { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: .45rem .6rem; padding: .85rem; }
+  .home-quest-teaser__icon { margin-top: .1rem; }
+  .home-quest-teaser__link { grid-column: 2; justify-self: start; }
+  .day-summary { padding: .95rem; }
 }
 
 .home-quest-teaser__skel-icon {

@@ -39,6 +39,8 @@ export interface QuestContext {
   afternoonComplete: boolean;
   eveningComplete: boolean;
   trainedToday: boolean;
+  /** Dia Ativo persistido para hoje, incluindo alimentação e hidratação. */
+  activeToday?: boolean;
   trainingDayToday: boolean;
   weeklyTrainingDays: number;
   activeDaysThisWeek: number;
@@ -655,8 +657,7 @@ export function selectQuestsForUser(
       description: 'Faça qualquer ação válida hoje',
       goal: 1,
       xp: 10,
-      progress: (c) =>
-        c.activitiesCompletedToday > 0 || c.trainedToday || c.routinesCompletedToday > 0 ? 1 : 0,
+      progress: (c) => (c.activeToday ? 1 : 0),
     },
     {
       id: 'daily_open_evolyn',
@@ -665,8 +666,7 @@ export function selectQuestsForUser(
       description: 'Mantenha o ritmo — qualquer passo conta',
       goal: 1,
       xp: 10,
-      progress: (c) =>
-        c.activitiesCompletedToday > 0 || c.trainedToday || c.routinesCompletedToday > 0 ? 1 : 0,
+      progress: (c) => (c.activeToday ? 1 : 0),
     },
   ]);
 
@@ -730,8 +730,7 @@ export function resolveAssignedQuests(
     description: 'Faça qualquer ação válida hoje',
     goal: 1,
     xp: 10,
-    progress: (c) =>
-      c.activitiesCompletedToday > 0 || c.trainedToday || c.routinesCompletedToday > 0 ? 1 : 0,
+    progress: (c) => (c.activeToday ? 1 : 0),
   });
   byId.set('daily_open_evolyn', {
     id: 'daily_open_evolyn',
@@ -740,8 +739,7 @@ export function resolveAssignedQuests(
     description: 'Mantenha o ritmo — qualquer passo conta',
     goal: 1,
     xp: 10,
-    progress: (c) =>
-      c.activitiesCompletedToday > 0 || c.trainedToday || c.routinesCompletedToday > 0 ? 1 : 0,
+    progress: (c) => (c.activeToday ? 1 : 0),
   });
   byId.set('weekly_soft_active', {
     id: 'weekly_soft_active',
