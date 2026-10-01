@@ -1,45 +1,55 @@
 import {
-  ACTIVITY_DAILY_XP_CAP,
-  ACTIVITY_XP_FULL,
-  ACTIVITY_XP_MINIMUM,
+  ACTIVITY_META_POINTS_PER_ACTIVITY,
+  ACTIVITY_META_POINTS_TARGET,
+  ACTIVITY_NOTE_DAILY_XP_CAP,
+  ACTIVITY_XP_AFTER_HIGH_TIER,
+  ACTIVITY_XP_FULL_HIGH,
+  ACTIVITY_XP_HIGH_REWARD_COUNT,
+  ACTIVITY_XP_MINIMUM_HIGH,
+  QUICK_NOTE_META_POINTS,
+  QUICK_NOTE_XP,
+  computeActivityXpReward,
 } from '../economy/activity-xp.js';
 
-export { ACTIVITY_DAILY_XP_CAP, ACTIVITY_XP_FULL, ACTIVITY_XP_MINIMUM };
-
-/**
- * @deprecated Economy 2.0 — o teto passou a ser ACTIVITY_DAILY_XP_CAP (100 XP/dia).
- * Mantido só para imports legados; computeActivityReward não usa mais.
- */
-export const ACTIVITY_XP_DISTINCT_CAP = 4;
+export {
+  ACTIVITY_META_POINTS_PER_ACTIVITY,
+  ACTIVITY_META_POINTS_TARGET,
+  ACTIVITY_NOTE_DAILY_XP_CAP,
+  ACTIVITY_XP_AFTER_HIGH_TIER,
+  ACTIVITY_XP_FULL_HIGH,
+  ACTIVITY_XP_HIGH_REWARD_COUNT,
+  ACTIVITY_XP_MINIMUM_HIGH,
+  QUICK_NOTE_META_POINTS,
+  QUICK_NOTE_XP,
+};
 
 export const ROUTINE_BONUS_XP = 10;
 
 export interface ActivityRewardInput {
   kind: 'full' | 'minimum';
   alreadyCompletedToday: boolean;
-  /** @deprecated ignorado — pool diário de 100 XP no servidor. */
-  distinctXpActivitiesToday?: number;
+  distinctActivitiesToday?: number;
+  activityXpToday?: number;
+  routineBonusXp?: number;
 }
 
 export interface ActivityRewardResult {
   xp: number;
   leaves: number;
   firstOfDay: boolean;
+  routineBonusXp: number;
 }
 
-/**
- * XP bruto da atividade (antes do pool diário).
- * O teto ACTIVITY_DAILY_XP_CAP é aplicado em awardActivityXp no servidor.
- */
+/** Preview/helper que espelha o reward do servidor sem conceder economia no client. */
 export function computeActivityReward(input: ActivityRewardInput): ActivityRewardResult {
-  if (input.alreadyCompletedToday) {
-    return { xp: 0, leaves: 0, firstOfDay: false };
-  }
-  return {
-    xp: input.kind === 'minimum' ? ACTIVITY_XP_MINIMUM : ACTIVITY_XP_FULL,
-    leaves: 0,
-    firstOfDay: true,
-  };
+  const reward = computeActivityXpReward({
+    kind: input.kind,
+    alreadyRewardedToday: input.alreadyCompletedToday,
+    distinctActivitiesToday: input.distinctActivitiesToday ?? 0,
+    activityXpToday: input.activityXpToday ?? 0,
+    routineBonusXp: input.routineBonusXp,
+  });
+  return { xp: reward.xp, leaves: 0, firstOfDay: reward.firstOfDay, routineBonusXp: reward.routineBonusXp };
 }
 
 export function computeRoutineBonusXp(alreadyAwardedToday: boolean): number {

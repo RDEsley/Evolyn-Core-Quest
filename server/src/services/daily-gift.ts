@@ -4,7 +4,10 @@ import { User, sanitizeUser, type UserRecord } from '../domain/User.js';
 import type { UserMutable } from '../repositories/user-repository.js';
 import { COSMETICS, COSMETIC_BY_ID } from '../../../shared/cosmetics.js';
 import { ADMIN_MOLDURA_ID, FROZEN_STREAK_ITEM_ID, xpLevelFromTotal } from '../types/index.js';
-import { ACTIVITY_DAILY_XP_CAP } from '../../../shared/economy/activity-xp.js';
+import {
+  ACTIVITY_META_POINTS_TARGET,
+  ACTIVITY_NOTE_DAILY_XP_CAP,
+} from '../../../shared/economy/activity-xp.js';
 import {
   DAILY_GIFT_FROZEN_COUNT,
   DAILY_GIFT_GOLDEN_MAX,
@@ -22,13 +25,14 @@ import {
   awardGiftXp,
   grantGems,
   grantMoeda,
+  readActivityMetaPointsToday,
   readActivityXpToday,
 } from './economy.js';
 import { addInventoryItem } from './inventory.js';
 import { awardMoedaFromXpProgress, syncShopUnlocks } from './shop.js';
 import { getTodaySaoPaulo } from '../utils/timezone.js';
 
-export { ACTIVITY_DAILY_XP_CAP };
+export { ACTIVITY_META_POINTS_TARGET, ACTIVITY_NOTE_DAILY_XP_CAP };
 
 export interface DailyRewardClaimRow {
   user_id: string;
@@ -226,6 +230,10 @@ export async function maybeUnlockDailyGift(
   userId: string,
   dayKey: string = getTodaySaoPaulo(),
 ): Promise<DailyRewardClaimRow | null> {
+  const user = await User.findById(userId);
+  if (!user || dayKey !== getTodaySaoPaulo() || readActivityMetaPointsToday(user) < ACTIVITY_META_POINTS_TARGET) {
+    return null;
+  }
   const db = getSupabase();
   const now = new Date().toISOString();
   const { data, error } = await db
@@ -266,7 +274,9 @@ export async function getDailyGiftClaim(
 
 export interface DailyGiftStatus {
   day_key: string;
-  activity_xp_hoje: number;
+  activity_points_today: number;
+  activity_points_target: number;
+  activity_xp_today: number;
   activity_xp_cap: number;
   unlocked: boolean;
   claimed: boolean;
@@ -281,20 +291,24 @@ export async function getDailyGiftStatus(userId: string): Promise<DailyGiftStatu
 
   const dayKey = getTodaySaoPaulo();
   const activityXp = readActivityXpToday(user);
+  const activityPoints = readActivityMetaPointsToday(user);
   const claim = await getDailyGiftClaim(userId, dayKey);
 
-  if (!claim && activityXp >= ACTIVITY_DAILY_XP_CAP) {
+  if (!claim && activityPoints >= ACTIVITY_META_POINTS_TARGET) {
     await maybeUnlockDailyGift(userId, dayKey);
   }
   const refreshed = (await getDailyGiftClaim(userId, dayKey)) ?? claim;
+  const unlocked = Boolean(refreshed?.claimed_at || activityPoints >= ACTIVITY_META_POINTS_TARGET);
 
   return {
     day_key: dayKey,
-    activity_xp_hoje: activityXp,
-    activity_xp_cap: ACTIVITY_DAILY_XP_CAP,
-    unlocked: Boolean(refreshed),
+    activity_points_today: activityPoints,
+    activity_points_target: ACTIVITY_META_POINTS_TARGET,
+    activity_xp_today: activityXp,
+    activity_xp_cap: ACTIVITY_NOTE_DAILY_XP_CAP,
+    unlocked,
     claimed: Boolean(refreshed?.claimed_at),
-    unlocked_at: refreshed?.unlocked_at ?? null,
+    unlocked_at: unlocked ? refreshed?.unlocked_at ?? null : null,
     claimed_at: refreshed?.claimed_at ?? null,
     reward: refreshed?.reward_payload ?? null,
   };
@@ -311,10 +325,10 @@ export async function claimDailyGift(userId: string): Promise<{
   if (!user) throw Object.assign(new Error('Usuário não encontrado.'), { status: 404 });
 
   const dayKey = getTodaySaoPaulo();
-  const activityXp = readActivityXpToday(user);
+  const activityPoints = readActivityMetaPointsToday(user);
   const levelBefore = xpLevelFromTotal(user.gamificacao.nivel_xp);
-  if (activityXp < ACTIVITY_DAILY_XP_CAP) {
-    throw Object.assign(new Error('Presente ainda bloqueado — complete o pool de atividades.'), {
+  if (activityPoints < ACTIVITY_META_POINTS_TARGET) {
+    throw Object.assign(new Error('Presente ainda bloqueado — complete a Meta de Atividade.'), {
       status: 400,
     });
   }

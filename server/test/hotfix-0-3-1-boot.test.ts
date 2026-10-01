@@ -82,9 +82,9 @@ describe('hotfix 0.3.1 — white screen / BrowserRouter', () => {
   });
 
   it('meta orb target está na barra, não no gift CTA', () => {
-    const card = read('client/src/components/activities/DailyXpMetaCard.tsx');
-    expect(card).toMatch(/daily-xp-meta__bar-target[\s\S]*DAILY_XP_META_TARGET_ATTR/);
-    expect(card).not.toMatch(/gift-cta[\s\S]*DAILY_XP_META_TARGET_ATTR/);
+    const card = read('client/src/components/activities/DailyActivityMetaCard.tsx');
+    expect(card).toMatch(/daily-activity-meta__bar-target[\s\S]*ACTIVITY_META_TARGET_ATTR/);
+    expect(card).not.toMatch(/gift-cta[\s\S]*ACTIVITY_META_TARGET_ATTR/);
   });
 
   it('DailyGift usa leaf flight (não só pulse) e OpeningGift tem safety', () => {

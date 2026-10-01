@@ -13,7 +13,11 @@ import {
   archiveRoutine,
 } from '@/lib/api/activities';
 import { getInsights } from '@/lib/api/day';
-import { emitXpEarned, emitMetaOrb, type XpEarnedOriginRect } from '@/lib/xp-orbs';
+import {
+  emitXpEarned,
+  emitActivityMetaOrb,
+  type XpEarnedOriginRect,
+} from '@/lib/xp-orbs';
 import { playCompleteSet } from '@/lib/sounds';
 import { successHaptic } from '@/lib/platform/native-runtime';
 import { notificationScheduler } from '@/lib/platform/notification-scheduler';
@@ -28,8 +32,6 @@ import type { ActivityLogRecord, ActivityRecord, RoutineRecord } from '@shared/a
 import { insertActivityBySortOrder, resolveActivityCompletionFeedback, type EvolynInsight } from '@shared/activities';
 import { addDaysSaoPaulo, getTodaySaoPaulo } from '@shared/utils/timezone';
 import { App as CapApp } from '@capacitor/app';
-import { emitDailyXpUpdated } from '@/lib/daily-xp-events';
-import { ACTIVITY_DAILY_XP_CAP } from '@shared/economy/activity-xp';
 
 export function useActivitiesData() {
   const { markStreakSecuredToday } = useApp();
@@ -245,14 +247,6 @@ export function useActivitiesData() {
           markStreakSecuredToday(result.user);
         }
 
-        const dailyXpDetail = {
-          dayKey: result.log.day_key,
-          activityXp: result.user.xp_diario.activity_ganho_hoje ?? 0,
-          cap: ACTIVITY_DAILY_XP_CAP,
-        };
-
-        if (appliedUser) emitDailyXpUpdated(dailyXpDetail);
-
         if (result.log) {
           confirmedLogs.current.set(result.log.id, result.log);
           setLogs((prev) => {
@@ -269,12 +263,21 @@ export function useActivitiesData() {
           void successHaptic();
         }
         if (feedback.emitXpSoundToast) {
-          // UMA coreografia: XP → TopNavbar; bolinha roxa → Meta (atualiza no pouso).
-          emitXpEarned(result.xp_ganho, options?.origin, 'navbar');
-          // Snapshot diário só do applyUser mais recente — evita regressão A-tardio após B.
-          emitMetaOrb(result.xp_ganho, options?.origin);
+          // XP anima para a barra da conta; pontos seguem para a Meta em evento separado.
+          if (result.xp_ganho > 0) emitXpEarned(result.xp_ganho, options?.origin);
+          if (result.meta_points_gained > 0) {
+            emitActivityMetaOrb(result.meta_points_gained, options?.origin, {
+              dayKey: result.log.day_key,
+              activityPoints: result.activity_points_today,
+              target: result.activity_points_target,
+            });
+          }
           playCompleteSet();
-          const ganho = result.xp_ganho > 0 ? `+${result.xp_ganho} XP` : 'Registrado';
+          const rewards = [
+            result.xp_ganho > 0 ? `+${result.xp_ganho} XP` : null,
+            result.meta_points_gained > 0 ? `+${result.meta_points_gained} pts` : null,
+          ].filter(Boolean).join(' · ');
+          const ganho = rewards || 'Registrado';
           showGameToast(`${activity.name}: ${ganho}`, { variant: 'success' });
         }
 

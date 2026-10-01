@@ -27,6 +27,10 @@ export interface AdminTestCodeResponse {
     balanceAfter: number;
     source: 'admin_test';
   } | null;
+  activity_points_today?: number;
+  activity_points_target?: number;
+  activity_xp_today?: number;
+  activity_xp_cap?: number;
   daily_gift_ready?: boolean;
   mission_preview_id?: string | null;
   evolution_preview?: boolean;

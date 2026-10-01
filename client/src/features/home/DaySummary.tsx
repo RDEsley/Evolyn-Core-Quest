@@ -1,27 +1,21 @@
 import { useEffect, useMemo, useState } from 'react';
 import { countDaySummaryActions } from '@shared/home/day-summary-actions';
 import { getHourSaoPaulo } from '@shared/utils/timezone';
+import { ACTIVITY_META_POINTS_TARGET } from '@shared/economy/activity-xp';
 import type { DaySnapshot } from '@/lib/api/day';
 
-type DaySummaryTone =
-  | 'morning'
-  | 'pending'
-  | 'risk'
-  | 'first_action'
-  | 'progressing'
-  | 'secured'
-  | 'meta_full';
+type DaySummaryTone = 'morning' | 'pending' | 'risk' | 'first_action' | 'progressing' | 'secured' | 'meta_full';
 
 function resolveTone(input: {
   diaAtivo: boolean;
   hour: number;
   actionsDone: number;
   treinoHoje: boolean;
-  activityXp: number;
-  activityCap: number;
+  activityPoints: number;
+  activityTarget: number;
 }): DaySummaryTone {
-  const { diaAtivo, hour, actionsDone, treinoHoje, activityXp, activityCap } = input;
-  if (activityCap > 0 && activityXp >= activityCap) return 'meta_full';
+  const { diaAtivo, hour, actionsDone, treinoHoje, activityPoints, activityTarget } = input;
+  if (activityTarget > 0 && activityPoints >= activityTarget) return 'meta_full';
   if (diaAtivo && (actionsDone >= 3 || treinoHoje)) return 'secured';
   if (actionsDone >= 2 || (diaAtivo && actionsDone >= 1)) return 'progressing';
   if (actionsDone === 1 || (diaAtivo && actionsDone === 0 && treinoHoje)) return 'first_action';
@@ -36,25 +30,21 @@ function buildCopy(
   actionsDone: number,
   treinoHoje: boolean,
   giftReady: boolean,
-  activityXp: number,
-  activityCap: number,
-): {
-  kicker: string;
-  title: string;
-  hint: string;
-} {
+  activityPoints: number,
+  activityTarget: number,
+): { kicker: string; title: string; hint: string } {
   switch (tone) {
     case 'morning':
       return {
         kicker: 'Bom dia',
         title: 'O dia ainda está aberto.',
-        hint: 'Uma ação válida (atividade, check ou treino) já garante o Dia Ativo.',
+        hint: 'Uma atividade, Nota Rápida ou treino válido já garante o Dia Ativo.',
       };
     case 'pending':
       return {
         kicker: 'Ainda dá tempo',
         title: 'Nenhuma ação registrada ainda.',
-        hint: 'Atividade, check ou treino — qualquer ação válida planta a sequência.',
+        hint: 'Atividade, Nota Rápida ou treino — qualquer ação válida planta a sequência.',
       };
     case 'risk':
       return {
@@ -66,39 +56,34 @@ function buildCopy(
       return {
         kicker: 'Primeiro passo',
         title: treinoHoje ? 'Treino registrado hoje.' : 'Você já começou o dia.',
-        hint: `Dia Ativo em andamento — o pool de atividades segue à parte (até ${activityCap} XP).`,
+        hint: 'Dia Ativo em andamento. A Meta de Atividade segue separada do XP.',
       };
     case 'progressing':
       return {
         kicker: 'Em movimento',
-        title:
-          actionsDone === 1
-            ? '1 ação concluída hoje.'
-            : `${actionsDone} ações concluídas hoje.`,
+        title: actionsDone === 1 ? '1 ação concluída hoje.' : `${actionsDone} ações concluídas hoje.`,
         hint: treinoHoje
-          ? 'Treino fora do pool de atividades. Continue quando fizer sentido.'
-          : `Meta de atividades: ${activityXp}/${activityCap} XP · libera o Presente Diário.`,
+          ? 'Treino registrado. Continue quando fizer sentido.'
+          : `Meta de Atividade: ${activityPoints}/${activityTarget} pontos · libera o Presente Diário.`,
       };
     case 'meta_full':
       return {
-        kicker: 'Metas de Atividade',
-        title: giftReady ? 'Presente Diário liberado.' : 'Pool de atividades completo.',
+        kicker: 'Meta de Atividade',
+        title: giftReady ? 'Presente Diário liberado.' : 'Meta de Atividade completa.',
         hint: giftReady
-          ? 'Resgate o presente quando quiser. Treinos e missões continuam fora deste teto.'
-          : 'Presente já resgatado. Treinos e missões continuam fora deste teto.',
+          ? 'Resgate o presente quando quiser. XP é contabilizado à parte.'
+          : 'Presente já resgatado hoje. XP é contabilizado à parte.',
       };
     case 'secured':
     default:
       return {
         kicker: 'Dia ativo garantido',
-        title:
-          actionsDone > 0
-            ? `${actionsDone} ação${actionsDone === 1 ? '' : 'ões'} · sequência segura.`
-            : 'Sequência do dia garantida.',
-        hint:
-          activityXp > 0
-            ? `Meta de atividades: ${activityXp}/${activityCap} XP · Presente Diário ao completar.`
-            : 'Pode seguir no seu ritmo — a sequência está segura.',
+        title: actionsDone > 0
+          ? `${actionsDone} ação${actionsDone === 1 ? '' : 'ões'} · sequência segura.`
+          : 'Sequência do dia garantida.',
+        hint: activityPoints > 0
+          ? `Meta de Atividade: ${activityPoints}/${activityTarget} pontos · Presente Diário ao completar.`
+          : 'Pode seguir no seu ritmo — a sequência está segura.',
       };
   }
 }
@@ -122,34 +107,22 @@ export function DaySummary({
   }, []);
 
   const actionsDone = useMemo(() => countDaySummaryActions(day), [day]);
-
-  const activityXp = day?.activity_xp_hoje ?? 0;
-  const activityCap = day?.activity_xp_cap ?? 250;
+  const activityPoints = day?.activity_points_today ?? 0;
+  const activityTarget = day?.activity_points_target ?? ACTIVITY_META_POINTS_TARGET;
   const treinoHoje = Boolean(day?.treino_hoje);
   const giftReady = Boolean(day?.daily_gift_ready);
-
   const tone = useMemo(
-    () =>
-      resolveTone({
-        diaAtivo,
-        hour,
-        actionsDone,
-        treinoHoje,
-        activityXp,
-        activityCap,
-      }),
-    [actionsDone, activityCap, activityXp, diaAtivo, hour, treinoHoje],
+    () => resolveTone({ diaAtivo, hour, actionsDone, treinoHoje, activityPoints, activityTarget }),
+    [actionsDone, activityPoints, activityTarget, diaAtivo, hour, treinoHoje],
   );
-  const copy = buildCopy(tone, actionsDone, treinoHoje, giftReady, activityXp, activityCap);
+  const copy = buildCopy(tone, actionsDone, treinoHoje, giftReady, activityPoints, activityTarget);
 
   return (
     <section className={`day-summary glass-card day-summary--${tone}`} aria-live="polite">
       <div className="day-summary__ambient" aria-hidden />
       <p className="day-summary__kicker">{copy.kicker}</p>
       <h2 className="day-summary__title">{copy.title}</h2>
-      <p className="day-summary__meta">
-        Sequência {streak} · {xpHoje} XP hoje
-      </p>
+      <p className="day-summary__meta">Sequência {streak} · {xpHoje} XP hoje</p>
       <p className="day-summary__hint">{copy.hint}</p>
     </section>
   );

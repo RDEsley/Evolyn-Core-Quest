@@ -135,6 +135,7 @@ export function resetXpDiarioIfNeeded(user: UserRecord): boolean {
       ganho_hoje: 0,
       data_reset: today,
       activity_ganho_hoje: 0,
+      activity_pontos_hoje: 0,
       workout_awarded_today: false,
       workout_reward_xp: undefined,
       note_rewarded_ids: [],
@@ -146,6 +147,9 @@ export function resetXpDiarioIfNeeded(user: UserRecord): boolean {
   }
   if (typeof user.xp_diario.activity_ganho_hoje !== 'number') {
     user.xp_diario.activity_ganho_hoje = 0;
+  }
+  if (typeof user.xp_diario.activity_pontos_hoje !== 'number') {
+    user.xp_diario.activity_pontos_hoje = 0;
   }
   if (typeof user.xp_diario.workout_awarded_today !== 'boolean') {
     user.xp_diario.workout_awarded_today = false;

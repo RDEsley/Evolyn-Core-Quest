@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ACTIVITY_DAILY_XP_CAP,
-  ACTIVITY_XP_FULL,
-  ACTIVITY_XP_MINIMUM,
+  ACTIVITY_NOTE_DAILY_XP_CAP,
+  ACTIVITY_META_POINTS_TARGET,
+  ACTIVITY_META_POINTS_PER_ACTIVITY,
+  QUICK_NOTE_META_POINTS,
+  QUICK_NOTE_XP,
   WORKOUT_DAILY_XP,
 } from '../../shared/economy/activity-xp.js';
 import { computeActivityReward } from '../../shared/activities/rewards.js';
-import { NOTA_XP_POR_CHECK } from '../../shared/bloco-notas.js';
 import {
   DAILY_GIFT_BANDS,
   dailyGiftTypeFromRoll,
@@ -15,7 +16,8 @@ import {
 } from '../../shared/economy/daily-gift.js';
 import {
   awardActivityXp,
-  awardNoteXp,
+  awardActivityMetaPoints,
+  awardQuickNoteReward,
   awardWorkoutDailyXp,
 } from '../src/services/economy.js';
 import {
@@ -66,33 +68,29 @@ function makeUser(overrides: Partial<UserRecord> = {}): UserRecord {
   } as UserRecord;
 }
 
-describe('Economy 2.0 — activity pool', () => {
-  it('paga 20 XP full e 10 mínimo', () => {
-    expect(
-      computeActivityReward({ kind: 'full', alreadyCompletedToday: false }).xp,
-    ).toBe(ACTIVITY_XP_FULL);
-    expect(
-      computeActivityReward({ kind: 'minimum', alreadyCompletedToday: false }).xp,
-    ).toBe(ACTIVITY_XP_MINIMUM);
-    expect(ACTIVITY_XP_FULL).toBe(20);
-    expect(ACTIVITY_XP_MINIMUM).toBe(10);
-    expect(ACTIVITY_DAILY_XP_CAP).toBe(100);
+describe('Activity Meta and XP are independent', () => {
+  it('uses 50/25 XP for the first five distinct activities and 5 XP after that', () => {
+    expect(computeActivityReward({ kind: 'full', alreadyCompletedToday: false, distinctActivitiesToday: 0 }).xp).toBe(50);
+    expect(computeActivityReward({ kind: 'minimum', alreadyCompletedToday: false, distinctActivitiesToday: 0 }).xp).toBe(25);
+    expect(computeActivityReward({ kind: 'full', alreadyCompletedToday: false, distinctActivitiesToday: 5 }).xp).toBe(5);
+    expect(computeActivityReward({ kind: 'minimum', alreadyCompletedToday: false, distinctActivitiesToday: 5 }).xp).toBe(5);
+    expect(ACTIVITY_NOTE_DAILY_XP_CAP).toBe(500);
+    expect(ACTIVITY_META_POINTS_TARGET).toBe(100);
   });
 
-  it('enche o pool de atividade até o teto; depois = 0', () => {
+  it('clamps activity Meta points independently from XP', () => {
     const user = makeUser();
-    let total = 0;
     for (let i = 0; i < 5; i += 1) {
-      total += awardActivityXp(user, ACTIVITY_XP_FULL);
+      expect(awardActivityMetaPoints(user, ACTIVITY_META_POINTS_PER_ACTIVITY)).toBe(20);
+      awardActivityXp(user, 50);
     }
-    expect(total).toBe(ACTIVITY_DAILY_XP_CAP);
-    expect(awardActivityXp(user, ACTIVITY_XP_FULL)).toBe(0);
-    expect(user.xp_diario.activity_ganho_hoje).toBe(ACTIVITY_DAILY_XP_CAP);
-    expect(awardActivityXp(user, ACTIVITY_XP_FULL)).toBe(0);
-    expect(user.gamificacao.nivel_xp).toBe(ACTIVITY_DAILY_XP_CAP);
+    expect(user.xp_diario.activity_pontos_hoje).toBe(100);
+    expect(user.xp_diario.activity_ganho_hoje).toBe(250);
+    expect(awardActivityMetaPoints(user, ACTIVITY_META_POINTS_PER_ACTIVITY)).toBe(0);
+    expect(awardActivityXp(user, 5)).toBe(5);
   });
 
-  it('não confunde pool de atividade com treino', () => {
+  it('keeps workout XP outside the activity pool', () => {
     const user = makeUser();
     expect(awardWorkoutDailyXp(user)).toBe(WORKOUT_DAILY_XP);
     expect(user.xp_diario.activity_ganho_hoje).toBe(0);
@@ -102,19 +100,19 @@ describe('Economy 2.0 — activity pool', () => {
     expect(user.xp_diario.activity_ganho_hoje).toBe(50);
   });
 });
-
-describe('Economy 2.0 — lembretes (nota)', () => {
-  it('dá 1 XP e não farm por toggle do mesmo id', () => {
-    expect(NOTA_XP_POR_CHECK).toBe(1);
+describe('Quick Notes reward XP and Meta points once per item/day', () => {
+  it('awards five XP and five points once, and does not farm on toggle', () => {
     const user = makeUser();
-    expect(awardNoteXp(user, 'nota-1')).toBe(1);
-    expect(awardNoteXp(user, 'nota-1')).toBe(0);
-    expect(awardNoteXp(user, 'nota-2')).toBe(1);
-    expect(user.xp_diario.note_rewarded_ids).toEqual(['nota-1', 'nota-2']);
-    expect(user.xp_diario.activity_ganho_hoje).toBe(2);
+    expect(QUICK_NOTE_XP).toBe(5);
+    expect(QUICK_NOTE_META_POINTS).toBe(5);
+    expect(awardQuickNoteReward(user, 'note-1')).toEqual({ xp: 5, metaPoints: 5 });
+    expect(awardQuickNoteReward(user, 'note-1')).toEqual({ xp: 0, metaPoints: 0 });
+    expect(awardQuickNoteReward(user, 'note-2')).toEqual({ xp: 5, metaPoints: 5 });
+    expect(user.xp_diario.note_rewarded_ids).toEqual(['note-1', 'note-2']);
+    expect(user.xp_diario.activity_ganho_hoje).toBe(10);
+    expect(user.xp_diario.activity_pontos_hoje).toBe(10);
   });
 });
-
 describe('Economy 2.0 — treino diário', () => {
   it('primeiro treino 100 XP; segundo 0', () => {
     const user = makeUser();
@@ -202,10 +200,10 @@ describe('Economy 2.0 — presente diário RNG', () => {
 
   it('apply concede XP/folhas/gems/frozen/cosmetic sem consumir pool de atividade', () => {
     const user = makeUser();
-    user.xp_diario.activity_ganho_hoje = ACTIVITY_DAILY_XP_CAP;
+    user.xp_diario.activity_ganho_hoje = ACTIVITY_NOTE_DAILY_XP_CAP;
     applyDailyGiftReward(user as never, { type: 'xp', xp: 35 });
     expect(user.gamificacao.nivel_xp).toBe(35);
-    expect(user.xp_diario.activity_ganho_hoje).toBe(ACTIVITY_DAILY_XP_CAP);
+    expect(user.xp_diario.activity_ganho_hoje).toBe(ACTIVITY_NOTE_DAILY_XP_CAP);
 
     applyDailyGiftReward(user as never, { type: 'leaves', leaves: 20 });
     expect(user.cosmeticos.moedas).toBe(20);

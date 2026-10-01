@@ -50,18 +50,23 @@ describe('native reminder schedule packing', () => {
   });
 });
 
-describe('activity xp 20 / cap 100', () => {
-  it('shared e migration usam 20 XP full e teto 100', () => {
-    expect(read('shared/economy/activity-xp.ts')).toContain('ACTIVITY_XP_FULL = 20');
-    expect(read('shared/economy/activity-xp.ts')).toContain('ACTIVITY_DAILY_XP_CAP = 100');
-    expect(read('supabase/migrations/20260911163250_activity_xp_full_30_recorded.sql')).toMatch(
-      /else 30 end/,
-    );
-    expect(read('supabase/migrations/20260915171654_activity_xp_20_cap_100.sql')).toMatch(
-      /else 20 end/,
-    );
-    expect(read('supabase/migrations/20260915171654_activity_xp_20_cap_100.sql')).toContain(
-      '100 - v_used',
-    );
+describe('Activity Meta points migration', () => {
+  it('separates the 100 point gift goal from the 500 XP activity pool', () => {
+    const economy = read('shared/economy/activity-xp.ts');
+    const migration = read('supabase/migrations/20261001042128_activity_meta_points_xp_separation.sql');
+    expect(economy).toContain('ACTIVITY_META_POINTS_TARGET = 100');
+    expect(economy).toContain('ACTIVITY_NOTE_DAILY_XP_CAP = 500');
+    expect(migration).toContain("'activity_pontos_hoje'");
+    expect(migration).toContain('500 - v_activity_used');
+    expect(migration).toContain('award_quick_note_atomic');
+    expect(migration).toContain('execute_admin_activity_meta_test_code');
+    expect(migration).toContain('execute_admin_reset_test_code');
+
+    const claim = migration.slice(migration.indexOf('create or replace function public.evolyn_claim_daily_gift_atomic_impl'));
+    expect(claim).toMatch(/activity_pontos_hoje[\s\S]{0,180}100/);
+    expect(claim).toContain("message = 'daily_gift_locked'");
+
+    // Applied migrations remain historical; the new migration owns the changed rules.
+    expect(read('supabase/migrations/20260915171654_activity_xp_20_cap_100.sql')).toContain('100 - v_used');
   });
 });

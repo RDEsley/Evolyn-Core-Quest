@@ -1,12 +1,14 @@
 import type { UserPreferencias } from './types/index.js';
+import { QUICK_NOTE_XP } from './economy/activity-xp.js';
+
+export { QUICK_NOTE_XP };
 
 /**
  * Lembretes (ex-"Bloco de Notas"): lista de tarefas livre da seção
  * Atividades — não é sobre bem-estar como as Atividades, é uma lista de
  * qualquer coisa que o jogador queira anotar (afazeres do dia, lista de
- * compras, lembretes...). Nunca sustenta streak; cada item concluído dá
- * `NOTA_XP_POR_CHECK` XP (pool de atividades Economy 2.0), sem toast/aviso —
- * a recompensa "visível" aqui é só a satisfação de riscar o item.
+ * compras, lembretes...). Nunca sustenta streak; a recompensa é aplicada uma
+ * vez por id/dia pelo servidor e é separada entre XP e Pontos da Meta.
  */
 export interface NotaItem {
   id: string;
@@ -21,12 +23,6 @@ export const NOTA_TEXTO_MAX = 140;
 export const BLOCO_NOTAS_MAX = 60;
 export const BLOCO_NOTAS_LIMITE_MSG =
   'Limite de itens atingido. Limpe alguns para adicionar outros.';
-/**
- * XP silencioso por lembrete concluído (Economy 2.0).
- * Consome o pool de atividades (ACTIVITY_DAILY_XP_CAP); 1 id só recompensa 1×/dia.
- */
-export const NOTA_XP_POR_CHECK = 1;
-
 function sanitizeNota(entry: unknown): NotaItem | null {
   if (!entry || typeof entry !== 'object') return null;
   const item = entry as Partial<NotaItem>;

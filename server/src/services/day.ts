@@ -28,9 +28,12 @@ import { periodFromHour } from '../../../shared/activities/schedule.js';
 import { selectQuestsForUser, type QuestContext } from '../../../shared/quests/catalog.js';
 import { FoodLogs, NutritionProfiles } from '../repositories/nutrition-repository.js';
 import { readMyPlantQuestProgress } from './quest-myplant-progress.js';
-import { ACTIVITY_DAILY_XP_CAP } from '../../../shared/economy/activity-xp.js';
+import {
+  ACTIVITY_META_POINTS_TARGET,
+  ACTIVITY_NOTE_DAILY_XP_CAP,
+} from '../../../shared/economy/activity-xp.js';
 import { getDailyGiftClaim, maybeUnlockDailyGift } from './daily-gift.js';
-import { readActivityXpToday } from './economy.js';
+import { readActivityMetaPointsToday, readActivityXpToday } from './economy.js';
 import { listQuestsForUser, type QuestStatus } from './quests.js';
 
 function pickFeaturedQuest(quests: QuestStatus[]): QuestStatus | null {
@@ -323,12 +326,13 @@ export async function getDaySnapshot(userId: string) {
   });
 
   const activityXp = readActivityXpToday(user);
-  if (activityXp >= ACTIVITY_DAILY_XP_CAP) {
+  const activityPoints = readActivityMetaPointsToday(user);
+  if (activityPoints >= ACTIVITY_META_POINTS_TARGET) {
     await maybeUnlockDailyGift(userId, today);
   }
   const giftClaim = await getDailyGiftClaim(userId, today);
   const dailyGiftReady = Boolean(
-    (giftClaim || activityXp >= ACTIVITY_DAILY_XP_CAP) && !giftClaim?.claimed_at,
+    activityPoints >= ACTIVITY_META_POINTS_TARGET && !giftClaim?.claimed_at,
   );
 
   // Missão em destaque para a Home — mesma autoridade de assignments/claims
@@ -348,8 +352,10 @@ export async function getDaySnapshot(userId: string) {
     streak_atual: user.gamificacao.streak_atual,
     streak_maior: user.gamificacao.streak_maior,
     xp_hoje: user.xp_diario?.ganho_hoje ?? 0,
-    activity_xp_hoje: activityXp,
-    activity_xp_cap: ACTIVITY_DAILY_XP_CAP,
+    activity_points_today: activityPoints,
+    activity_points_target: ACTIVITY_META_POINTS_TARGET,
+    activity_xp_today: activityXp,
+    activity_xp_cap: ACTIVITY_NOTE_DAILY_XP_CAP,
     daily_gift_ready: dailyGiftReady,
     featured_quest,
     treino_hoje: treinoHoje,

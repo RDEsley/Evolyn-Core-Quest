@@ -41,27 +41,27 @@ describe('recompensas de atividade anti-farm', () => {
         kind: 'full',
         alreadyCompletedToday: false,
       }).xp,
-    ).toBe(20);
+    ).toBe(50);
     expect(
       computeActivityReward({
         kind: 'minimum',
         alreadyCompletedToday: false,
       }).xp,
-    ).toBe(10);
+    ).toBe(25);
     expect(
       computeActivityReward({
         kind: 'full',
         alreadyCompletedToday: true,
       }).xp,
     ).toBe(0);
-    // distinct cap removido — mesmo com 4+ distinct, o bruto ainda é 20 (pool no server).
+    // A sexta atividade elegível passa para a faixa de 5 XP.
     expect(
       computeActivityReward({
         kind: 'full',
         alreadyCompletedToday: false,
-        distinctXpActivitiesToday: 99,
+        distinctActivitiesToday: 99,
       }).xp,
-    ).toBe(20);
+    ).toBe(5);
   });
 });
 

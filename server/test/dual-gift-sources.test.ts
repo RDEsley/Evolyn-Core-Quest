@@ -25,12 +25,12 @@ describe('dual gift sources (daily_goal vs nutrition_day)', () => {
     expect(floating).toContain('reduceMotion');
   });
 
-  it('DailyXpMetaCard claimed gift is non-interactive / desaturated', () => {
-    const card = readSrc('client/src/components/activities/DailyXpMetaCard.tsx');
+  it('DailyActivityMetaCard claimed gift is non-interactive / desaturated', () => {
+    const card = readSrc('client/src/components/activities/DailyActivityMetaCard.tsx');
     const css = readSrc('client/src/styles/daily-gift.css');
     expect(card).toContain('is-gift-claimed');
     expect(card).toMatch(/disabled=\{[^}]*claimed/);
-    expect(css).toMatch(/\.daily-xp-meta__gift-cta\.is-claimed[\s\S]*grayscale|saturate|pointer-events/);
+    expect(css).toMatch(/\.daily-activity-meta__gift-cta\.is-claimed[\s\S]*grayscale|saturate|pointer-events/);
   });
 
   it('NutritionMealProgress uses shared gift open + independent claimed event', () => {

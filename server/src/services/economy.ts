@@ -12,13 +12,17 @@ import {
   xpLevelFromTotal,
 } from '../types/index.js';
 import {
-  ACTIVITY_DAILY_XP_CAP,
+  ACTIVITY_META_POINTS_PER_ACTIVITY,
+  ACTIVITY_META_POINTS_TARGET,
+  ACTIVITY_NOTE_DAILY_XP_CAP,
   WORKOUT_DAILY_XP,
   WORKOUT_DAILY_XP_MAX,
   WORKOUT_DAILY_XP_MIN,
+  QUICK_NOTE_META_POINTS,
+  QUICK_NOTE_XP,
+  computeQuickNoteReward,
 } from '../../../shared/economy/activity-xp.js';
 import { isValidDailyWorkoutXp } from '../../../shared/economy/workout-xp.js';
-import { NOTA_XP_POR_CHECK } from '../../../shared/bloco-notas.js';
 import { resetXpDiarioIfNeeded } from './gamification.js';
 import { addWeeklyMoedas, addWeeklyXp } from './weekly-stats.js';
 
@@ -87,6 +91,9 @@ function ensureActivityPoolFields(user: UserRecord): void {
   if (typeof user.xp_diario.activity_ganho_hoje !== 'number') {
     user.xp_diario.activity_ganho_hoje = 0;
   }
+  if (typeof user.xp_diario.activity_pontos_hoje !== 'number') {
+    user.xp_diario.activity_pontos_hoje = 0;
+  }
   if (typeof user.xp_diario.workout_awarded_today !== 'boolean') {
     user.xp_diario.workout_awarded_today = false;
   }
@@ -147,15 +154,14 @@ export function awardDailyXp(user: UserRecord, amount: number): number {
 }
 
 /**
- * Economy 2.0 — XP de Atividades / Checks / bônus de rotina.
- * Consome `activity_ganho_hoje` até ACTIVITY_DAILY_XP_CAP (100).
+ * XP interno de Atividades, Notas Rápidas e bônus de rotina (teto diário 500).
  */
 export function awardActivityXp(user: UserRecord, amount: number): number {
   if (amount <= 0) return 0;
   ensureActivityPoolFields(user);
 
-  const used = user.xp_diario.activity_ganho_hoje ?? 0;
-  const remaining = Math.max(0, ACTIVITY_DAILY_XP_CAP - used);
+  const used = readActivityXpToday(user);
+  const remaining = Math.max(0, ACTIVITY_NOTE_DAILY_XP_CAP - used);
   const awarded = Math.min(amount, remaining);
   if (awarded <= 0) return 0;
 
@@ -165,11 +171,29 @@ export function awardActivityXp(user: UserRecord, amount: number): number {
 
 export function readActivityXpToday(user: UserRecord): number {
   ensureActivityPoolFields(user);
-  return user.xp_diario.activity_ganho_hoje ?? 0;
+  const activityXp = Math.max(
+    0,
+    Math.min(ACTIVITY_NOTE_DAILY_XP_CAP, Math.floor(user.xp_diario.activity_ganho_hoje ?? 0)),
+  );
+  user.xp_diario.activity_ganho_hoje = activityXp;
+  return activityXp;
+}
+
+export function readActivityMetaPointsToday(user: UserRecord): number {
+  ensureActivityPoolFields(user);
+  return Math.max(0, Math.min(ACTIVITY_META_POINTS_TARGET, user.xp_diario.activity_pontos_hoje ?? 0));
+}
+
+export function awardActivityMetaPoints(user: UserRecord, amount = ACTIVITY_META_POINTS_PER_ACTIVITY): number {
+  ensureActivityPoolFields(user);
+  const current = readActivityMetaPointsToday(user);
+  const awarded = Math.min(Math.max(0, Math.floor(amount)), Math.max(0, ACTIVITY_META_POINTS_TARGET - current));
+  user.xp_diario.activity_pontos_hoje = current + awarded;
+  return awarded;
 }
 
 export function activityPoolRemaining(user: UserRecord): number {
-  return Math.max(0, ACTIVITY_DAILY_XP_CAP - readActivityXpToday(user));
+  return Math.max(0, ACTIVITY_NOTE_DAILY_XP_CAP - readActivityXpToday(user));
 }
 
 /**
@@ -188,20 +212,24 @@ export function awardWorkoutDailyXp(user: UserRecord, xpAmount?: number): number
 }
 
 /**
- * Economy 2.0 — XP de Lembrete (1 XP / item / dia). Anti-farm por id.
- * Retorna 0 se já recompensado hoje ou pool esgotado.
+ * Modelo em memória usado pelos testes da regra; produção usa a RPC atômica
+ * `award_quick_note_atomic` para gravar XP, pontos e id em uma transação.
  */
-export function awardNoteXp(user: UserRecord, itemId: string): number {
+export function awardQuickNoteReward(user: UserRecord, itemId: string): { xp: number; metaPoints: number } {
   const id = String(itemId ?? '').trim();
-  if (!id) return 0;
+  if (!id) return { xp: 0, metaPoints: 0 };
   ensureActivityPoolFields(user);
   const rewarded = user.xp_diario.note_rewarded_ids ?? [];
-  if (rewarded.includes(id)) return 0;
-  const awarded = awardActivityXp(user, NOTA_XP_POR_CHECK);
-  if (awarded > 0) {
-    user.xp_diario.note_rewarded_ids = [...rewarded, id];
-  }
-  return awarded;
+  const result = computeQuickNoteReward({
+    alreadyRewardedToday: rewarded.includes(id),
+    activityXpToday: readActivityXpToday(user),
+    activityPointsToday: readActivityMetaPointsToday(user),
+  });
+  if (rewarded.includes(id)) return result;
+  const xp = awardActivityXp(user, QUICK_NOTE_XP);
+  const metaPoints = awardActivityMetaPoints(user, QUICK_NOTE_META_POINTS);
+  user.xp_diario.note_rewarded_ids = [...rewarded, id];
+  return { xp, metaPoints };
 }
 
 /** @deprecated Economy 2.0 — treino usa awardWorkoutDailyXp (fixo 100 XP). */
@@ -309,4 +337,4 @@ export function awardGiftXp(user: UserRecord, amount: number): number {
   return creditXp(user, amount);
 }
 
-export { ACTIVITY_DAILY_XP_CAP, WORKOUT_DAILY_XP, WORKOUT_DAILY_XP_MIN, WORKOUT_DAILY_XP_MAX };
+export { ACTIVITY_META_POINTS_TARGET, ACTIVITY_NOTE_DAILY_XP_CAP, WORKOUT_DAILY_XP, WORKOUT_DAILY_XP_MIN, WORKOUT_DAILY_XP_MAX };

@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const rpc = vi.fn();
 const findUser = vi.fn();
 const findLog = vi.fn();
-const totalXpOnDay = vi.fn();
 const recordAction = vi.fn();
 const unlockGift = vi.fn();
 const syncGamification = vi.fn();
@@ -19,7 +18,6 @@ vi.mock('../src/repositories/activities-repository.js', () => ({
   },
   ActivityLogs: {
     findByClientCompletion: findLog,
-    totalXpOnDay,
   },
 }));
 vi.mock('../src/services/active-day.js', () => ({
@@ -94,7 +92,6 @@ describe('completeActivity resume de efeitos derivados', () => {
     xpCredits = 0;
     findUser.mockImplementation(async () => user);
     findLog.mockImplementation(async () => (persisted ? makeLog() : null));
-    totalXpOnDay.mockResolvedValue(25);
     recordAction.mockResolvedValue({ created_day: false, source_added: false });
     unlockGift.mockResolvedValue(null);
     syncGamification.mockImplementation(async () => user);
@@ -102,9 +99,23 @@ describe('completeActivity resume de efeitos derivados', () => {
       if (!persisted) {
         persisted = true;
         xpCredits += 25;
-        return { data: { status: 'awarded', xp: 25, routine_bonus_xp: 0 }, error: null };
+        return {
+          data: {
+            status: 'awarded', xp: 25, routine_bonus_xp: 0,
+            meta_points_gained: 20, activity_points_today: 20, activity_points_target: 100,
+            activity_xp_today: 25, activity_xp_cap: 500,
+          },
+          error: null,
+        };
       }
-      return { data: { status: 'duplicate', log: makeLog() }, error: null };
+      return {
+        data: {
+          status: 'duplicate', log: makeLog(), meta_points_gained: 0,
+          activity_points_today: 20, activity_points_target: 100,
+          activity_xp_today: 25, activity_xp_cap: 500,
+        },
+        error: null,
+      };
     });
   });
 
@@ -142,7 +153,7 @@ describe('completeActivity resume de efeitos derivados', () => {
     recordAction
       .mockResolvedValueOnce({ created_day: true, source_added: true })
       .mockResolvedValueOnce({ created_day: false, source_added: false });
-    totalXpOnDay.mockRejectedValueOnce(new Error('after-active-day'));
+    syncGamification.mockRejectedValueOnce(new Error('after-active-day'));
 
     await expect(completeActivity('user-1', input())).rejects.toThrow('after-active-day');
     const retried = await completeActivity('user-1', input());
@@ -152,7 +163,28 @@ describe('completeActivity resume de efeitos derivados', () => {
   });
 
   it('reconcilia o Presente Diário elegível após retry duplicate', async () => {
-    totalXpOnDay.mockResolvedValue(100);
+    rpc.mockImplementation(async () => {
+      if (!persisted) {
+        persisted = true;
+        xpCredits += 25;
+        return {
+          data: {
+            status: 'awarded', xp: 25, routine_bonus_xp: 0,
+            meta_points_gained: 20, activity_points_today: 100, activity_points_target: 100,
+            activity_xp_today: 25, activity_xp_cap: 500,
+          },
+          error: null,
+        };
+      }
+      return {
+        data: {
+          status: 'duplicate', log: makeLog(), meta_points_gained: 0,
+          activity_points_today: 100, activity_points_target: 100,
+          activity_xp_today: 25, activity_xp_cap: 500,
+        },
+        error: null,
+      };
+    });
     unlockGift.mockRejectedValueOnce(new Error('gift-transient')).mockResolvedValueOnce({ day_key: dayKey });
 
     await expect(completeActivity('user-1', input())).rejects.toThrow('gift-transient');

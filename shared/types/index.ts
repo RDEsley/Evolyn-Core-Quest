@@ -443,10 +443,12 @@ export interface XpDiario {
   ganho_hoje: number;
   data_reset: string;
   /**
-   * Economy 2.0 — XP do pool de Atividades/Checks hoje (teto ACTIVITY_DAILY_XP_CAP).
-   * Treino / Missões / Presente Diário não consomem este campo.
+   * XP interno ganho com Atividades e Notas Rápidas hoje; teto de 500 XP.
+   * Este valor não controla a Meta de Atividade nem o Presente Diário.
    */
   activity_ganho_hoje?: number;
+  /** Pontos da Meta de Atividade de hoje (0..100), separados do XP. */
+  activity_pontos_hoje?: number;
   /** Economy 2.0 — primeiro treino do dia já recebeu a recompensa diária. */
   workout_awarded_today?: boolean;
   /** XP sorteado (100–150) do primeiro treino do dia — estável p/ retry. */
@@ -817,6 +819,7 @@ export const DEFAULT_XP_DIARIO: XpDiario = {
   ganho_hoje: 0,
   data_reset: '',
   activity_ganho_hoje: 0,
+  activity_pontos_hoje: 0,
   workout_awarded_today: false,
   note_rewarded_ids: [],
 };
@@ -1100,10 +1103,13 @@ export interface DashboardStats {
   /** Recompensas alcançadas e ainda não coletadas no Caminho de Evolução. */
   unclaimed_level_rewards: number;
   xp_hoje: number;
-  /** Economy 2.0 — XP do pool de atividades/checks hoje (teto activity_xp_limite). */
-  activity_xp_hoje?: number;
-  /** Economy 2.0 — teto do pool de atividades (ACTIVITY_DAILY_XP_CAP = 100). */
-  activity_xp_limite?: number;
+  /** Pontos da Meta de Atividade de hoje, separados do XP. */
+  activity_points_today?: number;
+  activity_points_target?: number;
+  /** XP interno vindo de Atividades e Notas Rápidas. */
+  activity_xp_today?: number;
+  /** Teto interno do pool de XP de Atividades + Notas Rápidas. */
+  activity_xp_cap?: number;
   xp_diario_limite: number;
   xp_diario_cap_base: number;
   xp_diario_cap_bonus_nivel: number;

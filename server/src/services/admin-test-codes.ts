@@ -36,7 +36,10 @@ interface RpcResult {
   wallet_currency?: 'leaves' | 'golden_leaves';
   wallet_delta?: number;
   wallet_balance?: number;
+  activity_points_today?: number;
+  activity_points_target?: number;
   activity_xp_today?: number;
+  activity_xp_cap?: number;
   daily_gift_ready?: boolean;
   mission_preview_id?: string | null;
   evolution_preview?: boolean;
@@ -80,13 +83,26 @@ export async function executeAdminTestCode(
   let result: RpcResult | null = null;
   for (let attempt = 0; attempt < 2; attempt += 1) {
     const payload = await payloadFor(code, userId);
-    const { data, error } = await getSupabase().rpc('execute_admin_test_code', {
-      p_user_id: userId,
-      p_execution_id: executionId,
-      p_code: code,
-      p_today: getTodaySaoPaulo(),
-      p_payload: payload,
-    });
+    const rpc = code === 'meta'
+      ? getSupabase().rpc('execute_admin_activity_meta_test_code', {
+          p_user_id: userId,
+          p_execution_id: executionId,
+          p_today: getTodaySaoPaulo(),
+        })
+      : code === 'reset'
+        ? getSupabase().rpc('execute_admin_reset_test_code', {
+            p_user_id: userId,
+            p_execution_id: executionId,
+            p_today: getTodaySaoPaulo(),
+          })
+      : getSupabase().rpc('execute_admin_test_code', {
+          p_user_id: userId,
+          p_execution_id: executionId,
+          p_code: code,
+          p_today: getTodaySaoPaulo(),
+          p_payload: payload,
+        });
+    const { data, error } = await rpc;
     if (!error) {
       result = data as RpcResult;
       break;

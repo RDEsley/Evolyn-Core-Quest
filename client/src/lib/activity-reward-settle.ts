@@ -1,9 +1,9 @@
 import {
-  META_ORB_EVENT,
-  META_ORB_LANDED_EVENT,
+  ACTIVITY_META_ORB_EVENT,
+  ACTIVITY_META_ORB_LANDED_EVENT,
   XP_EARNED_EVENT,
   XP_ORB_LANDED_EVENT,
-  type MetaOrbDetail,
+  type ActivityMetaOrbDetail,
   type XpEarnedDetail,
   type XpOrbLandedDetail,
 } from './xp-orbs';
@@ -19,7 +19,7 @@ export interface WaitActivityRewardFlightsOptions {
 }
 
 /**
- * Resolve quando os pousos relevantes da conclusão (XP navbar + orb meta) terminaram,
+ * Resolve quando os pousos relevantes (XP navbar + pontos da Meta) terminaram,
  * ou no timeout de segurança — para nunca prender o lock de completion.
  *
  * Deve ser armado ANTES de `onComplete` / emits de reward para não perder eventos.
@@ -47,8 +47,8 @@ export function waitActivityRewardFlights(
       clearTimeout(safetyTimer);
       window.removeEventListener(XP_EARNED_EVENT, onXpEarned);
       window.removeEventListener(XP_ORB_LANDED_EVENT, onXpLanded);
-      window.removeEventListener(META_ORB_EVENT, onMetaOrb);
-      window.removeEventListener(META_ORB_LANDED_EVENT, onMetaLanded);
+      window.removeEventListener(ACTIVITY_META_ORB_EVENT, onMetaOrb);
+      window.removeEventListener(ACTIVITY_META_ORB_LANDED_EVENT, onMetaLanded);
       options.signal?.removeEventListener('abort', onAbort);
       resolve();
     };
@@ -64,7 +64,6 @@ export function waitActivityRewardFlights(
       const detail = (event as CustomEvent<XpEarnedDetail>).detail;
       const amount = detail?.amount ?? 0;
       if (amount <= 0) return;
-      if (detail?.target === 'daily-meta') return;
       sawAnyFlight = true;
       expectXp = (expectXp ?? 0) + amount;
       tryFinish();
@@ -78,7 +77,7 @@ export function waitActivityRewardFlights(
     };
 
     const onMetaOrb = (event: Event) => {
-      const detail = (event as CustomEvent<MetaOrbDetail>).detail;
+      const detail = (event as CustomEvent<ActivityMetaOrbDetail>).detail;
       if (!detail) return;
       sawAnyFlight = true;
       expectMeta = true;
@@ -94,8 +93,8 @@ export function waitActivityRewardFlights(
 
     window.addEventListener(XP_EARNED_EVENT, onXpEarned);
     window.addEventListener(XP_ORB_LANDED_EVENT, onXpLanded);
-    window.addEventListener(META_ORB_EVENT, onMetaOrb);
-    window.addEventListener(META_ORB_LANDED_EVENT, onMetaLanded);
+    window.addEventListener(ACTIVITY_META_ORB_EVENT, onMetaOrb);
+    window.addEventListener(ACTIVITY_META_ORB_LANDED_EVENT, onMetaLanded);
     options.signal?.addEventListener('abort', onAbort, { once: true });
 
     const safetyTimer = setTimeout(finish, safetyMs);

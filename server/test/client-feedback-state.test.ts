@@ -1,38 +1,36 @@
 import { describe, expect, it } from 'vitest';
 import {
-  applyDailyXpUpdate,
-  resetDailyXpForDay,
-  resolveDailyXpValue,
-} from '../../client/src/lib/daily-xp-state.js';
+  applyDailyActivityMetaUpdate,
+  resetDailyActivityMetaForDay,
+  resolveDailyActivityMetaValue,
+} from '../../client/src/lib/daily-activity-meta-state.js';
 import {
   resolveAuthoritativeWalletTarget,
   walletBalanceAtProgress,
   walletBalanceTweenDuration,
 } from '../../client/src/lib/wallet-balance-animation.js';
 
-describe('Daily XP live state', () => {
-  it('descarta os 175 XP locais na virada e não mantém presente pronto', () => {
-    const yesterday = { dayKey: '2026-09-08', value: 175 };
-    const today = resetDailyXpForDay(yesterday, '2026-09-09');
-    expect(resolveDailyXpValue(today, null, 175)).toBe(0);
+describe('Daily Activity Meta live state', () => {
+  it('resets points at the day boundary instead of carrying XP into the goal', () => {
+    const yesterday = { dayKey: '2026-09-08', value: 80 };
+    const today = resetDailyActivityMetaForDay(yesterday, '2026-09-09');
+    expect(resolveDailyActivityMetaValue(today, null, 80)).toBe(0);
 
-    const updated = applyDailyXpUpdate(today, {
+    const updated = applyDailyActivityMetaUpdate(today, {
       dayKey: '2026-09-09',
-      activityXp: 25,
-      cap: 100,
+      activityPoints: 25,
+      target: 100,
     });
-    expect(resolveDailyXpValue(updated, null, 0)).toBe(25);
+    expect(resolveDailyActivityMetaValue(updated, null, 0)).toBe(25);
   });
 
-  it('ignora evento atrasado do dia anterior após voltar do background', () => {
+  it('ignores delayed point events from the previous day', () => {
     const today = { dayKey: '2026-09-09', value: 0 };
-    expect(
-      applyDailyXpUpdate(today, {
-        dayKey: '2026-09-08',
-        activityXp: 100,
-        cap: 100,
-      }),
-    ).toBe(today);
+    expect(applyDailyActivityMetaUpdate(today, {
+      dayKey: '2026-09-08',
+      activityPoints: 100,
+      target: 100,
+    })).toBe(today);
   });
 });
 
@@ -49,7 +47,7 @@ describe('wallet balance feedback', () => {
     expect(walletBalanceTweenDuration(true)).toBe(0);
   });
 
-  it('não deixa uma resposta antiga de débito sobrescrever o saldo mais novo', () => {
+  it('nÃ£o deixa uma resposta antiga de dÃ©bito sobrescrever o saldo mais novo', () => {
     const latest = resolveAuthoritativeWalletTarget(null, { delta: -80, balanceAfter: 190 });
     const afterLateOlderResponse = resolveAuthoritativeWalletTarget(latest, {
       delta: -80,

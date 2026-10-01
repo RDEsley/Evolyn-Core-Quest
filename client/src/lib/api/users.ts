@@ -97,7 +97,17 @@ export function deleteAccount(): Promise<{ ok: boolean }> {
 export function grantLembreteXp(
   itemId: string,
   dayKey: string,
-): Promise<{ user: IUserDocument; xp_ganho: number }> {
+): Promise<{
+  user: IUserDocument;
+  xp_ganho: number;
+  meta_points_gained: number;
+  activity_points_today: number;
+  activity_points_target: number;
+  activity_xp_today: number;
+  activity_xp_cap: number;
+  duplicate: boolean;
+  first_of_day: boolean;
+}> {
   return fetchJson('/users/me/lembrete-xp', {
     method: 'POST',
     body: JSON.stringify({ item_id: itemId, day_key: dayKey }),
