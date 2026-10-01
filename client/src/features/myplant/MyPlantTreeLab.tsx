@@ -11,7 +11,7 @@ const QUICK_DAYS = [0, 3, 6, 10, 15, 20, 25, 30] as const;
 const GIFT_KINDS: Array<{ kind: PlantGiftKind; label: string }> = [
   { kind: 'evolution', label: 'Presente de evolução' },
   { kind: 'watering', label: 'Presente de rega' },
-  { kind: 'mega', label: 'Mega Gift' },
+  { kind: 'mega', label: 'Mega Plant' },
 ];
 
 interface Props {
@@ -70,13 +70,12 @@ export function MyPlantTreeLab({
       <button type="button" className="myplant-tree-lab-trigger" onClick={() => setOpen(true)} aria-label="Prévia admin do MyPlant" title="Prévia admin do MyPlant">
         <SlidersHorizontal size={19} aria-hidden />
       </button>
-      <Modal open={open} onClose={() => setOpen(false)} variant="bare" panelClassName="myplant-tree-lab-modal" labelledBy="myplant-tree-lab-title">
-        <section className="myplant-tree-lab" aria-describedby="myplant-tree-lab-description">
+      <Modal open={open} onClose={() => setOpen(false)} variant="bare" overlayClassName="myplant-tree-lab-overlay" panelClassName="myplant-tree-lab-modal" labelledBy="myplant-tree-lab-title">
+        <section className="myplant-tree-lab">
           <header>
-            <div><span>Laboratório local · sem gravação</span><h2 id="myplant-tree-lab-title">MyPlant QA</h2></div>
+            <h2 id="myplant-tree-lab-title">MyPlant QA</h2>
             <button type="button" onClick={() => setOpen(false)} aria-label="Fechar laboratório MyPlant"><X size={20} aria-hidden /></button>
           </header>
-          <p id="myplant-tree-lab-description">Tudo aqui é apenas visual. Prévia não altera água, idade, progresso nem carteira.</p>
           <div className="myplant-tree-lab__current" role="status">
             <strong>{previewDay === null && !preview.pendingEvolution ? 'Estado real' : `Prévia admin · Dia ${selectedDay}`}</strong>
             <span>Dia visual {selectedDay}/30 · fase {model.phase + 1} · {stage.toUpperCase()}</span>

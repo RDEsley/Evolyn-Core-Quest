@@ -1,8 +1,10 @@
 import type { OrthographicCamera } from 'three';
 
+export const PLANT_CAMERA_FREE_ZOOM_RANGE = [0.55, 2.05] as const;
+
 export function resolvePlantCameraOffset(offset: number, treeHeight: number) {
   const growthProgress = Math.max(0, Math.min(1, (treeHeight - 0.78) / (4.55 - 0.78)));
-  const limit = 0.22 + growthProgress * 0.3;
+  const limit = 0.32 + growthProgress * 0.5;
   return Math.max(-limit, Math.min(limit, Number.isFinite(offset) ? offset : 0));
 }
 

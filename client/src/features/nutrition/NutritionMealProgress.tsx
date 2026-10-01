@@ -62,23 +62,26 @@ export function NutritionMealProgress({
   if (!reward || reward.total_slots === 0) return null;
 
   const claimed = reward.claimed || claimedLocally;
+  const cancelled = !claimed && reward.skipped_count > 0;
   const ready = reward.complete && !claimed;
-  const giftStateClass = claimed ? ' is-claimed' : ready ? ' is-ready' : ' is-blocked';
+  const giftStateClass = claimed ? ' is-claimed' : cancelled ? ' is-cancelled' : ready ? ' is-ready' : ' is-blocked';
 
   const subtitle = claimed
     ? 'Presente do dia alimentar já resgatado hoje'
+    : cancelled
+      ? 'Uma refeição foi pulada. O presente de hoje não será liberado.'
     : ready
       ? 'Dia alimentar completo · Presente liberado'
       : 'Registre as refeições planejadas para liberar o presente';
 
   return (
     <section
-      className={`nutrition-day-meals nutrition-day-meals--gift glass-card p-3.5${claimed ? ' is-claimed' : ''}${ready ? ' is-ready' : ''}`}
+      className={`nutrition-day-meals nutrition-day-meals--gift glass-card p-3.5${claimed ? ' is-claimed' : ''}${cancelled ? ' is-cancelled' : ''}${ready ? ' is-ready' : ''}`}
       aria-label="Refeições do dia"
     >
       <div className="nutrition-day-meals__head">
         <div className="min-w-0">
-          <h3 className="nutrition-day-meals__title">Refeições do dia</h3>
+          <h3 className="nutrition-day-meals__title">{cancelled ? 'Meta alimentar interrompida' : 'Refeições do dia'}</h3>
           <p className="nutrition-day-meals__sub">{subtitle}</p>
         </div>
         <button
@@ -101,7 +104,7 @@ export function NutritionMealProgress({
       ) : null}
 
       <div
-        className={`nutrition-day-meals__progress${ready ? ' is-gift-ready' : ''}${claimed ? ' is-gift-claimed' : ''}`}
+        className={`nutrition-day-meals__progress${ready ? ' is-gift-ready' : ''}${claimed ? ' is-gift-claimed' : ''}${cancelled ? ' is-gift-cancelled' : ''}`}
       >
         <div className="nutrition-day-meals__bar-col">
           <span className={`nutrition-day-meals__ratio${ready ? ' is-ready' : ''}`}>
@@ -133,17 +136,30 @@ export function NutritionMealProgress({
               ? 'Abrir presente das refeições'
               : claimed
                 ? 'Presente já resgatado'
+                : cancelled
+                  ? 'Presente indisponível porque uma refeição foi pulada'
                 : 'Presente ainda bloqueado'
           }
         >
           {ready ? <span className="nutrition-day-meals__gift-aura" aria-hidden /> : null}
-          <span className="nutrition-day-meals__gift-lottie" aria-hidden>
-            {giftLottie ? (
-              <LottieView data={giftLottie} loop={ready} contain />
-            ) : (
-              <span className="nutrition-day-meals__gift-skeleton" />
-            )}
-          </span>
+          {cancelled ? (
+            <span className="nutrition-day-meals__broken-gift" aria-hidden>
+              <svg viewBox="0 0 48 48" fill="none">
+                <path d="M11 19h26v19H11zM8 14h32v7H8zM24 14v24M24 14c-8 0-11-2-10-6 1-4 7-2 10 6Zm0 0c8 0 11-2 10-6-1-4-7-2-10 6Z" />
+                <path className="nutrition-day-meals__crack" d="m25 19-4 7 5 2-4 10" />
+              </svg>
+              <i />
+              <i />
+            </span>
+          ) : (
+            <span className="nutrition-day-meals__gift-lottie" aria-hidden>
+              {giftLottie ? (
+                <LottieView data={giftLottie} loop={ready} contain />
+              ) : (
+                <span className="nutrition-day-meals__gift-skeleton" />
+              )}
+            </span>
+          )}
         </button>
       </div>
 

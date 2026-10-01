@@ -145,6 +145,19 @@ export function isMealSkipped(
   return (skippedMeals ?? []).includes(mealType);
 }
 
+export function findNextPendingMeal(
+  reminders: NutritionMealReminder[],
+  day: { meals: Array<{ meal_type: MealType; logs: unknown[] }> } | null | undefined,
+  skippedMeals: MealType[] | undefined,
+  now = new Date(),
+): NutritionMealReminder | null {
+  const pending = reminders.filter((reminder) => {
+    const mealType = (reminder.meal_type === 'custom' ? 'other' : reminder.meal_type) as MealType;
+    return !mealHasLogs(day, mealType) && !isMealSkipped(skippedMeals, mealType);
+  });
+  return findNextMeal(pending, now);
+}
+
 export function dietStyleFlags(style: string | undefined): {
   vegetarian: boolean;
   vegan: boolean;

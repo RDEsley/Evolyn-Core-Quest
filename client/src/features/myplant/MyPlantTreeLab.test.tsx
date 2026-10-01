@@ -57,7 +57,7 @@ describe('MyPlantTreeLab', () => {
     expect(leafPatch.pendingLeaves).toHaveLength(100);
     expect(leafPatch.pendingLeaves.every((leaf: { id: string }) => leaf.id.startsWith('qa-preview-leaf-'))).toBe(true);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Ver recibo: Mega Gift' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ver recibo: Mega Plant' }));
     expect(onPreviewGiftOpen).toHaveBeenCalledWith('mega');
     expect(onPreviewModeChange).toHaveBeenCalledWith(true);
   });

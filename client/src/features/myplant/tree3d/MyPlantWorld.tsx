@@ -4,7 +4,7 @@ import { OrthographicCamera, Vector3, type Group } from 'three';
 import { LottieView } from '@/components/ui/LottieView';
 import { useLottieAsset } from '@/hooks/useLottieAsset';
 import { EvolynVoxelTree } from './EvolynVoxelTree';
-import { frameMyPlantCamera, resolvePlantCameraOffset } from './camera-framing';
+import { frameMyPlantCamera, PLANT_CAMERA_FREE_ZOOM_RANGE, resolvePlantCameraOffset } from './camera-framing';
 import { capturePlantWorld } from './capture-plant-world';
 import { trackRendererLookupTexture } from './renderer-texture-scope';
 import { MyPlantTreeFallback } from './MyPlantTreeFallback';
@@ -91,9 +91,10 @@ function WorldScene({ stage, growthDay, seed, theme = 'default', appearance, qua
       || previous.treeHeight !== growth.height
       || previous.resetKey !== cameraResetKey;
     const previousZoom = camera.zoom;
-    cameraBaseZoom.current = frameMyPlantCamera(camera as OrthographicCamera, size.width, size.height, growth.height, previous ? currentOffset.current : cameraOffsetY, frameChanged ? undefined : previousZoom, [0.75, 1.35]);
+    cameraBaseZoom.current = frameMyPlantCamera(camera as OrthographicCamera, size.width, size.height, growth.height, previous ? currentOffset.current : cameraOffsetY, frameChanged ? undefined : previousZoom, cameraFree ? PLANT_CAMERA_FREE_ZOOM_RANGE : [0.75, 1.35] as const);
     if (frameChanged && previous) {
-      cameraTarget.current.zoom = Math.max(cameraBaseZoom.current * 0.75, Math.min(cameraBaseZoom.current * 1.35, cameraTarget.current.zoom));
+      const zoomRange = cameraFree ? PLANT_CAMERA_FREE_ZOOM_RANGE : [0.75, 1.35] as const;
+      cameraTarget.current.zoom = Math.max(cameraBaseZoom.current * zoomRange[0], Math.min(cameraBaseZoom.current * zoomRange[1], cameraTarget.current.zoom));
     }
     if (previous && previous.resetKey !== cameraResetKey) {
       cameraTarget.current = { yaw: 0, offset: 0, zoom: cameraBaseZoom.current };
@@ -118,7 +119,7 @@ function WorldScene({ stage, growthDay, seed, theme = 'default', appearance, qua
     currentOffset.current += (target.offset - currentOffset.current) * factor;
     const nextZoom = camera.zoom + (target.zoom - camera.zoom) * factor;
     if (Math.abs(world.rotation.y - target.yaw) > 0.001 || Math.abs(currentOffset.current - target.offset) > 0.001 || Math.abs(camera.zoom - target.zoom) > 0.01) {
-      frameMyPlantCamera(camera as OrthographicCamera, size.width, size.height, growth.height, currentOffset.current, nextZoom, [0.75, 1.35]);
+      frameMyPlantCamera(camera as OrthographicCamera, size.width, size.height, growth.height, currentOffset.current, nextZoom, cameraFree ? PLANT_CAMERA_FREE_ZOOM_RANGE : [0.75, 1.35] as const);
       invalidate();
     }
 
@@ -158,14 +159,14 @@ function WorldScene({ stage, growthDay, seed, theme = 'default', appearance, qua
       const point = pointers.get(event.pointerId);
       if (!point) return;
       if (pointers.size === 1) {
-        cameraTarget.current.yaw = Math.max(-0.72, Math.min(0.72, cameraTarget.current.yaw + (event.clientX - point.x) / Math.max(280, size.width) * 1.6));
+        cameraTarget.current.yaw = Math.max(-1.2, Math.min(1.2, cameraTarget.current.yaw + (event.clientX - point.x) / Math.max(280, size.width) * 2.2));
         cameraTarget.current.offset = resolvePlantCameraOffset(cameraTarget.current.offset + (point.y - event.clientY) / Math.max(320, size.height) * 1.3, growth.height);
       } else {
         const before = pinchDistance || distance();
         point.x = event.clientX;
         point.y = event.clientY;
         const after = distance();
-        if (before > 0) cameraTarget.current.zoom = Math.max(cameraBaseZoom.current * 0.75, Math.min(cameraBaseZoom.current * 1.35, cameraTarget.current.zoom * after / before));
+        if (before > 0) cameraTarget.current.zoom = Math.max(cameraBaseZoom.current * PLANT_CAMERA_FREE_ZOOM_RANGE[0], Math.min(cameraBaseZoom.current * PLANT_CAMERA_FREE_ZOOM_RANGE[1], cameraTarget.current.zoom * after / before));
         pinchDistance = after;
       }
       point.x = event.clientX;
@@ -179,7 +180,7 @@ function WorldScene({ stage, growthDay, seed, theme = 'default', appearance, qua
       if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
     };
     const onWheel = (event: WheelEvent) => {
-      cameraTarget.current.zoom = Math.max(cameraBaseZoom.current * 0.75, Math.min(cameraBaseZoom.current * 1.35, cameraTarget.current.zoom * Math.exp(-event.deltaY * 0.001)));
+      cameraTarget.current.zoom = Math.max(cameraBaseZoom.current * PLANT_CAMERA_FREE_ZOOM_RANGE[0], Math.min(cameraBaseZoom.current * PLANT_CAMERA_FREE_ZOOM_RANGE[1], cameraTarget.current.zoom * Math.exp(-event.deltaY * 0.001)));
       invalidate();
       event.preventDefault();
     };
@@ -440,7 +441,7 @@ export function MyPlantWorld({ stage, growthDay, seed, theme = 'default', appear
           type="button"
           className="myplant-world__gift-hit-target"
           style={{ display: 'none' }}
-          aria-label={`Abrir ${primaryGift.kind === 'mega' ? 'Mega Gift' : 'presente'}${pendingGifts.length > 1 ? `; ${pendingGifts.length} presentes no jardim` : ''}`}
+          aria-label={`Abrir ${primaryGift.kind === 'mega' ? 'Mega Plant' : 'presente'}${pendingGifts.length > 1 ? `; ${pendingGifts.length} presentes no jardim` : ''}`}
           disabled={contextLost || cameraFree || giftBusy}
           onClick={(event) => onCollectGift?.(primaryGift.id, event.currentTarget)}
         >

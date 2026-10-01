@@ -718,6 +718,16 @@
 }
 
 .personal-notification-card__action {
+  display: grid;
+  box-sizing: border-box;
+  align-self: center;
+  justify-self: center;
+  place-items: center;
+  flex-shrink: 0;
+  margin: 0;
+  padding: 0;
+  line-height: 0;
+  vertical-align: middle;
   width: 2.75rem;
   height: 2.75rem;
   flex-basis: 2.75rem;

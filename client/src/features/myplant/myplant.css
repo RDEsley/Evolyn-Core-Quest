@@ -67,6 +67,30 @@
 @media(max-width:370px){.myplant-workbench__content{padding-inline:.55rem}.myplant-secondary-actions{gap:.42rem}.myplant-link-card{grid-template-columns:1.6rem minmax(0,1fr) .75rem;padding:.55rem}}
 @media(prefers-reduced-motion:reduce){.myplant-growth-day--claimable, .myplant-float-toast, .myplant-loading__scene span, .myplant-loading__scene i, .myplant-loading__track span{animation:none}.myplant-water-track span{transition:none}.myplant-float-toast{opacity:1}.myplant-loading__track span{width:100%}}
 
+.myplant-page .myplant-setting-choice { display:grid; min-width:0; gap:.45rem; margin:0; border:1px solid #dceadd; border-radius:1rem; padding:.6rem; background:rgb(255 255 255 / 82%); }
+.myplant-page .myplant-setting-choice legend { display:flex; align-items:center; gap:.3rem; padding:0 .12rem; color:#315e49; font-size:.78rem; font-weight:800; }
+.myplant-page .myplant-setting-choice legend svg { width:1rem; height:1rem; color:#27926c; }
+.myplant-page .myplant-settings__pair > .myplant-setting-choice:only-child { grid-column:1/-1; }
+.myplant-hydration-options { display:grid; grid-template-columns:repeat(auto-fit,minmax(3.25rem,1fr)); gap:.35rem; min-width:0; }
+.myplant-hydration-options button { min-width:0; min-height:2.7rem; border:1px solid #d4e5d8; border-radius:.72rem; padding:.35rem .4rem; color:#426552; background:#fff; font:inherit; font-size:clamp(.62rem,2.5vw,.75rem); font-weight:780; white-space:nowrap; }
+.myplant-hydration-options button[aria-pressed='true'] { border-color:#43a77a; color:#075f45; background:linear-gradient(145deg,#eaffef,#c8f2d5); box-shadow:inset 0 0 0 1px #43a77a,0 2px 6px rgb(24 113 73 / 10%); }
+.myplant-hydration-options button:focus-visible { outline:3px solid #55b995; outline-offset:2px; }
+.myplant-hydration-options button:disabled { opacity:.6; }
+.myplant-water-goal__standard { display:grid; gap:.45rem; min-width:0; }
+.myplant-water-goal__standard > span { color:#315e49; font-size:.78rem; font-weight:800; }
+.myplant-water-goal__standard .myplant-hydration-options { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.myplant-water-goal__standard .myplant-hydration-options button { white-space:normal; }
+
+.myplant-share-preview-overlay { z-index:calc(var(--z-dialog-backdrop,70) + 1); align-items:stretch; padding:0; background:#eff8f2; }
+.myplant-share-preview-panel { display:flex; width:100%; height:100dvh; max-width:none; max-height:none; flex-direction:column; overflow:hidden; border:0; border-radius:0; padding:0; background:#eff8f2; box-shadow:none; }
+.myplant-share-preview { display:flex; width:100%; height:100%; min-height:0; flex-direction:column; align-items:center; gap:.85rem; padding:calc(.65rem + env(safe-area-inset-top,0px)) 1rem calc(.8rem + env(safe-area-inset-bottom,0px)); }
+.myplant-share-preview header { display:flex; width:100%; align-items:center; justify-content:flex-end; gap:.7rem; }
+.myplant-share-preview__title { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+.myplant-share-preview header button { display:grid; width:2.8rem; height:2.8rem; flex:none; place-items:center; border:1px solid #c9ddd0; border-radius:50%; color:#285640; background:#fff; font-size:1.7rem; line-height:1; }
+.myplant-share-preview img { display:block; width:min(100%,28rem); min-height:0; flex:1 1 auto; object-fit:contain; border-radius:1.3rem; box-shadow:0 12px 32px rgb(27 77 54 / 16%); }
+.myplant-share-preview__action { width:100%; min-height:3.25rem; flex:none; border:0; border-radius:1rem; color:#fff; background:linear-gradient(135deg,#16865f,#066b4e); box-shadow:0 5px 0 #07553f; font:inherit; font-size:1rem; font-weight:900; }
+.myplant-share-preview__action:disabled { opacity:.7; }
+
 /* V4: o mini-mundo continua visualmente presente sob as superfícies inferiores. */
 .myplant-page {
   position: relative;
@@ -504,19 +528,9 @@
 .myplant-page .myplant-settings__pair label > span { color:#315e49; font-size:.78rem; font-weight:800; }
 .myplant-page .myplant-settings__pair label svg { width:1rem; height:1rem; color:#27926c; }
 .myplant-page .myplant-reminders-view .myplant-settings input[type='time'] { min-height:2.75rem; font-size:1rem; font-weight:750; color-scheme:light; }
-.myplant-hydration-select { position:relative; min-width:0; width:100%; }
-.myplant-hydration-select__trigger { display:flex; width:100%; min-height:2.75rem; align-items:center; justify-content:space-between; gap:.35rem; border:1px solid #c6ddce; border-radius:.75rem; padding:.5rem .65rem; color:#244d3b; background:#fff; font-size:.82rem; font-weight:750; text-align:left; }
-.myplant-hydration-select__trigger:focus-visible { outline:3px solid #55b995; outline-offset:2px; }
-.myplant-hydration-select__trigger:disabled { cursor:wait; color:#7b8c80; background:#f1f4f0; }
-.myplant-hydration-select__trigger svg { flex:none; }
-.myplant-hydration-select__list { position:absolute; z-index:30; top:calc(100% + .25rem); right:0; left:0; max-height:14rem; overflow:auto; border:1px solid #bfd9c8; border-radius:.8rem; padding:.2rem; background:#fffefa; box-shadow:0 12px 26px rgb(25 61 37 / 18%); }
-.myplant-hydration-select__list button { display:block; width:100%; min-height:2.75rem; border:0; border-radius:.6rem; padding:.55rem .7rem; color:#355544; background:transparent; font-size:.83rem; text-align:left; }
-.myplant-hydration-select__list button[aria-selected='true'] { color:#116c4d; background:#e9f7ed; font-weight:850; }
-.myplant-hydration-select__list button:focus-visible,.myplant-hydration-select__list button:hover { outline:none; background:#e4f3e8; }
 .myplant-page .myplant-water-goal { overflow:visible; }
 .myplant-page .myplant-water-goal__modes button { min-height:2.75rem; font-size:clamp(.62rem,2.7vw,.8rem); }
 .myplant-page .myplant-water-goal__modes button.is-active { border-color:#53b786; box-shadow:inset 0 0 0 1px #53b786,0 2px 5px rgb(39 89 60 / 8%); }
-.myplant-page .myplant-water-goal__standard .myplant-hydration-select { width:8.5rem; }
 .myplant-page .myplant-settings__status { min-height:0; color:#5b7666; font-size:.69rem; }
 
 @media (max-width: 370px) {

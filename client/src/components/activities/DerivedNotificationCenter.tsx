@@ -16,7 +16,6 @@ import {
   deriveTrainingReminder,
   deriveWeightReminder,
   generateReminderIntervalTimes,
-  getNextReminderAt,
   normalizeReminderWeekdays,
   PERSONAL_NOTIFICATION_VERSION,
   summarizePersonalNotificationSchedule,
@@ -175,10 +174,18 @@ function buildEntries(
     });
   }
 
-  return entries.sort((a, b) => {
-    if (a.enabled !== b.enabled) return a.enabled ? -1 : 1;
-    return getNextReminderAt(a.reminder) - getNextReminderAt(b.reminder) || a.title.localeCompare(b.title, 'pt-BR');
-  });
+  const sourceOrder: Record<SourceKind, number> = {
+    activity: 0,
+    training: 1,
+    weight: 2,
+    meal: 3,
+    myplant: 4,
+  };
+  return entries.sort((a, b) =>
+    sourceOrder[a.kind] - sourceOrder[b.kind]
+      || a.title.localeCompare(b.title, 'pt-BR')
+      || a.id.localeCompare(b.id),
+  );
 }
 
 function Toggle({

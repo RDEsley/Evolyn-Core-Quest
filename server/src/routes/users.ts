@@ -1,5 +1,6 @@
 ﻿import express, { Router } from 'express';
 import { User, sanitizeUser } from '../domain/User.js';
+import { getSupabase } from '../db.js';
 import type { AuthRequest } from '../middleware/auth.js';
 import { requireAuth } from '../middleware/auth.js';
 import {
@@ -560,8 +561,21 @@ usersRouter.patch('/me/dados', async (req: AuthRequest, res) => {
       return;
     }
 
-    const previousUnlocked = resolveDadosSalvosForUser(user.dados_salvos).exercicios_desbloqueados;
-    const dados = mergeDadosSalvos(user.dados_salvos, req.body ?? {});
+    const currentDados = resolveDadosSalvosForUser(user.dados_salvos);
+    const patch = { ...(req.body ?? {}) } as Record<string, unknown>;
+    // Capacity is changed only by the server-side purchase RPC.
+    delete patch.treinos_slots;
+    if ('treinos_salvos' in patch && !Array.isArray(patch.treinos_salvos)) {
+      res.status(400).json({ error: 'A lista de treinos salvos é inválida.' });
+      return;
+    }
+    const dados = mergeDadosSalvos(currentDados, patch);
+    const maximumSavedWorkouts = Math.max(user.saved_workout_slots ?? 1, currentDados.treinos_salvos.length);
+    if (dados.treinos_salvos.length > maximumSavedWorkouts) {
+      res.status(409).json({ error: 'Desbloqueie um slot para salvar outro treino.' });
+      return;
+    }
+    const previousUnlocked = currentDados.exercicios_desbloqueados;
     const newUnlockCount = countNewSkillUnlocks(previousUnlocked, dados.exercicios_desbloqueados);
 
     user.set('dados_salvos', dados);
@@ -572,7 +586,9 @@ usersRouter.patch('/me/dados', async (req: AuthRequest, res) => {
       awardMoedaFromXp(user);
     }
 
-    await user.save();
+    await user.saveColumns(newUnlockCount > 0
+      ? ['dados_salvos', 'gamificacao', 'xp_diario', 'cosmeticos']
+      : ['dados_salvos']);
 
     if (newUnlockCount > 0) {
       await syncUserGamification(req.userId!);
@@ -588,6 +604,49 @@ usersRouter.patch('/me/dados', async (req: AuthRequest, res) => {
   } catch (error) {
     console.error('PATCH /api/users/me/dados error:', error);
     res.status(500).json({ error: 'Erro ao salvar dados da conta.' });
+  }
+});
+
+usersRouter.post('/me/workout-slots/purchase', async (req: AuthRequest, res) => {
+  try {
+    const idempotencyKey = req.body?.idempotency_key;
+    if (typeof idempotencyKey !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(idempotencyKey)) {
+      res.status(400).json({ error: 'Chave de compra inválida.' });
+      return;
+    }
+
+    const { data, error } = await getSupabase().rpc('purchase_saved_workout_slot_atomic', {
+      p_user_id: req.userId!,
+      p_idempotency_key: idempotencyKey,
+    });
+    if (error) throw error;
+
+    const purchase = data as {
+      status: 'purchased' | 'already_applied' | 'max_capacity' | 'insufficient_balance';
+      amount?: number;
+      currency?: 'golden_leaves';
+      balance_after?: number;
+      workout_slots?: number;
+    } | null;
+    if (!purchase) throw new Error('Falha ao comprar slot de treino.');
+    if (purchase.status === 'max_capacity') {
+      res.status(409).json({ error: 'Você já possui o máximo de três treinos salvos.', purchase });
+      return;
+    }
+    if (purchase.status === 'insufficient_balance') {
+      res.status(409).json({ error: 'Você precisa de 1 000 Folhas Douradas para liberar este slot.', purchase });
+      return;
+    }
+
+    const refreshed = await User.findById(req.userId!, { lean: true });
+    if (!refreshed) {
+      res.status(404).json({ error: 'Usuário não encontrado após a compra.' });
+      return;
+    }
+    res.json({ purchase, user: sanitizeUser(refreshed) });
+  } catch (error) {
+    console.error('POST /api/users/me/workout-slots/purchase error:', error);
+    res.status(500).json({ error: 'Não foi possível liberar o slot de treino.' });
   }
 });
 

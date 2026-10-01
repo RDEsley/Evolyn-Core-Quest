@@ -45,9 +45,11 @@ function trunkCenterAt(heightRatio: number, leanX: number, leanZ: number): TreeP
 function makeTrunk(height: number, leanX: number, leanZ: number, progress: number): TreeBranchSegment[] {
   const segments: TreeBranchSegment[] = [];
   const sectionCount = 5;
+  // Earlier crowns sit lower; stop the trunk inside their center cluster so no bare tip pokes through.
+  const trunkEndRatio = progress >= 0.9 ? 1.02 : 0.86;
   for (let index = 0; index < sectionCount; index += 1) {
-    const startRatio = index / sectionCount;
-    const endRatio = (index + 1) / sectionCount;
+    const startRatio = (index / sectionCount) * trunkEndRatio;
+    const endRatio = ((index + 1) / sectionCount) * trunkEndRatio;
     const [fromX, , fromZ] = trunkCenterAt(startRatio, leanX, leanZ);
     const [toX, , toZ] = trunkCenterAt(endRatio, leanX, leanZ);
     const radius = (0.05 + progress * 0.14) * (1 - startRatio * 0.76);

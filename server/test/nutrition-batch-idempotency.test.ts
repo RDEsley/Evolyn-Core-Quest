@@ -57,7 +57,7 @@ describe('nutrition batch idempotency contract', () => {
     expect(repeatRoute).toContain("typeof rawIdempotency !== 'string'");
   });
 
-  it('opens the meal editor to resolve pending imported food lines', () => {
+  it('opens the editor from meal items and keeps Registrar as a direct action', () => {
     const component = readFileSync(
       fileURLToPath(new URL('../../client/src/features/nutrition/NutritionRecommendedPlan.tsx', import.meta.url)),
       'utf8',
@@ -67,12 +67,17 @@ describe('nutrition batch idempotency contract', () => {
       'utf8',
     );
     expect(component).toContain('items.length !== resolved.length');
-    expect(component).toContain('setEditLines(resolved)');
+    expect(component).toContain('const openEditor = async (meal: MealPlanSuggestion)');
+    expect(component).toContain('setEditLines(lines)');
     expect(component).toContain('setEditingMeal(key)');
-    expect(component).toContain('Escolha no catálogo ou remova os itens destacados antes de registrar.');
+    expect(component).toContain('onClick={() => void openEditor(meal)}');
+    expect(component).toContain('Revise os alimentos sem correspondência tocando neles antes de registrar.');
     expect(component).toContain("typeof quantity !== 'number'");
     expect(component).toContain('!Number.isFinite(quantity)');
     expect(component).toContain('quantity <= 0');
+    const registerStart = component.indexOf('const registerMeal = async (meal: MealPlanSuggestion)');
+    const registerEnd = component.indexOf('const cancelRegistration = async', registerStart);
+    expect(component.slice(registerStart, registerEnd)).not.toContain('setEditingMeal');
     expect(composer).toContain('lines.some((line) => line.needs_quantity_review)');
     expect(component).not.toContain('Resolva todos os alimentos antes de registrar a refeição.');
   });

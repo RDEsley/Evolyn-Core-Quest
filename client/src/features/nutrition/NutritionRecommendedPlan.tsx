@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check, ChevronDown, LoaderCircle, Pencil, Pin, Plus, RefreshCw, Sparkles } from 'lucide-react';
+import { Check, ChevronDown, ClipboardList, LoaderCircle, Plus, RefreshCw } from 'lucide-react';
 import { showGameToast } from '@/lib/game-toast';
 import { getErrorMessage } from '@/lib/api-errors';
 import {
@@ -196,9 +196,7 @@ export function NutritionRecommendedPlan({
     }
     const items = resolved.filter((line) => line.food_id);
     if (items.length !== resolved.length) {
-      setEditLines(resolved);
-      setEditingMeal(key);
-      showGameToast('Escolha no catálogo ou remova os itens destacados antes de registrar.', { variant: 'info' });
+      showGameToast('Revise os alimentos sem correspondência tocando neles antes de registrar.', { variant: 'info' });
       return;
     }
     if (items.length === 0) {
@@ -250,6 +248,18 @@ export function NutritionRecommendedPlan({
   const totals = summary.totals;
   const pct = summary.plan_vs_target_pct;
   const editingPlan = editingMeal ? plan.find((meal) => mealKey(meal) === editingMeal) : null;
+  const togglePinnedFood = async (foodName: string, pinned: boolean) => {
+    if (!editingPlan) return;
+    await run(`pin-editor:${editingPlan.meal_type}:${foodName}`, async () => {
+      const next = await pinRecommendedFood({
+        meal_type: editingPlan.meal_type,
+        food_name: foodName,
+        pin: pinned,
+      });
+      onProfileChange(next);
+      await onLogged();
+    });
+  };
   const missingTypes = CORE_MEAL_TYPES.filter(
     (type) => !plan.some((meal) => meal.meal_type === type),
   );
@@ -260,7 +270,7 @@ export function NutritionRecommendedPlan({
         <header className="nutrition-plan__head">
           <div>
             <h3>
-              <Sparkles size={15} aria-hidden /> Plano do dia
+              <ClipboardList size={15} aria-hidden /> Plano do dia
             </h3>
             {summary.calorie_target != null ? (
               <p className="nutrition-plan__sub">Meta: {Math.round(summary.calorie_target)} kcal</p>
@@ -394,8 +404,12 @@ export function NutritionRecommendedPlan({
                           const importedUnit = planFood?.unit;
                           return (
                             <li key={line.key}>
-                              <span
+                              <button
+                                type="button"
                                 className={`nutrition-plan-meal__food${pinned ? ' is-pinned' : ''}`}
+                                disabled={registered || skipped || Boolean(busyKey)}
+                                aria-label={`Editar ${MEAL_TYPE_LABELS[meal.meal_type]}: ${line.name}`}
+                                onClick={() => void openEditor(meal)}
                               >
                                 <FoodEmojiMark
                                   name={line.name}
@@ -412,48 +426,12 @@ export function NutritionRecommendedPlan({
                                       : ''}
                                 </span>
                                 {pinned ? (
-                                  <span className="nutrition-plan-meal__pin">
-                                    <Pin size={11} aria-hidden /> Fixada
-                                  </span>
+                                  <span className="nutrition-plan-meal__pin">Fixada</span>
                                 ) : null}
-                              </span>
-                              {!registered && !skipped ? (
-                                <button
-                                  type="button"
-                                  className="nutrition-plan-meal__pin-btn"
-                                  aria-label={
-                                    pinned ? `Desafixar ${line.name}` : `Fixar ${line.name}`
-                                  }
-                                  disabled={busyKey === `pin:${meal.meal_type}:${line.name}`}
-                                  onClick={() =>
-                                    void run(`pin:${meal.meal_type}:${line.name}`, async () => {
-                                      const next = await pinRecommendedFood({
-                                        meal_type: meal.meal_type,
-                                        food_name: line.name,
-                                        pin: !pinned,
-                                      });
-                                      onProfileChange(next);
-                                      await onLogged();
-                                    })
-                                  }
-                                >
-                                  <Pin size={12} />
-                                </button>
-                              ) : null}
+                              </button>
                             </li>
                           );
                         })}
-                        {!registered && !skipped ? (
-                          <li>
-                            <button
-                              type="button"
-                              className="nutrition-plan-meal__edit-chip"
-                              onClick={() => void openEditor(meal)}
-                            >
-                              <Pencil size={12} aria-hidden /> Editar
-                            </button>
-                          </li>
-                        ) : null}
                       </ul>
                       {hidden > 0 ? (
                         <button
@@ -621,9 +599,11 @@ export function NutritionRecommendedPlan({
             : 'Editar refeição'
         }
         subtitle={editLines.some((line) => line.food_id == null)
-          ? 'Itens destacados precisam de um alimento do catálogo ou remoção explícita.'
-          : 'Ajuste só esta refeição de hoje — o plano base não muda.'}
+          ? 'Escolha um item do catálogo ou remova o alimento pendente.'
+          : 'Ajuste itens e porções. O plano base permanece igual.'}
         initialLines={editLines}
+        pinnedFoods={editingPlan?.foods.filter((food) => food.pinned).map((food) => food.name)}
+        onTogglePinned={editingPlan ? togglePinnedFood : undefined}
         confirmLabel="Aplicar na refeição"
         onClose={() => {
           setEditingMeal(null);

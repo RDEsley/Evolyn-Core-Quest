@@ -64,7 +64,7 @@ export function MyPlantGiftOpening({ gift, receipt, claiming, error, onOpen, onC
   const opening = receipt !== null && !revealed;
   const canDismiss = !claiming && !opening;
   const hasReward = (receipt?.rewards.length ?? 0) > 0;
-  const title = gift?.kind === 'mega' ? 'Mega Gift' : 'Presente da MyPlant';
+  const title = gift?.kind === 'mega' ? 'Mega Plant' : 'Presente da MyPlant';
   const dismiss = () => {
     if (!canDismiss) return;
     onClose();

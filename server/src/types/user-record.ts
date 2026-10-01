@@ -52,6 +52,8 @@ export interface UserRecord {
   role?: UserRole | null;
   /** Moeda premium. undefined = coluna não migrada. */
   gems?: number | null;
+  /** Slots de treinos salvos desbloqueados; ausente antes da migration. */
+  saved_workout_slots?: number | null;
   /** Banimento/suspensão ativa. undefined = coluna não migrada. */
   banimento?: Banimento | null;
   /** Questionário de treino (Grupo H). null = usuário legado. */

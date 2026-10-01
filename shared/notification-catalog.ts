@@ -21,7 +21,12 @@ export type PersonalNotificationIcon =
   | 'star'
   | 'moon'
   | 'coffee'
-  | 'brain';
+  | 'brain'
+  | 'meal'
+  | 'apple'
+  | 'calendar'
+  | 'checklist'
+  | 'medication';
 
 /** Ícone colorido (tray / large icon) — broto-assistente. */
 export const EVOLYN_NOTIFICATION_ICON = '/media/notifications/icons/evolyn-192.png';

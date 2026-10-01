@@ -35,6 +35,8 @@ describe('procedural MyPlant tree', () => {
     expect(mature.canopy).toHaveLength(11);
     expect(mature.branches).toHaveLength(20);
     expect(mature.growth.height).toBeCloseTo(4.55);
+    expect(Math.max(...earlyTree.trunk.map((segment) => segment.to[1]))).toBeCloseTo(earlyTree.growth.height * 0.86);
+    expect(Math.max(...mature.trunk.map((segment) => segment.to[1]))).toBeCloseTo(mature.growth.height * 1.02);
   });
 
   it('keeps a finite, non-empty tree model at every supported growth day', () => {

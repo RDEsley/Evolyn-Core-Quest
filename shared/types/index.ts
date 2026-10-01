@@ -971,6 +971,8 @@ export interface IUser {
   role?: UserRole;
   /** Moeda premium (sem forma de ganhar in-game ainda, além de códigos). */
   gems?: number;
+  /** Slots de treinos salvos desbloqueados; ausência equivale a 1 slot gratuito. */
+  saved_workout_slots?: number;
   /** Banimento/suspensão ativa (null/undefined = conta em dia). */
   banimento?: Banimento | null;
   /** Bio curta exibida no perfil (inclusive no público). */

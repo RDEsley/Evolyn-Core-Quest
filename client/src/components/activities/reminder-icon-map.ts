@@ -1,7 +1,10 @@
 import {
   AlarmClock,
+  Apple,
   BookOpen,
   Brain,
+  CalendarDays,
+  CheckCheck,
   Circle,
   Coffee,
   Dumbbell,
@@ -9,8 +12,10 @@ import {
   HeartPulse,
   Leaf,
   Moon,
+  Pill,
   ShieldPlus,
   Star,
+  UtensilsCrossed,
 } from 'lucide-react';
 import type { PersonalNotificationIcon } from '@shared/reminders';
 
@@ -28,4 +33,9 @@ export const REMINDER_ICON_COMPONENTS = {
   moon: Moon,
   coffee: Coffee,
   brain: Brain,
+  meal: UtensilsCrossed,
+  apple: Apple,
+  calendar: CalendarDays,
+  checklist: CheckCheck,
+  medication: Pill,
 } satisfies Record<PersonalNotificationIcon, typeof Circle>;

@@ -32,7 +32,9 @@ export function GrowthTrack({ growthDay, plantAgeLabel, rewards, claimingDay, on
         {rewards.map((reward) => (
           (() => {
             const isMega = reward.day === 30;
-            const label = isMega ? 'Mega Gift' : `Dia ${reward.day}`;
+            const isGiftMilestone = reward.day === 10 || reward.day === 20;
+            const label = isMega ? 'Mega Plant' : `Dia ${reward.day}`;
+            const accessibleLabel = isGiftMilestone ? `Presente do dia ${reward.day}` : label;
             const state = reward.status === 'claimable'
               ? 'presente liberado, toque para colocar no jardim'
               : reward.status === 'gift_pending'
@@ -42,16 +44,18 @@ export function GrowthTrack({ growthDay, plantAgeLabel, rewards, claimingDay, on
               <div key={reward.day} role="listitem" className="myplant-growth-track__item">
                 <button
                   type="button"
-                  className={`myplant-growth-day myplant-growth-day--${reward.status}`}
+                  className={`myplant-growth-day myplant-growth-day--${reward.status}${isGiftMilestone ? ' myplant-growth-day--gift-milestone' : ''}${isMega ? ' myplant-growth-day--mega' : ''}`}
+                  data-reward-kind={isMega ? 'mega' : isGiftMilestone ? 'gift' : 'standard'}
                   disabled={reward.status === 'claimed' || reward.status === 'locked' || claimingDay !== null}
                   onClick={(event) => reward.status === 'gift_pending'
                     ? onOpenGift(reward.day, event.currentTarget)
                     : onClaim(reward.day, event.currentTarget)}
-                  aria-label={`${label}. ${state}`}
+                  aria-label={`${accessibleLabel}. ${state}`}
                 >
                   <span>{reward.status === 'claimed' ? <Check aria-hidden /> : reward.status === 'locked' ? <LockKeyhole aria-hidden /> : giftAnimation ? <LottieView data={giftAnimation} loop={false} contain /> : <Gift aria-hidden />}</span>
                   <strong>{label}</strong>
                   <small>
+                    {isGiftMilestone ? <em>Presente</em> : null}
                     {reward.status === 'gift_pending' ? <em>No jardim</em> : null}
                     {reward.leaves > 0 ? <><GameLeafIcon size={13} /> {reward.leaves}</> : null}
                     {reward.golden_leaves > 0 ? <><GoldenLeafIcon size={13} /> {reward.golden_leaves}</> : null}

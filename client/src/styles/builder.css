@@ -923,3 +923,130 @@
 .builder-recommendation-actions__button > svg {
   flex: 0 0 auto;
 }
+
+.training-saved-workouts__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.65rem;
+  margin-bottom: 0.65rem;
+}
+
+.training-saved-workouts__head p {
+  margin: 0;
+  color: #64756f;
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
+.training-saved-workouts__new,
+.training-saved-workouts__upgrade > button {
+  display: inline-flex;
+  flex: none;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.45rem 0.7rem;
+  border: 1px solid rgb(8 124 102 / 22%);
+  border-radius: 0.8rem;
+  color: #087c66;
+  background: #eff9f4;
+  font-size: 0.7rem;
+  font-weight: 850;
+  cursor: pointer;
+}
+
+.training-saved-workouts__count {
+  flex: none;
+  padding: 0.28rem 0.5rem;
+  border: 1px solid rgb(8 124 102 / 14%);
+  border-radius: 999px;
+  color: #087c66;
+  background: #e8f7f0;
+  font-size: 0.68rem;
+  font-weight: 850;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.game-tab--active .training-saved-workouts__count {
+  border-color: rgb(255 255 255 / 36%);
+  color: #fff;
+  background: rgb(255 255 255 / 18%);
+}
+
+.training-saved-workouts__name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.training-saved-workouts__upgrade {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 0.85rem;
+  padding: 0.75rem;
+  border: 1px solid rgb(180 127 42 / 18%);
+  border-radius: 0.9rem;
+  background: linear-gradient(120deg, #fffdf4, #f8f2df);
+}
+
+.training-saved-workouts__upgrade > div {
+  display: grid;
+  min-width: 0;
+  gap: 0.15rem;
+}
+
+.training-saved-workouts__upgrade strong {
+  color: #584111;
+  font-size: 0.73rem;
+  font-weight: 850;
+}
+
+.training-saved-workouts__upgrade small {
+  color: #76643e;
+  font-size: 0.64rem;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.training-saved-workouts__upgrade > button {
+  border-color: #d6b65f;
+  color: #674706;
+  background: linear-gradient(145deg, #fff5c3, #f6d975);
+  white-space: nowrap;
+}
+
+.training-saved-workouts__upgrade > button:disabled {
+  border-color: #d7d2c5;
+  color: #827a67;
+  background: #ece9df;
+  cursor: not-allowed;
+  opacity: 0.8;
+}
+
+.training-saved-workouts__new:focus-visible,
+.training-saved-workouts__upgrade > button:focus-visible {
+  outline: 3px solid rgb(8 124 102 / 30%);
+  outline-offset: 2px;
+}
+
+@media (max-width: 359px) {
+  .training-saved-workouts__head,
+  .training-saved-workouts__upgrade {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .training-saved-workouts__new,
+  .training-saved-workouts__upgrade > button {
+    width: 100%;
+  }
+
+  .training-saved-workouts__count {
+    white-space: normal;
+    text-align: center;
+  }
+}

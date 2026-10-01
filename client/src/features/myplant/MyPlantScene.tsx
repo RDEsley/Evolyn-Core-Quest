@@ -183,11 +183,6 @@ export function MyPlantScene({
           onRendererReady={onRendererReady}
         />
       </Suspense>
-      {waterProgress > 0 ? (
-        <span className="myplant-water-progress-label" aria-hidden="true">
-          {Math.round(waterProgress * waterAmountMl).toLocaleString('pt-BR')} ml
-        </span>
-      ) : null}
       <div ref={rakeCursorRef} className="myplant-rake-cursor" aria-hidden="true">
         <svg viewBox="0 0 56 56" focusable="false">
           <path d="M16 9 41 34" className="myplant-rake-cursor__handle" />

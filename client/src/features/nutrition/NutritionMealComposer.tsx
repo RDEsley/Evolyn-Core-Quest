@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Plus, Search, Trash2, X } from 'lucide-react';
+import { Minus, Pin, Plus, Search, Trash2, X } from 'lucide-react';
 import { GameButton } from '@/components/ui/GameButton';
 import { AppSurface } from '@/components/ui/AppSurface';
 import { showGameToast } from '@/lib/game-toast';
@@ -12,29 +12,33 @@ import {
 } from '@shared/nutrition';
 import { FoodEmojiMark } from './FoodEmojiMark';
 
-const PORTION_PRESETS = [0.5, 1, 1.5, 2, 3] as const;
-
 export function NutritionMealComposer({
   open,
   title,
   subtitle,
   initialLines,
+  pinnedFoods = [],
   confirmLabel = 'Salvar',
   onClose,
   onConfirm,
+  onTogglePinned,
 }: {
   open: boolean;
   title: string;
   subtitle?: string;
   initialLines: MealComposerLine[];
+  pinnedFoods?: string[];
   confirmLabel?: string;
   onClose: () => void;
   onConfirm: (lines: MealComposerLine[]) => void | Promise<void>;
+  onTogglePinned?: (foodName: string, pinned: boolean) => void | Promise<void>;
 }) {
   const [lines, setLines] = useState<MealComposerLine[]>([]);
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<Awaited<ReturnType<typeof searchFoods>>>([]);
   const [activeKey, setActiveKey] = useState<string | null>(null);
+  const [manualPortionKey, setManualPortionKey] = useState<string | null>(null);
+  const [pinBusyName, setPinBusyName] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -82,6 +86,21 @@ export function NutritionMealComposer({
       if (activeKey === key) setActiveKey(next[0]?.key ?? null);
       return next;
     });
+  };
+
+  const adjustQuantity = (line: MealComposerLine, delta: number) => {
+    const next = Math.max(0.25, Math.min(20, Math.round((line.quantity + delta) * 4) / 4));
+    setQuantity(line.key, next);
+  };
+
+  const togglePinned = async (line: MealComposerLine) => {
+    if (!onTogglePinned || pinBusyName) return;
+    setPinBusyName(line.name);
+    try {
+      await onTogglePinned(line.name, !pinnedFoods.includes(line.name));
+    } finally {
+      setPinBusyName(null);
+    }
   };
 
   const addFood = (food: (typeof results)[number]) => {
@@ -200,6 +219,19 @@ export function NutritionMealComposer({
                 {line.needs_quantity_review ? <small>Revise a porção do catálogo antes de salvar.</small> : null}
               </span>
             </button>
+            {onTogglePinned && line.food_id ? (
+              <button
+                type="button"
+                className={`nutrition-composer__pin${pinnedFoods.includes(line.name) ? ' is-on' : ''}`}
+                aria-label={`${pinnedFoods.includes(line.name) ? 'Desafixar' : 'Fixar'} ${line.name} no plano`}
+                aria-pressed={pinnedFoods.includes(line.name)}
+                disabled={pinBusyName !== null}
+                onClick={() => void togglePinned(line)}
+              >
+                <Pin size={14} aria-hidden />
+                <span>{pinnedFoods.includes(line.name) ? 'Fixada' : 'Fixar'}</span>
+              </button>
+            ) : null}
             <button
               type="button"
               className="nutrition-composer__remove"
@@ -215,29 +247,50 @@ export function NutritionMealComposer({
       {active ? (
         <div className="nutrition-composer__portions">
           <p className="nutrition-picker-caption">{active.food_id ? `Porção · ${active.name}` : `Escolha um alimento para substituir · ${active.name}`}</p>
-          <div className="nutrition-composer__chips">
-            {PORTION_PRESETS.map((preset) => (
-              <button
-                key={preset}
-                type="button"
-                className={active.quantity === preset ? 'is-on' : undefined}
-                onClick={() => setQuantity(active.key, preset)}
-              >
-                {preset}×
-              </button>
-            ))}
+          <div className="nutrition-composer__portion-controls">
+            <button
+              type="button"
+              className={`nutrition-composer__portion-default${active.quantity === 1 ? ' is-on' : ''}`}
+              aria-pressed={active.quantity === 1}
+              onClick={() => {
+                setQuantity(active.key, 1);
+                setManualPortionKey(null);
+              }}
+            >
+              1× padrão
+            </button>
+            <button
+              type="button"
+              className={`nutrition-composer__portion-manual${manualPortionKey === active.key ? ' is-on' : ''}`}
+              aria-expanded={manualPortionKey === active.key}
+              onClick={() => setManualPortionKey((current) => current === active.key ? null : active.key)}
+            >
+              {active.quantity === 1 ? 'Outra quantidade' : `${active.quantity}× ajustado`}
+            </button>
           </div>
-          <label className="text-sm">
-            Manual
-            <input
-              className="game-input mt-1 w-full"
-              type="number"
-              min={0.25}
-              step={0.25}
-              value={active.quantity}
-              onChange={(event) => setQuantity(active.key, Number(event.target.value))}
-            />
-          </label>
+          {manualPortionKey === active.key ? (
+            <div className="nutrition-composer__portion-stepper" aria-label={`Quantidade de porções de ${active.name}`}>
+              <button type="button" aria-label="Diminuir porção" onClick={() => adjustQuantity(active, -0.25)}>
+                <Minus size={15} aria-hidden />
+              </button>
+              <label>
+                <span className="sr-only">Porções</span>
+                <input
+                  type="number"
+                  aria-label="Porções"
+                  min={0.25}
+                  max={20}
+                  step={0.25}
+                  value={active.quantity}
+                  onChange={(event) => setQuantity(active.key, Number(event.target.value))}
+                />
+                <small>vezes</small>
+              </label>
+              <button type="button" aria-label="Aumentar porção" onClick={() => adjustQuantity(active, 0.25)}>
+                <Plus size={15} aria-hidden />
+              </button>
+            </div>
+          ) : null}
         </div>
       ) : null}
 
