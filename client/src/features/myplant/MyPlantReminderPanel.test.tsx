@@ -33,20 +33,17 @@ describe('MyPlantReminderPanel', () => {
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
   });
 
-  it('supports keyboard selection for frequency and touch selection for the cup', () => {
+  it('keeps every frequency and cup option visible as touch-friendly choices', () => {
     const onChange = vi.fn();
     renderPanel(onChange);
-    const frequency = screen.getByRole('button', { name: 'Frequência' });
-    fireEvent.keyDown(frequency, { key: 'ArrowDown' });
-    const list = screen.getByRole('listbox', { name: 'Frequência' });
-    fireEvent.keyDown(list, { key: 'ArrowDown' });
-    fireEvent.keyDown(list, { key: 'Enter' });
+    expect(screen.getByRole('group', { name: 'Frequ\u00eancia op\u00e7\u00f5es' })).toBeInTheDocument();
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Frequ\u00eancia: 4 h' }));
     expect(onChange).toHaveBeenCalledWith({ reminder_interval_minutes: 240 });
-    fireEvent.click(screen.getByRole('button', { name: 'Meu copo' }));
-    fireEvent.click(screen.getByRole('option', { name: '350 ml' }));
+    expect(screen.getByRole('group', { name: 'Meu copo op\u00e7\u00f5es' }).querySelectorAll('button')).toHaveLength(6);
+    fireEvent.click(screen.getByRole('button', { name: 'Meu copo: 350 ml' }));
     expect(onChange).toHaveBeenCalledWith({ cup_size_ml: 350 });
   });
-
   it('selects recommended and custom daily goals', () => {
     const onChange = vi.fn();
     const view = renderPanel(onChange);

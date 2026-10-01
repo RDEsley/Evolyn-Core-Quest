@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { BellRing, ChevronDown, Clock3, CupSoda, Droplets, SlidersHorizontal } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { BellRing, Clock3, CupSoda, Droplets, SlidersHorizontal } from 'lucide-react';
 import {
   MYPLANT_WATER_GOAL_MAX_ML,
   MYPLANT_WATER_GOAL_MIN_ML,
@@ -20,51 +20,27 @@ interface MyPlantReminderPanelProps {
 
 const STANDARD_GOALS = [1000, 1500, 2000, 2500, 3000, 3500];
 
-function HydrationSelect({ label, value, options, disabled, onChange }: {
+function HydrationOptionGroup({ label, value, options, disabled, onChange }: {
   label: string;
   value: number;
   options: { value: number; label: string }[];
   disabled: boolean;
   onChange: (value: number) => void;
 }) {
-  const [open, setOpen] = useState(false);
-  const [activeIndex, setActiveIndex] = useState(0);
-  const rootRef = useRef<HTMLDivElement>(null);
-  const optionRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  const selectedIndex = Math.max(0, options.findIndex((option) => option.value === value));
-
-  useEffect(() => {
-    if (!open) return;
-    const closeOutside = (event: PointerEvent) => {
-      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
-    };
-    document.addEventListener('pointerdown', closeOutside);
-    return () => document.removeEventListener('pointerdown', closeOutside);
-  }, [open]);
-
-  useEffect(() => {
-    if (open) optionRefs.current[activeIndex]?.focus();
-  }, [open, activeIndex]);
-
-  const openList = () => { setActiveIndex(selectedIndex); setOpen(true); };
-  const choose = (next: number) => { onChange(next); setOpen(false); rootRef.current?.querySelector('button')?.focus(); };
-
   return (
-    <div className="myplant-hydration-select" ref={rootRef}>
-      <button type="button" className="myplant-hydration-select__trigger" aria-label={label} aria-haspopup="listbox" aria-expanded={open} disabled={disabled} onClick={() => open ? setOpen(false) : openList()} onKeyDown={(event) => {
-        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); openList(); }
-      }}>
-        <span>{options[selectedIndex]?.label}</span><ChevronDown size={17} aria-hidden />
-      </button>
-      {open ? <div className="myplant-hydration-select__list" role="listbox" aria-label={label} onKeyDown={(event) => {
-        if (event.key === 'Escape' || event.key === 'Tab') { setOpen(false); if (event.key === 'Escape') { event.preventDefault(); rootRef.current?.querySelector('button')?.focus(); } }
-        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') { event.preventDefault(); setActiveIndex((current) => (current + (event.key === 'ArrowDown' ? 1 : options.length - 1)) % options.length); }
-        if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); choose(options[activeIndex].value); }
-        if (event.key === 'Home') { event.preventDefault(); setActiveIndex(0); }
-        if (event.key === 'End') { event.preventDefault(); setActiveIndex(options.length - 1); }
-      }}>
-        {options.map((option, index) => <button key={option.value} ref={(node) => { optionRefs.current[index] = node; }} type="button" role="option" aria-selected={option.value === value} tabIndex={index === activeIndex ? 0 : -1} onMouseEnter={() => setActiveIndex(index)} onClick={() => choose(option.value)}>{option.label}</button>)}
-      </div> : null}
+    <div className="myplant-hydration-options" role="group" aria-label={`${label} opções`}>
+      {options.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          disabled={disabled}
+          aria-pressed={option.value === value}
+          aria-label={`${label}: ${option.label}`}
+          onClick={() => onChange(option.value)}
+        >
+          {option.label}
+        </button>
+      ))}
     </div>
   );
 }
@@ -133,14 +109,14 @@ export function MyPlantReminderPanel({
         </div> : null}
 
         {view !== 'hydration' ? <div className="myplant-settings__pair">
-          <label>
-            <span><BellRing aria-hidden /> Frequência</span>
-            <HydrationSelect label="Frequência" disabled={saving} value={settings.reminder_interval_minutes} onChange={(value) => onChange({ reminder_interval_minutes: value })} options={[60, 120, 180, 240].map((value) => ({ value, label: `A cada ${value / 60} ${value === 60 ? 'hora' : 'horas'}` }))} />
-          </label>
-          {view === 'all' ? <label>
-            <span><CupSoda aria-hidden /> Meu copo</span>
-            <HydrationSelect label="Meu copo" disabled={saving} value={settings.cup_size_ml} onChange={(value) => onChange({ cup_size_ml: value })} options={[150, 200, 250, 300, 350, 500].map((value) => ({ value, label: `${value} ml` }))} />
-          </label> : null}
+          <fieldset className="myplant-setting-choice">
+            <legend><BellRing aria-hidden /> Frequência</legend>
+            <HydrationOptionGroup label="Frequência" disabled={saving} value={settings.reminder_interval_minutes} onChange={(value) => onChange({ reminder_interval_minutes: value })} options={[60, 120, 180, 240].map((value) => ({ value, label: `${value / 60} h` }))} />
+          </fieldset>
+          {view === 'all' ? <fieldset className="myplant-setting-choice">
+            <legend><CupSoda aria-hidden /> Meu copo</legend>
+            <HydrationOptionGroup label="Meu copo" disabled={saving} value={settings.cup_size_ml} onChange={(value) => onChange({ cup_size_ml: value })} options={[150, 200, 250, 300, 350, 500].map((value) => ({ value, label: `${value} ml` }))} />
+          </fieldset> : null}
         </div> : null}
 
         {view !== 'notifications' ? <fieldset className="myplant-water-goal">
@@ -169,15 +145,15 @@ export function MyPlantReminderPanel({
               <small>{recommendationPersonalized ? 'Estimativa baseada no peso e na faixa etária informados em Alimentação.' : 'Referência de 2.000 ml enquanto peso, altura e idade não estiverem completos.'}</small>
             </div>
           ) : (
-            <label className="myplant-water-goal__standard">
+            <div className="myplant-water-goal__standard">
               <span>Valor diário</span>
-              <HydrationSelect label="Valor diário" disabled={saving} value={STANDARD_GOALS.includes(settings.daily_water_goal_ml) ? settings.daily_water_goal_ml : 2_000} onChange={(value) => onChange({ water_goal_mode: 'standard', daily_water_goal_ml: value })} options={STANDARD_GOALS.map((value) => ({ value, label: `${value.toLocaleString('pt-BR')} ml` }))} />
-            </label>
+              <HydrationOptionGroup label="Valor diário" disabled={saving} value={STANDARD_GOALS.includes(settings.daily_water_goal_ml) ? settings.daily_water_goal_ml : 2_000} onChange={(value) => onChange({ water_goal_mode: 'standard', daily_water_goal_ml: value })} options={STANDARD_GOALS.map((value) => ({ value, label: `${value.toLocaleString('pt-BR')} ml` }))} />
+            </div>
           )}
-          {view === 'hydration' ? <label className="myplant-settings__cup-size">
-            <span><CupSoda aria-hidden /> Meu copo</span>
-            <HydrationSelect label="Meu copo" disabled={saving} value={settings.cup_size_ml} onChange={(value) => onChange({ cup_size_ml: value })} options={[150, 200, 250, 300, 350, 500].map((value) => ({ value, label: `${value} ml` }))} />
-          </label> : null}
+          {view === 'hydration' ? <fieldset className="myplant-settings__cup-size myplant-setting-choice">
+            <legend><CupSoda aria-hidden /> Meu copo</legend>
+            <HydrationOptionGroup label="Meu copo" disabled={saving} value={settings.cup_size_ml} onChange={(value) => onChange({ cup_size_ml: value })} options={[150, 200, 250, 300, 350, 500].map((value) => ({ value, label: `${value} ml` }))} />
+          </fieldset> : null}
         </fieldset>
         : null}
 

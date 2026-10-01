@@ -38,6 +38,25 @@ export function updateUserDados(data: Partial<UserDadosSalvos>): Promise<UpdateU
   return fetchJson('/users/me/dados', { method: 'PATCH', body: JSON.stringify(data) });
 }
 
+export interface SavedWorkoutSlotPurchase {
+  status: 'purchased' | 'already_applied';
+  slot: number;
+  currency: 'golden_leaves';
+  amount: 1000;
+  balance_after: number;
+  workout_slots: number;
+}
+
+export function purchaseSavedWorkoutSlot(idempotencyKey: string): Promise<{
+  purchase: SavedWorkoutSlotPurchase;
+  user: IUserDocument;
+}> {
+  return fetchJson('/users/me/workout-slots/purchase', {
+    method: 'POST',
+    body: JSON.stringify({ idempotency_key: idempotencyKey }),
+  });
+}
+
 export function completeOnboarding(data: OnboardingPayload): Promise<IUserDocument> {
   return fetchJson('/users/me/onboarding', { method: 'PATCH', body: JSON.stringify(data) });
 }

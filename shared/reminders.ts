@@ -158,6 +158,11 @@ export const PERSONAL_NOTIFICATION_ICONS: ReadonlyArray<{
   { id: 'moon', label: 'Noite' },
   { id: 'coffee', label: 'Café' },
   { id: 'brain', label: 'Foco' },
+  { id: 'meal', label: 'Refeição' },
+  { id: 'apple', label: 'Alimentação' },
+  { id: 'calendar', label: 'Agenda' },
+  { id: 'checklist', label: 'Lista' },
+  { id: 'medication', label: 'Medicamento' },
 ] as const;
 
 export const PERSONAL_NOTIFICATION_COLORS: ReadonlyArray<{
@@ -1117,7 +1122,7 @@ export function deriveNutritionReminders(
       id,
       title: label,
       message: 'Hora de registrar sua refeição no Evolyn.',
-      icon: 'health',
+      icon: 'meal',
       color: 'emerald',
       sound: DEFAULT_REMINDER_SOUND,
       schedule: { kind: 'recurring', times: [time], weekdays },

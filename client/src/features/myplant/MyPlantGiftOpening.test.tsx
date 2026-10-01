@@ -40,7 +40,7 @@ describe('MyPlantGiftOpening', () => {
       />,
     );
 
-    expect(await screen.findByRole('heading', { name: 'Mega Gift aberto!' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Mega Plant aberto!' })).toBeInTheDocument();
     expect(screen.getByRole('group', { name: '100 Folhas' })).toBeInTheDocument();
     expect(screen.getByRole('group', { name: '2 Folhas Douradas' })).toBeInTheDocument();
     expect(screen.getByRole('group', { name: '25 XP' })).toBeInTheDocument();

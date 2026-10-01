@@ -4,6 +4,7 @@ import {
   Check,
   GraduationCap,
   Music2,
+  Plus,
   Shuffle,
   SlidersHorizontal,
 } from 'lucide-react';
@@ -40,6 +41,8 @@ import { resolveSelectedRepSchemeId } from '@/lib/user-dados';
 import { estimateWorkoutDurationSeconds } from '@/lib/workout-duration';
 import { createWorkoutSnapshot, webWorkoutSessionStorage } from '@/lib/workout-session-storage';
 import { actionHaptic } from '@/lib/platform/native-runtime';
+import { GoldenLeafIcon } from '@/components/ui/CurrencyIcon';
+import { formatWalletAmount } from '@/lib/format-wallet-amount';
 import type {
   ActiveWorkout,
   ModoExercicio,
@@ -106,12 +109,22 @@ const PLAN_INTENSITY_OPTIONS: {
   },
 ];
 
+function createIdempotencyKey(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+  const bytes = Array.from({ length: 16 }, () => Math.floor(Math.random() * 256));
+  bytes[6] = (bytes[6]! & 0x0f) | 0x40;
+  bytes[8] = (bytes[8]! & 0x3f) | 0x80;
+  const hex = bytes.map((value) => value.toString(16).padStart(2, '0')).join('');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
 export function TrainingPage() {
   const {
     exercises,
     customWorkout,
     customWorkoutName,
     savedWorkouts,
+    purchaseSavedWorkoutSlot,
     stats,
     history,
     ensureHistory,
@@ -155,6 +168,7 @@ export function TrainingPage() {
   const [selectedSchemeId, setSelectedSchemeId] = useState<string | null>(null);
   const [showCreateScheme, setShowCreateScheme] = useState(false);
   const [showSaveWorkout, setShowSaveWorkout] = useState(false);
+  const [purchasingWorkoutSlot, setPurchasingWorkoutSlot] = useState(false);
   const [showAbPlan, setShowAbPlan] = useState(false);
   const [showTrainingPlaylist, setShowTrainingPlaylist] = useState(false);
   const [abPlanEntryScreen, setAbPlanEntryScreen] = useState<'default' | 'custom'>('default');
@@ -166,6 +180,7 @@ export function TrainingPage() {
   const lastSyncedSuggestedRef = useRef<string | null>(null);
   const manualQueueSelectionRef = useRef(0);
   const lastRestPreferenceRef = useRef(authUser?.preferencias?.descanso_padrao_seg ?? 30);
+  const workoutSlotPurchaseKey = useRef<string | null>(null);
   const hasCoreProfile = Boolean(authUser?.ab_training_profile_v2);
 
   useEffect(() => {
@@ -407,6 +422,8 @@ export function TrainingPage() {
   const selectedBuilderWorkout = selectedBuilderWorkoutId
     ? savedWorkouts.find((entry) => entry.id === selectedBuilderWorkoutId)
     : undefined;
+  const savedWorkoutSlots = Math.max(1, Math.min(3, user?.saved_workout_slots ?? 1));
+  const hasFreeSavedWorkoutSlot = savedWorkouts.length < savedWorkoutSlots;
   const setVisibleQueue = useCallback((next: WorkoutQueueItem[]) => {
     if (activeTab !== 'train') {
       setBuilderQueue(next);
@@ -875,8 +892,49 @@ export function TrainingPage() {
     }
   };
 
+  const startNewSavedWorkout = async () => {
+    if (selectedBuilderWorkoutId && !(await confirmAction({
+      title: 'Começar outro treino?',
+      description: 'As alterações ainda não salvas neste treino serão descartadas.',
+      confirmLabel: 'Começar outro',
+      variant: 'destructive',
+    }))) return;
+    setSelectedBuilderWorkoutId(null);
+    setBuilderWorkoutName('Meu Treino');
+    setBuilderQueue([]);
+    setCustomizedIndices(new Set());
+  };
+
+  const unlockSavedWorkoutSlot = async () => {
+    const nextSlot = savedWorkoutSlots + 1;
+    if (nextSlot > 3 || purchasingWorkoutSlot) return;
+    if (!(await confirmAction({
+      title: `Liberar o slot ${nextSlot}?`,
+      description: `A compra custa ${formatWalletAmount(1000)} Folhas Douradas. O valor será descontado da sua carteira ao confirmar.`,
+      confirmLabel: 'Desbloquear slot',
+      variant: 'default',
+    }))) return;
+
+    setPurchasingWorkoutSlot(true);
+    const idempotencyKey = workoutSlotPurchaseKey.current ?? createIdempotencyKey();
+    workoutSlotPurchaseKey.current = idempotencyKey;
+    try {
+      const purchase = await purchaseSavedWorkoutSlot(idempotencyKey);
+      workoutSlotPurchaseKey.current = null;
+      showGameToast(`Slot ${purchase.slot} liberado. Agora você pode salvar outro treino.`, { variant: 'success' });
+    } catch (error) {
+      showGameToast(getErrorMessage(error, 'Não foi possível liberar o slot de treino.'), { variant: 'error' });
+    } finally {
+      setPurchasingWorkoutSlot(false);
+    }
+  };
+
   const handleSaveWorkout = async (nome: string): Promise<boolean> => {
     if (activeQueue.length === 0) return false;
+    if (!selectedBuilderWorkout && savedWorkouts.length >= savedWorkoutSlots) {
+      showGameToast('Libere um slot antes de salvar outro treino.', { variant: 'warn' });
+      return false;
+    }
 
     const existingId = selectedBuilderWorkout?.id;
     const stableId = existingId ?? saveAttemptIdRef.current ?? `saved-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
@@ -1258,9 +1316,17 @@ export function TrainingPage() {
           </div>
 
           <section className="glass-card p-4" aria-labelledby="saved-workouts-title">
-            <h3 id="saved-workouts-title" className="game-section-title !mb-2">
-              Treinos salvos
-            </h3>
+            <div className="training-saved-workouts__head">
+              <div>
+                <h3 id="saved-workouts-title" className="game-section-title !mb-1">Treinos salvos</h3>
+                <p>{savedWorkouts.length} de {savedWorkoutSlots} slots ocupados · máximo de 3</p>
+              </div>
+              {selectedBuilderWorkout && hasFreeSavedWorkoutSlot ? (
+                <button type="button" className="training-saved-workouts__new" onClick={() => void startNewSavedWorkout()}>
+                  <Plus size={15} aria-hidden /> Novo treino
+                </button>
+              ) : null}
+            </div>
             {savedWorkouts.length === 0 ? (
               <p className="text-xs font-semibold text-stone-500">
                 Seus treinos personalizados aparecem aqui depois de salvar.
@@ -1279,12 +1345,30 @@ export function TrainingPage() {
                       setBuilderQueue(entry.queue.map((item) => ({ ...item })));
                     }}
                   >
-                    <span>{entry.nome}</span>
-                    <span className="text-xs text-stone-500">{entry.queue.length} exercícios</span>
+                    <span className="training-saved-workouts__name">{entry.nome}</span>
+                    <span className="training-saved-workouts__count">
+                      {entry.queue.length} {entry.queue.length === 1 ? 'exercício' : 'exercícios'}
+                    </span>
                   </button>
                 ))}
               </div>
             )}
+            {savedWorkoutSlots < 3 ? (
+              <div className="training-saved-workouts__upgrade">
+                <div>
+                  <strong>Mais espaço para treinar</strong>
+                  <small>Desbloqueie o slot {savedWorkoutSlots + 1} por {formatWalletAmount(1000)} Folhas Douradas.</small>
+                </div>
+                <button
+                  type="button"
+                  disabled={purchasingWorkoutSlot || (user?.gems ?? 0) < 1000}
+                  onClick={() => void unlockSavedWorkoutSlot()}
+                >
+                  <GoldenLeafIcon size={17} aria-hidden />
+                  {purchasingWorkoutSlot ? 'Liberando…' : `Desbloquear · ${formatWalletAmount(1000)}`}
+                </button>
+              </div>
+            ) : null}
           </section>
 
           <Suspense fallback={<p className="text-sm text-stone-500">Carregando biblioteca…</p>}>
@@ -1406,7 +1490,9 @@ export function TrainingPage() {
       <BuilderStickyBar
         exerciseCount={activeQueue.length}
         estimatedMinutes={estimatedMinutes}
-        disabled={activeTab === 'train' ? activeQueue.length === 0 : !canSaveWorkout}
+        disabled={activeTab === 'train'
+          ? activeQueue.length === 0
+          : !canSaveWorkout || (!selectedBuilderWorkout && !hasFreeSavedWorkoutSlot)}
         onStart={proceedToWorkout}
         mode={activeTab === 'train' ? 'start' : 'save'}
         onSave={() => setShowSaveWorkout(true)}

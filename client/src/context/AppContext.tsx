@@ -7,6 +7,7 @@ import {
   getExercises,
   getMe,
   getWorkoutHistory,
+  purchaseSavedWorkoutSlot as purchaseSavedWorkoutSlotApi,
   updateUserDados,
 } from '@/lib/api';
 import {
@@ -17,6 +18,7 @@ import {
   mergeUserDadosSalvos,
 } from '@/lib/user-dados';
 import { getDaySnapshot, type DaySnapshot } from '@/lib/api/day';
+import type { SavedWorkoutSlotPurchase } from '@/lib/api/users';
 import { AppContext } from '@/context/app-context';
 import { useBootReadiness } from '@/context/boot-readiness';
 import { useAuth } from '@/hooks/useAuth';
@@ -499,13 +501,23 @@ export function AppProvider({ children }: { children: ReactNode }) {
     async (preset: SavedWorkoutPreset): Promise<boolean> => {
       const list = userDadosRef.current.treinos_salvos;
       const index = list.findIndex((entry) => entry.id === preset.id);
+      if (index < 0 && list.length >= (user?.saved_workout_slots ?? 1)) return false;
       const treinos_salvos =
         index >= 0 ? list.map((entry, i) => (i === index ? preset : entry)) : [preset, ...list];
       const next = mergeUserDadosSalvos(userDadosRef.current, { treinos_salvos });
       applyUserDados(next);
       return (await schedulePersist({ treinos_salvos }, true)) ?? false;
     },
-    [applyUserDados, schedulePersist],
+    [applyUserDados, schedulePersist, user?.saved_workout_slots],
+  );
+
+  const purchaseSavedWorkoutSlot = useCallback(
+    async (idempotencyKey: string): Promise<SavedWorkoutSlotPurchase> => {
+      const result = await purchaseSavedWorkoutSlotApi(idempotencyKey);
+      applyUserDados(hydrateUserDadosFromAccount(result.user), result.user);
+      return result.purchase;
+    },
+    [applyUserDados],
   );
 
   const getRepSchemes = useCallback(
@@ -701,6 +713,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setSelectedRepSchemeId,
       flushPendingUserDados,
       saveWorkoutPreset,
+      purchaseSavedWorkoutSlot,
       getRepSchemes,
       saveRepSchemes,
       setRepSchemeConfiguration,
@@ -737,6 +750,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       setSelectedRepSchemeId,
       flushPendingUserDados,
       saveWorkoutPreset,
+      purchaseSavedWorkoutSlot,
       getRepSchemes,
       saveRepSchemes,
       setRepSchemeConfiguration,

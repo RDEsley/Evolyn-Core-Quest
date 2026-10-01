@@ -59,7 +59,7 @@ describe('MyPlantScene tree integration', () => {
     expect(screen.getByTestId('myplant-world')).toHaveAttribute('data-leaf-skin', 'myplant_leaves_autumn');
     expect(screen.getByTestId('myplant-world')).toHaveAttribute('data-quality', 'low');
     expect(screen.getByTestId('myplant-world')).toHaveAttribute('data-animated', 'false');
-    expect(screen.getByText('100 ml')).toBeInTheDocument();
+    expect(container.querySelector('.myplant-water-progress-label')).not.toBeInTheDocument();
     expect(container.querySelector('.myplant-scene')).toHaveClass('myplant-scene--static');
     expect(container.querySelector('.myplant-scene')).toHaveClass('qa-scene');
     await waitFor(() => expect(container.querySelector('.myplant-scene')).toHaveStyle({

@@ -410,10 +410,10 @@ describe('MyPlantPage watering notification', () => {
 
     fireEvent.click(await screen.findByRole('button', { name: 'Abrir recibo local' }));
 
-    expect(screen.getByRole('heading', { name: 'Mega Gift' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Mega Plant' })).toBeInTheDocument();
     expect(screen.queryByRole('group', { name: '120 Folhas' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Abrir presente' }));
-    expect(await screen.findByRole('heading', { name: 'Mega Gift aberto!' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Mega Plant aberto!' })).toBeInTheDocument();
     expect(screen.getByText('Prévia local · sem gravação')).toBeInTheDocument();
     expect(screen.getByText('Prévia local: nenhuma recompensa foi gravada.')).toBeInTheDocument();
     expect(screen.getByRole('group', { name: '120 Folhas' })).toBeInTheDocument();

@@ -41,6 +41,7 @@ type ProfileRow = {
   nome_trocas?: number | null;
   role?: string | null;
   gems?: number | null;
+  saved_workout_slots?: number | null;
   banimento?: Record<string, unknown> | null;
   perfil_treino?: Record<string, unknown> | null;
   plano_treino?: Record<string, unknown> | null;
@@ -120,6 +121,9 @@ function rowToUser(profile: ProfileRow, includePassword = false): UserRecord {
     nome_trocas: 'nome_trocas' in profile ? (profile.nome_trocas ?? 0) : undefined,
     role: 'role' in profile ? ((profile.role as UserRecord['role']) ?? 'user') : undefined,
     gems: 'gems' in profile ? (profile.gems ?? 0) : undefined,
+    saved_workout_slots: 'saved_workout_slots' in profile
+      ? Math.max(1, Math.min(3, Number(profile.saved_workout_slots) || 1))
+      : undefined,
     banimento:
       'banimento' in profile
         ? ((profile.banimento as unknown as UserRecord['banimento']) ?? null)
@@ -236,6 +240,7 @@ export class UserMutable implements UserRecord {
   nome_trocas?: number;
   role?: UserRecord['role'];
   gems?: number | null;
+  saved_workout_slots?: number | null;
   banimento?: UserRecord['banimento'];
   perfil_treino?: UserRecord['perfil_treino'];
   plano_treino?: UserRecord['plano_treino'];

@@ -41,7 +41,7 @@ export async function capturePlantWorld(renderer: WebGLRenderer, scene: Scene, c
     orthographic.right = width / 2;
     orthographic.top = height / 2;
     orthographic.bottom = -height / 2;
-    orthographic.zoom = Math.min(width / 6.15, height / 6.25);
+    orthographic.zoom = Math.min(width / 4.8, height / 5.1);
     orthographic.position.set(5.8, 7.2, 9.5);
     orthographic.lookAt(0, focusY, 0);
     orthographic.updateProjectionMatrix();

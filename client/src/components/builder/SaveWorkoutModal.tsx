@@ -80,8 +80,8 @@ export function SaveWorkoutModal({
         </h2>
         <p className="game-modal__text">
           {isUpdate
-            ? 'Atualize o nome ou confirme para guardar as alterações na aba de treinos sugeridos.'
-            : 'Dê um nome ao seu treino para encontrá-lo depois em Treinos sugeridos.'}
+            ? 'Atualize o nome ou confirme para guardar as alterações em Treinos salvos.'
+            : 'Dê um nome ao seu treino para encontrá-lo depois em Treinos salvos.'}
         </p>
 
         <label className="mt-4 block text-xs font-extrabold uppercase tracking-wide text-stone-500">

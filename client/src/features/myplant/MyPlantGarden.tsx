@@ -1,6 +1,6 @@
 import { Backpack, Camera, Droplets, LoaderCircle, Palette, Share2, Sprout } from 'lucide-react';
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   isPlantDailyWaterComplete,
   plantWaterDisplayPercent,
@@ -65,14 +65,22 @@ interface Props {
   onGiftCollect: (giftId: string, origin: HTMLElement) => void;
   boostActionBusy: boolean;
   onCaptureReady: (capture: (() => Promise<string | null>) | null) => void;
+  introOpen?: boolean;
   onRendererReady?: () => void;
 }
+const CAMERA_HINT_KEY = 'evolyn:myplant-camera-hint:v1';
+
+function hasSeenCameraHint() {
+  try { return localStorage.getItem(CAMERA_HINT_KEY) === 'seen'; } catch { return true; }
+}
+
 export function MyPlantGarden(props: Props) {
   const navigate = useNavigate();
   const [cameraFree, setCameraFree] = useState(false);
   const [treeLabOpen, setTreeLabOpen] = useState(false);
   const [rakeActive, setRakeActive] = useState(false);
   const [rakeSelectionCount, setRakeSelectionCount] = useState(0);
+  const [cameraHintVisible, setCameraHintVisible] = useState(!hasSeenCameraHint());
   const { today } = props.snapshot;
   const preview = props.adminPreview;
   const percent = plantWaterDisplayPercent(today);
@@ -89,6 +97,16 @@ export function MyPlantGarden(props: Props) {
   const boostActive = preview.beeBoostActive ?? props.boostActive;
   const butterflyAvailable = preview.butterflyAvailable ?? props.snapshot.boost.butterfly_available;
   const waterProgress = preview.hydrationProgress ?? props.waterProgress;
+  useEffect(() => {
+    if (!cameraHintVisible || props.introOpen) return undefined;
+    const timer = window.setTimeout(() => setCameraHintVisible(false), 7_000);
+    try { localStorage.setItem(CAMERA_HINT_KEY, 'seen'); } catch { /* Hint can still be dismissed for this visit. */ }
+    return () => window.clearTimeout(timer);
+  }, [cameraHintVisible, props.introOpen]);
+  const dismissCameraHint = () => {
+    setCameraHintVisible(false);
+    try { localStorage.setItem(CAMERA_HINT_KEY, 'seen'); } catch { /* Best-effort preference. */ }
+  };
   const collectLeaves = (leafIds: string[], origins: LeafFlightSpawn[]) => {
     if (preview.pendingLeaves !== null && leafIds.length > 0 && leafIds.every((id) => id.startsWith('qa-preview-leaf-'))) {
       props.onAdminPreviewPatch({ pendingLeaves: [] });
@@ -111,9 +129,9 @@ export function MyPlantGarden(props: Props) {
         <span className="myplant-cloud myplant-cloud--right" />
       </div>
 
-      <div className="myplant-hud">
+      <Link to="/myplant/customize" className="myplant-hud" aria-label={`Editar nome e frases de ${props.snapshot.display_name}`}>
         <span className="myplant-hud__avatar" aria-hidden><Sprout strokeWidth={2.6} /></span>
-        <button type="button" className="myplant-hud__identity" onClick={() => navigate('/myplant/customize')} aria-label={`Editar nome e frases de ${props.snapshot.display_name}`}>
+        <span className="myplant-hud__identity">
           <span><Sprout size={12} aria-hidden /> MyPlant · Dia {props.growthDay} de 30</span>
           <h1 id="myplant-title">{props.snapshot.display_name}</h1>
           <div className="myplant-hud__meta"><span>{props.ageLabel}</span>{props.previewActive ? <b>Prévia admin · Dia {props.growthDay}</b> : null}{preview.pendingEvolution ? <b>evolução pendente</b> : null}</div>
@@ -136,8 +154,8 @@ export function MyPlantGarden(props: Props) {
             </div>
             <strong>{percent}%</strong>
           </div>
-        </button>
-      </div>
+        </span>
+      </Link>
 
       <MyPlantScene
         stage={props.growthStage}
@@ -225,21 +243,25 @@ export function MyPlantGarden(props: Props) {
           blocked={props.musicBlocked}
           onToggle={props.onMusicToggle}
         />
-        <button
-          type="button"
-          className="myplant-camera-toggle"
-          aria-label={cameraFree ? 'Sair da câmera livre' : 'Ativar câmera livre'}
-          title={cameraFree ? 'Sair da câmera livre' : 'Câmera livre'}
-          aria-pressed={cameraFree}
-          onClick={() => {
-            setRakeActive(false);
-            setRakeSelectionCount(0);
-            if (rakeActive) window.dispatchEvent(new Event(LEAF_FLIGHT_CANCELLED_EVENT));
-            setCameraFree((active) => !active);
-          }}
-        >
-          <Camera size={17} aria-hidden="true" />
-        </button>
+        <div className="myplant-camera-anchor">
+          <button
+            type="button"
+            className="myplant-camera-toggle"
+            aria-label={cameraFree ? 'Sair da câmera livre' : 'Ativar câmera livre'}
+            title={cameraFree ? 'Sair da câmera livre' : 'Câmera livre'}
+            aria-pressed={cameraFree}
+            onClick={() => {
+              dismissCameraHint();
+              setRakeActive(false);
+              setRakeSelectionCount(0);
+              if (rakeActive) window.dispatchEvent(new Event(LEAF_FLIGHT_CANCELLED_EVENT));
+              setCameraFree((active) => !active);
+            }}
+          >
+            <Camera size={17} aria-hidden="true" />
+          </button>
+          {cameraHintVisible && !props.introOpen ? <span className="myplant-camera-hint" role="status">Câmera livre · arraste para girar e aproxime com dois dedos</span> : null}
+        </div>
       </div>
       {props.isAdmin ? <div className="myplant-tree-lab-anchor"><MyPlantTreeLab
         isAdmin

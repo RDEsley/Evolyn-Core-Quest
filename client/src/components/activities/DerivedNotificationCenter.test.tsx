@@ -206,6 +206,30 @@ describe('DerivedNotificationCenter', () => {
     expect(screen.getByRole('heading', { name: 'Editar notificação' })).toBeInTheDocument();
   });
 
+  it('keeps system notification cards in the same order when a meal reminder is toggled', async () => {
+    const meal = { meal_type: 'breakfast', label: 'Café da manhã', time: '09:00', weekdays: [1, 2, 3, 4, 5], enabled: true };
+    const preferences = {
+      weight_reminder: { cadence: 'off', time: '08:00', weekdays: [0], day_of_month: 1 },
+      meal_reminders: [meal],
+    };
+    mocks.getNutritionProfile.mockResolvedValue({ preferences } as never);
+    mocks.upsertNutritionProfile.mockImplementation(async (patch: { preferences?: Record<string, unknown> }) => ({
+      preferences: { ...preferences, ...patch.preferences },
+    }) as never);
+    const view = render(<MemoryRouter><DerivedNotificationCenter activities={[]} updateActivity={vi.fn(async () => activity)} /></MemoryRouter>);
+    const order = () => Array.from(view.container.querySelectorAll('.personal-notification-card--derived .personal-notification-card__derived-title'))
+      .map((title) => title.textContent);
+
+    const before = await waitFor(() => {
+      expect(order()).toHaveLength(3);
+      return order();
+    });
+    fireEvent.click(screen.getByRole('switch', { name: 'Desativar Café da manhã' }));
+
+    await waitFor(() => expect(screen.getByRole('switch', { name: 'Ativar Café da manhã' })).toBeInTheDocument());
+    expect(order()).toEqual(before);
+  });
+
   it('saves only MyPlant notification fields and leaves hydration goals unchanged', async () => {
     const plant = {
       plant_id: 'qa-plant', species: 'sprout_01', pot: 'default', growth_day: 4, stage: 'seedling',

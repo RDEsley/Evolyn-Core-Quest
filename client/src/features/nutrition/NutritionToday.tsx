@@ -15,11 +15,9 @@ import { NutritionMealProgress } from './NutritionMealProgress';
 import { NutritionRecommendedPlan } from './NutritionRecommendedPlan';
 import { NutritionPlanImport } from './NutritionPlanImport';
 import {
-  findNextMeal,
   enabledMealReminders,
-  mealHasLogs,
+  findNextPendingMeal,
   resolveMealTimelineStatus,
-  isMealSkipped,
 } from './nutrition-utils';
 
 type DayPayload = DayNutritionSummary & {
@@ -63,18 +61,16 @@ export function NutritionToday({
   justLogged?: boolean;
 }) {
   const reminders = enabledMealReminders(profile);
-  const nextMeal = findNextMeal(reminders);
   const skippedMeals = day?.skipped_meals ?? [];
+  const nextMeal = findNextPendingMeal(reminders, day, skippedMeals);
   const repeatableMeals = (previousDay?.meals ?? []).filter((meal) => meal.logs.length > 0);
 
   const nextMealType = nextMeal
     ? ((nextMeal.meal_type === 'custom' ? 'other' : nextMeal.meal_type) as MealType)
     : null;
-  const nextHasLogs = nextMealType ? mealHasLogs(day, nextMealType) : false;
-  const nextSkipped = nextMealType ? isMealSkipped(skippedMeals, nextMealType) : false;
   const nextStatus =
     nextMeal && nextMealType
-      ? resolveMealTimelineStatus(nextMeal, nextHasLogs, { skipped: nextSkipped })
+      ? resolveMealTimelineStatus(nextMeal, false)
       : null;
   const plan = day?.recommended_plan ?? [];
   const planSummary =
@@ -89,7 +85,7 @@ export function NutritionToday({
 
       <NutritionMealProgress reward={day?.meal_reward} onClaimed={onMealRewardChange} />
 
-      {nextMeal && nextMealType && !nextHasLogs && onSkipMeal && onUndoSkipMeal ? (
+      {nextMeal && nextMealType && onSkipMeal ? (
         <section className="nutrition-next-hero" aria-label="Próxima refeição">
           <div className="nutrition-next-hero__copy">
             <span className="nutrition-next-hero__eyebrow">Próxima refeição</span>
@@ -98,43 +94,29 @@ export function NutritionToday({
               {nextMeal.time ? ` · ${nextMeal.time}` : ''}
             </strong>
             <small>
-              {nextSkipped
-                ? 'Você pulou esta refeição.'
-                : nextStatus === 'past'
-                  ? 'Ainda dá tempo de registrar.'
-                  : planMeal
-                    ? 'Use o plano abaixo ou registre do seu jeito.'
-                    : 'Registre o que você comeu.'}
+              {nextStatus === 'past'
+                ? 'Ainda dá tempo de registrar.'
+                : planMeal
+                  ? 'Use o plano abaixo ou registre do seu jeito.'
+                  : 'Registre o que você comeu.'}
             </small>
           </div>
           <div className="nutrition-next-hero__actions">
-            {nextSkipped ? (
-              <button
-                type="button"
-                className="nutrition-next-hero__primary"
-                onClick={() => onUndoSkipMeal(nextMealType)}
-              >
-                Desfazer
-              </button>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  className="nutrition-next-hero__primary"
-                  onClick={() => onOpenMeal(nextMealType)}
-                >
-                  {nextStatus === 'past' ? 'Registrar agora' : 'Registrar'}
-                </button>
-                <button
-                  type="button"
-                  className="nutrition-next-hero__secondary"
-                  disabled={skipBusyMeals?.has(nextMealType)}
-                  onClick={() => onSkipMeal(nextMealType)}
-                >
-                  Pulei
-                </button>
-              </>
-            )}
+            <button
+              type="button"
+              className="nutrition-next-hero__primary"
+              onClick={() => onOpenMeal(nextMealType)}
+            >
+              {nextStatus === 'past' ? 'Registrar agora' : 'Registrar'}
+            </button>
+            <button
+              type="button"
+              className="nutrition-next-hero__secondary"
+              disabled={skipBusyMeals?.has(nextMealType)}
+              onClick={() => onSkipMeal(nextMealType)}
+            >
+              Pulei
+            </button>
           </div>
         </section>
       ) : null}

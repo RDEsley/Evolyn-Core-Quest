@@ -65,6 +65,7 @@ import '@/features/myplant/myplant-world.css';
 
 type WorkbenchView = 'care' | 'hydration' | 'notifications';
 type PlantSceneCapture = () => Promise<string | null>;
+interface MyPlantSharePreview { blob: Blob; url: string; filename: string; message: string }
 const MYPLANT_INTRO_KEY = 'evolyn:myplant-intro:v2';
 const TREE_INTRO_LOTTIE_URL = '/assets/tree-animation.json';
 
@@ -157,6 +158,7 @@ export function MyPlantPage() {
   const [feedbacks, setFeedbacks] = useState<FloatingFeedbackItem[]>([]);
   const [background, setBackground] = useState(resolveGardenTime);
   const [sharingPhoto, setSharingPhoto] = useState(false);
+  const [sharePreview, setSharePreview] = useState<MyPlantSharePreview | null>(null);
   const [shareSceneImage, setShareSceneImage] = useState<string | null>(null);
   const shareCardRef = useRef<HTMLElement | null>(null);
   const sceneCaptureRef = useRef<PlantSceneCapture | null>(null);
@@ -177,6 +179,10 @@ export function MyPlantPage() {
   const music = useMyPlantMusicContext();
   const reduceMotion = useReducedMotion();
   const introTreeAnimation = useLottieAsset(TREE_INTRO_LOTTIE_URL, introOpen && !reduceMotion);
+
+  useEffect(() => () => {
+    if (sharePreview?.url) URL.revokeObjectURL(sharePreview.url);
+  }, [sharePreview?.url]);
 
   const registerSceneCapture = useCallback((capture: PlantSceneCapture | null) => {
     sceneCaptureRef.current = capture;
@@ -446,7 +452,7 @@ export function MyPlantPage() {
       applyUser(result.user);
       reactFor('happy');
       if (result.gift) {
-        pushFeedback(day === 30 ? 'Mega Gift liberado na árvore!' : 'Presente liberado na árvore!', 'reward');
+        pushFeedback(day === 30 ? 'Mega Plant liberado na árvore!' : 'Presente liberado na árvore!', 'reward');
       } else {
         pushFeedback('Esse marco já foi resgatado anteriormente.', 'info');
       }
@@ -641,7 +647,7 @@ export function MyPlantPage() {
     }
   }, [load, snapshot]);
 
-  const sharePlantPhoto = async () => {
+  const preparePlantShare = async () => {
     const card = shareCardRef.current;
     if (!card || sharingPhoto || !snapshot) return;
     const plantName = snapshot.display_name;
@@ -652,16 +658,14 @@ export function MyPlantPage() {
       await new Promise<void>((resolve) => {
         requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
       });
-      const blob = await exportElementBlob(card, {
-        pixelRatio: 3,
-        width: 360,
-        height: 450,
-      });
-      await shareOrDownloadImage(
+      const blob = await exportElementBlob(card, { pixelRatio: 3, width: 360, height: 450 });
+      const filename = `evolyn-myplant-${plantName.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'jardim'}.png`;
+      setSharePreview({
         blob,
-        `evolyn-myplant-${plantName.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'jardim'}.png`,
-        `Olha como está ${plantName}, minha planta no Evolyn! 🌱`,
-      );
+        url: URL.createObjectURL(blob),
+        filename,
+        message: `Olha como está ${plantName}, minha planta no Evolyn! 🌱`,
+      });
     } catch {
       showGameToast('Não foi possível preparar a foto agora.', { variant: 'error' });
     } finally {
@@ -670,6 +674,18 @@ export function MyPlantPage() {
     }
   };
 
+  const sharePreparedPlant = async () => {
+    if (!sharePreview || sharingPhoto) return;
+    setSharingPhoto(true);
+    try {
+      await shareOrDownloadImage(sharePreview.blob, sharePreview.filename, sharePreview.message);
+    } catch {
+      showGameToast('Não foi possível compartilhar a foto agora.', { variant: 'error' });
+    } finally {
+      setSharePreview(null);
+      setSharingPhoto(false);
+    }
+  };
   if (booting && !snapshot) {
     return <PageLoader />;
   }
@@ -788,7 +804,7 @@ export function MyPlantPage() {
         }}
         onClaimPassive={(leafIds, origins) => void handleClaimPassive(leafIds, origins)}
         sharingPhoto={sharingPhoto}
-        onShare={() => void sharePlantPhoto()}
+        onShare={() => void preparePlantShare()}
         boostActive={boostActive}
         onBeeBoost={() => void activateBoost('free')}
         onBeeActiveChange={setBoostActive}
@@ -797,10 +813,24 @@ export function MyPlantPage() {
         boostActionBusy={boostActionBusy}
         onCaptureReady={registerSceneCapture}
         onRendererReady={handleSceneReady}
+        introOpen={introOpen}
       />
       <div className="myplant-share-card-export" aria-hidden="true">
         <MyPlantShareCard ref={shareCardRef} snapshot={snapshot} background={background} sceneImage={shareSceneImage} />
       </div>
+
+      <Modal open={sharePreview !== null} onClose={() => setSharePreview(null)} variant="bare" overlayClassName="myplant-share-preview-overlay" panelClassName="myplant-share-preview-panel" labelledBy="myplant-share-preview-title">
+        {sharePreview ? <section className="myplant-share-preview">
+          <header>
+            <h2 id="myplant-share-preview-title" className="myplant-share-preview__title">Prévia para compartilhar</h2>
+            <button type="button" aria-label="Fechar prévia de compartilhamento" onClick={() => setSharePreview(null)}>×</button>
+          </header>
+          <img src={sharePreview.url} alt={`Imagem que será compartilhada: ${snapshot.display_name}, sua planta MyPlant`} />
+          <button type="button" className="myplant-share-preview__action" disabled={sharingPhoto} onClick={() => void sharePreparedPlant()}>
+            {sharingPhoto ? 'Abrindo opções…' : 'Compartilhar'}
+          </button>
+        </section> : null}
+      </Modal>
 
       <div className={`myplant-workbench${workbenchView === 'care' ? '' : ' myplant-workbench--subview'}`}>
         <div className="myplant-workbench__content">

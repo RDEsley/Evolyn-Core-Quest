@@ -1,5 +1,6 @@
 import { createContext } from 'react';
 import type { DaySnapshot } from '@/lib/api/day';
+import type { SavedWorkoutSlotPurchase } from '@/lib/api/users';
 import type {
   CompleteWorkoutPayload,
   DashboardStats,
@@ -51,6 +52,7 @@ export interface AppContextValue {
   setSelectedRepSchemeId: (nivel: NivelUsuario, schemeId: string) => void;
   flushPendingUserDados: () => Promise<void>;
   saveWorkoutPreset: (preset: SavedWorkoutPreset) => Promise<boolean>;
+  purchaseSavedWorkoutSlot: (idempotencyKey: string) => Promise<SavedWorkoutSlotPurchase>;
   getRepSchemes: (nivel: NivelUsuario) => StoredRepScheme[];
   saveRepSchemes: (nivel: NivelUsuario, schemes: StoredRepScheme[]) => StoredRepScheme[];
   setRepSchemeConfiguration: (

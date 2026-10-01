@@ -166,6 +166,7 @@ const createAppContext = (overrides: Record<string, unknown> = {}) => ({
   setCustomWorkout: vi.fn(),
   setCustomWorkoutName: vi.fn(),
   saveWorkoutPreset: vi.fn(async (preset: SavedWorkoutPreset) => Boolean(preset.id)),
+  purchaseSavedWorkoutSlot: vi.fn(async () => ({ status: 'purchased', slot: 2, amount: 1000, currency: 'golden_leaves', balance_after: 9000, workout_slots: 2 })),
   getRepSchemes: vi.fn(() => []),
   addRepScheme: vi.fn(() => []),
   selectedRepSchemeIds: {},
@@ -342,6 +343,48 @@ describe('TrainingPage recommendation flow', () => {
       nome: 'Meu treino de teste',
       queue: expect.arrayContaining([expect.objectContaining({ slug: 'plank' })]),
     });
+  });
+
+  it('requires a server purchase before creating a second saved workout and keeps the queue visible', async () => {
+    const saved: SavedWorkoutPreset = {
+      id: 'saved-home',
+      nome: 'Treino atual',
+      queue: [{ slug: 'plank', nome: 'Prancha', musculo_principal: 'core', tempo_recomendado: 30, modo: 'reps', series: 3, repeticoes: 12, descanso_seg: 30 }],
+      descanso_padrao_seg: 30,
+      savedAt: '2026-09-30T00:00:00.000Z',
+    };
+    const purchaseSavedWorkoutSlot = vi.fn(async () => ({
+      status: 'purchased' as const,
+      slot: 2,
+      currency: 'golden_leaves' as const,
+      amount: 1000 as const,
+      balance_after: 4000,
+      workout_slots: 2,
+    }));
+    mocks.useApp.mockReturnValue(createAppContext({
+      savedWorkouts: [saved],
+      purchaseSavedWorkoutSlot,
+      user: { id: 'isolated-test-user', saved_workout_slots: 1, gems: 5000 },
+    }));
+
+    render(<MemoryRouter initialEntries={['/treino']}><TrainingPage /></MemoryRouter>);
+    await screen.findByRole('button', { name: 'Trocar treino' });
+    fireEvent.click(screen.getByRole('button', { name: 'Montar meu treino' }));
+    await screen.findByRole('tabpanel', { name: 'Treinos' });
+    fireEvent.click(screen.getByText('Treino atual').closest('button')!);
+
+    expect(screen.queryByRole('button', { name: 'Novo treino' })).not.toBeInTheDocument();
+    const savedCount = screen.getByRole('region', { name: 'Treinos salvos' })
+      .querySelector('.training-saved-workouts__count');
+    expect(savedCount).toHaveTextContent('1 exercício');
+    fireEvent.click(screen.getByRole('button', { name: /Desbloquear/ }));
+
+    expect(confirmation.confirmAction).toHaveBeenCalledWith(expect.objectContaining({
+      title: 'Liberar o slot 2?',
+      description: expect.stringContaining('1\u00a0000 Folhas Douradas'),
+    }));
+    await waitFor(() => expect(purchaseSavedWorkoutSlot).toHaveBeenCalledOnce());
+    expect(screen.getByRole('list', { name: 'Fila de exercícios' })).toHaveTextContent('plank');
   });
 
   it('keeps the sequence and retries a failed save with the same preset id', async () => {
