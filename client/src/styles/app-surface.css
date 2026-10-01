@@ -5,6 +5,11 @@
   pointer-events: none;
 }
 
+.app-surface-layer--cover-bottom-nav {
+  z-index: calc(var(--z-navigation, 40) + 1);
+  bottom: 0;
+}
+
 .app-surface-scrim {
   position: absolute;
   inset: 0;
@@ -396,11 +401,11 @@
   width: 100%;
   gap: 0.85rem;
   margin: 0;
-  padding: 0.95rem;
-  border: 1px solid #dbe9e1;
-  border-radius: 1.1rem;
-  background: #fff;
-  box-shadow: 0 6px 18px rgb(24 65 40 / 5%);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 .personal-notification-workspace .personal-notification-form__actions {
@@ -415,11 +420,11 @@
   display: grid;
   gap: 0.8rem;
   margin: 0;
-  padding: 1rem;
-  border: 1px solid #dbe9e1;
-  border-radius: 1.1rem;
-  background: #fff;
-  box-shadow: 0 6px 18px rgb(24 65 40 / 5%);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
 .notification-centers {

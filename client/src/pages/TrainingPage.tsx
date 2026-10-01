@@ -829,7 +829,7 @@ export function TrainingPage() {
 
   const addExercise = (slug: string) => {
     const ex = exerciseMap.get(slug);
-    if (!ex) return;
+    if (!ex || activeQueue.some((item) => item.slug === slug)) return;
     const params = getExerciseParamsForNivel(ex, nivel);
     const scheme = selectedSchemeId ? schemes.find((s) => s.id === selectedSchemeId) : null;
 
@@ -1317,7 +1317,11 @@ export function TrainingPage() {
       {activeTab === 'library' && (
         <div id="builder-panel-library" role="tabpanel" aria-labelledby="builder-tab-library">
           <Suspense fallback={<p className="text-sm text-stone-500">Carregando biblioteca…</p>}>
-            <LibraryTab onAddToWorkout={addExercise} />
+            <LibraryTab
+              onAddToWorkout={addExercise}
+              selectedQueue={builderQueue}
+              onRemoveFromWorkout={removeExercise}
+            />
           </Suspense>
         </div>
       )}

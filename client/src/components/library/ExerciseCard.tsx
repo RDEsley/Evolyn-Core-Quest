@@ -24,6 +24,7 @@ interface Props {
   onTogglePin?: (slug: string) => void;
   onToggleBlock?: (slug: string) => void;
   onAddToWorkout?: (slug: string) => void;
+  isAddedToWorkout?: boolean;
 }
 
 export const ExerciseCard = memo(function ExerciseCard({
@@ -36,6 +37,7 @@ export const ExerciseCard = memo(function ExerciseCard({
   onTogglePin,
   onToggleBlock,
   onAddToWorkout,
+  isAddedToWorkout = false,
 }: Props) {
   const [unlocking, setUnlocking] = useState(false);
   const displayName = formatExerciseName(exercise);
@@ -120,11 +122,13 @@ export const ExerciseCard = memo(function ExerciseCard({
           {onAddToWorkout ? (
             <button
               type="button"
-              className="library-exercise-card__add"
+              className={`library-exercise-card__add${isAddedToWorkout ? ' library-exercise-card__add--added' : ''}`}
               onClick={() => onAddToWorkout(exercise.slug)}
-              aria-label={`Adicionar ${displayName} ao meu treino`}
+              aria-label={isAddedToWorkout ? `${displayName} já está na fila` : `Adicionar ${displayName} à fila`}
+              aria-pressed={isAddedToWorkout}
+              disabled={isAddedToWorkout}
             >
-              Adicionar
+              {isAddedToWorkout ? 'Adicionado' : 'Adicionar'}
             </button>
           ) : null}
           {onTogglePin && onToggleBlock && (

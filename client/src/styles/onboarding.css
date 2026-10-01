@@ -1668,11 +1668,8 @@
   border-top: 1px solid rgba(50, 89, 78, 0.09);
 }
 
-.ab-plan-week-organizer__toggle input {
-  width: 2.7rem;
-  height: 1.5rem;
+.ab-plan-week-organizer__toggle > .game-switch {
   flex: 0 0 auto;
-  accent-color: #07846a;
 }
 
 .ab-plan-week-organizer__time {

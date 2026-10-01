@@ -220,6 +220,16 @@
   outline-offset: 2px;
 }
 
+.library-exercise-card__add:disabled {
+  cursor: default;
+}
+
+.library-exercise-card__add--added {
+  border-color: #b9d8c9;
+  color: #527467;
+  background: #edf6f1;
+}
+
 .library-exercise-card__actions .game-item-card__action-icon {
   width: 2.75rem;
   height: 2.75rem;

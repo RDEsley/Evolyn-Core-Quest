@@ -27,6 +27,16 @@ describe('AppSurface', () => {
     onNavigate.mockClear();
   });
 
+  it('can extend its scrim over the bottom navigation for notification editors', () => {
+    render(
+      <AppSurface open coverBottomNav onClose={vi.fn()} labelledBy="notification-title">
+        <h2 id="notification-title">Editar notificação</h2>
+      </AppSurface>,
+    );
+
+    expect(document.querySelector('.app-surface-layer')).toHaveClass('app-surface-layer--cover-bottom-nav');
+  });
+
   it('inertiza somente o conteúdo da página e restaura foco ao fechar', () => {
     render(<AppSurfaceHarness />);
     const opener = screen.getByRole('button', { name: 'Abrir superfície' });

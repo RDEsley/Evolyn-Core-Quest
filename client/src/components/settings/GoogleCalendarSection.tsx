@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AlarmClock, CalendarDays, Check, RefreshCw, Unlink, X } from 'lucide-react';
 import { GameButton } from '@/components/ui/GameButton';
+import { GameSwitch } from '@/components/ui/GameSwitch';
 import { getErrorMessage } from '@/lib/api-errors';
 import {
   googleCalendarApi,
@@ -293,17 +294,18 @@ export function GoogleCalendarSection() {
             />
           </label>
         ))}
-        <label className="calendar-integration__auto-sync">
+        <div className="calendar-integration__auto-sync">
           <span>
             <strong>Sincronização automática</strong>
             <small>Ao abrir esta área, no máximo uma vez a cada 15 minutos.</small>
           </span>
-          <input
-            type="checkbox"
+          <GameSwitch
             checked={status.preferences.auto_sync}
-            onChange={(event) => void setPreference('auto_sync', event.target.checked)}
+            ariaLabel="Sincronização automática"
+            disabled={Boolean(busy) || status.reconnect_required}
+            onCheckedChange={(checked) => void setPreference('auto_sync', checked)}
           />
-        </label>
+        </div>
       </fieldset>
       <p className="calendar-integration__privacy">
         Eventos importados são apenas sugestões: nunca geram XP ou streak automaticamente. Ao desconectar, eventos já

@@ -446,6 +446,7 @@ export function ReminderCenter({
             onClose={closeForm}
             labelledBy="personal-notification-editor-title"
             className="personal-notification-workspace"
+            coverBottomNav
             showCloseButton
           >
           <div
@@ -580,16 +581,15 @@ export function ReminderCenter({
               </>
             ) : null}
           </p>
-          <label className="reminder-delete-confirm__skip mt-3 flex items-start gap-2 text-sm font-semibold text-stone-700">
-            <input
-              type="checkbox"
-              className="mt-0.5"
+          <div className="reminder-delete-confirm__skip mt-3 flex items-center justify-between gap-3 text-sm font-semibold text-stone-700">
+            <span>Não perguntar novamente neste dispositivo</span>
+            <GameSwitch
               checked={skipConfirmChecked}
-              onChange={(event) => setSkipConfirmChecked(event.target.checked)}
+              onCheckedChange={setSkipConfirmChecked}
+              ariaLabel="Não perguntar novamente neste dispositivo"
               disabled={Boolean(deletingId)}
             />
-            <span>Não perguntar novamente neste dispositivo</span>
-          </label>
+          </div>
           <div className="mt-4 flex justify-end gap-2">
             <GameButton
               variant="ghost"

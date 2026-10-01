@@ -417,7 +417,7 @@ export function DerivedNotificationCenter({
           <Toggle id={`derived-toggle-${entry.id}`} label={`${entry.enabled ? 'Desativar' : 'Ativar'} ${entry.title}`} compact accessibleName={`${entry.enabled ? 'Desativar' : 'Ativar'} ${entry.title}`} checked={entry.enabled} disabled={savingId === entry.id} onChange={(checked) => void saveEntry(entry, checked)} />
           <button type="button" className="personal-notification-card__action" aria-label={`Editar ${entry.title}`} title={`Editar ${entry.title}`} onClick={() => openEditor(entry)}><Pencil size={18} aria-hidden /></button>
           {editingId === entry.id ? (
-            <AppSurface open onClose={closeEditor} labelledBy={`notification-source-editor-title-${entry.id}`} className="notification-source-workspace" showCloseButton>
+            <AppSurface open onClose={closeEditor} labelledBy={`notification-source-editor-title-${entry.id}`} className="notification-source-workspace" coverBottomNav showCloseButton>
             <div className="notification-source-editor">
               <div className="notification-source-editor__title"><h2 id={`notification-source-editor-title-${entry.id}`}>Editar notificação</h2></div>
               {entry.kind === 'activity' && entry.activity ? <><Toggle id={`activity-editor-${entry.id}`} label="Receber aviso desta atividade" checked={entry.enabled} disabled={savingId === entry.id} onChange={(checked) => void saveEntry(entry, checked)} /><p>Os dias, horários e antecedência continuam definidos na atividade.</p><Link to="/atividades?tab=hoje" state={{ editActivityId: entry.activity.id }}>Abrir atividade</Link></> : null}

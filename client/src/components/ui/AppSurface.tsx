@@ -8,6 +8,7 @@ interface Props {
   children: React.ReactNode;
   labelledBy: string;
   className?: string;
+  coverBottomNav?: boolean;
   showCloseButton?: boolean;
   closeButtonLabel?: string;
 }
@@ -86,7 +87,16 @@ function syncSurfaceStack() {
 }
 
 /** Large, page-like content that keeps the Evolyn navigation available. */
-export function AppSurface({ open, onClose, children, labelledBy, className = '', showCloseButton = false, closeButtonLabel = 'Fechar' }: Props) {
+export function AppSurface({
+  open,
+  onClose,
+  children,
+  labelledBy,
+  className = '',
+  coverBottomNav = false,
+  showCloseButton = false,
+  closeButtonLabel = 'Fechar',
+}: Props) {
   const panelRef = useRef<HTMLDivElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef(onClose);
@@ -255,7 +265,7 @@ export function AppSurface({ open, onClose, children, labelledBy, className = ''
   if (!open) return null;
 
   return createPortal(
-    <div className="app-surface-layer">
+    <div className={`app-surface-layer${coverBottomNav ? ' app-surface-layer--cover-bottom-nav' : ''}`}>
       <div
         ref={backdropRef}
         className="app-surface-scrim"
