@@ -16,11 +16,16 @@ import {
 } from '../services/gamification.js';
 import { ACHIEVEMENT_BY_ID } from '../data/achievements.js';
 import {
-  ACTIVITY_DAILY_XP_CAP,
   getDailyXpCapBreakdownForUser,
+  readActivityMetaPointsToday,
+  readActivityXpToday,
   WORKOUT_DAILY_XP_MAX,
   WORKOUT_DAILY_XP_MIN,
 } from '../services/economy.js';
+import {
+  ACTIVITY_META_POINTS_TARGET,
+  ACTIVITY_NOTE_DAILY_XP_CAP,
+} from '../../../shared/economy/activity-xp.js';
 import { awardFirstWorkoutXpOfDay } from '../services/daily-workout-reward.js';
 import {
   getSuggestedWorkout,
@@ -257,9 +262,11 @@ workoutsRouter.get('/stats', async (req: AuthRequest, res) => {
       nivel_xp: user.gamificacao.nivel_xp,
       unclaimed_level_rewards: unclaimedLevelRewards,
       xp_hoje: user.xp_diario?.ganho_hoje ?? 0,
-      activity_xp_hoje: user.xp_diario?.activity_ganho_hoje ?? 0,
+      activity_points_today: readActivityMetaPointsToday(user),
+      activity_points_target: ACTIVITY_META_POINTS_TARGET,
+      activity_xp_today: readActivityXpToday(user),
+      activity_xp_cap: ACTIVITY_NOTE_DAILY_XP_CAP,
       xp_diario_limite: xpCap.total,
-      activity_xp_limite: ACTIVITY_DAILY_XP_CAP,
       xp_diario_cap_base: xpCap.base,
       xp_diario_cap_bonus_nivel: xpCap.bonus_nivel,
       xp_diario_cap_bonus_bestiario: xpCap.bonus_bestiario,

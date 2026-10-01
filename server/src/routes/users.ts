@@ -25,11 +25,9 @@ import {
 import { sanitizeSupportMetadata } from '../utils/admin-validation.js';
 import {
   awardMoedaFromXp,
-  awardNoteXp,
   awardSkillUnlockXp,
   countNewSkillUnlocks,
   ensureMoedaWallet,
-  readActivityXpToday,
   readMoedaBalance,
 } from '../services/economy.js';
 import { parseAvatarDataUrl, removeAvatar, uploadAvatar } from '../services/avatar-storage.js';
@@ -44,7 +42,10 @@ import { getTodaySaoPaulo } from '../utils/timezone.js';
 import { syncUserGamification } from '../services/gamification.js';
 import { maybeUnlockDailyGift } from '../services/daily-gift.js';
 import { disconnectGoogleCalendar } from '../services/google-calendar.js';
-import { ACTIVITY_DAILY_XP_CAP } from '../../../shared/economy/activity-xp.js';
+import {
+  ACTIVITY_META_POINTS_TARGET,
+  ACTIVITY_NOTE_DAILY_XP_CAP,
+} from '../../../shared/economy/activity-xp.js';
 import { sanitizePublicProfile } from '../utils/sanitize-user.js';
 import { LeaderboardPodiumHistory } from '../repositories/leaderboard-podium-repository.js';
 import { WorkoutHistory } from '../repositories/workout-history-repository.js';
@@ -650,12 +651,7 @@ usersRouter.post('/me/workout-slots/purchase', async (req: AuthRequest, res) => 
   }
 });
 
-/** Concluir um Lembrete dá XP fixo (pool de atividades Economy 2.0) — sem toast.
-    Requer item_id + day_key; cada id só recompensa 1×/dia (anti-farm de toggle).
-
-    Grava só as colunas de XP: o cliente marca o item e pede o XP em paralelo,
-    então um `save()` inteiro daqui devolveria `preferencias` como estava
-    ANTES da marcação e desfaria o check recém-salvo. */
+/** Conceder a recompensa de uma Nota Rápida usa RPC atômica, com id anti-farm por dia. */
 usersRouter.post('/me/lembrete-xp', async (req: AuthRequest, res) => {
   try {
     const user = await User.findById(req.userId!);
@@ -684,14 +680,37 @@ usersRouter.post('/me/lembrete-xp', async (req: AuthRequest, res) => {
       return;
     }
 
-    const xp_ganho = awardNoteXp(user, itemId);
-    await user.saveColumns(['gamificacao', 'xp_diario']);
+    const { data, error } = await getSupabase().rpc('award_quick_note_atomic', {
+      p_user_id: user.id,
+      p_item_id: itemId,
+      p_day_key: today,
+    });
+    if (error) throw error;
+    const result = data as {
+      xp_ganho: number;
+      meta_points_gained: number;
+      activity_points_today: number;
+      activity_points_target: number;
+      activity_xp_today: number;
+      activity_xp_cap: number;
+      duplicate: boolean;
+      first_of_day: boolean;
+    };
 
-    if (readActivityXpToday(user) >= ACTIVITY_DAILY_XP_CAP) {
+    if (result.activity_points_today >= ACTIVITY_META_POINTS_TARGET) {
       await maybeUnlockDailyGift(user.id, today);
     }
-
-    res.json({ user: sanitizeUser(user), xp_ganho });
+    const refreshed = await User.findById(user.id);
+    if (!refreshed) {
+      res.status(404).json({ error: 'Usuário não encontrado após conceder a recompensa.' });
+      return;
+    }
+    res.json({
+      ...result,
+      user: sanitizeUser(refreshed),
+      activity_points_target: ACTIVITY_META_POINTS_TARGET,
+      activity_xp_cap: ACTIVITY_NOTE_DAILY_XP_CAP,
+    });
   } catch (error) {
     console.error('POST /api/users/me/lembrete-xp error:', error);
     res.status(500).json({ error: 'Erro ao conceder XP.' });

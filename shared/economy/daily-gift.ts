@@ -1,6 +1,6 @@
 /**
- * Economy 2.0 — Presente Diário (RNG server-side).
- * Desbloqueia quando activity_ganho_hoje >= ACTIVITY_DAILY_XP_CAP.
+ * Presente Diário (RNG server-side).
+ * Desbloqueia quando activity_pontos_hoje >= ACTIVITY_META_POINTS_TARGET.
  * Probabilidades em basis points (1 bp = 0.01%); somam 10_000 (= 100%).
  */
 

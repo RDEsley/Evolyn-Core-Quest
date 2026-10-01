@@ -16,7 +16,8 @@ const fakeUser = {
   xp_diario: {
     ganho_hoje: 100,
     data_reset: today,
-    activity_ganho_hoje: 100,
+    activity_ganho_hoje: 0,
+    activity_pontos_hoje: 100,
     workout_awarded_today: false,
     note_rewarded_ids: [],
   },
@@ -62,11 +63,19 @@ describe('claimDailyGift idempotency', () => {
     vi.clearAllMocks();
     fakeUser.gamificacao.nivel_xp = 500;
     fakeUser.xp_diario.data_reset = today;
-    fakeUser.xp_diario.activity_ganho_hoje = 100;
+    fakeUser.xp_diario.activity_ganho_hoje = 0;
+    fakeUser.xp_diario.activity_pontos_hoje = 100;
     fakeUser.xp_diario.ganho_hoje = 100;
     fakeUser.cosmeticos.moedas = 0;
     fakeUser.gems = 0;
     rpc.mockReset();
+  });
+
+  it('does not unlock or claim from activity XP without 100 Meta points', async () => {
+    fakeUser.xp_diario.activity_ganho_hoje = 500;
+    fakeUser.xp_diario.activity_pontos_hoje = 95;
+    await expect(claimDailyGift('user-1')).rejects.toThrow('Meta de Atividade');
+    expect(rpc).not.toHaveBeenCalled();
   });
 
   it('retry devolve o mesmo reward sem reaplicar', async () => {

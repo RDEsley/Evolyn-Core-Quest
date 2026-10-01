@@ -49,7 +49,7 @@ export function GameHud() {
     const onXpEarned = (event: Event) => {
       const detail = (event as CustomEvent<XpEarnedDetail>).detail;
       const amount = detail?.amount ?? 0;
-      if (amount <= 0 || detail?.target === 'daily-meta') return;
+      if (amount <= 0) return;
       setXpDisplayOffset((prev) => prev - amount);
     };
     const onOrbLanded = (event: Event) => {

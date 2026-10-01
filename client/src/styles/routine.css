@@ -126,6 +126,28 @@
   font-variant-numeric: tabular-nums;
 }
 
+.activity-quick-card__rewards {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.activity-quick-card__points {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.35rem;
+  border: 1px solid rgb(5 150 105 / 22%);
+  border-radius: 0.55rem;
+  padding: 0.12rem 0.38rem;
+  color: #08775c;
+  background: linear-gradient(180deg, #effcf7 0%, #ddf4e9 100%);
+  font-size: 0.68rem;
+  font-weight: 900;
+  line-height: 1;
+  white-space: nowrap;
+}
+
 .activity-quick-card--done .activity-quick-card__xp {
   display: none;
 }

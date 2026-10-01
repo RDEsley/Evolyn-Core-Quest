@@ -4,6 +4,13 @@ Memória curta de desenvolvimento para continuidade entre agentes e sessões.
 
 O Git continua sendo a fonte de verdade do histórico detalhado.
 
+## 2026-10-01
+
+### Meta de Atividade separada do XP
+
+- `activity_pontos_hoje` avança a Meta (atividade +20, Nota Rápida +5, teto 100); `activity_ganho_hoje` acumula XP apenas de Atividades + Notas Rápidas, até 500/dia.
+- A migration `20261001042128_activity_meta_points_xp_separation.sql` atualiza as RPCs atômicas de conclusão, nota rápida e Presente Diário. Foi criada localmente; ainda não foi aplicada ao Supabase.
+
 ## 2026-09-29
 
 ### Performance e carregamento

@@ -6,7 +6,7 @@ import { GameButton } from '@/components/ui/GameButton';
 import { showGameToast } from '@/lib/game-toast';
 import { usePreferencesPersist } from '@/hooks/usePreferencesPersist';
 import { grantLembreteXp } from '@/lib/api/users';
-import { emitXpEarned } from '@/lib/xp-orbs';
+import { captureXpOrigin, emitActivityMetaOrb, emitXpEarned } from '@/lib/xp-orbs';
 import { playClick, playSuccess } from '@/lib/sounds';
 import { getTodaySaoPaulo } from '@shared/utils/timezone';
 import {
@@ -75,8 +75,9 @@ export function BlocoNotasCard() {
     setNovoTexto('');
   };
 
-  const alternarFeita = (nota: NotaItem) => {
+  const alternarFeita = (nota: NotaItem, origin?: Element) => {
     const marcarFeita = !nota.feita;
+    const originRect = marcarFeita ? captureXpOrigin(origin) : null;
     if (marcarFeita) {
       playSuccess();
       if (!minimal) {
@@ -104,7 +105,14 @@ export function BlocoNotasCard() {
       void grantLembreteXp(nota.id, getTodaySaoPaulo())
         .then((res) => {
           applyServerUser(res.user);
-          if (res.xp_ganho > 0) emitXpEarned(res.xp_ganho);
+          if (res.xp_ganho > 0) emitXpEarned(res.xp_ganho, originRect);
+          if (res.meta_points_gained > 0) {
+            emitActivityMetaOrb(res.meta_points_gained, originRect, {
+              dayKey: getTodaySaoPaulo(),
+              activityPoints: res.activity_points_today,
+              target: res.activity_points_target,
+            });
+          }
         })
         .catch(() => {
           /* XP de lembrete é um bônus discreto */
@@ -201,7 +209,7 @@ export function BlocoNotasCard() {
                   role="checkbox"
                   aria-checked={nota.feita}
                   aria-label={nota.feita ? `Reabrir "${nota.texto}"` : `Concluir "${nota.texto}"`}
-                  onClick={() => alternarFeita(nota)}
+                  onClick={(event) => alternarFeita(nota, event.currentTarget)}
                 >
                   <CheckCircle2 size={20} aria-hidden />
                   {justCompletedId === nota.id && <NotaBurst />}

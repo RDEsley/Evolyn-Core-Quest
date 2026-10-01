@@ -5,7 +5,9 @@ import type { DailyGiftRewardPayload } from '@shared/economy/daily-gift';
 
 export interface DailyGiftStatus {
   day_key: string;
-  activity_xp_hoje: number;
+  activity_points_today: number;
+  activity_points_target: number;
+  activity_xp_today: number;
   activity_xp_cap: number;
   unlocked: boolean;
   claimed: boolean;
@@ -22,7 +24,7 @@ export interface DailyGiftClaimResult {
   level_up: LevelUpCelebration | null;
 }
 
-/** Status do Presente Diário (Economy 2.0). */
+/** Status do Presente Diário pela Meta de Atividade. */
 export function getDailyGiftStatus(): Promise<DailyGiftStatus> {
   return fetchJson('/daily-gift/status');
 }

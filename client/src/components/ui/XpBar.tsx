@@ -6,6 +6,7 @@ interface Props {
   value: number;
   max: number;
   label?: string;
+  ariaLabel?: string;
   hint?: string;
   variant?: 'xp' | 'daily' | 'extra' | 'hp';
   showValues?: boolean;
@@ -19,6 +20,7 @@ export function XpBar({
   value,
   max,
   label,
+  ariaLabel,
   hint,
   variant = 'xp',
   showValues = true,
@@ -57,6 +59,7 @@ export function XpBar({
           .filter(Boolean)
           .join(' ')}
         role="progressbar"
+        aria-label={ariaLabel}
         aria-valuenow={value}
         aria-valuemin={0}
         aria-valuemax={valueOnly ? visualMax : max}

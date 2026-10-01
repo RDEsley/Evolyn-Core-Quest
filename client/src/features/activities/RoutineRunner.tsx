@@ -12,7 +12,7 @@ import {
   routineDoneActivityIdsToday,
 } from '@shared/activities';
 import { getTodaySaoPaulo } from '@shared/utils/timezone';
-import { emitXpEarned } from '@/lib/xp-orbs';
+import { emitXpEarned, emitActivityMetaOrb } from '@/lib/xp-orbs';
 import { playCompleteSet } from '@/lib/sounds';
 import { selectionHaptic } from '@/lib/platform/native-runtime';
 import { showGameToast } from '@/lib/game-toast';
@@ -232,8 +232,19 @@ export function RoutineRunnerPage() {
       }
 
       if (result.xp_ganho > 0) emitXpEarned(result.xp_ganho, originEl);
+      if (result.meta_points_gained > 0) {
+        emitActivityMetaOrb(result.meta_points_gained, originEl, {
+          dayKey: result.log.day_key,
+          activityPoints: result.activity_points_today,
+          target: result.activity_points_target,
+        });
+      }
       playCompleteSet();
-      const ganho = result.xp_ganho > 0 ? `+${result.xp_ganho} XP` : 'Registrado';
+      const rewards = [
+        result.xp_ganho > 0 ? `+${result.xp_ganho} XP` : null,
+        result.meta_points_gained > 0 ? `+${result.meta_points_gained} pts` : null,
+      ].filter(Boolean).join(' · ');
+      const ganho = rewards || 'Registrado';
       showGameToast(`${activityName}: ${ganho}`, { variant: 'success' });
 
       if (completingLast) setCelebrate(true);

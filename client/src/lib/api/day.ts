@@ -9,8 +9,11 @@ export interface DaySnapshot {
   streak_atual: number;
   streak_maior: number;
   xp_hoje: number;
-  /** Economy 2.0 — pool de atividades/checks (Presente Diário). */
-  activity_xp_hoje?: number;
+  /** Meta em pontos; controla o Presente Diário. */
+  activity_points_today?: number;
+  activity_points_target?: number;
+  /** XP interno independente da Meta. */
+  activity_xp_today?: number;
   activity_xp_cap?: number;
   /** true = meta 100 atingida e presente ainda não resgatado. */
   daily_gift_ready?: boolean;

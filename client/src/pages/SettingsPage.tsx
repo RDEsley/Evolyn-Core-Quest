@@ -573,7 +573,7 @@ export function SettingsPage() {
                     <strong>{XP_DAILY_CAP_PER_ACHIEVEMENT}</strong> por conquista desbloqueada.
                   </li>
                   <li>
-                    Exercícios, streak, conquistas do treino, Atividades e desbloqueios da Biblioteca
+                    Exercícios, streak, conquistas do treino e desbloqueios da Biblioteca
                     compartilham esse mesmo limite. Códigos presente creditam suas recompensas
                     diretamente.
                   </li>
@@ -594,18 +594,11 @@ export function SettingsPage() {
                 </ul>
                 <p className="mb-2 font-semibold text-stone-700">Atividades</p>
                 <ul className="mb-3 list-disc space-y-1 pl-5">
-                  <li>
-                    A primeira conclusão de cada atividade no dia dá <strong>+20 XP</strong> (versão
-                    mínima +10 XP). O pool diário de atividades vai até <strong>100 XP</strong> (Presente
-                    Diário). Repetições extras só registram o dia.
-                  </li>
-                  <li>
-                    Rotina completa: <strong>+10 XP</strong> uma vez por dia, por rotina.
-                  </li>
-                  <li>
-                    Qualquer ação válida (treino, atividade ou rotina) garante o Dia Ativo e sustenta
-                    a sequência.
-                  </li>
+                  <li>As primeiras 5 atividades distintas do dia dão +50 XP (ou +25 XP na versão mínima); depois, cada nova atividade dá +5 XP.</li>
+                  <li>Cada atividade distinta também soma +20 pontos à Meta. Notas Rápidas somam +5 XP e +5 pontos na primeira conclusão do dia.</li>
+                  <li>A Meta usa pontos e libera o Presente Diário ao chegar a 100. XP é contabilizado separadamente.</li>
+                  <li>Rotina completa: <strong>+10 XP</strong> uma vez por dia, por rotina.</li>
+                  <li>Qualquer ação válida (treino, atividade ou rotina) garante o Dia Ativo e sustenta a sequência.</li>
                 </ul>
                 <p className="mb-2 font-semibold text-stone-700">{FROZEN_STREAK_LABEL}</p>
                 <ul className="mb-3 list-disc space-y-1 pl-5">

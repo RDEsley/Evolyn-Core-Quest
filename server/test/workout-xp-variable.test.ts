@@ -7,7 +7,7 @@ import {
 } from '../../shared/economy/workout-xp.js';
 import { awardWorkoutDailyXp } from '../src/services/economy.js';
 import { awardActivityXp, awardGiftXp, awardQuestXp } from '../src/services/economy.js';
-import { ACTIVITY_DAILY_XP_CAP } from '../../shared/economy/activity-xp.js';
+import { ACTIVITY_NOTE_DAILY_XP_CAP } from '../../shared/economy/activity-xp.js';
 import type { UserRecord } from '../src/domain/User.js';
 import { DEFAULT_COSMETICOS, DEFAULT_XP_DIARIO } from '../../shared/types/index.js';
 import { getTodaySaoPaulo } from '../../shared/utils/timezone.js';
@@ -91,16 +91,16 @@ describe('awardWorkoutDailyXp variável', () => {
 
   it('fica fora do pool de atividades e não bloqueia quest/gift XP', () => {
     const user = makeUser();
-    for (let i = 0; i < 10; i += 1) awardActivityXp(user, 25);
-    expect(user.xp_diario.activity_ganho_hoje).toBe(ACTIVITY_DAILY_XP_CAP);
+    for (let i = 0; i < 20; i += 1) awardActivityXp(user, 25);
+    expect(user.xp_diario.activity_ganho_hoje).toBe(ACTIVITY_NOTE_DAILY_XP_CAP);
 
     expect(awardWorkoutDailyXp(user, 128)).toBe(128);
-    expect(user.xp_diario.activity_ganho_hoje).toBe(ACTIVITY_DAILY_XP_CAP);
-    expect(user.gamificacao.nivel_xp).toBe(ACTIVITY_DAILY_XP_CAP + 128);
+    expect(user.xp_diario.activity_ganho_hoje).toBe(ACTIVITY_NOTE_DAILY_XP_CAP);
+    expect(user.gamificacao.nivel_xp).toBe(ACTIVITY_NOTE_DAILY_XP_CAP + 128);
 
     expect(awardQuestXp(user, 40)).toBe(40);
     expect(awardGiftXp(user, 35)).toBe(35);
-    expect(user.xp_diario.activity_ganho_hoje).toBe(ACTIVITY_DAILY_XP_CAP);
-    expect(user.gamificacao.nivel_xp).toBe(ACTIVITY_DAILY_XP_CAP + 128 + 40 + 35);
+    expect(user.xp_diario.activity_ganho_hoje).toBe(ACTIVITY_NOTE_DAILY_XP_CAP);
+    expect(user.gamificacao.nivel_xp).toBe(ACTIVITY_NOTE_DAILY_XP_CAP + 128 + 40 + 35);
   });
 });

@@ -4,7 +4,10 @@ import { User, sanitizeUser } from '../../domain/User.js';
 import { Activities, ActivityLogs } from '../../repositories/activities-repository.js';
 import { getTodaySaoPaulo } from '../../utils/timezone.js';
 import type { ActivityLogKind } from '../../../../shared/activities/index.js';
-import { ACTIVITY_DAILY_XP_CAP } from '../../../../shared/economy/activity-xp.js';
+import {
+  ACTIVITY_META_POINTS_TARGET,
+  ACTIVITY_NOTE_DAILY_XP_CAP,
+} from '../../../../shared/economy/activity-xp.js';
 import { xpLevelFromTotal } from '../../types/index.js';
 import { recordValidDailyAction } from '../active-day.js';
 import { maybeUnlockDailyGift } from '../daily-gift.js';
@@ -26,6 +29,12 @@ export interface CompleteActivityInput {
 interface AtomicActivityResult {
   status: 'awarded' | 'duplicate';
   xp?: number;
+  meta_points_gained?: number;
+  activity_points_today?: number;
+  activity_points_target?: number;
+  activity_xp_today?: number;
+  activity_xp_cap?: number;
+  duplicate?: boolean;
   routine_bonus_xp?: number;
   first_of_day?: boolean;
   grant?: { leaves?: number } | null;
@@ -113,8 +122,7 @@ export async function completeActivity(userId: string, input: CompleteActivityIn
     await recordValidDailyAction(userId, 'routine_completed', completedAt);
   }
 
-  const persistedActivityXp = await ActivityLogs.totalXpOnDay(userId, log.day_key);
-  if (persistedActivityXp >= ACTIVITY_DAILY_XP_CAP) {
+  if (Number(atomic.activity_points_today ?? 0) >= ACTIVITY_META_POINTS_TARGET) {
     await maybeUnlockDailyGift(userId, log.day_key);
   }
 
@@ -138,6 +146,11 @@ export async function completeActivity(userId: string, input: CompleteActivityIn
     log,
     user: sanitizeUser(effectiveUser),
     xp_ganho: xpAwarded,
+    meta_points_gained: duplicate ? 0 : Math.max(0, Number(atomic.meta_points_gained ?? 0)),
+    activity_points_today: Math.max(0, Number(atomic.activity_points_today ?? 0)),
+    activity_points_target: Math.max(1, Number(atomic.activity_points_target ?? ACTIVITY_META_POINTS_TARGET)),
+    activity_xp_today: Math.max(0, Number(atomic.activity_xp_today ?? 0)),
+    activity_xp_cap: Math.max(1, Number(atomic.activity_xp_cap ?? ACTIVITY_NOTE_DAILY_XP_CAP)),
     abdoria_ganha: duplicate ? 0 : Math.max(0, Number(atomic.grant?.leaves ?? 0)),
     streak_celebration:
       activeDay?.created_day === true &&

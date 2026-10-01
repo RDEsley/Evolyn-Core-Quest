@@ -26,6 +26,11 @@ export interface CompleteActivityResponse {
   log: ActivityLogRecord;
   user: import('@/types').IUserDocument;
   xp_ganho: number;
+  meta_points_gained: number;
+  activity_points_today: number;
+  activity_points_target: number;
+  activity_xp_today: number;
+  activity_xp_cap: number;
   abdoria_ganha: number;
   streak_celebration: { streak_atual: number; streak_anterior: number } | null;
   level_up: { level_anterior: number; level_novo: number } | null;

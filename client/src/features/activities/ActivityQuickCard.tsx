@@ -43,6 +43,7 @@ export function ActivityQuickCard({
   onDetails,
   onHintConsumed,
   xpLabel,
+  metaPointsLabel,
   completionLocked,
   interactionLocked,
 }: {
@@ -51,6 +52,7 @@ export function ActivityQuickCard({
   /** Primeiro card elegível pode receber a micro-dica. */
   playHint?: boolean;
   xpLabel?: string | null;
+  metaPointsLabel?: string | null;
   /** Não pode iniciar nova conclusão (lock global curto). */
   completionLocked?: boolean;
   /** Outro card está concluindo — dim visual + aria-disabled. */
@@ -324,9 +326,10 @@ export function ActivityQuickCard({
               <strong>{occurrence.name}</strong>
               {showStrike ? <span className="activity-quick-card__strike" aria-hidden /> : null}
             </span>
-            {xpLabel ? (
-              <span className="activity-quick-card__xp" aria-label={`Recompensa ${xpLabel}`}>
-                {xpLabel}
+            {xpLabel || metaPointsLabel ? (
+              <span className="activity-quick-card__rewards" aria-label={`Recompensa ${[xpLabel, metaPointsLabel].filter(Boolean).join(' e ')}`}>
+                {xpLabel ? <span className="activity-quick-card__xp">{xpLabel}</span> : null}
+                {metaPointsLabel ? <span className="activity-quick-card__points">{metaPointsLabel}</span> : null}
               </span>
             ) : null}
           </span>

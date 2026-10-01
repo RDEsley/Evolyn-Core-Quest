@@ -54,8 +54,6 @@ export function TransientRewardHud() {
       const amount = detail?.amount ?? 0;
       if (amount <= 0) return;
       if (hasNavbarXpBarTarget()) return;
-      if (detail?.target === 'daily-meta') return;
-
       flightRef.current += 1;
       flushSync(() => {
         setVisible(true);

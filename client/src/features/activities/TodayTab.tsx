@@ -10,7 +10,10 @@ import {
   type ActivityListFilter,
   type ActivityOccurrence,
 } from '@shared/activities';
-import { formatActivityXpLabel } from '@shared/economy/activity-xp-label';
+import {
+  formatActivityMetaPointsLabel,
+  formatActivityXpLabel,
+} from '@shared/economy/activity-xp-label';
 import { getTodaySaoPaulo } from '@shared/utils/timezone';
 import { showGameToast } from '@/lib/game-toast';
 import { getErrorMessage } from '@/lib/api-errors';
@@ -20,7 +23,7 @@ import { markActivitySwipeHintDone } from '@/lib/activity-swipe-hint';
 import { ActivityDetailsSheet } from './ActivityDetailsSheet';
 import { ActivityCreatorSheet } from './ActivityCreatorSheet';
 import { QuickNote } from './QuickNote';
-import { DailyXpMetaCard } from '@/components/activities/DailyXpMetaCard';
+import { DailyActivityMetaCard } from '@/components/activities/DailyActivityMetaCard';
 import type { useActivitiesData } from './useActivitiesData';
 import { EvolynEmptyState } from '@/components/ui/EvolynEmptyState';
 import { LayoutGroup } from 'framer-motion';
@@ -33,6 +36,7 @@ import {
   subscribeActivityCompletionLock,
 } from '@/lib/activity-completion-lock';
 import { useApp } from '@/hooks/useApp';
+import { useAuth } from '@/hooks/useAuth';
 
 const FILTERS: { id: ActivityListFilter; label: string }[] = [
   { id: 'todas', label: 'Todas' },
@@ -57,6 +61,7 @@ export function TodayTab({
   onFocusDailyGiftHandled?: () => void;
 }) {
   const { stats } = useApp();
+  const { user } = useAuth();
   const today = getTodaySaoPaulo();
   const [creatorOpen, setCreatorOpen] = useState(false);
   const [details, setDetails] = useState<ActivityOccurrence | null>(null);
@@ -118,7 +123,8 @@ export function TodayTab({
   }, [focusActivityId, data.activities, data.logs, today, onFocusActivityHandled]);
 
   const todayLogs = useMemo(() => data.logs.filter((log) => log.day_key === today), [data.logs, today]);
-  const activityXpToday = stats?.activity_xp_hoje ?? 0;
+  const activityXpToday = user?.xp_diario?.activity_ganho_hoje ?? stats?.activity_xp_today ?? 0;
+  const activityPointsToday = user?.xp_diario?.activity_pontos_hoje ?? stats?.activity_points_today ?? 0;
 
   const plannedToday = useMemo(
     () => groupDailyActivityOccurrences(plannedOccurrencesForDay(data.activities, today, todayLogs)),
@@ -224,6 +230,7 @@ export function TodayTab({
               completionLocked={completionLocked}
               interactionLocked={Boolean(completionLocked && lockOwnerKey !== cardKey)}
               xpLabel={formatActivityXpLabel(item.activity_id, todayLogs, activityXpToday, item.status)}
+              metaPointsLabel={formatActivityMetaPointsLabel(item.activity_id, todayLogs, activityPointsToday, item.status)}
               playHint={!hintSlotUsed && firstHintKey === cardKey}
               onHintConsumed={() => setHintSlotUsed(true)}
               onComplete={(originEl) => completeOptimistic(item.activity_id, originEl)}
@@ -237,7 +244,7 @@ export function TodayTab({
 
   return (
     <div className="flex flex-col gap-4">
-      <DailyXpMetaCard
+      <DailyActivityMetaCard
         focusGift={focusDailyGift}
         onFocusGiftHandled={onFocusDailyGiftHandled}
       />
@@ -351,6 +358,9 @@ export function TodayTab({
         open={Boolean(details)}
         occurrence={details}
         activity={details ? (activityById.get(details.activity_id) ?? null) : null}
+        activityXpToday={activityXpToday}
+        activityPointsToday={activityPointsToday}
+        todayLogs={todayLogs}
         onClose={() => setDetails(null)}
         onSave={async (id, body) => {
           await data.updateActivity(id, body);

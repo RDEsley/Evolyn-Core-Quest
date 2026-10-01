@@ -6,8 +6,9 @@ import { GameSwitch } from '@/components/ui/GameSwitch';
 import { showGameToast } from '@/lib/game-toast';
 import { PickerField } from '@/components/ui/PickerField';
 import { useConfirmation } from '@/context/confirmation-dialog-context';
-import type { ActivityOccurrence, ActivityRecord, ActivitySchedule } from '@shared/activities';
+import type { ActivityLogRecord, ActivityOccurrence, ActivityRecord, ActivitySchedule } from '@shared/activities';
 import { ACTIVITY_CATEGORIES, ACTIVITY_NAME_MAX } from '@shared/activities';
+import { formatActivityMetaPointsLabel, formatActivityXpLabel } from '@shared/economy/activity-xp-label';
 
 const WEEKDAYS = [
   { value: 0, label: 'D' },
@@ -34,6 +35,9 @@ export function ActivityDetailsSheet({
   open,
   occurrence,
   activity,
+  activityXpToday = 0,
+  activityPointsToday = 0,
+  todayLogs = [],
   onClose,
   onConfirm,
   onSave,
@@ -42,6 +46,9 @@ export function ActivityDetailsSheet({
   open: boolean;
   occurrence: ActivityOccurrence | null;
   activity: ActivityRecord | null;
+  activityXpToday?: number;
+  activityPointsToday?: number;
+  todayLogs?: ActivityLogRecord[];
   onClose: () => void;
   onConfirm: (payload: { kind: 'full' | 'minimum'; note?: string; value?: number; unit?: string | null }) => void;
   onSave: (id: string, body: Record<string, unknown>) => Promise<unknown>;
@@ -246,6 +253,28 @@ export function ActivityDetailsSheet({
                     <span>Versão mínima</span>
                   </div>
                 )}
+                {(() => {
+                  const xpLabel = formatActivityXpLabel(
+                    activity.id,
+                    todayLogs,
+                    activityXpToday,
+                    occurrence.status,
+                    minimum ? 'minimum' : 'full',
+                  );
+                  const pointsLabel = formatActivityMetaPointsLabel(
+                    activity.id,
+                    todayLogs,
+                    activityPointsToday,
+                    occurrence.status,
+                  );
+                  return xpLabel || pointsLabel ? (
+                    <p className="mb-3 text-xs font-bold text-emerald-800" aria-label="Recompensa prevista">
+                      {xpLabel ? `Recompensa: ${xpLabel}` : null}
+                      {xpLabel && pointsLabel ? ' · ' : null}
+                      {pointsLabel ? pointsLabel : null}
+                    </p>
+                  ) : null;
+                })()}
                 <GameButton
                   className="w-full"
                   variant="secondary"
