@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TrainingPlaylistSheet } from './TrainingPlaylistSheet';
+import { TRAINING_MUSIC_TRACKS } from './training-music-tracks';
 
 const createdAudio: MockAudio[] = [];
 const soundMocks = vi.hoisted(() => ({ playClick: vi.fn() }));
@@ -72,5 +73,37 @@ describe('TrainingPlaylistSheet', () => {
     render(<TrainingPlaylistSheet open onClose={vi.fn()} soundEnabled musicVolume={0} />);
     expect(screen.getAllByRole('button', { name: /^Ouvir / })[0]).toBeDisabled();
     expect(createdAudio[0]?.play).not.toHaveBeenCalled();
+  });
+
+  it('uses the in-session playback controller without creating a preview player', () => {
+    const playback = {
+      available: true,
+      muted: false,
+      playing: true,
+      currentTrackId: TRAINING_MUSIC_TRACKS[0]!.id,
+      blockedTrackIds: [],
+      toggleMute: vi.fn(),
+      togglePlayback: vi.fn(),
+      next: vi.fn(),
+      previous: vi.fn(),
+      selectTrack: vi.fn(),
+    };
+    render(
+      <TrainingPlaylistSheet
+        open
+        onClose={vi.fn()}
+        soundEnabled
+        musicVolume={0.4}
+        playback={playback}
+      />,
+    );
+
+    expect(createdAudio).toHaveLength(0);
+    fireEvent.click(screen.getByRole('button', { name: `Tocar ${TRAINING_MUSIC_TRACKS[1]!.label}` }));
+    expect(playback.selectTrack).toHaveBeenCalledWith(TRAINING_MUSIC_TRACKS[1]!.id);
+    fireEvent.click(screen.getByRole('button', { name: 'Faixa anterior' }));
+    expect(playback.previous).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole('button', { name: 'Pausar música' }));
+    expect(playback.togglePlayback).toHaveBeenCalledOnce();
   });
 });

@@ -5,12 +5,12 @@ import {
   TRAINING_MUSIC_PREFERENCES_EVENT,
 } from './training-track-preferences';
 
-/** Ausente ou `1` = mutado (padrão). Só toca quando o user desmuta no player. */
 const MUTE_KEY = 'evolyn:training-music-muted';
 const CROSSFADE_MS = 2_400;
 const FADE_IN_MS = 1_100;
 const FADE_OUT_MS = 620;
 const CROSSFADE_LEAD_SECONDS = CROSSFADE_MS / 1_000 + 0.35;
+const HISTORY_LIMIT = 10;
 
 function readMutedDefault(): boolean {
   try {
@@ -22,10 +22,20 @@ function readMutedDefault(): boolean {
 
 type VolumeTarget = { audio: HTMLAudioElement; from: number; to: number };
 
-/**
- * Música de fundo do treino. Começa mutada; o botão 🎵 do player liga/desliga.
- * Usa o volume de música do usuário e respeita o mute geral junto do mute local.
- */
+export interface TrainingMusicPlaybackController {
+  available: boolean;
+  muted: boolean;
+  playing: boolean;
+  currentTrackId: string | null;
+  blockedTrackIds: string[];
+  toggleMute: () => void;
+  togglePlayback: () => void;
+  next: () => void;
+  previous: () => void;
+  selectTrack: (trackId: string) => void;
+}
+
+/** Música do treino em duas decks, com controles de reprodução compartilhados pela mini player e playlist. */
 export function useTrainingMusic(active: boolean, musicVolume: number, soundEnabled = true) {
   const [blockedTrackIds, setBlockedTrackIds] = useState(readBlockedTrainingTrackIds);
   const blockedTrackKey = blockedTrackIds.join('|');
@@ -34,55 +44,69 @@ export function useTrainingMusic(active: boolean, musicVolume: number, soundEnab
     () => TRAINING_MUSIC_TRACKS.filter((track) => !blockedTrackSet.has(track.id)),
     [blockedTrackSet],
   );
-  const allowedSources = useMemo(() => allowedTracks.map((track) => track.src), [allowedTracks]);
-  const available = allowedSources.length > 0;
+  const available = allowedTracks.length > 0;
   const [locallyMuted, setLocallyMuted] = useState(readMutedDefault);
   const [blocked, setBlocked] = useState(false);
-  const [currentLabel, setCurrentLabel] = useState<string | null>(null);
+  const [currentTrackId, setCurrentTrackId] = useState<string | null>(null);
+  const [playing, setPlaying] = useState(false);
   const players = useRef<HTMLAudioElement[]>([]);
   const activeIndex = useRef(0);
   const queue = useRef<string[]>([]);
-  const currentTrack = useRef<string | undefined>(undefined);
+  const currentTrackIdRef = useRef<string | null>(null);
   const transitionRunning = useRef(false);
   const animationFrame = useRef<number | undefined>(undefined);
   const animationGeneration = useRef(0);
-
+  const selectionGeneration = useRef(0);
+  const history = useRef<string[]>([]);
+  const future = useRef<string[]>([]);
+  const manuallyPaused = useRef(false);
+  const resumeOnVisible = useRef(false);
+  const playingRef = useRef(false);
+  const locallyMutedRef = useRef(locallyMuted);
+  const activeRef = useRef(active);
+  const soundEnabledRef = useRef(soundEnabled);
   const targetVolume = Math.min(0.55, Math.max(0, musicVolume * 0.72));
-  const effectiveEnabled = available && active && !locallyMuted && soundEnabled && targetVolume > 0;
   const targetVolumeRef = useRef(targetVolume);
+  const effectiveEnabled = available && active && !locallyMuted && soundEnabled && targetVolume > 0;
   const effectiveEnabledRef = useRef(effectiveEnabled);
+  const allowedTracksRef = useRef(allowedTracks);
 
   useEffect(() => {
+    locallyMutedRef.current = locallyMuted;
+    activeRef.current = active;
+    soundEnabledRef.current = soundEnabled;
     targetVolumeRef.current = targetVolume;
     effectiveEnabledRef.current = effectiveEnabled;
-  }, [effectiveEnabled, targetVolume]);
+    allowedTracksRef.current = allowedTracks;
+  }, [active, allowedTracks, effectiveEnabled, locallyMuted, soundEnabled, targetVolume]);
 
-  const nextTrack = useCallback(() => {
-    if (!available) return undefined;
-    if (queue.current.length === 0) {
-      queue.current = shuffleTrainingTracks(allowedSources, currentTrack.current);
+  const setCurrentTrack = useCallback((trackId: string | null) => {
+    currentTrackIdRef.current = trackId;
+    setCurrentTrackId(trackId);
+  }, []);
+
+  const setPlaybackState = useCallback((isPlaying: boolean) => {
+    playingRef.current = isPlaying;
+    setPlaying(isPlaying);
+  }, []);
+
+  const persistMuted = useCallback((next: boolean) => {
+    if (next) selectionGeneration.current += 1;
+    locallyMutedRef.current = next;
+    effectiveEnabledRef.current =
+      available && activeRef.current && !next && soundEnabledRef.current && targetVolumeRef.current > 0;
+    setLocallyMuted(next);
+    try {
+      localStorage.setItem(MUTE_KEY, next ? '1' : '0');
+    } catch {
+      /* Keep playback controls available when storage is unavailable. */
     }
-    const next = queue.current.shift() ?? allowedSources[0];
-    if (!next) return undefined;
-    currentTrack.current = next;
-    const match = allowedTracks.find((track) => track.src === next);
-    setCurrentLabel(match?.label ?? 'Playlist');
-    return next;
-  }, [available, allowedSources, allowedTracks]);
+  }, [available]);
 
-  useEffect(() => {
-    const updateBlockedTracks = (event: Event) => {
-      const detail = event instanceof CustomEvent && Array.isArray(event.detail)
-        ? event.detail.filter((id): id is string => typeof id === 'string')
-        : readBlockedTrainingTrackIds();
-      setBlockedTrackIds(detail);
-    };
-    window.addEventListener(TRAINING_MUSIC_PREFERENCES_EVENT, updateBlockedTracks);
-    window.addEventListener('storage', updateBlockedTracks);
-    return () => {
-      window.removeEventListener(TRAINING_MUSIC_PREFERENCES_EVENT, updateBlockedTracks);
-      window.removeEventListener('storage', updateBlockedTracks);
-    };
+  const recordHistory = useCallback((trackId: string | null) => {
+    if (!trackId) return;
+    history.current = [...history.current, trackId].slice(-HISTORY_LIMIT);
+    future.current = [];
   }, []);
 
   const animateVolumes = useCallback((targets: VolumeTarget[], duration: number, complete?: () => void) => {
@@ -105,63 +129,243 @@ export function useTrainingMusic(active: boolean, musicVolume: number, soundEnab
     animationFrame.current = requestAnimationFrame(step);
   }, []);
 
-  const playActive = useCallback(async (fadeIn = true) => {
+  const pickNextTrackId = useCallback(() => {
+    const tracks = allowedTracksRef.current;
+    if (tracks.length === 0) return undefined;
+    const ids = tracks.map((track) => track.id);
+    if (queue.current.length === 0) {
+      queue.current = shuffleTrainingTracks(ids, currentTrackIdRef.current ?? undefined);
+    }
+    return queue.current.shift() ?? ids[0];
+  }, []);
+
+  const playActive = useCallback(async (fadeIn = true, ignoreManualPause = false) => {
     const current = players.current[activeIndex.current];
-    if (!current || !effectiveEnabledRef.current || document.hidden) return;
+    if (
+      !current ||
+      !effectiveEnabledRef.current ||
+      document.hidden ||
+      (manuallyPaused.current && !ignoreManualPause)
+    ) return;
+    const generation = selectionGeneration.current;
     try {
       if (!current.src) {
-        const next = nextTrack();
-        if (!next) return;
-        current.src = next;
+        const nextId = pickNextTrackId();
+        const track = allowedTracksRef.current.find((item) => item.id === nextId);
+        if (!nextId || !track) return;
+        current.src = track.src;
+        setCurrentTrack(nextId);
       }
       if (fadeIn) current.volume = 0;
+      setPlaybackState(true);
       await current.play();
+      if (generation !== selectionGeneration.current) return;
+      if (!effectiveEnabledRef.current || document.hidden || (manuallyPaused.current && !ignoreManualPause)) {
+        current.pause();
+        setPlaybackState(false);
+        return;
+      }
       setBlocked(false);
+      setPlaybackState(true);
       animateVolumes(
         [{ audio: current, from: current.volume, to: targetVolumeRef.current }],
         fadeIn ? FADE_IN_MS : 240,
       );
     } catch {
+      if (generation !== selectionGeneration.current) return;
       setBlocked(true);
+      setPlaybackState(false);
     }
-  }, [animateVolumes, nextTrack]);
+  }, [animateVolumes, pickNextTrackId, setCurrentTrack, setPlaybackState]);
+
+  const switchToTrack = useCallback(async (trackId: string) => {
+    const track = allowedTracksRef.current.find((item) => item.id === trackId);
+    if (!track || !players.current.length || !activeRef.current || !soundEnabledRef.current || targetVolumeRef.current <= 0) return;
+
+    const generation = ++selectionGeneration.current;
+    animationGeneration.current += 1;
+    if (animationFrame.current !== undefined) cancelAnimationFrame(animationFrame.current);
+    animationFrame.current = undefined;
+    transitionRunning.current = false;
+    players.current.forEach((audio) => {
+      audio.pause();
+      audio.volume = 0;
+      audio.removeAttribute('src');
+    });
+    activeIndex.current = 0;
+    queue.current = [];
+    setCurrentTrack(trackId);
+    setPlaybackState(false);
+    manuallyPaused.current = false;
+    resumeOnVisible.current = false;
+
+    const audio = players.current[0];
+    if (!audio) return;
+    audio.src = track.src;
+    if (locallyMutedRef.current) persistMuted(false);
+    setPlaybackState(true);
+    try {
+      await audio.play();
+      if (generation !== selectionGeneration.current) return;
+      if (!effectiveEnabledRef.current || document.hidden || manuallyPaused.current) {
+        audio.pause();
+        setPlaybackState(false);
+        return;
+      }
+      setBlocked(false);
+      setPlaybackState(true);
+      animateVolumes([{ audio, from: 0, to: targetVolumeRef.current }], FADE_IN_MS);
+    } catch {
+      if (generation !== selectionGeneration.current) return;
+      setBlocked(true);
+      setPlaybackState(false);
+    }
+  }, [animateVolumes, persistMuted, setCurrentTrack, setPlaybackState]);
+
+  const selectTrack = useCallback((trackId: string) => {
+    if (trackId === currentTrackIdRef.current) {
+      if (!playingRef.current) {
+        manuallyPaused.current = false;
+        if (locallyMutedRef.current && soundEnabledRef.current && targetVolumeRef.current > 0) persistMuted(false);
+        void playActive(true, true);
+      }
+      return;
+    }
+    recordHistory(currentTrackIdRef.current);
+    void switchToTrack(trackId);
+  }, [persistMuted, playActive, recordHistory, switchToTrack]);
+
+  const next = useCallback(() => {
+    if (allowedTracksRef.current.length === 0) return;
+    const futureId = future.current.pop();
+    const nextId = futureId ?? pickNextTrackId();
+    if (!nextId || nextId === currentTrackIdRef.current) return;
+    if (futureId && currentTrackIdRef.current) {
+      history.current = [...history.current, currentTrackIdRef.current].slice(-HISTORY_LIMIT);
+    } else {
+      recordHistory(currentTrackIdRef.current);
+    }
+    void switchToTrack(nextId);
+  }, [pickNextTrackId, recordHistory, switchToTrack]);
+
+  const previous = useCallback(() => {
+    while (history.current.length > 0) {
+      const previousId = history.current.pop();
+      if (!previousId || !allowedTracksRef.current.some((track) => track.id === previousId)) continue;
+      if (currentTrackIdRef.current) future.current.push(currentTrackIdRef.current);
+      void switchToTrack(previousId);
+      return;
+    }
+    const current = allowedTracksRef.current.find((track) => track.id === currentTrackIdRef.current);
+    if (current && players.current[activeIndex.current]) {
+      const audio = players.current[activeIndex.current]!;
+      audio.currentTime = 0;
+      manuallyPaused.current = false;
+      if (locallyMutedRef.current && soundEnabledRef.current && targetVolumeRef.current > 0) persistMuted(false);
+      void playActive(true, true);
+    }
+  }, [persistMuted, playActive, switchToTrack]);
+
+  const togglePlayback = useCallback(() => {
+    if (!available || !activeRef.current || !soundEnabledRef.current || targetVolumeRef.current <= 0) return;
+    if (playingRef.current) {
+      manuallyPaused.current = true;
+      resumeOnVisible.current = false;
+      selectionGeneration.current += 1;
+      animationGeneration.current += 1;
+      if (animationFrame.current !== undefined) cancelAnimationFrame(animationFrame.current);
+      animationFrame.current = undefined;
+      players.current.forEach((audio) => audio.pause());
+      transitionRunning.current = false;
+      setPlaybackState(false);
+      return;
+    }
+    manuallyPaused.current = false;
+    if (locallyMutedRef.current) persistMuted(false);
+    void playActive(true, true);
+  }, [available, persistMuted, playActive, setPlaybackState]);
+
+  const toggleMute = useCallback(() => {
+    if (!available) return;
+    const nextMuted = !locallyMutedRef.current;
+    persistMuted(nextMuted);
+    if (!nextMuted) {
+      manuallyPaused.current = false;
+      void playActive(true, true);
+    }
+  }, [available, persistMuted, playActive]);
 
   useEffect(() => {
+    const updateBlockedTracks = (event: Event) => {
+      const detail = event instanceof CustomEvent && Array.isArray(event.detail)
+        ? event.detail.filter((id): id is string => typeof id === 'string')
+        : readBlockedTrainingTrackIds();
+      setBlockedTrackIds(detail);
+    };
+    window.addEventListener(TRAINING_MUSIC_PREFERENCES_EVENT, updateBlockedTracks);
+    window.addEventListener('storage', updateBlockedTracks);
+    return () => {
+      window.removeEventListener(TRAINING_MUSIC_PREFERENCES_EVENT, updateBlockedTracks);
+      window.removeEventListener('storage', updateBlockedTracks);
+    };
+  }, []);
+
+  const allowedTrackKey = allowedTracks.map((track) => track.id).join('|');
+  useEffect(() => {
     queue.current = [];
-    const currentIsBlocked = currentTrack.current
-      ? !allowedSources.includes(currentTrack.current)
-      : false;
+    future.current = future.current.filter((id) => allowedTrackKey.split('|').includes(id));
+    history.current = history.current.filter((id) => allowedTrackKey.split('|').includes(id));
+    const currentIsBlocked = currentTrackIdRef.current && !allowedTrackKey.split('|').includes(currentTrackIdRef.current);
     if (!currentIsBlocked) return;
+    const blockedTrack = TRAINING_MUSIC_TRACKS.find((track) => track.id === currentTrackIdRef.current);
+    const blockedIndex = blockedTrack?.index ?? 0;
+    const replacement = allowedTracksRef.current.find((track) => track.index > blockedIndex)
+      ?? allowedTracksRef.current[0];
+    selectionGeneration.current += 1;
+    animationGeneration.current += 1;
+    if (animationFrame.current !== undefined) cancelAnimationFrame(animationFrame.current);
     players.current.forEach((audio) => {
       audio.pause();
       audio.removeAttribute('src');
-      audio.load();
+      audio.volume = 0;
     });
-    currentTrack.current = undefined;
     activeIndex.current = 0;
     transitionRunning.current = false;
-    setCurrentLabel(null);
+    setPlaybackState(false);
+    if (!replacement) {
+      setCurrentTrack(null);
+      return;
+    }
+    history.current = history.current.filter((id) => id !== currentTrackIdRef.current);
+    setCurrentTrack(replacement.id);
+    const first = players.current[0];
+    if (first) first.src = replacement.src;
     if (effectiveEnabledRef.current) void playActive(true);
-  }, [blockedTrackKey, allowedSources, playActive]);
+  }, [allowedTrackKey, blockedTrackKey, playActive, setCurrentTrack, setPlaybackState]);
 
   const advance = useCallback(async () => {
-    if (transitionRunning.current || players.current.length < 2 || !effectiveEnabledRef.current) return;
+    if (transitionRunning.current || players.current.length < 2 || !effectiveEnabledRef.current || manuallyPaused.current) return;
     transitionRunning.current = true;
     const fromIndex = activeIndex.current;
     const from = players.current[fromIndex]!;
     const toIndex = fromIndex === 0 ? 1 : 0;
     const to = players.current[toIndex]!;
-    const next = nextTrack();
-    if (!next) {
+    const nextId = pickNextTrackId();
+    const nextTrack = allowedTracksRef.current.find((track) => track.id === nextId);
+    if (!nextId || !nextTrack) {
       transitionRunning.current = false;
       return;
     }
-    to.src = next;
+    to.src = nextTrack.src;
     to.currentTime = 0;
     to.volume = 0;
     try {
       await to.play();
+      recordHistory(currentTrackIdRef.current);
+      setCurrentTrack(nextId);
       setBlocked(false);
+      setPlaybackState(true);
+      activeIndex.current = toIndex;
     } catch {
       setBlocked(true);
       transitionRunning.current = false;
@@ -180,7 +384,7 @@ export function useTrainingMusic(active: boolean, musicVolume: number, soundEnab
         transitionRunning.current = false;
       },
     );
-  }, [animateVolumes, nextTrack]);
+  }, [animateVolumes, pickNextTrackId, recordHistory, setCurrentTrack, setPlaybackState]);
 
   useEffect(() => {
     if (!available) return undefined;
@@ -189,6 +393,7 @@ export function useTrainingMusic(active: boolean, musicVolume: number, soundEnab
     first.preload = 'auto';
     second.preload = 'none';
     first.volume = 0;
+    second.volume = 0;
     players.current = [first, second];
 
     const nearingEnd = (event: Event) => {
@@ -207,6 +412,7 @@ export function useTrainingMusic(active: boolean, musicVolume: number, soundEnab
     });
 
     return () => {
+      selectionGeneration.current += 1;
       animationGeneration.current += 1;
       if (animationFrame.current !== undefined) cancelAnimationFrame(animationFrame.current);
       players.current.forEach((audio) => {
@@ -229,11 +435,12 @@ export function useTrainingMusic(active: boolean, musicVolume: number, soundEnab
         () => {
           players.current.forEach((audio) => audio.pause());
           transitionRunning.current = false;
+          setPlaybackState(false);
         },
       );
       return;
     }
-
+    if (manuallyPaused.current) return;
     void playActive(current.currentTime === 0 || current.paused);
     const unlock = () => void playActive(true);
     window.addEventListener('pointerdown', unlock, { once: true });
@@ -242,7 +449,7 @@ export function useTrainingMusic(active: boolean, musicVolume: number, soundEnab
       window.removeEventListener('pointerdown', unlock);
       window.removeEventListener('keydown', unlock);
     };
-  }, [animateVolumes, effectiveEnabled, playActive]);
+  }, [active, animateVolumes, effectiveEnabled, playActive, setPlaybackState]);
 
   useEffect(() => {
     if (!effectiveEnabled || transitionRunning.current) return;
@@ -255,35 +462,54 @@ export function useTrainingMusic(active: boolean, musicVolume: number, soundEnab
     const onVisibility = () => {
       const current = players.current[activeIndex.current];
       if (!current) return;
-      if (document.hidden) current.pause();
-      else if (effectiveEnabled) void playActive(true);
+      if (document.hidden) {
+        resumeOnVisible.current = !current.paused && !manuallyPaused.current;
+        if (transitionRunning.current) {
+          animationGeneration.current += 1;
+          if (animationFrame.current !== undefined) cancelAnimationFrame(animationFrame.current);
+          animationFrame.current = undefined;
+          transitionRunning.current = false;
+          const activeAudio = players.current[activeIndex.current];
+          players.current.forEach((audio) => {
+            if (audio !== activeAudio) {
+              audio.pause();
+              audio.removeAttribute('src');
+              audio.volume = 0;
+            }
+          });
+          if (activeAudio) activeAudio.volume = 0;
+        }
+        players.current.forEach((audio) => audio.pause());
+        setPlaybackState(false);
+      } else if (resumeOnVisible.current && effectiveEnabledRef.current) {
+        resumeOnVisible.current = false;
+        void playActive(true, true);
+      }
     };
     document.addEventListener('visibilitychange', onVisibility);
     return () => document.removeEventListener('visibilitychange', onVisibility);
-  }, [effectiveEnabled, playActive]);
+  }, [playActive, setPlaybackState]);
 
-  const toggle = useCallback(() => {
-    if (!available) return;
-    if (blocked && !locallyMuted) {
-      void playActive(true);
-      return;
-    }
-    setLocallyMuted((current) => {
-      const next = !current;
-      try {
-        localStorage.setItem(MUTE_KEY, next ? '1' : '0');
-      } catch {
-        /* ignore quota */
-      }
-      return next;
-    });
-  }, [available, blocked, locallyMuted, playActive]);
+  const currentTrack = useMemo(
+    () => TRAINING_MUSIC_TRACKS.find((track) => track.id === currentTrackId) ?? null,
+    [currentTrackId],
+  );
 
   return {
     available,
     muted: locallyMuted || !available || !soundEnabled || targetVolume === 0,
+    locallyMuted,
     blocked,
-    currentLabel,
-    toggle,
+    currentTrack,
+    currentTrackId,
+    currentLabel: currentTrack?.label ?? null,
+    playing,
+    blockedTrackIds,
+    toggle: toggleMute,
+    toggleMute,
+    togglePlayback,
+    next,
+    previous,
+    selectTrack,
   };
 }
