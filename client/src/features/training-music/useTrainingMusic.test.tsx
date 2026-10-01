@@ -108,4 +108,82 @@ describe('useTrainingMusic audio preferences', () => {
     expect(createdAudio).toHaveLength(2);
     unmount();
   });
+
+  it('keeps a manual selection when a pending automatic transition finishes later', async () => {
+    const { result, unmount } = renderHook(() => useTrainingMusic(true, 0.5, true));
+    const first = createdAudio[0]!;
+    const second = createdAudio[1]!;
+    await waitFor(() => expect(first.paused).toBe(false));
+    let finishTransition!: () => void;
+    second.play.mockImplementationOnce(() => new Promise<void>((resolve) => { finishTransition = resolve; }));
+
+    act(() => first.dispatchEvent(new Event('ended')));
+    const selected = TRAINING_MUSIC_TRACKS.find((track) => track.src !== second.src && track.id !== result.current.currentTrackId)!;
+    act(() => result.current.selectTrack(selected.id));
+    await waitFor(() => expect(result.current.currentTrackId).toBe(selected.id));
+
+    await act(async () => finishTransition());
+    expect(result.current.currentTrackId).toBe(selected.id);
+    expect(first.src).toBe(selected.src);
+    expect(second.src).toBe('');
+    expect(second.paused).toBe(true);
+    unmount();
+  });
+
+  it.each(['pause', 'global mute', 'hide'] as const)(
+    'does not resume a pending automatic transition after %s',
+    async (action) => {
+      const frames: FrameRequestCallback[] = [];
+      vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => { frames.push(callback); return frames.length; });
+      vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => undefined);
+      let hidden = false;
+      vi.spyOn(document, 'hidden', 'get').mockImplementation(() => hidden);
+      const { result, rerender, unmount } = renderHook(
+        ({ soundEnabled }) => useTrainingMusic(true, 0.5, soundEnabled),
+        { initialProps: { soundEnabled: true } },
+      );
+      const first = createdAudio[0]!;
+      const second = createdAudio[1]!;
+      await waitFor(() => expect(first.paused).toBe(false));
+      const originalTrackId = result.current.currentTrackId;
+      let finishTransition!: () => void;
+      second.play.mockImplementationOnce(() => new Promise<void>((resolve) => { finishTransition = resolve; }));
+      act(() => first.dispatchEvent(new Event('ended')));
+
+      act(() => {
+        if (action === 'pause') result.current.togglePlayback();
+        if (action === 'global mute') rerender({ soundEnabled: false });
+        if (action === 'hide') {
+          hidden = true;
+          document.dispatchEvent(new Event('visibilitychange'));
+        }
+      });
+      act(() => frames.at(-1)?.(performance.now() + 3_000));
+      await act(async () => finishTransition());
+      expect(result.current.currentTrackId).toBe(originalTrackId);
+      expect(result.current.playing).toBe(false);
+      expect(createdAudio.every((audio) => audio.paused)).toBe(true);
+      unmount();
+    },
+  );
+
+  it('finishes the crossfade when the user touches the page during playback', async () => {
+    const frames: FrameRequestCallback[] = [];
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => { frames.push(callback); return frames.length; });
+    vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => undefined);
+    const { unmount } = renderHook(() => useTrainingMusic(true, 0.5, true));
+    const first = createdAudio[0]!;
+    const second = createdAudio[1]!;
+    await waitFor(() => expect(first.paused).toBe(false));
+    act(() => frames.at(-1)?.(performance.now() + 1_200));
+    await act(async () => first.dispatchEvent(new Event('ended')));
+    expect(second.paused).toBe(false);
+
+    await act(async () => window.dispatchEvent(new Event('pointerdown')));
+    act(() => frames.at(-1)?.(performance.now() + 3_000));
+    expect(second.play).toHaveBeenCalledOnce();
+    expect(first.paused).toBe(true);
+    expect(second.paused).toBe(false);
+    unmount();
+  });
 });

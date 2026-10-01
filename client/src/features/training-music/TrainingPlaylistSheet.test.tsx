@@ -1,7 +1,8 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TrainingPlaylistSheet } from './TrainingPlaylistSheet';
 import { TRAINING_MUSIC_TRACKS } from './training-music-tracks';
+import { writeBlockedTrainingTrackIds } from './training-track-preferences';
 
 const createdAudio: MockAudio[] = [];
 const soundMocks = vi.hoisted(() => ({ playClick: vi.fn() }));
@@ -105,5 +106,51 @@ describe('TrainingPlaylistSheet', () => {
     expect(playback.previous).toHaveBeenCalledOnce();
     fireEvent.click(screen.getByRole('button', { name: 'Pausar música' }));
     expect(playback.togglePlayback).toHaveBeenCalledOnce();
+  });
+
+  it('follows the controller block list and allows unblocking when every track is blocked', () => {
+    const playback = {
+      available: false,
+      muted: false,
+      playing: false,
+      currentTrackId: null,
+      blockedTrackIds: TRAINING_MUSIC_TRACKS.map((track) => track.id),
+      toggleMute: vi.fn(),
+      togglePlayback: vi.fn(),
+      next: vi.fn(),
+      previous: vi.fn(),
+      selectTrack: vi.fn(),
+    };
+    const first = TRAINING_MUSIC_TRACKS[0]!;
+    const { rerender } = render(
+      <TrainingPlaylistSheet open onClose={vi.fn()} soundEnabled musicVolume={0.4} playback={playback} />,
+    );
+    expect(screen.getByRole('button', { name: `Tocar ${first.label}` })).toBeDisabled();
+    fireEvent.click(screen.getByRole('button', { name: `Permitir ${first.label} no treino` }));
+    expect(JSON.parse(localStorage.getItem('evolyn:training-music-blocked-tracks:v1')!))
+      .not.toContain(first.id);
+
+    rerender(
+      <TrainingPlaylistSheet
+        open onClose={vi.fn()} soundEnabled musicVolume={0.4}
+        playback={{ ...playback, available: true, blockedTrackIds: playback.blockedTrackIds.slice(1) }}
+      />,
+    );
+    expect(screen.getByRole('button', { name: `Tocar ${first.label}` })).toBeEnabled();
+    fireEvent.click(screen.getByRole('button', { name: `Tocar ${first.label}` }));
+    expect(playback.selectTrack).toHaveBeenCalledWith(first.id);
+  });
+
+  it('keeps preview block controls in sync with preference changes while open', () => {
+    const first = TRAINING_MUSIC_TRACKS[0]!;
+    render(<TrainingPlaylistSheet open onClose={vi.fn()} soundEnabled musicVolume={0.4} />);
+    expect(screen.getByRole('button', { name: `Bloquear ${first.label} no treino` })).toHaveAttribute('aria-pressed', 'false');
+
+    act(() => { writeBlockedTrainingTrackIds([first.id]); });
+    expect(screen.getByRole('button', { name: `Permitir ${first.label} no treino` })).toHaveAttribute('aria-pressed', 'true');
+
+    localStorage.setItem('evolyn:training-music-blocked-tracks:v1', '[]');
+    fireEvent(window, new StorageEvent('storage'));
+    expect(screen.getByRole('button', { name: `Bloquear ${first.label} no treino` })).toHaveAttribute('aria-pressed', 'false');
   });
 });

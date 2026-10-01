@@ -90,6 +90,16 @@ export function useTrainingMusic(active: boolean, musicVolume: number, soundEnab
     setPlaying(isPlaying);
   }, []);
 
+  const clearInactivePlayers = useCallback(() => {
+    const current = players.current[activeIndex.current];
+    players.current.forEach((audio) => {
+      if (audio === current) return;
+      audio.pause();
+      audio.removeAttribute('src');
+      audio.volume = 0;
+    });
+  }, []);
+
   const persistMuted = useCallback((next: boolean) => {
     if (next) selectionGeneration.current += 1;
     locallyMutedRef.current = next;
@@ -145,6 +155,7 @@ export function useTrainingMusic(active: boolean, musicVolume: number, soundEnab
       !current ||
       !effectiveEnabledRef.current ||
       document.hidden ||
+      transitionRunning.current ||
       (manuallyPaused.current && !ignoreManualPause)
     ) return;
     const generation = selectionGeneration.current;
@@ -277,13 +288,14 @@ export function useTrainingMusic(active: boolean, musicVolume: number, soundEnab
       animationFrame.current = undefined;
       players.current.forEach((audio) => audio.pause());
       transitionRunning.current = false;
+      clearInactivePlayers();
       setPlaybackState(false);
       return;
     }
     manuallyPaused.current = false;
     if (locallyMutedRef.current) persistMuted(false);
     void playActive(true, true);
-  }, [available, persistMuted, playActive, setPlaybackState]);
+  }, [available, clearInactivePlayers, persistMuted, playActive, setPlaybackState]);
 
   const toggleMute = useCallback(() => {
     if (!available) return;
@@ -344,7 +356,8 @@ export function useTrainingMusic(active: boolean, musicVolume: number, soundEnab
   }, [allowedTrackKey, blockedTrackKey, playActive, setCurrentTrack, setPlaybackState]);
 
   const advance = useCallback(async () => {
-    if (transitionRunning.current || players.current.length < 2 || !effectiveEnabledRef.current || manuallyPaused.current) return;
+    if (transitionRunning.current || players.current.length < 2 || !effectiveEnabledRef.current || document.hidden || manuallyPaused.current) return;
+    const generation = selectionGeneration.current;
     transitionRunning.current = true;
     const fromIndex = activeIndex.current;
     const from = players.current[fromIndex]!;
@@ -361,12 +374,21 @@ export function useTrainingMusic(active: boolean, musicVolume: number, soundEnab
     to.volume = 0;
     try {
       await to.play();
+      // A manual command or lifecycle change owns playback once this attempt is cancelled.
+      if (generation !== selectionGeneration.current) return;
+      if (!effectiveEnabledRef.current || document.hidden || manuallyPaused.current) {
+        to.pause();
+        to.removeAttribute('src');
+        transitionRunning.current = false;
+        return;
+      }
       recordHistory(currentTrackIdRef.current);
       setCurrentTrack(nextId);
       setBlocked(false);
       setPlaybackState(true);
       activeIndex.current = toIndex;
     } catch {
+      if (generation !== selectionGeneration.current) return;
       setBlocked(true);
       transitionRunning.current = false;
       return;
@@ -394,6 +416,8 @@ export function useTrainingMusic(active: boolean, musicVolume: number, soundEnab
     second.preload = 'none';
     first.volume = 0;
     second.volume = 0;
+    activeIndex.current = 0;
+    transitionRunning.current = false;
     players.current = [first, second];
 
     const nearingEnd = (event: Event) => {
@@ -422,6 +446,8 @@ export function useTrainingMusic(active: boolean, musicVolume: number, soundEnab
         audio.removeAttribute('src');
       });
       players.current = [];
+      animationFrame.current = undefined;
+      transitionRunning.current = false;
     };
   }, [advance, available]);
 
@@ -429,6 +455,9 @@ export function useTrainingMusic(active: boolean, musicVolume: number, soundEnab
     const current = players.current[activeIndex.current];
     if (!current) return;
     if (!effectiveEnabled) {
+      selectionGeneration.current += 1;
+      transitionRunning.current = false;
+      clearInactivePlayers();
       animateVolumes(
         players.current.map((audio) => ({ audio, from: audio.volume, to: 0 })),
         FADE_OUT_MS,
@@ -442,14 +471,16 @@ export function useTrainingMusic(active: boolean, musicVolume: number, soundEnab
     }
     if (manuallyPaused.current) return;
     void playActive(current.currentTime === 0 || current.paused);
-    const unlock = () => void playActive(true);
+    const unlock = () => {
+      if (!playingRef.current && !transitionRunning.current) void playActive(true);
+    };
     window.addEventListener('pointerdown', unlock, { once: true });
     window.addEventListener('keydown', unlock, { once: true });
     return () => {
       window.removeEventListener('pointerdown', unlock);
       window.removeEventListener('keydown', unlock);
     };
-  }, [active, animateVolumes, effectiveEnabled, playActive, setPlaybackState]);
+  }, [active, animateVolumes, clearInactivePlayers, effectiveEnabled, playActive, setPlaybackState]);
 
   useEffect(() => {
     if (!effectiveEnabled || transitionRunning.current) return;
@@ -463,22 +494,14 @@ export function useTrainingMusic(active: boolean, musicVolume: number, soundEnab
       const current = players.current[activeIndex.current];
       if (!current) return;
       if (document.hidden) {
-        resumeOnVisible.current = !current.paused && !manuallyPaused.current;
-        if (transitionRunning.current) {
-          animationGeneration.current += 1;
-          if (animationFrame.current !== undefined) cancelAnimationFrame(animationFrame.current);
-          animationFrame.current = undefined;
-          transitionRunning.current = false;
-          const activeAudio = players.current[activeIndex.current];
-          players.current.forEach((audio) => {
-            if (audio !== activeAudio) {
-              audio.pause();
-              audio.removeAttribute('src');
-              audio.volume = 0;
-            }
-          });
-          if (activeAudio) activeAudio.volume = 0;
-        }
+        resumeOnVisible.current = playingRef.current && !manuallyPaused.current && effectiveEnabledRef.current;
+        selectionGeneration.current += 1;
+        animationGeneration.current += 1;
+        if (animationFrame.current !== undefined) cancelAnimationFrame(animationFrame.current);
+        animationFrame.current = undefined;
+        transitionRunning.current = false;
+        clearInactivePlayers();
+        current.volume = 0;
         players.current.forEach((audio) => audio.pause());
         setPlaybackState(false);
       } else if (resumeOnVisible.current && effectiveEnabledRef.current) {
@@ -488,7 +511,7 @@ export function useTrainingMusic(active: boolean, musicVolume: number, soundEnab
     };
     document.addEventListener('visibilitychange', onVisibility);
     return () => document.removeEventListener('visibilitychange', onVisibility);
-  }, [playActive, setPlaybackState]);
+  }, [clearInactivePlayers, playActive, setPlaybackState]);
 
   const currentTrack = useMemo(
     () => TRAINING_MUSIC_TRACKS.find((track) => track.id === currentTrackId) ?? null,

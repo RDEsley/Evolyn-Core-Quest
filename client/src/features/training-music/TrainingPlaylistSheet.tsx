@@ -6,6 +6,7 @@ import { TRAINING_MUSIC_TRACKS } from './training-music-tracks';
 import type { TrainingMusicPlaybackController } from './useTrainingMusic';
 import {
   readBlockedTrainingTrackIds,
+  TRAINING_MUSIC_PREFERENCES_EVENT,
   writeBlockedTrainingTrackIds,
 } from './training-track-preferences';
 import './training-playlist.css';
@@ -23,6 +24,22 @@ export function TrainingPlaylistSheet({ open, onClose, soundEnabled, musicVolume
   const [previewTrackId, setPreviewTrackId] = useState<string | null>(null);
   const [previewError, setPreviewError] = useState('');
   const previewAudio = useRef<HTMLAudioElement | null>(null);
+  const currentBlockedIds = playback?.blockedTrackIds ?? blockedIds;
+
+  useEffect(() => {
+    if (playback) return undefined;
+    const sync = (event: Event) => {
+      setBlockedIds(event instanceof CustomEvent
+        ? event.detail as string[]
+        : readBlockedTrainingTrackIds());
+    };
+    window.addEventListener(TRAINING_MUSIC_PREFERENCES_EVENT, sync);
+    window.addEventListener('storage', sync);
+    return () => {
+      window.removeEventListener(TRAINING_MUSIC_PREFERENCES_EVENT, sync);
+      window.removeEventListener('storage', sync);
+    };
+  }, [playback]);
 
   const close = () => {
     if (!playback) previewAudio.current?.pause();
@@ -57,7 +74,7 @@ export function TrainingPlaylistSheet({ open, onClose, soundEnabled, musicVolume
 
   const togglePreview = async (track: (typeof TRAINING_MUSIC_TRACKS)[number]) => {
     if (playback) {
-      if (blockedIds.includes(track.id)) return;
+      if (currentBlockedIds.includes(track.id)) return;
       if (playback.currentTrackId === track.id && playback.playing) playback.togglePlayback();
       else playback.selectTrack(track.id);
       return;
@@ -84,9 +101,9 @@ export function TrainingPlaylistSheet({ open, onClose, soundEnabled, musicVolume
   };
 
   const toggleBlocked = (trackId: string) => {
-    const next = blockedIds.includes(trackId)
-      ? blockedIds.filter((id) => id !== trackId)
-      : [...blockedIds, trackId];
+    const next = currentBlockedIds.includes(trackId)
+      ? currentBlockedIds.filter((id) => id !== trackId)
+      : [...currentBlockedIds, trackId];
     setBlockedIds(writeBlockedTrainingTrackIds(next));
   };
 
@@ -153,7 +170,7 @@ export function TrainingPlaylistSheet({ open, onClose, soundEnabled, musicVolume
         </p>
       ) : <ol className="training-playlist-sheet__list">
         {TRAINING_MUSIC_TRACKS.map((track) => {
-          const isBlocked = blockedIds.includes(track.id);
+          const isBlocked = currentBlockedIds.includes(track.id);
           const isCurrent = playback?.currentTrackId === track.id;
           const isPlaying = isCurrent && Boolean(playback?.playing);
           return (

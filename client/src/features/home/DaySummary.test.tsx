@@ -5,7 +5,6 @@ import type { DaySnapshot } from '@/lib/api/day';
 import { DaySummary } from './DaySummary';
 
 vi.mock('@shared/utils/timezone', () => ({ getHourSaoPaulo: () => 8 }));
-vi.mock('@/lib/sounds', () => ({ playClick: vi.fn() }));
 
 const day: DaySnapshot = {
   day_key: '2026-10-01', dia_ativo_garantido: true, streak_atual: 4, streak_maior: 6, xp_hoje: 100,
@@ -24,7 +23,7 @@ describe('Home day context', () => {
     expect(screen.getByText('3 ações concluídas · sequência segura.')).toBeInTheDocument();
     expect(screen.getByText('40/100 pontos')).toBeInTheDocument();
     expect(screen.getByText('100 XP hoje')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Ver atividades' })).toHaveAttribute('href', '/atividades');
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
 
   it('only promotes the daily gift when server points have unlocked it', () => {
@@ -34,11 +33,10 @@ describe('Home day context', () => {
       </MemoryRouter>,
     );
     expect(screen.getByText('Seu Presente Diário está pronto.')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Abrir presente' })).toHaveAttribute('href', '/atividades?focus=presente-diario');
     expect(screen.getByText('100/100 pontos')).toBeInTheDocument();
   });
 
-  it('points its contextual action to the next real day-guide item', () => {
+  it('keeps the summary informational when the day guide has a next item', () => {
     render(
       <MemoryRouter>
         <DaySummary diaAtivo={false} streak={0} xpHoje={0} day={{
@@ -48,6 +46,6 @@ describe('Home day context', () => {
       </MemoryRouter>,
     );
     expect(screen.getByText('Comece com um pequeno passo.')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Ir treinar' })).toHaveAttribute('href', '/treino');
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
 });

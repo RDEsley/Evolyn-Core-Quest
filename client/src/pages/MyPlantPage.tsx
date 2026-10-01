@@ -209,7 +209,12 @@ export function MyPlantPage() {
   );
 
   const pushFeedback = useCallback((text: string, kind: FloatingFeedbackKind = 'info') => {
-    setFeedbacks((current) => enqueueFloatingFeedback(current, createFloatingFeedback(text, kind)));
+    setFeedbacks((current) => {
+      const withoutRepeatedWater = kind === 'water'
+        ? current.filter((item) => item.kind !== 'water')
+        : current;
+      return enqueueFloatingFeedback(withoutRepeatedWater, createFloatingFeedback(text, kind));
+    });
   }, []);
 
   const expireFeedback = useCallback((id: string) => {
@@ -904,7 +909,6 @@ export function MyPlantPage() {
                 </li>
                 <li><Gift size={17} aria-hidden /><strong>{snapshot.collected?.gifts ?? 0}</strong><span>Presentes abertos</span></li>
               </ul>
-              <p className="myplant-boost-info">Boost grátis: 2× por 15 min. Vídeos: 3× por 5 min, até 3 por dia — em breve.</p>
             </section>
             <GrowthTrack
               growthDay={snapshot.growth_day}
@@ -926,7 +930,7 @@ export function MyPlantPage() {
       </div>
       <Modal open={introOpen} onClose={closeIntro} labelledBy="myplant-intro-title">
         <section className="myplant-intro-modal">
-          <div className="myplant-intro-modal__tree" aria-hidden="true"><LottieView data={introTreeAnimation} loop={false} contain /></div>
+          <div className="myplant-intro-modal__tree" aria-hidden="true"><LottieView data={introTreeAnimation} loop={false} contain speed={2} /></div>
           <div className="myplant-intro-modal__eyebrow"><Sprout size={16} aria-hidden /> MyPlant</div>
           <h2 id="myplant-intro-title">Sua árvore Evolyn</h2>
           <p>Regue para crescer, use o rastelo nas Folhas e toque nos presentes para abri-los.</p>
