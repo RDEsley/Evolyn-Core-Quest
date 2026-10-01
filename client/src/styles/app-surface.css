@@ -223,13 +223,16 @@
 .evolyn-notifications .notification-setting-toggle { cursor: default; }
 
 .evolyn-notifications .personal-notification-card__action {
+  display: grid;
   grid-column: 3;
   grid-row: 1;
   justify-self: end;
+  place-items: center;
   width: 2.75rem;
   height: 2.75rem;
   min-height: 2.75rem;
   padding: 0;
+  line-height: 0;
 }
 
 .notification-source-editor .game-switch { padding: 0; border: 0; background: transparent; }

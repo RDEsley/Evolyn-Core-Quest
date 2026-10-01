@@ -41,6 +41,14 @@
   box-shadow: 0 0 28px rgb(252 211 110 / 36%);
 }
 .myplant-gift-modal .myplant-gift-opening__stage.is-opening { animation: myplant-gift-anticipate .45s ease-in-out both; }
+.myplant-gift-modal .myplant-gift-opening__stage.is-reward { width: min(100%, 12rem); background: radial-gradient(circle, #fffbe2 0 25%, #f5e9c2 54%, #f5e9c200 74%); }
+.myplant-gift-opening__mega-icon { position: relative; z-index: 1; display: grid; width: 5rem; height: 5rem; place-items: center; color: #19835d; filter: drop-shadow(0 10px 10px rgb(110 66 23 / 22%)); }
+.myplant-gift-opening__mega-icon.myplant-gift-reward--golden_leaves { color: #c08a1b; }
+.myplant-gift-opening__mega-icon.myplant-gift-reward--xp { color: #2b8ca9; }
+.myplant-gift-opening__mega-icon.myplant-gift-reward--item { color: #5e6f84; }
+.myplant-gift-opening__mega-reward { display: grid; justify-items: center; gap: .12rem; margin-top: -.35rem; }
+.myplant-gift-opening__mega-reward strong { color: #1d674a; font-size: 1.7rem; font-weight: 950; line-height: 1.05; }
+.myplant-gift-opening__mega-reward small { color: #627b6e; font-size: .82rem; font-weight: 850; line-height: 1.25; }
 .myplant-gift-modal .myplant-gift-opening__action { min-height: 3rem; }
 .myplant-gift-modal .myplant-gift-opening__action:disabled { cursor: progress; opacity: .7; }
 .myplant-gift-modal .myplant-gift-opening__action:focus-visible,
