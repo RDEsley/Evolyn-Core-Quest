@@ -1,7 +1,9 @@
 import { useReducedMotion } from 'framer-motion';
-import { ArrowLeft, Clock3, Dumbbell, Layers3, Timer } from 'lucide-react';
+import { ArrowLeft, Clock3, Dumbbell, Layers3, ListMusic, Timer } from 'lucide-react';
+import { useState } from 'react';
 import { GameButton } from '@/components/ui/GameButton';
 import { LottieView } from '@/components/ui/LottieView';
+import { TrainingPlaylistSheet } from '@/features/training-music/TrainingPlaylistSheet';
 import { useLottieAsset } from '@/hooks/useLottieAsset';
 import { formatTime } from '@/lib/utils';
 import type { ActiveWorkout } from '@/types';
@@ -12,12 +14,15 @@ const RITMO_LOTTIE_URL = '/assets/monte-seu-ritmo.json';
 interface Props {
   workout: ActiveWorkout;
   intensityLabel?: string | null;
+  soundEnabled: boolean;
+  musicVolume: number;
   onStart: () => void;
   onBack: () => void;
 }
 
 /** Visão geral compacta antes do timer — Lottie lazy. */
-export function PreWorkoutOverview({ workout, intensityLabel, onStart, onBack }: Props) {
+export function PreWorkoutOverview({ workout, intensityLabel, soundEnabled, musicVolume, onStart, onBack }: Props) {
+  const [showPlaylist, setShowPlaylist] = useState(false);
   const reduceMotion = Boolean(useReducedMotion());
   const ritmo = useLottieAsset(RITMO_LOTTIE_URL, !reduceMotion);
   const exerciseCount = workout.queue.length;
@@ -94,6 +99,15 @@ export function PreWorkoutOverview({ workout, intensityLabel, onStart, onBack }:
           {intensityLabel ? ` · ${intensityLabel}` : ''}
         </p>
 
+        <button
+          type="button"
+          className="preworkout__music-button"
+          onClick={() => setShowPlaylist(true)}
+        >
+          <ListMusic size={17} aria-hidden />
+          Escolher música do treino
+        </button>
+
         <p className="text-center text-xs font-semibold text-emerald-800/80">
           Recompensa do dia: 100–150 XP
         </p>
@@ -129,6 +143,13 @@ export function PreWorkoutOverview({ workout, intensityLabel, onStart, onBack }:
           Voltar
         </GameButton>
       </div>
+
+      <TrainingPlaylistSheet
+        open={showPlaylist}
+        onClose={() => setShowPlaylist(false)}
+        soundEnabled={soundEnabled}
+        musicVolume={musicVolume}
+      />
     </div>
   );
 }

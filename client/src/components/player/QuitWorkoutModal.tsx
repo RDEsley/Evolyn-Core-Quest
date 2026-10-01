@@ -19,17 +19,17 @@ export function QuitWorkoutModal({ open, onClose, onQuit }: Props) {
       role="alertdialog"
     >
       <h3 id="quit-workout-title" className="game-modal__title">
-        Encerrar este treino?
+        Sair do treino?
       </h3>
       <p id="quit-workout-description" className="game-modal__text">
-        A sessão em andamento será descartada. Você volta para Treino sem registrar a conclusão.
+        O progresso desta sessão será descartado e o treino não será concluído.
       </p>
       <div className="mt-5 flex flex-col gap-2">
         <GameButton size="lg" className="w-full" onClick={onClose}>
-          Continuar treinando
+          Continuar treino
         </GameButton>
         <GameButton variant="ghost" size="lg" className="w-full !text-red-700" onClick={onQuit}>
-          Encerrar treino
+          Sair do treino
         </GameButton>
       </div>
     </Modal>

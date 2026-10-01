@@ -1,6 +1,8 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useTrainingMusic } from './useTrainingMusic';
+import { TRAINING_MUSIC_TRACKS } from './training-music-tracks';
+import { writeBlockedTrainingTrackIds } from './training-track-preferences';
 
 const createdAudio: MockAudio[] = [];
 
@@ -29,11 +31,13 @@ describe('useTrainingMusic audio preferences', () => {
   beforeEach(() => {
     createdAudio.length = 0;
     localStorage.setItem('evolyn:training-music-muted', '0');
+    localStorage.removeItem('evolyn:training-music-blocked-tracks:v1');
     vi.stubGlobal('Audio', MockAudio);
   });
 
   afterEach(() => {
     localStorage.removeItem('evolyn:training-music-muted');
+    localStorage.removeItem('evolyn:training-music-blocked-tracks:v1');
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
@@ -73,6 +77,35 @@ describe('useTrainingMusic audio preferences', () => {
     await waitFor(() => expect(second.play).toHaveBeenCalledOnce());
     act(() => frames.at(-1)?.(performance.now() + 3_000));
     expect(first.pause).toHaveBeenCalled();
+    unmount();
+  });
+
+  it('supports pause, resume, track selection, next, previous and blocked tracks', async () => {
+    const { result, unmount } = renderHook(() => useTrainingMusic(true, 0.5, true));
+    await waitFor(() => expect(result.current.playing).toBe(true));
+    const firstTrackId = result.current.currentTrackId;
+    expect(firstTrackId).toBeTruthy();
+
+    act(() => result.current.next());
+    await waitFor(() => expect(result.current.currentTrackId).not.toBe(firstTrackId));
+    const nextTrackId = result.current.currentTrackId;
+
+    act(() => result.current.previous());
+    await waitFor(() => expect(result.current.currentTrackId).toBe(firstTrackId));
+
+    act(() => result.current.selectTrack(TRAINING_MUSIC_TRACKS[4]!.id));
+    await waitFor(() => expect(result.current.currentTrackId).toBe(TRAINING_MUSIC_TRACKS[4]!.id));
+
+    act(() => result.current.togglePlayback());
+    await waitFor(() => expect(result.current.playing).toBe(false));
+    act(() => result.current.togglePlayback());
+    await waitFor(() => expect(result.current.playing).toBe(true));
+
+    act(() => writeBlockedTrainingTrackIds([TRAINING_MUSIC_TRACKS[4]!.id]));
+    await waitFor(() => expect(result.current.currentTrackId).not.toBe(TRAINING_MUSIC_TRACKS[4]!.id));
+    expect(result.current.blockedTrackIds).toContain(TRAINING_MUSIC_TRACKS[4]!.id);
+    expect(nextTrackId).toBeTruthy();
+    expect(createdAudio).toHaveLength(2);
     unmount();
   });
 });

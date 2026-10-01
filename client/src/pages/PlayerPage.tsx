@@ -8,6 +8,8 @@ import {
   CircleHelp,
   ArrowLeftRight,
   Hourglass,
+  ListMusic,
+  Music2,
   Pause,
   Play,
   RotateCcw,
@@ -42,6 +44,7 @@ import {
   setSoundSettings,
 } from '@/lib/sounds';
 import { useTrainingMusic } from '@/features/training-music/useTrainingMusic';
+import { TrainingPlaylistSheet } from '@/features/training-music/TrainingPlaylistSheet';
 import '@/features/training-music/training-playlist.css';
 import { getErrorMessage } from '@/lib/api-errors';
 import { queueStreakUpCelebration } from '@/lib/home-celebrations';
@@ -141,6 +144,7 @@ export function PlayerPage() {
   const [firstWorkoutToday, setFirstWorkoutToday] = useState(true);
   const [showQuitModal, setShowQuitModal] = useState(false);
   const [showExerciseGuide, setShowExerciseGuide] = useState(false);
+  const [showMusicSheet, setShowMusicSheet] = useState(false);
   const [showRodadaModal, setShowRodadaModal] = useState(false);
   const [rodadaBusy, setRodadaBusy] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -807,6 +811,8 @@ export function PlayerPage() {
       <PreWorkoutOverview
         workout={workout}
         intensityLabel={intensityLabel}
+        soundEnabled={authUser?.preferencias?.som_habilitado ?? true}
+        musicVolume={authUser?.preferencias?.music_volume ?? authUser?.preferencias?.sfx_volume ?? 0.7}
         onStart={() => {
           setShowOverview(false);
           setPaused(false);
@@ -947,37 +953,6 @@ export function PlayerPage() {
             </motion.button>
             <motion.button
               type="button"
-              disabled={!trainingMusic.available}
-              onClick={() => {
-                trainingMusic.toggle();
-                void actionHaptic();
-              }}
-              className={`game-player-toggle game-player-toggle--music${!trainingMusic.muted ? ' game-player-toggle--on' : ''}`}
-              aria-label={
-                !trainingMusic.available
-                  ? 'Música do treino temporariamente indisponível'
-                  : trainingMusic.muted
-                  ? 'Ativar música do treino'
-                  : trainingMusic.blocked
-                    ? 'Tocar música do treino'
-                    : 'Silenciar música do treino'
-              }
-              aria-pressed={!trainingMusic.muted}
-              title={
-                !trainingMusic.available
-                  ? 'Playlist em revisão de licenças'
-                  : trainingMusic.muted
-                  ? 'Música mutada — toque para ouvir'
-                  : trainingMusic.currentLabel
-                    ? `Música: ${trainingMusic.currentLabel}`
-                    : 'Música do treino ativada'
-              }
-              whileTap={{ scale: 0.84, rotate: trainingMusic.muted ? -10 : 10 }}
-            >
-              <span aria-hidden>🎵</span>
-            </motion.button>
-            <motion.button
-              type="button"
               onClick={() => {
                 const next = !muted;
                 setMuted(next);
@@ -998,6 +973,49 @@ export function PlayerPage() {
             </motion.button>
           </div>
         </header>
+
+        <div className="game-player-mini-player relative z-10 shrink-0">
+          <Music2 size={17} aria-hidden />
+          <button
+            type="button"
+            className="game-player-mini-player__track"
+            onClick={() => setShowMusicSheet(true)}
+            disabled={!trainingMusic.available}
+            aria-label={trainingMusic.currentLabel
+              ? `Abrir playlist. Faixa atual: ${trainingMusic.currentLabel}`
+              : 'Abrir playlist do treino'}
+          >
+            <span className="game-player-mini-player__eyebrow">MÚSICA DO TREINO</span>
+            <strong>{trainingMusic.currentLabel ?? (trainingMusic.available ? 'Escolher faixa' : 'Indisponível')}</strong>
+          </button>
+          <button
+            type="button"
+            className="game-player-mini-player__control"
+            onClick={() => {
+              trainingMusic.togglePlayback();
+              void actionHaptic();
+            }}
+            disabled={
+              !trainingMusic.available ||
+              !(authUser?.preferencias?.som_habilitado ?? true) ||
+              (authUser?.preferencias?.music_volume ?? authUser?.preferencias?.sfx_volume ?? 0.7) <= 0
+            }
+            aria-label={trainingMusic.playing ? 'Pausar música do treino' : trainingMusic.muted ? 'Tocar música do treino' : 'Retomar música do treino'}
+          >
+            {trainingMusic.playing
+              ? <Pause size={17} fill="currentColor" aria-hidden />
+              : <Play size={17} fill="currentColor" aria-hidden />}
+          </button>
+          <button
+            type="button"
+            className="game-player-mini-player__control game-player-mini-player__control--list"
+            onClick={() => setShowMusicSheet(true)}
+            disabled={!trainingMusic.available}
+            aria-label="Abrir playlist completa"
+          >
+            <ListMusic size={17} aria-hidden />
+          </button>
+        </div>
 
         <nav
           className="game-player-progress relative z-10 shrink-0"
@@ -1388,6 +1406,16 @@ export function PlayerPage() {
             onClose={() => setShowExerciseGuide(false)}
             prescriptionLabel={prescription}
             sideLabel={currentSideInstruction}
+          />
+        )}
+
+        {showMusicSheet && (
+          <TrainingPlaylistSheet
+            open
+            onClose={() => setShowMusicSheet(false)}
+            soundEnabled={authUser?.preferencias?.som_habilitado ?? true}
+            musicVolume={authUser?.preferencias?.music_volume ?? authUser?.preferencias?.sfx_volume ?? 0.7}
+            playback={trainingMusic}
           />
         )}
       </div>
