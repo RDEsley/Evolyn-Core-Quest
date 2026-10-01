@@ -1409,6 +1409,20 @@
   accent-color: #059669;
 }
 
+.calendar-integration__auto-sync {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.45rem;
+  padding: 0.5rem 0.58rem;
+  border-radius: 0.6rem;
+  color: #31564d;
+  background: #f5fbf8;
+  font-size: 0.68rem;
+  font-weight: 800;
+}
+
 .calendar-integration__auto-sync > span { display: grid; gap: 0.08rem; }
 .calendar-integration__auto-sync small { color: #70817c; font-size: 0.6rem; font-weight: 650; }
 

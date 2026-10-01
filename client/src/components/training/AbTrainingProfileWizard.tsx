@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, useReducedMotion } from 'framer-motion';
+import { GameSwitch } from '@/components/ui/GameSwitch';
 import {
   Activity,
   CalendarDays,
@@ -794,23 +795,23 @@ export function AbTrainingProfileWizard({
                         </small>
                       </div>
                     </div>
-                    <label className="ab-plan-week-organizer__toggle">
+                    <div className="ab-plan-week-organizer__toggle">
                       <span>
                         <strong>Lembrar de treinar</strong>
                         <small>Os dias do lembrete acompanham seu plano automaticamente.</small>
                       </span>
-                      <input
-                        type="checkbox"
+                      <GameSwitch
                         checked={draft.reminderEnabled}
-                        onChange={async (event) => {
-                          if (!event.target.checked) {
+                        ariaLabel="Lembrar de treinar"
+                        onCheckedChange={async (next) => {
+                          if (!next) {
                             choose({ reminderEnabled: false });
                             return;
                           }
                           if (await ensureCanEnableReminder()) choose({ reminderEnabled: true });
                         }}
                       />
-                    </label>
+                    </div>
                     {draft.reminderEnabled ? (
                       <label className="ab-plan-week-organizer__time">
                         <span>Horário do lembrete</span>

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Clock3 } from 'lucide-react';
 import { AppSurface } from '@/components/ui/AppSurface';
 import { GameButton } from '@/components/ui/GameButton';
+import { GameSwitch } from '@/components/ui/GameSwitch';
 import { PickerField } from '@/components/ui/PickerField';
 import { useConfirmation } from '@/context/confirmation-dialog-context';
 import {
@@ -390,14 +391,13 @@ export function RoutineEditorSheet({
                       })
                     }
                   />
-                  <label className="mt-2 flex flex-col gap-1 text-xs font-bold text-stone-600">
+                  <div className="mt-2 flex flex-col gap-1 text-xs font-bold text-stone-600">
                     <span className="flex items-center gap-2">
-                      <input
-                        type="checkbox"
+                      <GameSwitch
                         checked={item.reminder_enabled}
                         disabled={!item.scheduled_time}
-                        onChange={(event) => {
-                          const next = event.target.checked;
+                        ariaLabel={`Lembrar ${activity.name}`}
+                        onCheckedChange={(next) => {
                           if (!next) {
                             updateItem(activity.id, { reminder_enabled: false });
                             return;
@@ -416,7 +416,7 @@ export function RoutineEditorSheet({
                     ) : reminderHint ? (
                       <small className="font-semibold text-amber-700">{reminderHint}</small>
                     ) : null}
-                  </label>
+                  </div>
                 </div>
               )}
             </li>
@@ -501,13 +501,12 @@ export function RoutineEditorSheet({
             }}
           />
           {time && (
-            <label className="flex flex-col gap-1 text-sm font-bold text-stone-700">
+            <div className="flex flex-col gap-1 text-sm font-bold text-stone-700">
               <span className="flex items-center gap-2">
-                <input
-                  type="checkbox"
+                <GameSwitch
                   checked={reminderEnabled}
-                  onChange={(event) => {
-                    const next = event.target.checked;
+                  ariaLabel="Lembrar desta rotina"
+                  onCheckedChange={(next) => {
                     if (!next) {
                       setHasUnsavedChanges(true);
                       setReminderEnabled(false);
@@ -530,7 +529,7 @@ export function RoutineEditorSheet({
               {reminderHint ? (
                 <small className="font-semibold text-amber-700">{reminderHint}</small>
               ) : null}
-            </label>
+            </div>
           )}
         </>
       )}
@@ -538,7 +537,7 @@ export function RoutineEditorSheet({
   );
 
   return (
-    <AppSurface open={open} onClose={requestClose} labelledBy="routine-editor-title" className="routine-editor-workspace" showCloseButton>
+    <AppSurface open={open} onClose={requestClose} labelledBy="routine-editor-title" className="routine-editor-workspace" coverBottomNav showCloseButton>
       <div className="routine-editor p-4">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">

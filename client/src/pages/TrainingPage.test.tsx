@@ -42,6 +42,22 @@ vi.mock('@/components/builder/TrainPresetSection', () => ({
     <section aria-label="Treino recomendado">{suggestedWorkout?.nome}</section>
   ),
 }));
+vi.mock('@/components/library/LibraryBuilderTab', () => ({
+  LibraryBuilderTab: ({
+    onAddToWorkout,
+    selectedQueue,
+  }: {
+    onAddToWorkout: (slug: string) => void;
+    selectedQueue: WorkoutQueueItem[];
+  }) => (
+    <div>
+      <button type="button" onClick={() => onAddToWorkout('plank')}>Adicionar prancha (teste)</button>
+      <ol aria-label="Fila selecionada na biblioteca">
+        {selectedQueue.map((item, index) => <li key={`${item.slug}-${index}`}>{item.slug}</li>)}
+      </ol>
+    </div>
+  ),
+}));
 vi.mock('@/components/builder/WorkoutQueueList', () => ({
   WorkoutQueueList: ({
     queue,
@@ -291,7 +307,7 @@ describe('TrainingPage recommendation flow', () => {
     expect(screen.getByRole('list', { name: 'Fila de exercícios' }).textContent).toBe('deadbugplank');
   });
 
-  it('uses the sticky Meus treinos action to save through the existing save flow', async () => {
+  it('uses the sticky Treinos action to save through the existing save flow', async () => {
     const saveWorkoutPreset = vi.fn(async (preset: SavedWorkoutPreset) => Boolean(preset.id));
     mocks.useApp.mockReturnValue(createAppContext({ saveWorkoutPreset }));
 
@@ -304,7 +320,7 @@ describe('TrainingPage recommendation flow', () => {
     await screen.findByRole('button', { name: 'Trocar treino' });
     fireEvent.click(screen.getByRole('button', { name: 'Montar meu treino' }));
 
-    await screen.findByRole('tabpanel', { name: 'Meus treinos' });
+    await screen.findByRole('tabpanel', { name: 'Treinos' });
     const queue = screen.getByRole('list', { name: 'Fila de exercícios' });
     expect(queue).toBeEmptyDOMElement();
     expect(screen.getByRole('button', { name: 'Salvar treino' })).toBeDisabled();
@@ -340,7 +356,7 @@ describe('TrainingPage recommendation flow', () => {
 
     await screen.findByRole('button', { name: 'Trocar treino' });
     fireEvent.click(screen.getByRole('button', { name: 'Montar meu treino' }));
-    await screen.findByRole('tabpanel', { name: 'Meus treinos' });
+    await screen.findByRole('tabpanel', { name: 'Treinos' });
     fireEvent.click(await screen.findByRole('button', { name: /^plank/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Adicionar ao treino' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Salvar treino' }));
@@ -356,5 +372,24 @@ describe('TrainingPage recommendation flow', () => {
     await waitFor(() => expect(saveWorkoutPreset).toHaveBeenCalledTimes(2));
     expect(saveWorkoutPreset.mock.calls[1][0].id).toBe(saveWorkoutPreset.mock.calls[0][0].id);
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Salvar treino' })).not.toBeInTheDocument());
+  });
+
+  it('keeps the library selection visible and rejects duplicate exercises before saving', async () => {
+    mocks.useApp.mockReturnValue(createAppContext({
+      stats: { treino_sugerido: null, musculos_semana: [] },
+    }));
+    render(
+      <MemoryRouter initialEntries={['/treino?tab=library']}>
+        <TrainingPage />
+      </MemoryRouter>,
+    );
+
+    const addButton = await screen.findByRole('button', { name: 'Adicionar prancha (teste)' });
+    fireEvent.click(addButton);
+    fireEvent.click(addButton);
+
+    const selection = await screen.findByRole('list', { name: 'Fila selecionada na biblioteca' });
+    expect(within(selection).getAllByRole('listitem')).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Salvar treino' })).toBeEnabled();
   });
 });

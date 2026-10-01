@@ -326,6 +326,131 @@ body {
   line-height: 1.45;
 }
 
+.library-queue-preview {
+  overflow: hidden;
+  border: 1px solid rgb(8 124 102 / 16%);
+  border-radius: 1.15rem;
+  background: linear-gradient(145deg, #fff 0%, #f2faf6 100%);
+  box-shadow: 0 8px 24px rgb(8 77 62 / 6%);
+}
+
+.library-queue-preview__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid rgb(8 124 102 / 12%);
+  background: rgb(231 248 241 / 78%);
+}
+
+.library-queue-preview__header strong {
+  color: #183c35;
+  font-size: 0.88rem;
+  font-weight: 850;
+}
+
+.library-queue-preview__header p,
+.library-queue-preview__hint {
+  margin: 0.15rem 0 0;
+  color: #64766f;
+  font-size: 0.68rem;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.library-queue-preview__count {
+  display: grid;
+  min-width: 2rem;
+  height: 2rem;
+  place-items: center;
+  padding-inline: 0.35rem;
+  border-radius: 999px;
+  color: #08735d;
+  background: #fff;
+  font-size: 0.75rem;
+  font-weight: 900;
+}
+
+.library-queue-preview__list {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0.7rem;
+  list-style: none;
+}
+
+.library-queue-preview__item {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: 2rem minmax(0, 1fr) 2.75rem;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.45rem 0.55rem;
+  border: 1px solid rgb(25 73 59 / 9%);
+  border-radius: 0.8rem;
+  background: rgb(255 255 255 / 88%);
+}
+
+.library-queue-preview__index {
+  display: grid;
+  width: 1.85rem;
+  height: 1.85rem;
+  place-items: center;
+  border-radius: 0.65rem;
+  color: #08735d;
+  background: #e7f7ef;
+  font-size: 0.63rem;
+  font-weight: 900;
+}
+
+.library-queue-preview__copy {
+  display: grid;
+  min-width: 0;
+  gap: 0.12rem;
+}
+
+.library-queue-preview__copy strong {
+  overflow: hidden;
+  color: #1c352d;
+  font-size: 0.78rem;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.library-queue-preview__copy small {
+  color: #60736b;
+  font-size: 0.65rem;
+  font-weight: 650;
+}
+
+.library-queue-preview__remove {
+  display: grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  place-items: center;
+  border: 0;
+  border-radius: 0.75rem;
+  color: #61736c;
+  background: transparent;
+}
+
+.library-queue-preview__remove:hover {
+  color: #b42318;
+  background: #fff1ee;
+}
+
+.library-queue-preview__remove:focus-visible {
+  outline: 3px solid rgb(10 152 117 / 28%);
+  outline-offset: 2px;
+}
+
+.library-queue-preview__hint {
+  margin: 0;
+  padding: 0 1rem 0.8rem;
+}
+
 .library-search__input {
   min-height: 3rem;
   border: 1px solid rgb(15 23 42 / 10%);

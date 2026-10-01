@@ -250,7 +250,7 @@ export function ActivityCreatorSheet({
   };
 
   return (
-    <AppSurface open={open} onClose={requestClose} labelledBy="activity-creator-title" className="activity-creator-workspace" showCloseButton>
+    <AppSurface open={open} onClose={requestClose} labelledBy="activity-creator-title" className="activity-creator-workspace" coverBottomNav showCloseButton>
       <div className="activity-creator-sheet">
         <p className="text-[0.65rem] font-extrabold uppercase tracking-wide text-stone-400">
           {STEPS[step]}

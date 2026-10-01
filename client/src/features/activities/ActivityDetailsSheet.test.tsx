@@ -81,4 +81,13 @@ describe('ActivityDetailsSheet workspace', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Fechar detalhes' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
   });
+
+  it('uses an accessible switch for the minimum activity version', () => {
+    render(<Harness currentActivity={{ ...activity, minimum_value: 1, goal_value: 3 }} />);
+
+    const minimumSwitch = screen.getByRole('switch', { name: 'Versão mínima' });
+    expect(minimumSwitch).not.toBeChecked();
+    fireEvent.click(minimumSwitch);
+    expect(minimumSwitch).toBeChecked();
+  });
 });

@@ -9,16 +9,23 @@ import { useUnlockedExercises } from '@/hooks/useUnlockedExercises';
 import { useApp } from '@/hooks/useApp';
 import { useUserPreferences } from '@/hooks/useUserPreferences';
 import { playUnlock } from '@/lib/sounds';
-import type { IExerciseDocument, MusculoPrincipal, Prioridade } from '@/types';
-import { MUSCULO_HINTS, MUSCULO_LABELS, PRIORIDADE_LABELS } from '@/types';
+import type { IExerciseDocument, MusculoPrincipal, Prioridade, WorkoutQueueItem } from '@/types';
+import { formatExerciseName, MUSCULO_HINTS, MUSCULO_LABELS, PRIORIDADE_LABELS } from '@/types';
 import { matchesAbdominalExerciseSearch } from '@shared/abdominal-training-catalog';
 
 interface LibraryContentProps {
   embedded?: boolean;
   onAddToWorkout?: (slug: string) => void;
+  selectedQueue?: WorkoutQueueItem[];
+  onRemoveFromQueue?: (index: number) => void;
 }
 
-export function ExerciseLibraryContent({ embedded = false, onAddToWorkout }: LibraryContentProps) {
+export function ExerciseLibraryContent({
+  embedded = false,
+  onAddToWorkout,
+  selectedQueue = [],
+  onRemoveFromQueue,
+}: LibraryContentProps) {
   const navigate = useNavigate();
   const {
     exercises,
@@ -66,6 +73,7 @@ export function ExerciseLibraryContent({ embedded = false, onAddToWorkout }: Lib
     () => filtered.filter((exercise) => !isUnlocked(exercise.slug)),
     [filtered, isUnlocked],
   );
+  const selectedSlugs = useMemo(() => new Set(selectedQueue.map((item) => item.slug)), [selectedQueue]);
 
   const secondaryFilterCount = (nivelFilter !== '' ? 1 : 0) + (prioridadeFilter !== '' ? 1 : 0);
   const hasAnyFilter = Boolean(muscleFilter) || secondaryFilterCount > 0 || search.trim() !== '';
@@ -100,15 +108,55 @@ export function ExerciseLibraryContent({ embedded = false, onAddToWorkout }: Lib
         />
       ) : null}
 
-      <section className="library-intro" aria-label="Sobre a biblioteca">
-        <span className="library-intro__icon" aria-hidden>
-          <Sparkles size={19} />
-        </span>
-        <div>
-          <strong>Treine onde estiver</strong>
-          <p>Movimentos de peso corporal organizados por região e nível.</p>
-        </div>
-      </section>
+      {embedded && selectedQueue.length > 0 ? (
+        <section id="builder-queue" className="library-queue-preview" aria-label="Exercícios escolhidos para o treino">
+          <header className="library-queue-preview__header">
+            <div className="min-w-0">
+              <strong>Sua fila para salvar</strong>
+              <p>{selectedQueue.length} {selectedQueue.length === 1 ? 'exercício adicionado' : 'exercícios adicionados'} pela biblioteca</p>
+            </div>
+            <span className="library-queue-preview__count" aria-label={`${selectedQueue.length} exercícios`}>{selectedQueue.length}</span>
+          </header>
+          <ol className="library-queue-preview__list" aria-label="Exercícios adicionados">
+            {selectedQueue.map((item, index) => {
+              const name = formatExerciseName(item);
+              const dose = item.modo === 'tempo'
+                ? `${item.tempo_seg ?? item.tempo_recomendado} s`
+                : `${item.repeticoes ?? 0} repetições`;
+              return (
+                <li key={`${item.slug}-${index}`} className="library-queue-preview__item">
+                  <span className="library-queue-preview__index" aria-hidden>{String(index + 1).padStart(2, '0')}</span>
+                  <span className="library-queue-preview__copy">
+                    <strong>{name}</strong>
+                    <small>{dose} · {item.series} séries</small>
+                  </span>
+                  {onRemoveFromQueue ? (
+                    <button
+                      type="button"
+                      className="library-queue-preview__remove"
+                      aria-label={`Remover ${name} da fila`}
+                      onClick={() => onRemoveFromQueue(index)}
+                    >
+                      <X size={17} aria-hidden />
+                    </button>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ol>
+          <p className="library-queue-preview__hint">Confira sua sequência e use “Salvar treino” abaixo quando estiver pronta.</p>
+        </section>
+      ) : (
+        <section className="library-intro" aria-label="Sobre a biblioteca">
+          <span className="library-intro__icon" aria-hidden>
+            <Sparkles size={19} />
+          </span>
+          <div>
+            <strong>Treine onde estiver</strong>
+            <p>Movimentos de peso corporal organizados por região e nível.</p>
+          </div>
+        </section>
+      )}
 
       <div className="library-toolbar">
         <label className="library-search">
@@ -237,6 +285,7 @@ export function ExerciseLibraryContent({ embedded = false, onAddToWorkout }: Lib
               onUnlock={unlock}
               isPinned={fixedExerciseSlugs.includes(exercise.slug)}
               isBlocked={blockedExerciseSlugs.includes(exercise.slug)}
+              isAddedToWorkout={selectedSlugs.has(exercise.slug)}
               onTogglePin={toggleExercisePin}
               onToggleBlock={toggleExerciseBlock}
               onAddToWorkout={onAddToWorkout}

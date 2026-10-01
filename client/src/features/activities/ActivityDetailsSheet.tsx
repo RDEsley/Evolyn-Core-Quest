@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { CalendarDays, Clock3, Pencil, Tag, Trash2 } from 'lucide-react';
 import { AppSurface } from '@/components/ui/AppSurface';
 import { GameButton } from '@/components/ui/GameButton';
+import { GameSwitch } from '@/components/ui/GameSwitch';
 import { showGameToast } from '@/lib/game-toast';
 import { PickerField } from '@/components/ui/PickerField';
 import { useConfirmation } from '@/context/confirmation-dialog-context';
@@ -169,7 +170,7 @@ export function ActivityDetailsSheet({
   const timeLabel = activity.schedule?.times?.length ? activity.schedule.times.join(' · ') : 'Sem horário fixo';
 
   return (
-    <AppSurface open={open} onClose={requestClose} labelledBy="activity-details-title" className="activity-details-workspace" showCloseButton closeButtonLabel="Fechar detalhes">
+    <AppSurface open={open} onClose={requestClose} labelledBy="activity-details-title" className="activity-details-workspace" coverBottomNav showCloseButton closeButtonLabel="Fechar detalhes">
       <div className="activity-details-workspace__content">
         <div className="activity-details-header">
           <h2 id="activity-details-title" className="game-section-title activity-details-header__title">
@@ -240,14 +241,10 @@ export function ActivityDetailsSheet({
                   onChange={(event) => setNote(event.target.value)}
                 />
                 {activity.minimum_value != null && (
-                  <label className="mb-4 flex items-center gap-2 text-sm font-bold text-stone-700">
-                    <input
-                      type="checkbox"
-                      checked={minimum}
-                      onChange={(event) => setMinimum(event.target.checked)}
-                    />
-                    Versão mínima
-                  </label>
+                  <div className="mb-4 flex items-center gap-2 text-sm font-bold text-stone-700">
+                    <GameSwitch checked={minimum} onCheckedChange={setMinimum} ariaLabel="Versão mínima" />
+                    <span>Versão mínima</span>
+                  </div>
                 )}
                 <GameButton
                   className="w-full"
