@@ -244,7 +244,6 @@ export function MyPlantGarden(props: Props) {
           busy={props.claiming || props.watering || props.giftClaiming}
           disabled={cameraFree}
           raking={rakeActive}
-          selectedCount={rakeSelectionCount}
           onStartRaking={() => setRakeActive(true)}
           onCancelRaking={() => {
             setRakeActive(false);
@@ -352,6 +351,11 @@ export function MyPlantGarden(props: Props) {
         onComplete={props.onWater}
         onHoldingChange={props.onHoldingChange}
       />
+      {rakeActive && pendingLeaves.length > 0 ? (
+        <span className="myplant-rake-hint" role="status" aria-live="polite">
+          Segure e arraste sobre as folhas{rakeSelectionCount > 0 ? ` · ${rakeSelectionCount}` : ''}
+        </span>
+      ) : null}
     </section>
   );
 }

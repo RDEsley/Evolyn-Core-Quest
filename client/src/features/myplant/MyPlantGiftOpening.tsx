@@ -13,6 +13,34 @@ import './myplant-gift.css';
 const CLOSED_GIFT_URL = '/assets/Gift.json';
 const OPENING_GIFT_URL = '/assets/OpeningGift.json';
 
+function getRewardLabel(reward: PlantGiftReward): string {
+  if (reward.type === 'leaves') return reward.amount === 1 ? 'Folha' : 'Folhas';
+  if (reward.type === 'golden_leaves') return reward.amount === 1 ? 'Folha Dourada' : 'Folhas Douradas';
+  if (reward.type === 'xp') return 'XP';
+  return reward.label || reward.item_id.replace(/[_-]+/g, ' ').replace(/\b\w/g, (letter) => letter.toLocaleUpperCase('pt-BR'));
+}
+
+function getRewardIcon(reward: PlantGiftReward, size: number) {
+  if (reward.type === 'leaves') return <GameLeafIcon size={size} aria-hidden />;
+  if (reward.type === 'golden_leaves') return <GoldenLeafIcon size={size} aria-hidden />;
+  if (reward.type === 'xp') return <Zap size={size} aria-hidden />;
+  return reward.item_id === 'frozen_streak'
+    ? <Snowflake size={size} aria-hidden />
+    : <PackageOpen size={size} aria-hidden />;
+}
+
+function GiftRewardCard({ reward }: { reward: PlantGiftReward }) {
+  const quantity = formatWalletAmount(reward.amount);
+  const label = getRewardLabel(reward);
+  return (
+    <span className={`myplant-gift-reward myplant-gift-reward--${reward.type}`} role="group" aria-label={`${quantity} ${label}`}>
+      <i>{getRewardIcon(reward, 34)}</i>
+      <strong>{quantity}</strong>
+      <small>{label}</small>
+    </span>
+  );
+}
+
 export interface MyPlantGiftReceipt {
   kind: PlantGiftKind;
   rewards: PlantGiftReward[];
@@ -40,6 +68,8 @@ export function MyPlantGiftOpening({ gift, receipt, claiming, error, onOpen, onC
     () => typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches,
   );
   const [revealed, setRevealed] = useState(false);
+  const [rewardStep, setRewardStep] = useState(0);
+  const [showMegaSummary, setShowMegaSummary] = useState(false);
   const closedAnimation = useLottieAsset(CLOSED_GIFT_URL, gift !== null && !reducedMotion);
   const openingAnimation = useLottieAsset(OPENING_GIFT_URL, gift !== null && !reducedMotion);
 
@@ -50,7 +80,11 @@ export function MyPlantGiftOpening({ gift, receipt, claiming, error, onOpen, onC
     return () => query.removeEventListener('change', sync);
   }, []);
 
-  useEffect(() => setRevealed(false), [gift?.id]);
+  useEffect(() => {
+    setRevealed(false);
+    setRewardStep(0);
+    setShowMegaSummary(false);
+  }, [gift?.id]);
 
   useEffect(() => {
     if (!receipt) return undefined;
@@ -69,13 +103,32 @@ export function MyPlantGiftOpening({ gift, receipt, claiming, error, onOpen, onC
     playGiftOpeningSound(playSuccess);
     return () => stopGiftOpeningSound(90);
   }, [opening]);
-  const canDismiss = !claiming && !opening;
   const hasReward = (receipt?.rewards.length ?? 0) > 0;
+  const megaRewardFlow = receipt?.kind === 'mega' && hasReward;
+  const activeReward = megaRewardFlow ? receipt?.rewards[rewardStep] : undefined;
+  const showingMegaSummary = Boolean(megaRewardFlow && showMegaSummary && revealed);
+  const showingMegaReward = Boolean(megaRewardFlow && !showMegaSummary && revealed && activeReward);
+  const canDismiss = !claiming && !opening && !(megaRewardFlow && revealed);
   const title = gift?.kind === 'mega' ? 'Mega Plant' : 'Presente da MyPlant';
+  const handleContinue = (origin: HTMLElement) => {
+    if (megaRewardFlow && !showMegaSummary && receipt) {
+      if (rewardStep < receipt.rewards.length - 1) setRewardStep((step) => step + 1);
+      else setShowMegaSummary(true);
+      return;
+    }
+    onContinue(origin);
+  };
+  const continueLabel = megaRewardFlow && !showMegaSummary
+    ? rewardStep < (receipt?.rewards.length ?? 0) - 1 ? 'Próximo item' : 'Ver resumo'
+    : 'Continuar';
   const dismiss = () => {
     if (!canDismiss) return;
     playClick();
     onClose();
+  };
+  const continueGift = (origin: HTMLElement) => {
+    playClick();
+    handleContinue(origin);
   };
 
   return (
@@ -95,16 +148,22 @@ export function MyPlantGiftOpening({ gift, receipt, claiming, error, onOpen, onC
           ) : null}
           <p className="myplant-gift-opening__eyebrow">{gift.preview ? 'Prévia local · sem gravação' : 'Um presente para você'}</p>
           <h2 id="myplant-gift-title">{receipt && revealed ? `${title} aberto!` : title}</h2>
-          <div className={`myplant-gift-opening__stage${opening ? ' is-opening' : ''}${gift.kind === 'mega' ? ' is-mega' : ''}`} aria-hidden="true">
-            <div className="myplant-gift-opening__halo" />
-            {opening && openingAnimation ? (
-              <LottieView data={openingAnimation} loop={false} contain onComplete={() => setRevealed(true)} />
-            ) : !receipt && closedAnimation ? (
-              <LottieView data={closedAnimation} loop contain />
-            ) : (
-              <Gift size={72} strokeWidth={1.7} />
-            )}
-          </div>
+          {!showingMegaSummary ? (
+            <div className={`myplant-gift-opening__stage${opening ? ' is-opening' : ''}${gift.kind === 'mega' ? ' is-mega' : ''}${showingMegaReward ? ' is-reward' : ''}`} aria-hidden="true">
+              <div className="myplant-gift-opening__halo" />
+              {opening && openingAnimation ? (
+                <LottieView data={openingAnimation} loop={false} contain onComplete={() => setRevealed(true)} />
+              ) : !receipt && closedAnimation ? (
+                <LottieView data={closedAnimation} loop contain />
+              ) : showingMegaReward && activeReward ? (
+                <span className={`myplant-gift-opening__mega-icon myplant-gift-reward--${activeReward.type}`}>
+                  {getRewardIcon(activeReward, 58)}
+                </span>
+              ) : (
+                <Gift size={72} strokeWidth={1.7} />
+              )}
+            </div>
+          ) : null}
           {!receipt ? (
             <>
               <p id="myplant-gift-description" className="myplant-gift-opening__description">
@@ -117,38 +176,47 @@ export function MyPlantGiftOpening({ gift, receipt, claiming, error, onOpen, onC
             </>
           ) : opening ? (
             <p id="myplant-gift-description" className="myplant-gift-opening__description" role="status">Abrindo seu presente…</p>
+          ) : showingMegaReward && activeReward && receipt ? (
+            <>
+              <p id="myplant-gift-description" className="myplant-gift-opening__description" role="status">
+                Recompensa {rewardStep + 1} de {receipt.rewards.length}
+              </p>
+              <div className="myplant-gift-opening__mega-reward" role="group" aria-label={`Recompensa ${rewardStep + 1} de ${receipt.rewards.length}: ${formatWalletAmount(activeReward.amount)} ${getRewardLabel(activeReward)}`}>
+                <strong>{formatWalletAmount(activeReward.amount)}</strong>
+                <small>{getRewardLabel(activeReward)}</small>
+              </div>
+              <button type="button" className="myplant-gift-opening__action" onClick={(event) => continueGift(event.currentTarget)}>
+                {continueLabel}
+              </button>
+            </>
           ) : (
             <>
               <p id="myplant-gift-description" className="myplant-gift-opening__description">
-                {receipt.preview ? 'Prévia local: nenhuma recompensa foi gravada.' : hasReward ? 'Recompensa confirmada. Continue para ver seus saldos atualizados.' : 'Presente aberto.'}
+                {receipt.preview
+                  ? 'Prévia local: nenhuma recompensa foi gravada.'
+                  : showingMegaSummary
+                    ? 'Resumo das recompensas confirmadas. Continue para ver a coleta.'
+                    : hasReward
+                      ? 'Recompensa confirmada. Continue para ver seus saldos atualizados.'
+                      : 'Presente aberto.'}
               </p>
               {hasReward ? (
-                <div className="myplant-gift-opening__rewards" aria-live="polite">
-                  {receipt.rewards.map((reward, index) => {
-                    const key = `${reward.type}-${index}`;
-                    const quantity = formatWalletAmount(reward.amount);
-                    const itemLabel = reward.type === 'item'
-                      ? reward.label || reward.item_id.replace(/[_-]+/g, ' ').replace(/\b\w/g, (letter) => letter.toLocaleUpperCase('pt-BR'))
-                      : null;
-                    const label = reward.type === 'leaves'
-                      ? reward.amount === 1 ? 'Folha' : 'Folhas'
-                      : reward.type === 'golden_leaves'
-                        ? reward.amount === 1 ? 'Folha Dourada' : 'Folhas Douradas'
-                        : reward.type === 'xp' ? 'XP' : itemLabel!;
-                    const icon = reward.type === 'leaves'
-                      ? <GameLeafIcon size={34} aria-hidden />
-                      : reward.type === 'golden_leaves'
-                        ? <GoldenLeafIcon size={34} aria-hidden />
-                        : reward.type === 'xp'
-                          ? <Zap size={31} aria-hidden />
-                          : reward.item_id === 'frozen_streak' ? <Snowflake size={31} aria-hidden /> : <PackageOpen size={31} aria-hidden />;
-                    return <span className={`myplant-gift-reward myplant-gift-reward--${reward.type}`} key={key} role="group" aria-label={`${quantity} ${label}`}>
-                      <i>{icon}</i><strong>{quantity}</strong><small>{label}</small>
-                    </span>;
-                  })}
+                <div
+                  className="myplant-gift-opening__rewards"
+                  aria-live="polite"
+                  role={showingMegaSummary ? 'region' : undefined}
+                  aria-label={showingMegaSummary ? 'Recompensas' : undefined}
+                >
+                  {receipt.rewards.map((reward, index) => <GiftRewardCard key={`${reward.type}-${index}`} reward={reward} />)}
                 </div>
               ) : null}
-              <button type="button" className="myplant-gift-opening__action" onClick={(event) => onContinue(event.currentTarget)}>Continuar</button>
+              <button
+                type="button"
+                className="myplant-gift-opening__action"
+                onClick={(event) => continueGift(event.currentTarget)}
+              >
+                {continueLabel}
+              </button>
             </>
           )}
         </section>

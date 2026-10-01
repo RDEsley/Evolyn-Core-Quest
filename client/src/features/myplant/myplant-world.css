@@ -547,11 +547,15 @@
 .myplant-page .myplant-settings__goal { border-color: #dce8dc; border-radius: 1rem; padding: .7rem; color: #315243; background: linear-gradient(145deg, #fff, #f6fbf3); box-shadow: 0 4px 11px rgb(42 90 61 / 5%), inset 0 1px 0 #fff; backdrop-filter: none; }
 .myplant-page .myplant-settings__toggle > span > svg { color: #24916b; }
 .myplant-page .myplant-settings__toggle small { color: #73857a; }
+.myplant-page .myplant-reminders-view .myplant-settings__toggle strong { font-size: .875rem; }
+.myplant-page .myplant-reminders-view .myplant-settings__toggle small { font-size: .75rem; line-height: 1.4; }
 .myplant-page .myplant-reminders-view .myplant-settings input[type='time'] { min-height: 2.75rem; border-color: #d1e1d4; border-radius: .75rem; color: #294b3a; background: #fff; box-shadow: inset 0 1px 2px rgb(29 65 45 / 5%); font-size: 1rem; }
 .myplant-page .myplant-water-goal { border-color: #dceadd; border-radius: 1rem; padding: .78rem; color: #254538; background: #f8fcf6; box-shadow: 0 5px 13px rgb(42 91 60 / 6%); }
-.myplant-page .myplant-water-goal legend { color: #345b46; font-size: .74rem; font-weight: 850; }
+.myplant-page .myplant-reminders-view .myplant-setting-choice legend,
+.myplant-page .myplant-reminders-view .myplant-water-goal legend { color: #345b46; font-size: .78rem; font-weight: 850; }
 .myplant-page .myplant-water-goal__modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .35rem; }
-.myplant-page .myplant-water-goal__modes button { display: flex; min-width: 0; min-height: 2.6rem; align-items: center; justify-content: center; gap: .18rem; border-radius: .7rem; padding: .35rem .22rem; font-size: .62rem; font-weight: 780; }
+.myplant-page .myplant-water-goal__modes button { display: flex; min-width: 0; min-height: 2.6rem; align-items: center; justify-content: center; gap: .18rem; border-radius: .7rem; padding: .35rem .22rem; font-size: clamp(.62rem, 2.7vw, .8rem); font-weight: 780; }
+.myplant-page .myplant-reminders-view .myplant-hydration-options button { font-size: clamp(.62rem, 2.7vw, .8rem); }
 .myplant-page .myplant-water-goal__modes button svg { flex: 0 0 auto; width: .85rem; height: .85rem; }
 .myplant-page .myplant-water-goal__custom input,
 .myplant-page .myplant-water-goal__standard select { min-height: 2.65rem; border: 1px solid #d1e1d4; border-radius: .75rem; padding: .45rem .55rem; background: #fff; }
@@ -569,7 +573,7 @@
   .myplant-page .myplant-settings__toggle, .myplant-page .myplant-settings__pair > label, .myplant-page .myplant-settings__goal { padding: .52rem; }
   .myplant-page .myplant-reminders-view .myplant-settings input[type='time'] { min-height: 2.75rem; font-size: .88rem; }
   .myplant-page .myplant-water-goal__modes { gap: .22rem; }
-  .myplant-page .myplant-water-goal__modes button { font-size: .55rem; }
+  .myplant-page .myplant-water-goal__modes button { font-size: clamp(.62rem, 2.7vw, .8rem); }
   .myplant-care-summary { gap: .5rem; padding: .65rem; }
   .myplant-care-summary ul { gap: .35rem; }
   .myplant-care-summary li { column-gap: .28rem; padding: .45rem; }
@@ -721,8 +725,6 @@
 .myplant-ground-leaves__action:active { transform: translateY(2px) scale(.98); }
 .myplant-ground-leaves__action:disabled { opacity: .7; }
 .myplant-ground-leaves__action:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
-.myplant-ground-leaves__status { position: absolute; bottom: calc(100% + .35rem); left: 0; width: min(76vw, 22rem); border: 1px solid rgb(255 255 255 / 74%); border-radius: .8rem; padding: .38rem .55rem; color: #183b2c; background: rgb(250 255 245 / 94%); box-shadow: 0 3px 12px rgb(26 56 36 / 16%); font-size: .59rem; font-weight: 800; line-height: 1.3; pointer-events: none; }
-.myplant-ground-leaves__status:empty { display: none; }
 .myplant-world__gift-hit-target { position: absolute; z-index: 5; display: grid; width: 3.75rem; height: 3.75rem; transform: translate(-50%, -50%); place-items: center; border: 2px solid transparent; border-radius: 50%; padding: 0; color: #fff; background: transparent; pointer-events: auto; touch-action: manipulation; }
 .myplant-world__gift-hit-target:hover { background: rgb(255 249 217 / 18%); }
 .myplant-world__gift-hit-target:focus-visible { border-color: #fffdf2; outline: 3px solid #177c5a; outline-offset: 2px; background: rgb(255 249 217 / 34%); }
@@ -731,7 +733,7 @@
 @media (max-width: 370px) {
   .myplant-ground-leaves { bottom: .68rem; left: .42rem; }
   .myplant-ground-leaves__action { min-width: 5.2rem; min-height: 2.75rem; font-size: .61rem; }
-  .myplant-ground-leaves__count, .myplant-ground-leaves__status { max-width: min(78vw, 18rem); font-size: .54rem; }
+  .myplant-ground-leaves__count { max-width: min(78vw, 18rem); font-size: .54rem; }
 }
 @media (min-width: 768px) {
   .myplant-ground-leaves { bottom: 1rem; left: 1rem; }
@@ -752,7 +754,6 @@
 .myplant-ground-leaves__count { display: none; }
 .myplant-ground-leaves--raking .myplant-ground-leaves__action { background: linear-gradient(145deg, #e8f8d2, #a9d58d 65%, #73a967); color: #225339; box-shadow: 0 3px 0 #54814e, 0 7px 15px rgb(34 85 53 / 18%), inset 0 1px 0 #fff; }
 .myplant-ground-leaves__dock { display: grid; width: 1.35rem; height: 1.35rem; place-items: center; border: 2px dashed #3b8054; border-radius: .4rem; font-size: 1rem; font-weight: 900; line-height: 1; }
-.myplant-ground-leaves__status { width: max-content; max-width: min(54vw, 13rem); white-space: normal; }
 @media (max-width: 420px) {
   .myplant-garden-controls { top: 5.15rem; }
   .myplant-garden-controls button, .myplant-music-button { width: 2.55rem; height: 2.55rem; }
@@ -851,3 +852,7 @@
   .myplant-camera-hint { width:min(9.5rem,54vw); font-size:.58rem; }
 }
 @media (prefers-reduced-motion:reduce) { .myplant-camera-hint { animation:none; } }
+.myplant-rake-hint { position:absolute; z-index:90; bottom:calc(.75rem + 5.2rem + .45rem); left:50%; width:max-content; max-width:min(88vw,18rem); transform:translateX(-50%); border:1px solid rgb(255 255 255 / 88%); border-radius:999px; padding:.38rem .62rem; color:#183b2c; background:rgb(250 255 245 / 96%); box-shadow:0 5px 14px rgb(26 56 36 / 20%); font-size:.6rem; font-weight:850; line-height:1.25; text-align:center; pointer-events:none; }
+@media (max-width:767px) { .myplant-rake-hint { bottom:calc(max(2.7rem,env(safe-area-inset-bottom,0px) + 2.25rem) + 5.2rem + .45rem); } }
+@media (max-width:420px) { .myplant-rake-hint { bottom:calc(max(2.7rem,env(safe-area-inset-bottom,0px) + 2.25rem) + 4.6rem + .45rem); } }
+@media (max-width:370px) { .myplant-rake-hint { bottom:calc(max(2.4rem,env(safe-area-inset-bottom,0px) + 1.9rem) + 4.6rem + .45rem); max-width:min(88vw,16rem); font-size:.56rem; } }
