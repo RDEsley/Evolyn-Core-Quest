@@ -4,6 +4,7 @@ import { GameLeafIcon, GoldenLeafIcon } from '@/components/ui/CurrencyIcon';
 import { LottieView } from '@/components/ui/LottieView';
 import { useLottieAsset } from '@/hooks/useLottieAsset';
 import { useReducedMotion } from 'framer-motion';
+import { playClick } from '@/lib/sounds';
 
 const GIFT_LOTTIE_URL = '/assets/Gift.json';
 
@@ -65,9 +66,11 @@ export function GrowthTrack({ growthDay, plantAgeLabel, rewards, claimingDay, on
                   className={`myplant-growth-day myplant-growth-day--${reward.status}${isGiftMilestone ? ' myplant-growth-day--gift-milestone' : ''}${isMega ? ' myplant-growth-day--mega' : ''}`}
                   data-reward-kind={isMega ? 'mega' : isGiftMilestone ? 'gift' : isLegacyPendingGift ? 'legacy-gift' : 'standard'}
                   disabled={reward.status === 'claimed' || reward.status === 'locked' || claimingDay !== null}
-                  onClick={(event) => reward.status === 'gift_pending'
-                    ? onOpenGift(reward.day, event.currentTarget)
-                    : onClaim(reward.day, event.currentTarget)}
+                  onClick={(event) => {
+                    if (reward.status !== 'gift_pending') playClick();
+                    if (reward.status === 'gift_pending') onOpenGift(reward.day, event.currentTarget);
+                    else onClaim(reward.day, event.currentTarget);
+                  }}
                   aria-label={`${accessibleLabel}. ${state}`}
                 >
                   <span>{icon}</span>

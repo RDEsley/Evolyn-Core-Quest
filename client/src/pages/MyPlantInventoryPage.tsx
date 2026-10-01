@@ -7,6 +7,7 @@ import { FROZEN_STREAK_ITEM_ID, FROZEN_STREAK_LABEL, formatFrozenStreakDescripti
 import { GameSwitch } from '@/components/ui/GameSwitch';
 import { useAuth } from '@/hooks/useAuth';
 import { updateMe } from '@/lib/api/users';
+import { playClick } from '@/lib/sounds';
 import './myplant-inventory.css';
 
 const FROZEN_STREAK_LEGACY_ID = 'energy_drink';
@@ -98,7 +99,7 @@ export function MyPlantInventoryPage() {
       <div className="myplant-inventory__inner">
         <header className="myplant-inventory__header">
           <div><span>MyPlant</span><h1>Inventário</h1></div>
-          <button type="button" className="myplant-inventory__close" aria-label="Fechar inventário" onClick={() => navigate('/myplant')}><X size={22} aria-hidden /></button>
+          <button type="button" className="myplant-inventory__close" aria-label="Fechar inventário" onClick={() => { playClick(); navigate('/myplant'); }}><X size={22} aria-hidden /></button>
         </header>
         <p className="myplant-inventory__intro">Itens que você possui e visuais liberados para o seu jardim.</p>
 
@@ -149,7 +150,7 @@ export function MyPlantInventoryPage() {
           )}
         </section>
 
-        <button type="button" className="myplant-inventory__collection" onClick={() => navigate('/myplant/collection')}>
+        <button type="button" className="myplant-inventory__collection" onClick={() => { playClick(); navigate('/myplant/collection'); }}>
           <span><strong>Visuais da árvore</strong><small>Equipe e combine aparências na Coleção.</small></span><ChevronRight size={20} aria-hidden />
         </button>
         {error ? <p className="myplant-inventory__error" role="alert">{error}</p> : null}

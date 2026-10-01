@@ -24,9 +24,9 @@ type VolumeTarget = { audio: HTMLAudioElement; from: number; to: number };
 
 /**
  * Música de fundo do treino. Começa mutada; o botão 🎵 do player liga/desliga.
- * Independente dos SFX (`som_habilitado`).
+ * Usa o volume de música do usuário e respeita o mute geral junto do mute local.
  */
-export function useTrainingMusic(active: boolean, musicVolume: number) {
+export function useTrainingMusic(active: boolean, musicVolume: number, soundEnabled = true) {
   const [blockedTrackIds, setBlockedTrackIds] = useState(readBlockedTrainingTrackIds);
   const blockedTrackKey = blockedTrackIds.join('|');
   const blockedTrackSet = useMemo(() => new Set(blockedTrackIds), [blockedTrackIds]);
@@ -48,7 +48,7 @@ export function useTrainingMusic(active: boolean, musicVolume: number) {
   const animationGeneration = useRef(0);
 
   const targetVolume = Math.min(0.55, Math.max(0, musicVolume * 0.72));
-  const effectiveEnabled = available && active && !locallyMuted;
+  const effectiveEnabled = available && active && !locallyMuted && soundEnabled && targetVolume > 0;
   const targetVolumeRef = useRef(targetVolume);
   const effectiveEnabledRef = useRef(effectiveEnabled);
 
@@ -281,7 +281,7 @@ export function useTrainingMusic(active: boolean, musicVolume: number) {
 
   return {
     available,
-    muted: locallyMuted || !available,
+    muted: locallyMuted || !available || !soundEnabled || targetVolume === 0,
     blocked,
     currentLabel,
     toggle,

@@ -27,15 +27,11 @@ describe('manifest de mídia dos exercícios', () => {
 
   it('separa mídia pronta da animação procedural retirada', () => {
     expect(EXERCISE_MEDIA_MANIFEST.items).toHaveLength(27);
-    expect(EXERCISE_MEDIA_MANIFEST.items.filter((item) => item.status === 'ready')).toHaveLength(24);
-    expect(EXERCISE_MEDIA_MANIFEST.items.filter((item) => item.status === 'missing').map((item) => item.slug)).toEqual([
-      'heel-touches',
-      'plank-jacks',
-      'reverse-crunch-hip-lift',
-    ]);
-    expect(EXERCISE_MEDIA_MANIFEST.items.filter((item) => item.format === 'gif')).toHaveLength(20);
+    expect(EXERCISE_MEDIA_MANIFEST.items.filter((item) => item.status === 'ready')).toHaveLength(27);
+    expect(EXERCISE_MEDIA_MANIFEST.items.filter((item) => item.status === 'missing')).toHaveLength(0);
+    expect(EXERCISE_MEDIA_MANIFEST.items.filter((item) => item.format === 'gif')).toHaveLength(23);
     expect(EXERCISE_MEDIA_MANIFEST.items.filter((item) => item.format === 'png')).toHaveLength(4);
-    expect(EXERCISE_MEDIA_MANIFEST.items.filter((item) => item.format === 'procedural')).toHaveLength(3);
+    expect(EXERCISE_MEDIA_MANIFEST.items.filter((item) => item.format === 'procedural')).toHaveLength(0);
     expect(EXERCISE_MEDIA_MANIFEST.items.some((item) => item.slug === 'jackknife-sit-up')).toBe(false);
     expect(EXERCISE_MEDIA_MANIFEST.items.some((item) => item.slug === 'v-ups')).toBe(true);
     expect(EXERCISE_MEDIA_MANIFEST.provenance?.origin).toContain('Evolyn');
@@ -45,7 +41,7 @@ describe('manifest de mídia dos exercícios', () => {
     expect(isExerciseMediaRenderable(getExerciseMediaDefinition('knee-tucks'))).toBe(true);
     expect(isExerciseMediaRenderable(getExerciseMediaDefinition('dead-bug'))).toBe(false);
     for (const slug of ['heel-touches', 'plank-jacks', 'reverse-crunch-hip-lift']) {
-      expect(isExerciseMediaRenderable(getExerciseMediaDefinition(slug))).toBe(false);
+      expect(isExerciseMediaRenderable(getExerciseMediaDefinition(slug))).toBe(true);
     }
   });
 

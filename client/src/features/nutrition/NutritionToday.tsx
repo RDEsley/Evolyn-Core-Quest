@@ -11,6 +11,7 @@ import {
 import type { NutritionMealRewardStatus } from '@/lib/api/nutrition';
 import { NutritionDaySummary } from './NutritionDaySummary';
 import { NutritionMealTimeline } from './NutritionMealTimeline';
+import { playClick } from '@/lib/sounds';
 import { NutritionMealProgress } from './NutritionMealProgress';
 import { NutritionRecommendedPlan } from './NutritionRecommendedPlan';
 import { NutritionPlanImport } from './NutritionPlanImport';
@@ -105,7 +106,7 @@ export function NutritionToday({
             <button
               type="button"
               className="nutrition-next-hero__primary"
-              onClick={() => onOpenMeal(nextMealType)}
+              onClick={() => { playClick(); onOpenMeal(nextMealType); }}
             >
               {nextStatus === 'past' ? 'Registrar agora' : 'Registrar'}
             </button>
@@ -113,7 +114,7 @@ export function NutritionToday({
               type="button"
               className="nutrition-next-hero__secondary"
               disabled={skipBusyMeals?.has(nextMealType)}
-              onClick={() => onSkipMeal(nextMealType)}
+              onClick={() => { playClick(); onSkipMeal(nextMealType); }}
             >
               Pulei
             </button>
@@ -158,7 +159,7 @@ export function NutritionToday({
               key={meal.meal_type}
               type="button"
               disabled={repeatingMeals?.has(meal.meal_type)}
-              onClick={() => onRepeatMeal(meal.meal_type)}
+              onClick={() => { playClick(); onRepeatMeal(meal.meal_type); }}
             >
               <RefreshCw size={12} aria-hidden />{' '}
               {repeatingMeals?.has(meal.meal_type)

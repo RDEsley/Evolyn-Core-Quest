@@ -43,6 +43,7 @@ import { createWorkoutSnapshot, webWorkoutSessionStorage } from '@/lib/workout-s
 import { actionHaptic } from '@/lib/platform/native-runtime';
 import { GoldenLeafIcon } from '@/components/ui/CurrencyIcon';
 import { formatWalletAmount } from '@/lib/format-wallet-amount';
+import { playClick, playPurchase, playSuccess } from '@/lib/sounds';
 import type {
   ActiveWorkout,
   ModoExercicio,
@@ -617,6 +618,7 @@ export function TrainingPage() {
 
   const applyPlanIntensity = async (intensity: AbTrainingIntensity) => {
     if (!authUser?.ab_training_profile_v2 || schemeLevelBusy) return;
+    playClick();
     setSchemeLevelBusy(true);
     try {
       const next = {
@@ -893,6 +895,7 @@ export function TrainingPage() {
   };
 
   const startNewSavedWorkout = async () => {
+    playClick();
     if (selectedBuilderWorkoutId && !(await confirmAction({
       title: 'Começar outro treino?',
       description: 'As alterações ainda não salvas neste treino serão descartadas.',
@@ -908,6 +911,7 @@ export function TrainingPage() {
   const unlockSavedWorkoutSlot = async () => {
     const nextSlot = savedWorkoutSlots + 1;
     if (nextSlot > 3 || purchasingWorkoutSlot) return;
+    playClick();
     if (!(await confirmAction({
       title: `Liberar o slot ${nextSlot}?`,
       description: `A compra custa ${formatWalletAmount(1000)} Folhas Douradas. O valor será descontado da sua carteira ao confirmar.`,
@@ -921,6 +925,7 @@ export function TrainingPage() {
     try {
       const purchase = await purchaseSavedWorkoutSlot(idempotencyKey);
       workoutSlotPurchaseKey.current = null;
+      playPurchase();
       showGameToast(`Slot ${purchase.slot} liberado. Agora você pode salvar outro treino.`, { variant: 'success' });
     } catch (error) {
       showGameToast(getErrorMessage(error, 'Não foi possível liberar o slot de treino.'), { variant: 'error' });
@@ -954,6 +959,7 @@ export function TrainingPage() {
     if (!persisted) return false;
 
     saveAttemptIdRef.current = null;
+    playSuccess();
     setBuilderWorkoutName(nome);
     setSelectedBuilderWorkoutId(preset.id);
     setBuilderQueue(preset.queue);
@@ -1204,7 +1210,7 @@ export function TrainingPage() {
               <button
                 type="button"
                 className="builder-playlist-trigger"
-                onClick={() => setShowTrainingPlaylist(true)}
+                onClick={() => { playClick(); setShowTrainingPlaylist(true); }}
               >
                 <Music2 size={18} aria-hidden />
                 <span>Trilha sonora</span>
@@ -1340,6 +1346,7 @@ export function TrainingPage() {
                     aria-pressed={selectedBuilderWorkoutId === entry.id}
                     className={`game-tab flex w-full items-center justify-between text-left${selectedBuilderWorkoutId === entry.id ? ' game-tab--active' : ''}`}
                     onClick={() => {
+                      playClick();
                       setSelectedBuilderWorkoutId(entry.id);
                       setBuilderWorkoutName(entry.nome);
                       setBuilderQueue(entry.queue.map((item) => ({ ...item })));
@@ -1485,6 +1492,8 @@ export function TrainingPage() {
       {showTrainingPlaylist && <Suspense fallback={null}><TrainingPlaylistSheet
         open={showTrainingPlaylist}
         onClose={() => setShowTrainingPlaylist(false)}
+        soundEnabled={authUser?.preferencias?.som_habilitado ?? true}
+        musicVolume={authUser?.preferencias?.music_volume ?? authUser?.preferencias?.sfx_volume ?? 0.7}
       /></Suspense>}
 
       <BuilderStickyBar

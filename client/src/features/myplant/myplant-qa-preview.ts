@@ -6,7 +6,9 @@ export interface MyPlantQaPreview {
   appearance: Partial<PlantAppearance>;
   hydrationProgress: number | null;
   beeBoostActive: boolean | null;
+  beeBoostUntil: string | null;
   butterflyAvailable: boolean | null;
+  butterflyPreviewCollected: boolean;
   pendingLeaves: PlantPendingLeaf[] | null;
   pendingGifts: PlantPendingGift[] | null;
   phraseBubble: boolean | null;
@@ -19,7 +21,9 @@ export const EMPTY_MYPLANT_QA_PREVIEW: MyPlantQaPreview = {
   appearance: {},
   hydrationProgress: null,
   beeBoostActive: null,
+  beeBoostUntil: null,
   butterflyAvailable: null,
+  butterflyPreviewCollected: false,
   pendingLeaves: null,
   pendingGifts: null,
   phraseBubble: null,

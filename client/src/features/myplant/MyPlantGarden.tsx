@@ -1,5 +1,5 @@
 import { Backpack, Camera, Droplets, LoaderCircle, Palette, Share2, Sprout } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   isPlantDailyWaterComplete,
@@ -11,6 +11,8 @@ import {
   type PlantStage,
 } from '@shared/myplant';
 import { emitLeafFlight, LEAF_FLIGHT_CANCELLED_EVENT, type LeafFlightSpawn } from '@/lib/leaf-flight';
+import { successHaptic } from '@/lib/platform/native-runtime';
+import { playClick, playLeafCollect, playSuccess } from '@/lib/sounds';
 import { BeeBoostButton } from './BeeBoostButton';
 import { FloatingFeedbackLayer } from './FloatingFeedbackLayer';
 import type { FloatingFeedbackItem } from './floating-feedback';
@@ -59,9 +61,9 @@ interface Props {
   onClaimPassive: (leafIds: string[], origins: LeafFlightSpawn[]) => void;
   sharingPhoto: boolean;
   onShare: () => void;
-  onBeeBoost: () => void;
+  onBeeBoost: () => Promise<{ status: string } | undefined> | { status: string } | undefined;
   onBeeActiveChange: (active: boolean) => void;
-  onButterflyCollect: () => void;
+  onButterflyCollect: () => Promise<{ status: string } | undefined> | { status: string } | undefined;
   onGiftCollect: (giftId: string, origin: HTMLElement) => void;
   boostActionBusy: boolean;
   onCaptureReady: (capture: (() => Promise<string | null>) | null) => void;
@@ -81,6 +83,8 @@ export function MyPlantGarden(props: Props) {
   const [rakeActive, setRakeActive] = useState(false);
   const [rakeSelectionCount, setRakeSelectionCount] = useState(0);
   const [cameraHintVisible, setCameraHintVisible] = useState(!hasSeenCameraHint());
+  const [previewClock, setPreviewClock] = useState(0);
+  const previewButterflyLock = useRef(false);
   const { today } = props.snapshot;
   const preview = props.adminPreview;
   const percent = plantWaterDisplayPercent(today);
@@ -94,8 +98,15 @@ export function MyPlantGarden(props: Props) {
   };
   const pendingLeaves = preview.pendingLeaves ?? (previewOnly ? [] : props.snapshot.passive.pending_leaves);
   const pendingGifts = preview.pendingGifts ?? (previewOnly ? [] : props.snapshot.pending_gifts);
-  const boostActive = preview.beeBoostActive ?? props.boostActive;
+  const boostActive = previewOnly && preview.beeBoostUntil
+    ? Date.parse(preview.beeBoostUntil) > previewClock
+    : preview.beeBoostActive ?? props.boostActive;
   const butterflyAvailable = preview.butterflyAvailable ?? props.snapshot.boost.butterfly_available;
+  const previewButterflyAvailable = previewOnly && preview.butterflyAvailable === true;
+  const butterflyDisabled = props.boostActionBusy || (previewOnly && !previewButterflyAvailable);
+  const shownBoost = previewOnly && preview.beeBoostActive !== null
+    ? { ...props.snapshot.boost, active: boostActive, boost_until: boostActive ? preview.beeBoostUntil : null }
+    : props.snapshot.boost;
   const waterProgress = preview.hydrationProgress ?? props.waterProgress;
   useEffect(() => {
     if (!cameraHintVisible || props.introOpen) return undefined;
@@ -103,17 +114,51 @@ export function MyPlantGarden(props: Props) {
     try { localStorage.setItem(CAMERA_HINT_KEY, 'seen'); } catch { /* Hint can still be dismissed for this visit. */ }
     return () => window.clearTimeout(timer);
   }, [cameraHintVisible, props.introOpen]);
+  useEffect(() => {
+    if (!previewOnly || !preview.beeBoostUntil) return undefined;
+    const update = () => setPreviewClock(Date.now());
+    update();
+    const timer = window.setInterval(update, 1_000);
+    return () => window.clearInterval(timer);
+  }, [previewOnly, preview.beeBoostUntil]);
+  useEffect(() => {
+    if (butterflyAvailable) previewButterflyLock.current = false;
+  }, [butterflyAvailable]);
   const dismissCameraHint = () => {
     setCameraHintVisible(false);
     try { localStorage.setItem(CAMERA_HINT_KEY, 'seen'); } catch { /* Best-effort preference. */ }
   };
   const collectLeaves = (leafIds: string[], origins: LeafFlightSpawn[]) => {
     if (preview.pendingLeaves !== null && leafIds.length > 0 && leafIds.every((id) => id.startsWith('qa-preview-leaf-'))) {
+      playLeafCollect(preview.pendingLeaves.some((leaf) => leafIds.includes(leaf.id) && leaf.tone === 'golden') ? 'golden' : 'leaf');
       props.onAdminPreviewPatch({ pendingLeaves: [] });
       return;
     }
     if (previewOnly || !props.snapshot.passive.claimable) return;
     props.onClaimPassive(leafIds, origins);
+  };
+  const collectButterfly = async () => {
+    if (butterflyDisabled) return;
+    if (previewButterflyAvailable) {
+      if (previewButterflyLock.current) return;
+      previewButterflyLock.current = true;
+      playClick();
+      props.onAdminPreviewPatch({
+        butterflyAvailable: false,
+        butterflyPreviewCollected: true,
+        beeBoostActive: true,
+        beeBoostUntil: new Date(Date.now() + 5 * 60_000).toISOString(),
+      });
+      playSuccess();
+      void successHaptic();
+      return;
+    }
+    playClick();
+    const result = await props.onButterflyCollect();
+    if (result?.status === 'activated') {
+      playSuccess();
+      void successHaptic();
+    }
   };
   return (
     <section
@@ -129,7 +174,7 @@ export function MyPlantGarden(props: Props) {
         <span className="myplant-cloud myplant-cloud--right" />
       </div>
 
-      <Link to="/myplant/customize" className="myplant-hud" aria-label={`Editar nome e frases de ${props.snapshot.display_name}`}>
+      <Link to="/myplant/customize" className="myplant-hud" aria-label={`Editar nome e frases de ${props.snapshot.display_name}`} onClick={playClick}>
         <span className="myplant-hud__avatar" aria-hidden><Sprout strokeWidth={2.6} /></span>
         <span className="myplant-hud__identity">
           <span><Sprout size={12} aria-hidden /> MyPlant · Dia {props.growthDay} de 30</span>
@@ -185,7 +230,7 @@ export function MyPlantGarden(props: Props) {
           if (golden.length > 0) emitLeafFlight(golden.length, 'golden', golden.slice(0, 5));
         }}
         onRakeCancelled={() => window.dispatchEvent(new Event(LEAF_FLIGHT_CANCELLED_EVENT))}
-        onCollectButterfly={previewOnly ? undefined : props.onButterflyCollect}
+        onCollectButterfly={() => void collectButterfly()}
         onCollectGift={props.onGiftCollect}
         reaction={props.reaction}
         waterProgress={waterProgress}
@@ -251,6 +296,7 @@ export function MyPlantGarden(props: Props) {
             title={cameraFree ? 'Sair da câmera livre' : 'Câmera livre'}
             aria-pressed={cameraFree}
             onClick={() => {
+              playClick();
               dismissCameraHint();
               setRakeActive(false);
               setRakeSelectionCount(0);
@@ -266,6 +312,7 @@ export function MyPlantGarden(props: Props) {
       {props.isAdmin ? <div className="myplant-tree-lab-anchor"><MyPlantTreeLab
         isAdmin
         realGrowthDay={props.snapshot.growth_day}
+        realBoost={props.snapshot.boost}
         previewDay={props.previewDay}
         onPreviewChange={props.onPreviewChange}
         preview={preview}
@@ -277,17 +324,20 @@ export function MyPlantGarden(props: Props) {
         onReplayGrowth={props.onAdminPreviewGrowthReplay}
       /></div> : null}
       <BeeBoostButton
-        boost={props.snapshot.boost}
+        boost={shownBoost}
         disabled={props.boostActionBusy || previewOnly}
-        onActivate={props.onBeeBoost}
-        onActiveChange={props.onBeeActiveChange}
+        onActivate={() => props.onBeeBoost()}
+        onActiveChange={(active) => {
+          if (!previewOnly) props.onBeeActiveChange(active);
+          else if (!active && preview.beeBoostUntil) props.onAdminPreviewPatch({ beeBoostActive: false, beeBoostUntil: null });
+        }}
       />
       {butterflyAvailable ? (
         <button
           type="button"
           className="myplant-butterfly-action"
-          onClick={props.onButterflyCollect}
-          disabled={props.boostActionBusy || previewOnly}
+          onClick={() => void collectButterfly()}
+          disabled={butterflyDisabled}
           aria-label="Coletar borboleta e receber cinco minutos de boost"
         >
           Borboleta · +5 min

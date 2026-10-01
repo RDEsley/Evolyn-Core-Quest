@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Check, ChevronDown, ClipboardList, LoaderCircle, Plus, RefreshCw } from 'lucide-react';
 import { showGameToast } from '@/lib/game-toast';
 import { getErrorMessage } from '@/lib/api-errors';
+import { playClick, playSuccess } from '@/lib/sounds';
 import {
   clearMealLogs,
   createFoodLogsBatch,
@@ -211,6 +212,7 @@ export function NutritionRecommendedPlan({
         quantity: item.quantity,
       })),
     });
+    playSuccess();
     setDrafts((current) => {
       const next = { ...current };
       delete next[key];
@@ -345,6 +347,7 @@ export function NutritionRecommendedPlan({
                       aria-expanded={registered ? !collapsed : undefined}
                       onClick={() => {
                         if (!registered) return;
+                        playClick();
                         setExpandedRegistered((current) => ({
                           ...current,
                           [key]: !current[key],
@@ -409,7 +412,7 @@ export function NutritionRecommendedPlan({
                                 className={`nutrition-plan-meal__food${pinned ? ' is-pinned' : ''}`}
                                 disabled={registered || skipped || Boolean(busyKey)}
                                 aria-label={`Editar ${MEAL_TYPE_LABELS[meal.meal_type]}: ${line.name}`}
-                                onClick={() => void openEditor(meal)}
+                                onClick={() => { playClick(); void openEditor(meal); }}
                               >
                                 <FoodEmojiMark
                                   name={line.name}
@@ -437,7 +440,7 @@ export function NutritionRecommendedPlan({
                         <button
                           type="button"
                           className="nutrition-plan-meal__more"
-                          onClick={() => void openEditor(meal)}
+                          onClick={() => { playClick(); void openEditor(meal); }}
                         >
                           +{hidden} {hidden === 1 ? 'item' : 'itens'}
                         </button>
@@ -450,7 +453,8 @@ export function NutritionRecommendedPlan({
                           className="nutrition-plan-meal__swap"
                           disabled={busyKey === `swap:${key}`}
                           aria-busy={busyKey === `swap:${key}`}
-                            onClick={() =>
+                            onClick={() => {
+                              playClick();
                               void run(`swap:${key}`, async () => {
                                 setFlashMeal(key);
                                 const next = await swapRecommendedMeal({
@@ -470,8 +474,8 @@ export function NutritionRecommendedPlan({
                                     ),
                                   420,
                                 );
-                              })
-                            }
+                              });
+                            }}
                           >
                             <RefreshCw
                               size={13}
@@ -488,11 +492,10 @@ export function NutritionRecommendedPlan({
                             className="nutrition-plan-meal__cancel"
                             disabled={cancelling || Boolean(busyKey)}
                             aria-busy={cancelling}
-                            onClick={() =>
-                              void run(`cancel:${key}`, () =>
-                                cancelRegistration(meal.meal_type),
-                              )
-                            }
+                            onClick={() => {
+                              playClick();
+                              void run(`cancel:${key}`, () => cancelRegistration(meal.meal_type));
+                            }}
                           >
                             {cancelling ? (
                               <>
@@ -511,9 +514,7 @@ export function NutritionRecommendedPlan({
                             className="nutrition-plan-meal__register"
                             disabled={registering || Boolean(busyKey)}
                             aria-busy={registering}
-                            onClick={() =>
-                              void run(`log-meal:${key}`, () => registerMeal(meal))
-                            }
+                            onClick={() => { playClick(); void run(`log-meal:${key}`, () => registerMeal(meal)); }}
                           >
                             {registering ? (
                               <>
@@ -536,7 +537,7 @@ export function NutritionRecommendedPlan({
                               type="button"
                               className="nutrition-plan-meal__skip"
                               disabled={skipBusyMeals?.has(meal.meal_type)}
-                              onClick={() => onUndoSkip(meal.meal_type)}
+                              onClick={() => { playClick(); onUndoSkip(meal.meal_type); }}
                             >
                               Desfazer
                             </button>
@@ -545,7 +546,7 @@ export function NutritionRecommendedPlan({
                               type="button"
                               className="nutrition-plan-meal__skip"
                               disabled={skipBusyMeals?.has(meal.meal_type)}
-                              onClick={() => onSkip(meal.meal_type)}
+                              onClick={() => { playClick(); onSkip(meal.meal_type); }}
                             >
                               {skipBusyMeals?.has(meal.meal_type)
                                 ? 'Salvando…'
@@ -565,7 +566,7 @@ export function NutritionRecommendedPlan({
             <button
               type="button"
               className="nutrition-plan-add"
-              onClick={() => onOpenMeal(missingTypes[0]!)}
+              onClick={() => { playClick(); onOpenMeal(missingTypes[0]!); }}
             >
               <Plus size={16} aria-hidden />
               <span>
@@ -577,7 +578,7 @@ export function NutritionRecommendedPlan({
             <button
               type="button"
               className="nutrition-plan-add"
-              onClick={() => onOpenMeal('other')}
+              onClick={() => { playClick(); onOpenMeal('other'); }}
             >
               <Plus size={16} aria-hidden />
               <span>

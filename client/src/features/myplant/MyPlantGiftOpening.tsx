@@ -6,6 +6,8 @@ import { LottieView } from '@/components/ui/LottieView';
 import { Modal } from '@/components/ui/Modal';
 import { formatWalletAmount } from '@/lib/format-wallet-amount';
 import { useLottieAsset } from '@/hooks/useLottieAsset';
+import { playGiftOpeningSound, playSuccess, stopGiftOpeningSound } from '@/lib/sounds';
+import { playClick } from '@/lib/sounds';
 import './myplant-gift.css';
 
 const CLOSED_GIFT_URL = '/assets/Gift.json';
@@ -62,11 +64,17 @@ export function MyPlantGiftOpening({ gift, receipt, claiming, error, onOpen, onC
   }, [receipt, reducedMotion]);
 
   const opening = receipt !== null && !revealed;
+  useEffect(() => {
+    if (!opening) return undefined;
+    playGiftOpeningSound(playSuccess);
+    return () => stopGiftOpeningSound(90);
+  }, [opening]);
   const canDismiss = !claiming && !opening;
   const hasReward = (receipt?.rewards.length ?? 0) > 0;
   const title = gift?.kind === 'mega' ? 'Mega Plant' : 'Presente da MyPlant';
   const dismiss = () => {
     if (!canDismiss) return;
+    playClick();
     onClose();
   };
 

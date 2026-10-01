@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import type { PlantBoostState } from '@shared/myplant';
 import { LottieView } from '@/components/ui/LottieView';
 import { useLottieAsset } from '@/hooks/useLottieAsset';
+import { successHaptic } from '@/lib/platform/native-runtime';
+import { playClick, playSuccess } from '@/lib/sounds';
 import { clearLegacyLocalBoostState, getBeeBoostRemainingMs } from './bee-boost';
 
 const BEE_LOTTIE_URL = '/media/myplant/environment/Flying-Bee.json';
@@ -15,7 +17,7 @@ function prefersReducedMotion(): boolean {
 interface Props {
   boost: PlantBoostState;
   disabled?: boolean;
-  onActivate: () => void;
+  onActivate: () => Promise<{ status: string } | undefined> | { status: string } | undefined;
   onActiveChange: (active: boolean) => void;
 }
 
@@ -50,11 +52,20 @@ export function BeeBoostButton({ boost, disabled = false, onActivate, onActiveCh
   }, []);
 
   const label = active ? `${formatRemaining(remainingMs)} restantes` : boost.free_used_today ? 'Anúncios em breve' : 'Ativar boost';
+  const activate = async () => {
+    if (disabled || active || boost.free_used_today) return;
+    playClick();
+    const result = await onActivate();
+    if (result?.status === 'activated') {
+      playSuccess();
+      void successHaptic();
+    }
+  };
   return (
     <button
       type="button"
       className={['myplant-bee-fab', active ? 'is-active' : ''].filter(Boolean).join(' ')}
-      onClick={onActivate}
+      onClick={() => void activate()}
       disabled={disabled || active || boost.free_used_today}
       aria-pressed={active}
       aria-label={active ? `Boost ativo, ${formatRemaining(remainingMs)} restantes` : 'Ativar boost 3× da abelhinha'}
