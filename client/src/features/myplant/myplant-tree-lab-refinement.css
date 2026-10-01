@@ -6,6 +6,11 @@
 .game-modal-overlay .myplant-tree-lab { gap:.85rem; padding:1rem; }
 .game-modal-overlay .myplant-tree-lab > header { position:sticky; z-index:2; top:0; margin:0; padding:calc(1rem + env(safe-area-inset-top,0px)) 1rem .85rem; border-bottom:1px solid #dce9de; background:#f9fcf6; }
 .game-modal-overlay .myplant-tree-lab > header button { width:2.75rem; height:2.75rem; flex:none; }
+.game-modal-overlay .myplant-tree-lab > header h2 { font-weight:900; }
+.game-modal-overlay .myplant-tree-lab__current { display:flex; flex-wrap:wrap; align-items:center; gap:.4rem; border:0; padding:0; background:transparent; }
+.game-modal-overlay .myplant-tree-lab__badge,.game-modal-overlay .myplant-tree-lab__preview-badge { display:inline-flex; align-items:center; width:max-content; border:1px solid #d6e7d8; border-radius:999px; padding:.28rem .55rem; color:#37634b; background:#edf7ee; font-size:.68rem; font-weight:800; }
+.game-modal-overlay .myplant-tree-lab__group legend .myplant-tree-lab__preview-badge { margin-left:.3rem; padding:.15rem .42rem; font-size:.58rem; }
+.game-modal-overlay .myplant-tree-lab__group > small.myplant-tree-lab__preview-badge { grid-column:1/-1; }
 .game-modal-overlay .myplant-tree-lab__group { gap:.7rem; padding:.85rem; background:#fff; }
 .game-modal-overlay .myplant-tree-lab__group legend { font-size:.8rem; }
 .game-modal-overlay .myplant-tree-lab__group > label { font-size:.75rem; }

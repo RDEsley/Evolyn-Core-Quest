@@ -4,6 +4,7 @@ import { getTodaySaoPaulo } from '../../../shared/utils/timezone.js';
 import {
   DEFAULT_CUSTOM_PLANT_PHRASE_CAPACITY,
   DEFAULT_MYPLANT_APPEARANCE,
+  isPlantGrowthGiftMilestone,
   MAX_CUSTOM_PLANT_PHRASES,
   normalizePlantGiftRewards,
   normalizePlantPhrases,
@@ -24,6 +25,25 @@ import {
 } from '../../../shared/myplant.js';
 import { COSMETIC_BY_ID, MYPLANT_SKIN_COSMETICS } from '../../../shared/cosmetics.js';
 import { buildUnlockLabel, syncShopUnlocks } from './shop.js';
+
+export type PlantGrowthRewardFlow = 'direct' | 'gift' | 'legacy-gift';
+
+export function resolvePlantGrowthRewardFlow(day: number, hasLegacyPendingGift = false): PlantGrowthRewardFlow {
+  if (hasLegacyPendingGift) return 'legacy-gift';
+  return isPlantGrowthGiftMilestone(day) ? 'gift' : 'direct';
+}
+
+export function buildGrowthRewardWalletEvents(
+  status: 'claimed' | 'already_claimed',
+  reward: { leaves: number; golden_leaves: number },
+  balances: { leaves: number; goldenLeaves: number },
+): Array<{ currency: 'leaves' | 'golden_leaves'; delta: number; balanceAfter: number; source: 'reward' }> {
+  if (status !== 'claimed') return [];
+  return [
+    ...(reward.leaves > 0 ? [{ currency: 'leaves' as const, delta: reward.leaves, balanceAfter: balances.leaves, source: 'reward' as const }] : []),
+    ...(reward.golden_leaves > 0 ? [{ currency: 'golden_leaves' as const, delta: reward.golden_leaves, balanceAfter: balances.goldenLeaves, source: 'reward' as const }] : []),
+  ];
+}
 
 type RawPlantSnapshot = Omit<PlantHomeSnapshot, 'stage' | 'display_name' | 'level' | 'settings' | 'rewards' | 'pending_gifts'>;
 
@@ -420,9 +440,60 @@ export async function claimMyPlantGrowthReward(
   user: ReturnType<typeof sanitizeUser>;
   wallet_events: Array<{ currency: 'leaves' | 'golden_leaves'; delta: number; balanceAfter: number; source: 'reward' }>;
 }> {
+  const dayKey = getTodaySaoPaulo();
+  const before = isPlantGrowthGiftMilestone(rewardDay) ? null : await getMyPlantHome(userId);
+  const legacyPendingGift = before?.pending_gifts.find(
+    (entry) => entry.source === 'growth' && entry.reward_day === rewardDay,
+  );
+  const flow = resolvePlantGrowthRewardFlow(rewardDay, legacyPendingGift !== undefined);
+  if (flow === 'legacy-gift') {
+    if (!before || !legacyPendingGift) throw new Error('Presente pendente ausente no snapshot.');
+    const reward = before.rewards.find((entry) => entry.day === rewardDay);
+    if (!reward) throw new Error('Recompensa de crescimento ausente no snapshot.');
+    const account = await User.findById(userId);
+    if (!account) throw Object.assign(new Error('Usuario nao encontrado.'), { status: 404 });
+    return {
+      status: 'already_created',
+      reward,
+      gift: legacyPendingGift,
+      snapshot: before,
+      user: sanitizeUser(account),
+      wallet_events: [],
+    };
+  }
+
+  if (flow === 'direct') {
+    const { data, error } = await getSupabase().rpc('claim_myplant_growth_reward_atomic', {
+      p_user_id: userId,
+      p_day_key: dayKey,
+      p_reward_day: rewardDay,
+      p_idempotency_key: idempotencyKey,
+    });
+    if (error) throw error;
+    const result = data as {
+      status: 'claimed' | 'already_claimed';
+      reward: { leaves: number; golden_leaves: number };
+    };
+    const snapshot = await getMyPlantHome(userId);
+    const reward = snapshot.rewards.find((entry) => entry.day === rewardDay);
+    if (!reward) throw new Error('Recompensa de crescimento ausente no snapshot.');
+    const account = await User.findById(userId);
+    if (!account) throw Object.assign(new Error('Usuario nao encontrado.'), { status: 404 });
+    const user = sanitizeUser(account);
+    // An older server may have created this gift concurrently; keep it openable.
+    const gift = snapshot.pending_gifts.find(
+      (entry) => entry.source === 'growth' && entry.reward_day === rewardDay,
+    ) ?? null;
+    const wallet_events = buildGrowthRewardWalletEvents(result.status, result.reward, {
+      leaves: Number((account.cosmeticos as { moedas?: number } | undefined)?.moedas ?? 0),
+      goldenLeaves: Number(account.gems ?? 0),
+    });
+    return { status: result.status, reward, gift, snapshot, user, wallet_events };
+  }
+
   const { data, error } = await getSupabase().rpc('claim_myplant_growth_gift_atomic', {
     p_user_id: userId,
-    p_day_key: getTodaySaoPaulo(),
+    p_day_key: dayKey,
     p_reward_day: rewardDay,
     p_idempotency_key: idempotencyKey,
   });
@@ -440,14 +511,7 @@ export async function claimMyPlantGrowthReward(
   const gift = result.gift
     ?? snapshot.pending_gifts.find((entry) => entry.source === 'growth' && entry.reward_day === rewardDay)
     ?? null;
-  return {
-    status: result.status,
-    reward,
-    gift,
-    snapshot,
-    user,
-    wallet_events: [],
-  };
+  return { status: result.status, reward, gift, snapshot, user, wallet_events: [] };
 }
 
 export async function claimMyPlantGift(

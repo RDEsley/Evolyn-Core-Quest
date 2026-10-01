@@ -443,18 +443,29 @@ export function MyPlantPage() {
     }
   };
 
-  const handleReward = async (day: number) => {
+  const handleReward = async (day: number, origin?: HTMLElement) => {
     if (claimingDay !== null) return;
     setClaimingDay(day);
     try {
       const result = await claimMyPlantGrowthReward(day, crypto.randomUUID());
       commitSnapshot(result.snapshot);
       applyUser(result.user);
-      reactFor('happy');
       if (result.gift) {
+        reactFor('happy');
         pushFeedback(day === 30 ? 'Mega Plant liberado na árvore!' : 'Presente liberado na árvore!', 'reward');
+      } else if (result.status === 'claimed') {
+        for (const event of result.wallet_events) {
+          emitLeafFlight(event.delta, event.currency === 'leaves' ? 'leaf' : 'golden', origin);
+          emitWalletChanged(event);
+        }
+        reactFor('happy');
+        const rewardCopy = [
+          ...(result.reward.leaves > 0 ? [`+${result.reward.leaves} Folhas`] : []),
+          ...(result.reward.golden_leaves > 0 ? [`+${result.reward.golden_leaves} Folha${result.reward.golden_leaves === 1 ? '' : 's'} Dourada${result.reward.golden_leaves === 1 ? '' : 's'}`] : []),
+        ].join(' · ');
+        pushFeedback(rewardCopy || 'Recompensa coletada.', 'reward');
       } else {
-        pushFeedback('Esse marco já foi resgatado anteriormente.', 'info');
+        pushFeedback('Recompensa já coletada.', 'info');
       }
     } catch {
       pushFeedback('Não foi possível coletar essa recompensa.', 'error');
@@ -882,7 +893,7 @@ export function MyPlantPage() {
               plantAgeLabel={formatPlantAgeLabel(resolvePlantAgeDays(snapshot.planted_at))}
               rewards={snapshot.rewards}
               claimingDay={adminPreviewMode || giftSelection ? -1 : claimingDay}
-              onClaim={(day) => void handleReward(day)}
+              onClaim={(day, origin) => void handleReward(day, origin)}
               onOpenGift={(day) => {
                 const gift = snapshot.pending_gifts.find((item) => item.source === 'growth' && item.reward_day === day);
                 if (gift) handleOpenGift(gift.id);

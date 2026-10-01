@@ -266,7 +266,6 @@ export function MyPlantGarden(props: Props) {
       {props.isAdmin ? <div className="myplant-tree-lab-anchor"><MyPlantTreeLab
         isAdmin
         realGrowthDay={props.snapshot.growth_day}
-        ageLabel={props.ageLabel}
         previewDay={props.previewDay}
         onPreviewChange={props.onPreviewChange}
         preview={preview}

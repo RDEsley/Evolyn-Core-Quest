@@ -17,7 +17,6 @@ const GIFT_KINDS: Array<{ kind: PlantGiftKind; label: string }> = [
 interface Props {
   isAdmin: boolean;
   realGrowthDay: number;
-  ageLabel: string;
   previewDay: number | null;
   onPreviewChange: (day: number | null) => void;
   preview?: MyPlantQaPreview;
@@ -32,7 +31,6 @@ interface Props {
 export function MyPlantTreeLab({
   isAdmin,
   realGrowthDay,
-  ageLabel,
   previewDay,
   onPreviewChange,
   preview = EMPTY_MYPLANT_QA_PREVIEW,
@@ -77,10 +75,9 @@ export function MyPlantTreeLab({
             <button type="button" onClick={() => setOpen(false)} aria-label="Fechar laboratório MyPlant"><X size={20} aria-hidden /></button>
           </header>
           <div className="myplant-tree-lab__current" role="status">
-            <strong>{previewDay === null && !preview.pendingEvolution ? 'Estado real' : `Prévia admin · Dia ${selectedDay}`}</strong>
-            <span>Dia visual {selectedDay}/30 · fase {model.phase + 1} · {stage.toUpperCase()}</span>
-            <small>Idade cronológica real: {ageLabel}</small>
-            {preview.pendingEvolution ? <b>Prévia de evolução pendente</b> : null}
+            <span className="myplant-tree-lab__badge">{previewDay === null && !preview.pendingEvolution ? 'Real' : `Prévia · Dia ${selectedDay}`}</span>
+            <span className="myplant-tree-lab__badge">Dia {selectedDay}/30 · Fase {model.phase + 1} · {stage.toUpperCase()}</span>
+            {preview.pendingEvolution ? <span className="myplant-tree-lab__badge">Evolução pendente</span> : null}
           </div>
 
           <fieldset className="myplant-tree-lab__group">
@@ -148,7 +145,7 @@ export function MyPlantTreeLab({
           </fieldset>
 
           <fieldset className="myplant-tree-lab__group">
-            <legend>Folhas de prévia · carteira protegida</legend>
+            <legend>Folhas <span className="myplant-tree-lab__preview-badge">Preview</span></legend>
             <div className="myplant-tree-lab__actions">
               <button type="button" onClick={() => spawnLeaves(1)}>1 Folha</button>
               <button type="button" onClick={() => spawnLeaves(1, 'golden')}>1 Folha dourada</button>
@@ -157,11 +154,11 @@ export function MyPlantTreeLab({
               <button type="button" onClick={() => spawnLeaves(100)}>Encher chão · 100</button>
               <button type="button" onClick={() => patchPreview({ pendingLeaves: [] })}>Limpar chão</button>
             </div>
-            <small>{preview.pendingLeaves === null ? 'Folhas reais: somente leitura.' : `${preview.pendingLeaves.length} folhas locais; recolher não concede saldo.`}</small>
+            <small className="myplant-tree-lab__preview-badge">{preview.pendingLeaves === null ? 'Real' : `Preview · ${preview.pendingLeaves.length}`}</small>
           </fieldset>
 
           <fieldset className="myplant-tree-lab__group">
-            <legend>Presentes de prévia · sem recompensa real</legend>
+            <legend>Presentes <span className="myplant-tree-lab__preview-badge">Preview</span></legend>
             <div className="myplant-tree-lab__actions">
               {GIFT_KINDS.map(({ kind, label }) => <button type="button" key={kind} onClick={() => spawnGift(kind)}>{label}</button>)}
               <button type="button" onClick={() => patchPreview({ pendingGifts: [] })}>Remover presentes</button>
@@ -169,7 +166,7 @@ export function MyPlantTreeLab({
             <div className="myplant-tree-lab__actions">
               {GIFT_KINDS.map(({ kind, label }) => <button type="button" key={kind} className="is-secondary" onClick={() => { patchPreview({ pendingGifts: [createPreviewGift(kind)] }); onPreviewGiftOpen?.(kind); }}>Ver recibo: {label}</button>)}
             </div>
-            <small>{preview.pendingGifts === null ? 'Presentes reais: somente leitura.' : `${preview.pendingGifts.length} presentes locais; abrir não credita Folhas.`}</small>
+            <small className="myplant-tree-lab__preview-badge">{preview.pendingGifts === null ? 'Real' : `Preview · ${preview.pendingGifts.length}`}</small>
           </fieldset>
 
           <button type="button" className="myplant-tree-lab__reset" onClick={() => { onPreviewChange(null); onPreviewReset?.(); onPreviewModeChange?.(false); }}>Voltar ao estado real</button>
