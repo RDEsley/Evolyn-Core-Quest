@@ -223,6 +223,10 @@ export interface PlantGrowthReward {
   status: 'claimed' | 'claimable' | 'locked' | 'gift_pending';
 }
 
+export function isPlantGrowthGiftMilestone(day: number): boolean {
+  return day === 10 || day === 20 || day === 30;
+}
+
 export type PlantGiftKind = 'evolution' | 'watering' | 'mega';
 
 export interface PlantPendingGift {
@@ -251,7 +255,7 @@ export interface PlantCollectionSnapshot {
 }
 
 export interface PlantRewardClaimResult {
-  status: 'created' | 'already_created' | 'already_claimed';
+  status: 'claimed' | 'created' | 'already_created' | 'already_claimed';
   reward: PlantGrowthReward;
   gift: PlantPendingGift | null;
   snapshot: PlantHomeSnapshot;

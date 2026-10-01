@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, useSearchParams } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { PlantPendingLeaf } from '@shared/myplant';
+import type { PlantGrowthReward, PlantPendingLeaf } from '@shared/myplant';
 import { getMyPlantSnapshotCacheKey } from '@/features/myplant/myplant-snapshot-cache';
 import { MyPlantPage } from './MyPlantPage';
 
@@ -10,6 +10,7 @@ const originalScrollIntoView = Object.getOwnPropertyDescriptor(HTMLElement.proto
 const mocks = vi.hoisted(() => ({
   getHome: vi.fn(),
   water: vi.fn(),
+  claimReward: vi.fn(),
   claimGift: vi.fn(),
   applyUser: vi.fn(),
   userId: 'synthetic-qa',
@@ -17,7 +18,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('@/lib/api/plant', () => ({
-  claimMyPlantGrowthReward: vi.fn(),
+  claimMyPlantGrowthReward: mocks.claimReward,
   claimMyPlantGift: mocks.claimGift,
   getMyPlantHome: mocks.getHome,
   harvestMyPlantLeaves: vi.fn(),
@@ -70,7 +71,15 @@ vi.mock('@/features/myplant/MyPlantShareCard', async () => {
   const { forwardRef } = await import('react');
   return { MyPlantShareCard: forwardRef(() => null) };
 });
-vi.mock('@/features/myplant/GrowthTrack', () => ({ GrowthTrack: () => null }));
+vi.mock('@/features/myplant/GrowthTrack', () => ({
+  GrowthTrack: (props: { rewards: PlantGrowthReward[]; onClaim: (day: number, origin: HTMLElement) => void }) => (
+    <>{props.rewards.filter((reward) => reward.status === 'claimable').map((reward) => (
+      <button type="button" key={reward.day} onClick={(event) => props.onClaim(reward.day, event.currentTarget)}>
+        Claim growth day {reward.day}
+      </button>
+    ))}</>
+  ),
+}));
 vi.mock('@/features/myplant/MyPlantReminderPanel', () => ({
   MyPlantReminderPanel: ({ id }: { id?: string }) => <section id={id} data-testid="hydration-panel" />,
 }));
@@ -98,7 +107,11 @@ function LocationProbe() {
   return <output data-testid="water-action-query">{params.get('notification_action') ?? 'cleared'}</output>;
 }
 
-function makeSnapshot(waterMl: number, pendingGifts: Array<{ id: string; kind: 'watering'; source: 'watering'; reward_day: null; created_at: string }> = []) {
+function makeSnapshot(
+  waterMl: number,
+  pendingGifts: Array<{ id: string; kind: 'watering'; source: 'watering'; reward_day: null; created_at: string }> = [],
+  rewards: PlantGrowthReward[] = [],
+) {
   return {
     plant_id: 'plant-qa',
     display_name: 'Jardim QA',
@@ -134,7 +147,7 @@ function makeSnapshot(waterMl: number, pendingGifts: Array<{ id: string; kind: '
       butterfly_next_check_at: null,
       golden_bonus_pp: 0,
     },
-    rewards: [],
+    rewards,
     pending_gifts: pendingGifts,
     collected: { leaves: 0, golden_leaves: 0, gifts: 0 },
   };
@@ -197,6 +210,65 @@ describe('MyPlantPage watering notification', () => {
     expect(screen.getByText('Ative a câmera para girar e aproximar.')).toBeInTheDocument();
     expect(screen.queryByText(/Arraste a cena/)).not.toBeInTheDocument();
     expect(screen.getByText(/use o rastelo nas Folhas e toque nos presentes/i)).toBeInTheDocument();
+  });
+
+  it('settles a common growth reward only after the server confirms it', async () => {
+    const claimable = { day: 9, leaves: 23, golden_leaves: 0, status: 'claimable' as const };
+    const claimed = { ...claimable, status: 'claimed' as const };
+    const snapshot = makeSnapshot(0, [], [claimable]);
+    const claimedSnapshot = makeSnapshot(0, [], [claimed]);
+    mocks.getHome.mockResolvedValue(snapshot);
+    mocks.claimReward.mockResolvedValue({
+      status: 'claimed',
+      reward: claimed,
+      gift: null,
+      snapshot: claimedSnapshot,
+      user: { id: 'synthetic-qa' },
+      wallet_events: [{ currency: 'leaves', delta: 23, balanceAfter: 23, source: 'reward' }],
+    });
+    const leafFlights = vi.fn();
+    const walletUpdates = vi.fn();
+    window.addEventListener('evolyn:leaf-flight', leafFlights);
+    window.addEventListener('evolyn:wallet-changed', walletUpdates);
+
+    render(<MemoryRouter><MyPlantPage /></MemoryRouter>);
+    expect(leafFlights).not.toHaveBeenCalled();
+    fireEvent.click(await screen.findByRole('button', { name: 'Claim growth day 9' }));
+    await waitFor(() => expect(mocks.claimReward).toHaveBeenCalledWith(9, expect.any(String)));
+
+    expect(leafFlights).toHaveBeenCalledOnce();
+    expect((leafFlights.mock.calls[0]?.[0] as CustomEvent).detail).toMatchObject({ amount: 23, tone: 'leaf' });
+    expect(walletUpdates).toHaveBeenCalledOnce();
+    expect(mocks.applyUser).toHaveBeenCalledOnce();
+    window.removeEventListener('evolyn:leaf-flight', leafFlights);
+    window.removeEventListener('evolyn:wallet-changed', walletUpdates);
+  });
+
+  it('reconciles a direct reward retry without replaying flights or wallet events', async () => {
+    const claimable = { day: 11, leaves: 18, golden_leaves: 0, status: 'claimable' as const };
+    const claimed = { ...claimable, status: 'claimed' as const };
+    mocks.getHome.mockResolvedValue(makeSnapshot(0, [], [claimable]));
+    mocks.claimReward.mockResolvedValue({
+      status: 'already_claimed',
+      reward: claimed,
+      gift: null,
+      snapshot: makeSnapshot(0, [], [claimed]),
+      user: { id: 'synthetic-qa' },
+      wallet_events: [],
+    });
+    const leafFlights = vi.fn();
+    const walletUpdates = vi.fn();
+    window.addEventListener('evolyn:leaf-flight', leafFlights);
+    window.addEventListener('evolyn:wallet-changed', walletUpdates);
+
+    render(<MemoryRouter><MyPlantPage /></MemoryRouter>);
+    fireEvent.click(await screen.findByRole('button', { name: 'Claim growth day 11' }));
+    await waitFor(() => expect(mocks.claimReward).toHaveBeenCalledWith(11, expect.any(String)));
+
+    expect(leafFlights).not.toHaveBeenCalled();
+    expect(walletUpdates).not.toHaveBeenCalled();
+    window.removeEventListener('evolyn:leaf-flight', leafFlights);
+    window.removeEventListener('evolyn:wallet-changed', walletUpdates);
   });
 
   it('does not reuse the previous account cache when the signed-in user changes', async () => {

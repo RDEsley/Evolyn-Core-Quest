@@ -4,15 +4,15 @@ import { MyPlantTreeLab } from './MyPlantTreeLab';
 
 describe('MyPlantTreeLab', () => {
   it('does not render for non-admin users', () => {
-    render(<MyPlantTreeLab isAdmin={false} realGrowthDay={6} ageLabel="12 dias" previewDay={null} onPreviewChange={vi.fn()} />);
+    render(<MyPlantTreeLab isAdmin={false} realGrowthDay={6} previewDay={null} onPreviewChange={vi.fn()} />);
     expect(screen.queryByRole('button', { name: 'Prévia admin do MyPlant' })).not.toBeInTheDocument();
   });
 
   it('only updates the local preview value and exposes a reset to real state', () => {
     const onPreviewChange = vi.fn();
-    render(<MyPlantTreeLab isAdmin realGrowthDay={6} ageLabel="12 dias" previewDay={null} onPreviewChange={onPreviewChange} />);
+    render(<MyPlantTreeLab isAdmin realGrowthDay={6} previewDay={null} onPreviewChange={onPreviewChange} />);
     fireEvent.click(screen.getByRole('button', { name: 'Prévia admin do MyPlant' }));
-    expect(screen.getByText('Estado real')).toBeInTheDocument();
+    expect(screen.getAllByText('Real')).toHaveLength(3);
     fireEvent.click(screen.getByRole('button', { name: '15' }));
     expect(onPreviewChange).toHaveBeenCalledWith(15);
     fireEvent.click(screen.getByRole('button', { name: 'Voltar ao estado real' }));
@@ -24,7 +24,6 @@ describe('MyPlantTreeLab', () => {
     render(<MyPlantTreeLab
       isAdmin
       realGrowthDay={6}
-      ageLabel="12 dias"
       previewDay={null}
       onPreviewChange={vi.fn()}
       onOpenChange={onOpenChange}
@@ -43,7 +42,6 @@ describe('MyPlantTreeLab', () => {
     render(<MyPlantTreeLab
       isAdmin
       realGrowthDay={6}
-      ageLabel="12 dias"
       previewDay={null}
       onPreviewChange={vi.fn()}
       onPreviewPatch={onPreviewPatch}
@@ -70,7 +68,6 @@ describe('MyPlantTreeLab', () => {
     render(<MyPlantTreeLab
       isAdmin
       realGrowthDay={6}
-      ageLabel="12 dias"
       previewDay={null}
       onPreviewChange={onPreviewChange}
       onPreviewReset={onPreviewReset}
@@ -90,11 +87,22 @@ describe('MyPlantTreeLab', () => {
 
   it('uses a switch for pending evolution and styled scene controls', () => {
     const onPreviewPatch = vi.fn();
-    render(<MyPlantTreeLab isAdmin realGrowthDay={6} ageLabel="12 dias" previewDay={null} onPreviewChange={vi.fn()} onPreviewPatch={onPreviewPatch} />);
+    render(<MyPlantTreeLab isAdmin realGrowthDay={6} previewDay={null} onPreviewChange={vi.fn()} onPreviewPatch={onPreviewPatch} />);
     fireEvent.click(screen.getByRole('button', { name: 'Prévia admin do MyPlant' }));
     fireEvent.click(screen.getByRole('switch', { name: 'Marcar evolução pendente' }));
     expect(onPreviewPatch).toHaveBeenCalledWith({ pendingEvolution: true });
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
     expect(screen.getByLabelText('Período do jardim')).toHaveClass('game-select');
+  });
+
+  it('keeps the QA heading and uses compact status and preview labels', () => {
+    render(<MyPlantTreeLab isAdmin realGrowthDay={6} previewDay={null} onPreviewChange={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Prévia admin do MyPlant' }));
+
+    expect(screen.getByRole('heading', { name: 'MyPlant QA' })).toBeInTheDocument();
+    expect(screen.getByText(/Dia 6\/30 · Fase \d+ · /)).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: /Folhas/ })).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: /Presentes/ })).toBeInTheDocument();
+    expect(screen.queryByText(/Idade cronológica|Folhas reais: somente leitura|Presentes reais: somente leitura/)).not.toBeInTheDocument();
   });
 });
