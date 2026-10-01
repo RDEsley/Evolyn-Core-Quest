@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Check, ChevronDown, ClipboardList, LoaderCircle, Plus, RefreshCw } from 'lucide-react';
+import { Check, ChevronDown, ClipboardList, LoaderCircle, Plus, RefreshCw, X } from 'lucide-react';
 import { showGameToast } from '@/lib/game-toast';
 import { getErrorMessage } from '@/lib/api-errors';
 import { playClick, playSuccess } from '@/lib/sounds';
@@ -43,7 +43,8 @@ async function resolvePlanLines(meal: MealPlanSuggestion): Promise<MealComposerL
   const lines: MealComposerLine[] = [];
   for (const [index, food] of meal.foods.entries()) {
     const key = `${meal.slot_id ?? meal.meal_type}:${index}:${food.name}`;
-    const quantity = food.quantity;
+    const imported = meal.slot_id?.startsWith('imported:') || food.imported_status != null;
+    const quantity = food.quantity === undefined && !imported ? 1 : food.quantity;
     const validQuantity =
       typeof quantity === 'number' && Number.isFinite(quantity) && quantity > 0;
     const pending = (): MealComposerLine => ({
@@ -169,9 +170,19 @@ export function NutritionRecommendedPlan({
     if (draft) return draft;
     return meal.foods.map((food, index) => ({
       key: `plan:${key}:${index}:${food.name}`,
-      food_id: null,
+      food_id: food.food_id ?? null,
       name: food.name,
-      quantity: food.quantity != null && food.quantity > 0 ? food.quantity : 1,
+      quantity: food.resolved_quantity ?? (food.quantity != null && food.quantity > 0 ? food.quantity : 1),
+      calories: food.catalog_macros?.calories,
+      protein_g: food.catalog_macros?.protein_g,
+      carbs_g: food.catalog_macros?.carbs_g,
+      fat_g: food.catalog_macros?.fat_g,
+      serving_description: food.serving_description,
+      emoji: food.emoji,
+      name_fold: food.name_fold,
+      source_quantity: food.quantity === undefined && !meal.slot_id?.startsWith('imported:') && food.imported_status == null ? 1 : food.quantity,
+      source_unit: food.unit,
+      needs_quantity_review: Boolean((meal.slot_id?.startsWith('imported:') || food.imported_status != null) && food.resolved_quantity == null),
     }));
   };
 
@@ -179,7 +190,7 @@ export function NutritionRecommendedPlan({
     try {
       const key = mealKey(meal);
       const existing = drafts[key];
-      const lines = existing?.length ? existing : await resolvePlanLines(meal);
+      const lines = existing ?? await resolvePlanLines(meal);
       setEditLines(lines);
       setEditingMeal(key);
     } catch (error) {
@@ -192,16 +203,16 @@ export function NutritionRecommendedPlan({
   const registerMeal = async (meal: MealPlanSuggestion) => {
     const key = mealKey(meal);
     let resolved = drafts[key];
-    if (!resolved || resolved.length === 0) {
+    if (!resolved) {
       resolved = await resolvePlanLines(meal);
     }
     const items = resolved.filter((line) => line.food_id);
     if (items.length !== resolved.length) {
-      showGameToast('Revise os alimentos sem correspondência tocando neles antes de registrar.', { variant: 'info' });
+      showGameToast('Toque no alimento pendente para escolher uma opção do catálogo.', { variant: 'info' });
       return;
     }
     if (items.length === 0) {
-      showGameToast('Nenhum alimento encontrado no catálogo.', { variant: 'info' });
+      showGameToast('Adicione um alimento à refeição para registrar.', { variant: 'info' });
       return;
     }
     await createFoodLogsBatch({
@@ -247,8 +258,19 @@ export function NutritionRecommendedPlan({
     await onLogged();
   };
 
-  const totals = summary.totals;
-  const pct = summary.plan_vs_target_pct;
+  const totals = plan.reduce((total, meal) => {
+    const mealTotals = drafts[mealKey(meal)] ? sumComposerMacros(drafts[mealKey(meal)]!) : meal.macros;
+    return {
+      calories: total.calories + mealTotals.calories,
+      protein_g: total.protein_g + mealTotals.protein_g,
+      carbs_g: total.carbs_g + mealTotals.carbs_g,
+      fat_g: total.fat_g + mealTotals.fat_g,
+      known: total.known && mealTotals.known !== false,
+    };
+  }, { calories: 0, protein_g: 0, carbs_g: 0, fat_g: 0, known: true });
+  const pct = totals.known && summary.calorie_target && summary.calorie_target > 0
+    ? Math.round(totals.calories / summary.calorie_target * 100)
+    : null;
   const editingPlan = editingMeal ? plan.find((meal) => mealKey(meal) === editingMeal) : null;
   const togglePinnedFood = async (foodName: string, pinned: boolean) => {
     if (!editingPlan) return;
@@ -282,9 +304,7 @@ export function NutritionRecommendedPlan({
         </header>
 
         <div className="nutrition-plan__totals">
-            {totals.known === false ? (
-              <p className="nutrition-plan__macros">Macros indisponíveis para um ou mais alimentos.</p>
-            ) : (
+            {totals.known !== false ? (
               <>
                 <strong className="nutrition-plan__kcal">≈ {Math.round(totals.calories)} kcal</strong>
                 <p className="nutrition-plan__macros">
@@ -292,13 +312,13 @@ export function NutritionRecommendedPlan({
                   {Math.round(totals.fat_g)}g gordura
                 </p>
               </>
-            )}
+            ) : null}
             {summary.calorie_target != null && totals.known !== false ? (
             <div className="nutrition-bar nutrition-plan__bar" aria-hidden>
               <i style={{ width: `${Math.min(100, Math.max(0, pct ?? 0))}%` }} />
             </div>
           ) : null}
-          {summary.note ? <p className="nutrition-plan__note">{summary.note}</p> : null}
+          <p className="nutrition-plan__note">{Object.keys(drafts).length > 0 ? 'Ideias para o dia. Ajuste ao seu apetite e à sua rotina.' : summary.note}</p>
         </div>
 
         <div className="nutrition-plan__list">
@@ -376,11 +396,8 @@ export function NutritionRecommendedPlan({
                         />
                       ) : null}
                     </button>
-                    {!collapsed ? (
+                    {!collapsed && draftMacros.known !== false ? (
                       <p className="nutrition-plan-meal__macroline">
-                        {draftMacros.known === false ? (
-                          <span>Macros indisponíveis</span>
-                        ) : (
                           <>
                             <em>{Math.round(draftMacros.calories)} kcal</em>
                             <span>
@@ -388,7 +405,6 @@ export function NutritionRecommendedPlan({
                               {Math.round(draftMacros.carbs_g)}g · G {Math.round(draftMacros.fat_g)}g
                             </span>
                           </>
-                        )}
                       </p>
                     ) : null}
                   </header>
@@ -403,7 +419,7 @@ export function NutritionRecommendedPlan({
                         {preview.map((line) => {
                           const planFood = meal.foods.find((food) => food.name === line.name);
                           const pinned = planFood?.pinned;
-                          const importedQuantity = planFood?.quantity;
+                          const importedQuantity = drafts[key] ? undefined : planFood?.quantity;
                           const importedUnit = planFood?.unit;
                           return (
                             <li key={line.key}>
@@ -432,10 +448,32 @@ export function NutritionRecommendedPlan({
                                   <span className="nutrition-plan-meal__pin">Fixada</span>
                                 ) : null}
                               </button>
+                              {!registered && !skipped ? (
+                                <button
+                                  type="button"
+                                  className="nutrition-plan-meal__remove-food"
+                                  aria-label={`Remover ${line.name} da sugestão`}
+                                  disabled={Boolean(busyKey)}
+                                  onClick={() => {
+                                    playClick();
+                                    setDrafts((current) => ({
+                                      ...current,
+                                      [key]: lines.filter((item) => item.key !== line.key),
+                                    }));
+                                  }}
+                                >
+                                  <X size={13} aria-hidden />
+                                </button>
+                              ) : null}
                             </li>
                           );
                         })}
                       </ul>
+                      {lines.length === 0 && !registered && !skipped ? (
+                        <button type="button" className="nutrition-plan-meal__more" onClick={() => { playClick(); void openEditor(meal); }}>
+                          <Plus size={14} aria-hidden /> Adicionar alimento
+                        </button>
+                      ) : null}
                       {hidden > 0 ? (
                         <button
                           type="button"
@@ -512,7 +550,7 @@ export function NutritionRecommendedPlan({
                           <button
                             type="button"
                             className="nutrition-plan-meal__register"
-                            disabled={registering || Boolean(busyKey)}
+                            disabled={registering || Boolean(busyKey) || lines.length === 0}
                             aria-busy={registering}
                             onClick={() => { playClick(); void run(`log-meal:${key}`, () => registerMeal(meal)); }}
                           >
@@ -599,9 +637,7 @@ export function NutritionRecommendedPlan({
             ? `Editar ${MEAL_TYPE_LABELS[editingPlan.meal_type]}`
             : 'Editar refeição'
         }
-        subtitle={editLines.some((line) => line.food_id == null)
-          ? 'Escolha um item do catálogo ou remova o alimento pendente.'
-          : 'Ajuste itens e porções. O plano base permanece igual.'}
+        subtitle="Ajuste os alimentos e as porções."
         initialLines={editLines}
         pinnedFoods={editingPlan?.foods.filter((food) => food.pinned).map((food) => food.name)}
         onTogglePinned={editingPlan ? togglePinnedFood : undefined}

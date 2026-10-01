@@ -121,7 +121,7 @@ function normalizeSnapshot(
     boost: {
       active: raw.boost?.active === true,
       boost_until: typeof raw.boost?.boost_until === 'string' ? raw.boost.boost_until : null,
-      multiplier: raw.boost?.active === true ? 3 : 1,
+      multiplier: raw.boost?.active === true ? Math.max(2, Math.min(3, Number(raw.boost?.multiplier) || 3)) : 1,
       free_used_today: raw.boost?.free_used_today === true,
       rewarded_ads_used: Math.max(0, Math.min(3, Number(raw.boost?.rewarded_ads_used) || 0)),
       rewarded_ads_remaining: Math.max(0, Math.min(3, Number(raw.boost?.rewarded_ads_remaining) || 0)),

@@ -8,10 +8,10 @@ import {
 } from 'three';
 import type { Camera, Scene, WebGLRenderer } from 'three';
 
-export async function capturePlantWorld(renderer: WebGLRenderer, scene: Scene, camera: Camera, focusY: number): Promise<string | null> {
+export async function capturePlantWorld(renderer: WebGLRenderer, scene: Scene, camera: Camera, focusY: number, treeHeight: number): Promise<string | null> {
   if (typeof document === 'undefined') return null;
   const width = 720;
-  const height = 720;
+  const height = 520;
   const target = new WebGLRenderTarget(width, height, {
     format: RGBAFormat,
     type: UnsignedByteType,
@@ -41,10 +41,11 @@ export async function capturePlantWorld(renderer: WebGLRenderer, scene: Scene, c
     orthographic.right = width / 2;
     orthographic.top = height / 2;
     orthographic.bottom = -height / 2;
-    orthographic.zoom = Math.min(width / 4.8, height / 5.1);
+    orthographic.zoom = Math.min(width / 4.8, height / Math.max(3.2, treeHeight * 1.12 + 1.5));
     orthographic.position.set(5.8, 7.2, 9.5);
     orthographic.lookAt(0, focusY, 0);
     orthographic.updateProjectionMatrix();
+    orthographic.updateMatrixWorld();
     renderer.setRenderTarget(target);
     renderer.clear(true, true, true);
     renderer.render(scene, camera);

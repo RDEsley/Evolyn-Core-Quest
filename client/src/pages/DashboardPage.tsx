@@ -14,9 +14,6 @@ import { StatTile } from '@/components/ui/StatTile';
 import { formatTrainingDuration } from '@/lib/utils';
 import { useApp } from '@/hooks/useApp';
 import {
-  XP_DAILY_MIN_EXERCISES,
-  XP_DAILY_PER_EXERCISE,
-  dailyFullExercisesForCap,
   xpProgressFromTotal,
 } from '@/types';
 import { DASHBOARD_LEVEL_XP_SECTION_ID } from '@/lib/dashboard-scroll';
@@ -87,7 +84,6 @@ export function DashboardPage() {
 
   const { level, xpInLevel, xpToNext } = xpProgressFromTotal(stats.nivel_xp);
   const xpParaLevelUp = Math.max(0, xpToNext - xpInLevel);
-  const dailyXpHint = `${XP_DAILY_PER_EXERCISE} XP por exercício · mín. ${XP_DAILY_MIN_EXERCISES} no treino · ${dailyFullExercisesForCap(stats.xp_diario_limite)} exercícios atingem o máx. diário`;
   const diaAtivo = day?.dia_ativo_garantido ?? stats.sequencia_garantida_hoje ?? stats.treino_hoje;
   const showRetro =
     Boolean(day?.week_retro) &&
@@ -232,7 +228,6 @@ export function DashboardPage() {
           xpInLevel={xpInLevel}
           xpToNext={xpToNext}
           xpParaLevelUp={xpParaLevelUp}
-          dailyXpHint={dailyXpHint}
           hideHero
         />
       </motion.div>

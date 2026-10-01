@@ -244,7 +244,7 @@ export function TodayTab({
     );
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="activities-today flex flex-col gap-4">
       <DailyActivityMetaCard
         focusGift={focusDailyGift}
         onFocusGiftHandled={onFocusDailyGiftHandled}
@@ -253,8 +253,8 @@ export function TodayTab({
 
       {data.activities.length === 0 ? (
         <EvolynEmptyState
-          title="Nenhuma atividade por aqui ainda"
-          description="Crie algo que você quer repetir e o Evolyn organiza o resto."
+          title="Seu próximo hábito começa aqui"
+          description="Crie sua primeira atividade e escolha os dias para praticar."
           action={
             <button type="button" className="activities-toolbar__primary" onClick={() => { playClick(); setCreatorOpen(true); }}>
               <Plus size={16} aria-hidden /> Nova atividade
@@ -346,7 +346,14 @@ export function TodayTab({
       </LayoutGroup>
 
       {visibleCount === 0 && data.activities.length > 0 && (
-        <p className="text-sm font-bold text-stone-500">Nenhuma atividade com esse filtro.</p>
+        <div className="activities-filter-empty" role="status">
+          <Search size={22} aria-hidden />
+          <strong>Nenhuma atividade encontrada</strong>
+          <p>Tente outro nome ou veja todas as atividades.</p>
+          <button type="button" onClick={() => { playClick(); setQuery(''); setFilter('todas'); }}>
+            Limpar filtros
+          </button>
+        </div>
       )}
 
       <ActivityCreatorSheet

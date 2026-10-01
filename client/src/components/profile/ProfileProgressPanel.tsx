@@ -15,9 +15,6 @@ import { emitWalletChanged } from '@/lib/wallet-events';
 import {
   CURRENCY_NAME,
   MAX_ACCOUNT_LEVEL,
-  XP_DAILY_MIN_EXERCISES,
-  XP_DAILY_PER_EXERCISE,
-  dailyFullExercisesForCap,
   resolveCosmeticos,
   xpProgressFromTotal,
   type DashboardStats,
@@ -40,7 +37,6 @@ export function ProfileProgressPanel({ stats }: Props) {
     stats.conquistas.length > 0
       ? Math.round((unlockedAchievements / stats.conquistas.length) * 100)
       : 0;
-  const dailyXpHint = `${XP_DAILY_PER_EXERCISE} XP/exercício · mín. ${XP_DAILY_MIN_EXERCISES} · ${dailyFullExercisesForCap(stats.xp_diario_limite)} exercícios atingem o máx. diário`;
 
   const podeIgualarRecorde = stats.streak_atual < stats.streak_maior;
   const saldo = user ? resolveCosmeticos(user.cosmeticos, user.gamificacao.nivel_xp).moedas : 0;
@@ -140,7 +136,6 @@ export function ProfileProgressPanel({ stats }: Props) {
         xpInLevel={xpInLevel}
         xpToNext={xpToNext}
         xpParaLevelUp={xpParaLevelUp}
-        dailyXpHint={dailyXpHint}
         showRulesLink
       />
 

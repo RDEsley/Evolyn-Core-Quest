@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { PlantBoostState } from '@shared/myplant';
+import { MYPLANT_FREE_BOOST_MULTIPLIER, type PlantBoostState } from '@shared/myplant';
 import { LottieView } from '@/components/ui/LottieView';
 import { useLottieAsset } from '@/hooks/useLottieAsset';
 import { successHaptic } from '@/lib/platform/native-runtime';
@@ -51,7 +51,7 @@ export function BeeBoostButton({ boost, disabled = false, onActivate, onActiveCh
     return () => media.removeEventListener('change', sync);
   }, []);
 
-  const label = active ? `${formatRemaining(remainingMs)} restantes` : boost.free_used_today ? 'Anúncios em breve' : 'Ativar boost';
+  const label = boost.free_used_today ? 'Grátis usado hoje' : `${MYPLANT_FREE_BOOST_MULTIPLIER}× · 15 min grátis`;
   const activate = async () => {
     if (disabled || active || boost.free_used_today) return;
     playClick();
@@ -68,14 +68,15 @@ export function BeeBoostButton({ boost, disabled = false, onActivate, onActiveCh
       onClick={() => void activate()}
       disabled={disabled || active || boost.free_used_today}
       aria-pressed={active}
-      aria-label={active ? `Boost ativo, ${formatRemaining(remainingMs)} restantes` : 'Ativar boost 3× da abelhinha'}
+      aria-label={active ? `Boost ${boost.multiplier}× ativo, ${formatRemaining(remainingMs)} restantes` : 'Ativar boost 2× da abelhinha por 15 minutos'}
+      title="Vídeos: 3× por 5 min, até 3 por dia. Anúncios em breve."
     >
       <span className="myplant-bee-fab__icon" aria-hidden="true">
         {reduceMotion || !beeData
           ? <span className="myplant-bee-fab__bee-fallback">🐝</span>
           : <LottieView data={beeData} loop contain />}
       </span>
-      <span className="myplant-bee-fab__label"><strong>{active ? formatRemaining(remainingMs) : 'Boost'}</strong><small>{active ? '3× ativo' : label}</small></span>
+      <span className="myplant-bee-fab__label"><strong>{active ? formatRemaining(remainingMs) : 'Boost'}</strong><small>{active ? `${boost.multiplier}× ativo` : label}</small></span>
     </button>
   );
 }

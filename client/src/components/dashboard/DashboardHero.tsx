@@ -1,10 +1,12 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { useReducedMotion } from 'framer-motion';
+import { Link } from 'react-router-dom';
+import { ChevronRight } from 'lucide-react';
 import { AnimatedTitleText } from '@/components/ui/AnimatedTitleText';
 import { useAuth } from '@/hooks/useAuth';
 import { useCopy } from '@/hooks/useCopy';
 import { resolveEquippedTitle } from '@/lib/cosmetic-title';
-import { scrollToDashboardLevelXp } from '@/lib/dashboard-scroll';
+import { playClick } from '@/lib/sounds';
 import { MAX_ACCOUNT_LEVEL, resolveCosmeticos } from '@/types';
 import { usePageEntranceReady } from '@/hooks/usePageEntranceReady';
 
@@ -79,26 +81,30 @@ export function DashboardHero({ level, xpInLevel, xpToNext, xpParaLevelUp }: Pro
   }, [levelPct, minimal, pageReady]);
 
   return (
-    <section className="game-xp-section glass-card overflow-hidden">
+    <Link
+      to="/perfil"
+      className="dashboard-hero-link game-xp-section glass-card overflow-hidden"
+      onClick={() => playClick()}
+      aria-label={`Abrir perfil de ${user?.nome ?? 'Atleta'}, nível ${level}`}
+    >
       <header className={`${heroClass} !border-b-0`}>
-        <button
-          type="button"
-          className="game-xp-section__ring cursor-pointer"
+        <span
+          className="game-xp-section__ring"
           style={{ '--level-pct': displayPct } as CSSProperties}
-          onClick={scrollToDashboardLevelXp}
-          aria-label={isMaxLevel ? `Nível ${MAX_ACCOUNT_LEVEL}, máximo — ver detalhes de XP` : `Nível ${level}, ${levelPct}% completo — ver detalhes de XP`}
+          aria-hidden="true"
         >
           <span className="game-xp-section__level">
             <span className="game-xp-section__level-label">Nível</span>
             <span className="game-xp-section__level-num">{level}</span>
             <span className="game-xp-section__level-pct">{levelPct}%</span>
           </span>
-        </button>
+        </span>
 
         <div className="game-xp-section__summary min-w-0 flex-1">
           <div className="game-xp-section__name-row">
             <h2 className="game-xp-section__title min-w-0 truncate">{user?.nome ?? 'Atleta'}</h2>
             <AnimatedTitleText title={resolvedTitle} className="game-xp-section__player-title" />
+            <ChevronRight size={16} className="dashboard-hero-link__chevron" aria-hidden />
           </div>
           <p className="game-xp-section__subtitle">
             {isMaxLevel ? <strong>Nível {MAX_ACCOUNT_LEVEL} · Máximo</strong> : <><strong>{xpInLevel}</strong> / {xpToNext} {copy('xp_unit')} · faltam <strong>{xpParaLevelUp}</strong> para o nível {level + 1}</>}
@@ -118,6 +124,6 @@ export function DashboardHero({ level, xpInLevel, xpToNext, xpParaLevelUp }: Pro
           </div>
         </div>
       </header>
-    </section>
+    </Link>
   );
 }

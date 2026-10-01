@@ -9,7 +9,12 @@ O Git continua sendo a fonte de verdade do histórico detalhado.
 ### Meta de Atividade separada do XP
 
 - `activity_pontos_hoje` avança a Meta (atividade +20, Nota Rápida +5, teto 100); `activity_ganho_hoje` acumula XP apenas de Atividades + Notas Rápidas, até 500/dia.
-- A migration `20261001042128_activity_meta_points_xp_separation.sql` atualiza as RPCs atômicas de conclusão, nota rápida e Presente Diário. Foi criada localmente; ainda não foi aplicada ao Supabase.
+- A migration `20261001171758_activity_meta_points_xp_separation.sql` atualiza as RPCs atômicas de conclusão, nota rápida e Presente Diário. Aplicada ao Supabase Evolyn Core Quest após smoke SQL local com rollback; o arquivo antes pendente foi alinhado ao timestamp atribuído pelo MCP, sem alterar seu SQL.
+
+### Polimento de fluxos
+
+- Setup de Treino e editor de Alimentação ocupam a tela abaixo da topbar. Boas-vindas MyPlant são persistidas por conta; idade e dias de cuidado têm leituras separadas.
+- Boost gratuito passa a 2×/15 min. `20261001171819_myplant_boost_source_multiplier.sql` aplicada ao projeto confirmado; preserva boosts anteriores em 3× e prepara anúncio 3×/5 min, até 3/dia, restrito ao serviço e sem endpoint ativo até verificação real do vídeo.
 
 ## 2026-09-29
 

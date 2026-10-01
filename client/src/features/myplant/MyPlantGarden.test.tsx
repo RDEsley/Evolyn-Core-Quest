@@ -110,6 +110,8 @@ describe('MyPlantGarden navigation and first-visit camera hint', () => {
 
   it('opens plant editing from anywhere in the plant header', () => {
     renderGarden();
+    expect(screen.getByText('17 dias de vida')).toBeInTheDocument();
+    expect(screen.getByText('7/30 dias de cuidado')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('link', { name: 'Editar nome e frases de Plantinha' }));
     expect(screen.getByTestId('route-location')).toHaveTextContent('/myplant/customize');
   });

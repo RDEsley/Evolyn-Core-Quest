@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { BellRing, CircleHelp, Droplets, Gift, Leaf, RefreshCw, Sprout } from 'lucide-react';
+import { BellRing, CircleHelp, Droplets, Gift, Leaf, RefreshCw, Sprout, X } from 'lucide-react';
 import { useReducedMotion } from 'framer-motion';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -70,14 +70,15 @@ import '@/features/myplant/myplant-world.css';
 type WorkbenchView = 'care' | 'hydration' | 'notifications';
 type PlantSceneCapture = () => Promise<string | null>;
 interface MyPlantSharePreview { blob: Blob; url: string; filename: string; message: string }
-const MYPLANT_INTRO_KEY = 'evolyn:myplant-intro:v2';
+const MYPLANT_INTRO_KEY = 'evolyn:myplant-intro:v3';
 const TREE_INTRO_LOTTIE_URL = '/assets/tree-animation.json';
 
-function shouldShowMyPlantIntro() {
+function shouldShowMyPlantIntro(userId: string | undefined) {
+  if (!userId) return false;
   try {
-    return localStorage.getItem(MYPLANT_INTRO_KEY) !== 'seen';
+    return localStorage.getItem(`${MYPLANT_INTRO_KEY}:${userId}`) !== 'seen';
   } catch {
-    return false;
+    return true;
   }
 }
 
@@ -175,7 +176,7 @@ export function MyPlantPage() {
   const [boostActionBusy, setBoostActionBusy] = useState(false);
   const boostActionLock = useRef(false);
   const [settingsSaving, setSettingsSaving] = useState(false);
-  const [introOpen, setIntroOpen] = useState(shouldShowMyPlantIntro);
+  const [introOpen, setIntroOpen] = useState(() => shouldShowMyPlantIntro(user?.id));
   const [sceneReady, setSceneReady] = useState(false);
   const requestVersion = useRef(0);
   const reactionTimer = useRef<number | undefined>(undefined);
@@ -183,6 +184,10 @@ export function MyPlantPage() {
   const music = useMyPlantMusicContext();
   const reduceMotion = useReducedMotion();
   const introTreeAnimation = useLottieAsset(TREE_INTRO_LOTTIE_URL, introOpen && !reduceMotion);
+
+  useEffect(() => {
+    setIntroOpen(shouldShowMyPlantIntro(user?.id));
+  }, [user?.id]);
 
   useEffect(() => () => {
     if (sharePreview?.url) URL.revokeObjectURL(sharePreview.url);
@@ -748,7 +753,7 @@ export function MyPlantPage() {
   const closeIntro = () => {
     if (!adminPreviewActive) {
       try {
-        localStorage.setItem(MYPLANT_INTRO_KEY, 'seen');
+        localStorage.setItem(`${MYPLANT_INTRO_KEY}:${user?.id}`, 'seen');
       } catch {
         // Intro persistence is best-effort when browser storage is unavailable.
       }
@@ -846,9 +851,9 @@ export function MyPlantPage() {
         {sharePreview ? <section className="myplant-share-preview">
           <header>
             <h2 id="myplant-share-preview-title" className="myplant-share-preview__title">Prévia para compartilhar</h2>
-            <button type="button" aria-label="Fechar prévia de compartilhamento" onClick={() => { playClick(); setSharePreview(null); }}>×</button>
+            <button type="button" aria-label="Fechar prévia de compartilhamento" onClick={() => { playClick(); setSharePreview(null); }}><X size={22} aria-hidden /></button>
           </header>
-          <img src={sharePreview.url} alt={`Imagem que será compartilhada: ${snapshot.display_name}, sua planta MyPlant`} />
+          <div className="myplant-share-preview__image"><img src={sharePreview.url} alt={`Imagem que será compartilhada: ${snapshot.display_name}, sua planta MyPlant`} /></div>
           <button type="button" className="myplant-share-preview__action" disabled={sharingPhoto} onClick={() => { playClick(); void sharePreparedPlant(); }}>
             {sharingPhoto ? 'Abrindo opções…' : 'Compartilhar'}
           </button>
@@ -899,6 +904,7 @@ export function MyPlantPage() {
                 </li>
                 <li><Gift size={17} aria-hidden /><strong>{snapshot.collected?.gifts ?? 0}</strong><span>Presentes abertos</span></li>
               </ul>
+              <p className="myplant-boost-info">Boost grátis: 2× por 15 min. Vídeos: 3× por 5 min, até 3 por dia — em breve.</p>
             </section>
             <GrowthTrack
               growthDay={snapshot.growth_day}

@@ -28,10 +28,15 @@ export function GrowthTrack({ growthDay, plantAgeLabel, rewards, claimingDay, on
       <header>
         <div><span>Jornada de crescimento</span><h2 id="growth-track-title">30 dias de cuidado</h2></div>
         <div className="myplant-growth-panel__progress">
-          <small>{plantAgeLabel}</small>
+          <small>Dias de cuidado</small>
           <b>{growthDay}/30</b>
         </div>
       </header>
+      <p className="myplant-growth-panel__age">{plantAgeLabel} · Cada dia de cuidado avança a jornada.</p>
+      <div className="myplant-growth-panel__meter" role="progressbar" aria-label="Jornada de cuidado" aria-valuemin={0} aria-valuemax={30} aria-valuenow={growthDay}>
+        <span style={{ width: `${Math.min(100, growthDay / 30 * 100)}%` }} />
+      </div>
+      <div className="myplant-growth-panel__legend" aria-label="Estados das recompensas"><span>Bloqueado</span><span>Disponível</span><span>Coletado</span></div>
       <div className="myplant-growth-track" role="list">
         {rewards.map((reward) => (
           (() => {

@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom';
 import { BarChart2, Flame, Sun, Zap } from 'lucide-react';
 import { XpBar } from '@/components/ui/XpBar';
 import { useAuth } from '@/hooks/useAuth';
-import { formatDailyXpCapBreakdown, resolveCosmeticos, type DashboardStats } from '@/types';
+import { resolveCosmeticos, type DashboardStats } from '@/types';
+import { ACTIVITY_META_POINTS_PER_ACTIVITY, QUICK_NOTE_META_POINTS, ACTIVITY_META_POINTS_TARGET } from '@shared/economy/activity-xp';
 import { MAX_ACCOUNT_LEVEL } from '@/types';
 
 interface Props {
@@ -12,7 +13,6 @@ interface Props {
   xpInLevel: number;
   xpToNext: number;
   xpParaLevelUp: number;
-  dailyXpHint: string;
   id?: string;
   showRulesLink?: boolean;
   /** Omite o cabeçalho com anel — para quando a página já tem um hero de nível (Dashboard). */
@@ -25,7 +25,6 @@ export function LevelXpSection({
   xpInLevel,
   xpToNext,
   xpParaLevelUp,
-  dailyXpHint,
   id,
   showRulesLink = false,
   hideHero = false,
@@ -55,18 +54,6 @@ export function LevelXpSection({
     return undefined;
   }, [level]);
 
-  const capBreakdown = formatDailyXpCapBreakdown({
-    base: stats.xp_diario_cap_base,
-    bonus_nivel: stats.xp_diario_cap_bonus_nivel,
-    bonus_bestiario: stats.xp_diario_cap_bonus_bestiario,
-    bonus_conquista: stats.xp_diario_cap_bonus_conquista,
-    total: stats.xp_diario_limite,
-  });
-
-  const dailyPct =
-    stats.xp_diario_limite > 0
-      ? Math.min(100, Math.round((stats.xp_hoje / stats.xp_diario_limite) * 100))
-      : 0;
   const isMaxLevel = level >= MAX_ACCOUNT_LEVEL;
 
   return (
@@ -106,10 +93,6 @@ export function LevelXpSection({
               <li className="game-xp-section__chip game-xp-section__chip--today">
                 <span className="game-xp-section__chip-value">{stats.xp_hoje}</span>
                 <span className="game-xp-section__chip-label">XP hoje</span>
-              </li>
-              <li className="game-xp-section__chip game-xp-section__chip--cap">
-                <span className="game-xp-section__chip-value">{stats.xp_diario_limite}</span>
-                <span className="game-xp-section__chip-label">Max. diário</span>
               </li>
             </ul>
           </div>
@@ -151,26 +134,12 @@ export function LevelXpSection({
             <div>
               <p className="game-xp-section__panel-title">XP de hoje</p>
               <p className="game-xp-section__panel-desc">
-                {stats.xp_hoje} / {stats.xp_diario_limite} XP · {dailyPct}% do máx.
+                {stats.xp_hoje} XP ganhos hoje
               </p>
             </div>
-            <span
-              className={`game-xp-section__panel-badge${dailyPct >= 100 ? ' game-xp-section__panel-badge--full' : ''}`}
-            >
-              {dailyPct}%
-            </span>
           </div>
-          <XpBar
-            value={stats.xp_hoje}
-            max={stats.xp_diario_limite}
-            variant="daily"
-            pulseWhenFull
-            showValues={false}
-          />
-          <p className="game-xp-section__panel-hint game-xp-section__panel-hint--cap">
-            Máx.: {capBreakdown}
-          </p>
-          {dailyXpHint && <p className="game-xp-section__panel-hint">{dailyXpHint}</p>}
+          <p className="game-xp-section__panel-hint">O XP soma ao seu nível e permanece acumulado. Só o contador de hoje reinicia a cada dia.</p>
+          <p className="game-xp-section__panel-hint">A Meta de Atividade é separada: +{ACTIVITY_META_POINTS_PER_ACTIVITY} pts por atividade e +{QUICK_NOTE_META_POINTS} pts por Nota Rápida. {ACTIVITY_META_POINTS_TARGET} pts liberam o Presente Diário.</p>
         </article>
 
         {/* Dica de streak */}
@@ -182,15 +151,14 @@ export function LevelXpSection({
               <strong>
                 {stats.streak_atual} dia{stats.streak_atual !== 1 ? 's' : ''}
               </strong>{' '}
-              · mantenha treinando todo dia para continuar ganhando XP bônus
+              · uma ação válida no dia mantém sua sequência, inclusive em dias de descanso
             </span>
           </div>
         )}
 
         {showRulesLink && (
           <p className="game-xp-section__footnote">
-            Streak, conquistas e treino compartilham o mesmo máx. diário. Nível e conquistas
-            aumentam o máx. permanentemente.{' '}
+            Treinos, atividades e outras recompensas têm regras próprias.{' '}
             <Link to="/configuracoes#regras-xp" className="game-xp-section__link">
               Ver regras de XP
             </Link>

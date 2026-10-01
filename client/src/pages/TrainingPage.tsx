@@ -27,6 +27,7 @@ import {
 } from '@shared/ab-training-profile';
 import { isPlanIntensityOptionActive } from '@shared/ab-training-active-option';
 import { isEligibleAbdominalExercise } from '@shared/abdominal-training-catalog';
+import '@/components/training/training-polish.css';
 import type { AbTrainingIntensity } from '@shared/types';
 import { GameButton } from '@/components/ui/GameButton';
 import { GamePageHeader } from '@/components/ui/GamePageHeader';
@@ -41,7 +42,6 @@ import { resolveSelectedRepSchemeId } from '@/lib/user-dados';
 import { estimateWorkoutDurationSeconds } from '@/lib/workout-duration';
 import { createWorkoutSnapshot, webWorkoutSessionStorage } from '@/lib/workout-session-storage';
 import { actionHaptic } from '@/lib/platform/native-runtime';
-import { GoldenLeafIcon } from '@/components/ui/CurrencyIcon';
 import { formatWalletAmount } from '@/lib/format-wallet-amount';
 import { playClick, playPurchase, playSuccess } from '@/lib/sounds';
 import type {
@@ -160,7 +160,7 @@ export function TrainingPage() {
   const [draftQueue, setDraftQueue] = useState<WorkoutQueueItem[] | null>(null);
   const [builderQueue, setBuilderQueue] = useState<WorkoutQueueItem[]>([]);
   const [selectedBuilderWorkoutId, setSelectedBuilderWorkoutId] = useState<string | null>(null);
-  const [builderWorkoutName, setBuilderWorkoutName] = useState('Meu Treino');
+  const [builderWorkoutName, setBuilderWorkoutName] = useState('');
   const [configExerciseIndex, setConfigExerciseIndex] = useState<number | null>(null);
   const [swapExerciseIndex, setSwapExerciseIndex] = useState<number | null>(null);
   const [globalDescanso, setGlobalDescanso] = useState<number>(
@@ -896,28 +896,37 @@ export function TrainingPage() {
 
   const startNewSavedWorkout = async () => {
     playClick();
-    if (selectedBuilderWorkoutId && !(await confirmAction({
+    const editingHasChanges = selectedBuilderWorkout && (
+      builderWorkoutName.trim() !== selectedBuilderWorkout.nome ||
+      JSON.stringify(builderQueue) !== JSON.stringify(selectedBuilderWorkout.queue)
+    );
+    if (editingHasChanges && !(await confirmAction({
       title: 'Começar outro treino?',
       description: 'As alterações ainda não salvas neste treino serão descartadas.',
       confirmLabel: 'Começar outro',
       variant: 'destructive',
     }))) return;
+    if (!hasFreeSavedWorkoutSlot && !(await unlockSavedWorkoutSlot())) return;
+    if (!selectedBuilderWorkout && builderQueue.length > 0) return;
     setSelectedBuilderWorkoutId(null);
-    setBuilderWorkoutName('Meu Treino');
+    setBuilderWorkoutName('');
     setBuilderQueue([]);
     setCustomizedIndices(new Set());
   };
 
   const unlockSavedWorkoutSlot = async () => {
     const nextSlot = savedWorkoutSlots + 1;
-    if (nextSlot > 3 || purchasingWorkoutSlot) return;
-    playClick();
+    if (nextSlot > 3 || purchasingWorkoutSlot) return false;
+    if ((user?.gems ?? 0) < 1000) {
+      showGameToast(`Você precisa de ${formatWalletAmount(1000)} Folhas Douradas para outro slot.`, { variant: 'info' });
+      return false;
+    }
     if (!(await confirmAction({
       title: `Liberar o slot ${nextSlot}?`,
       description: `A compra custa ${formatWalletAmount(1000)} Folhas Douradas. O valor será descontado da sua carteira ao confirmar.`,
       confirmLabel: 'Desbloquear slot',
       variant: 'default',
-    }))) return;
+    }))) return false;
 
     setPurchasingWorkoutSlot(true);
     const idempotencyKey = workoutSlotPurchaseKey.current ?? createIdempotencyKey();
@@ -927,8 +936,10 @@ export function TrainingPage() {
       workoutSlotPurchaseKey.current = null;
       playPurchase();
       showGameToast(`Slot ${purchase.slot} liberado. Agora você pode salvar outro treino.`, { variant: 'success' });
+      return true;
     } catch (error) {
       showGameToast(getErrorMessage(error, 'Não foi possível liberar o slot de treino.'), { variant: 'error' });
+      return false;
     } finally {
       setPurchasingWorkoutSlot(false);
     }
@@ -998,7 +1009,7 @@ export function TrainingPage() {
   }, [presetFromUrl, scrollToSection]);
 
   const canSaveWorkout = builderQueue.length > 0;
-  const saveWorkoutDefaultName = selectedBuilderWorkout?.nome ?? (builderWorkoutName.trim() || 'Meu Treino');
+  const saveWorkoutDefaultName = builderWorkoutName.trim();
 
   const estimatedMinutes = useMemo(() => {
     if (activeQueue.length === 0) return null;
@@ -1135,7 +1146,7 @@ export function TrainingPage() {
           <div className={`builder-recommendation-actions${activeQueue.length > 0 && (selectedPreset || selectedSavedWorkout || selectedPlanWorkout) ? '' : ' builder-recommendation-actions--single'}`}>
             <GameButton variant="secondary" className="builder-recommendation-actions__button" onClick={beginCustomWorkout}>
               <SlidersHorizontal size={17} aria-hidden />
-              <span>Montar meu treino</span>
+              <span>Criar treino</span>
             </GameButton>
             {activeQueue.length > 0 && (selectedPreset || selectedSavedWorkout || selectedPlanWorkout) ? (
               <GameButton
@@ -1173,7 +1184,7 @@ export function TrainingPage() {
                     Tentar novamente
                   </GameButton>
                   <GameButton variant="secondary" className="min-h-[2.9rem] flex-1 basis-0" onClick={beginCustomWorkout}>
-                    Montar meu treino
+                    Criar treino
                   </GameButton>
                 </div>
               </div>
@@ -1300,7 +1311,7 @@ export function TrainingPage() {
           className="flex flex-col gap-5"
         >
           <div className="glass-card p-4">
-            <h3 className="game-section-title !mb-1">Meu Treino</h3>
+            <h3 className="game-section-title !mb-1">Criar treino</h3>
             <p className="text-xs font-semibold text-stone-500">
               Monte sua fila personalizada: busque exercícios, reordene e ajuste séries/repetições.
             </p>
@@ -1327,8 +1338,13 @@ export function TrainingPage() {
                 <h3 id="saved-workouts-title" className="game-section-title !mb-1">Treinos salvos</h3>
                 <p>{savedWorkouts.length} de {savedWorkoutSlots} slots ocupados · máximo de 3</p>
               </div>
-              {selectedBuilderWorkout && hasFreeSavedWorkoutSlot ? (
-                <button type="button" className="training-saved-workouts__new" onClick={() => void startNewSavedWorkout()}>
+              {savedWorkouts.length > 0 && savedWorkouts.length < 3 ? (
+                <button
+                  type="button"
+                  className="training-saved-workouts__new"
+                  disabled={purchasingWorkoutSlot}
+                  onClick={() => void startNewSavedWorkout()}
+                >
                   <Plus size={15} aria-hidden /> Novo treino
                 </button>
               ) : null}
@@ -1360,21 +1376,8 @@ export function TrainingPage() {
                 ))}
               </div>
             )}
-            {savedWorkoutSlots < 3 ? (
-              <div className="training-saved-workouts__upgrade">
-                <div>
-                  <strong>Mais espaço para treinar</strong>
-                  <small>Desbloqueie o slot {savedWorkoutSlots + 1} por {formatWalletAmount(1000)} Folhas Douradas.</small>
-                </div>
-                <button
-                  type="button"
-                  disabled={purchasingWorkoutSlot || (user?.gems ?? 0) < 1000}
-                  onClick={() => void unlockSavedWorkoutSlot()}
-                >
-                  <GoldenLeafIcon size={17} aria-hidden />
-                  {purchasingWorkoutSlot ? 'Liberando…' : `Desbloquear · ${formatWalletAmount(1000)}`}
-                </button>
-              </div>
+            {savedWorkouts.length >= 3 ? (
+              <p className="mt-3 text-xs font-semibold text-stone-500">Os 3 treinos estão preenchidos. Selecione um para editar.</p>
             ) : null}
           </section>
 
@@ -1481,6 +1484,8 @@ export function TrainingPage() {
           }
         }}
         onReady={() => {
+          setShowAbPlan(false);
+          setAbPlanEntryScreen('default');
           lastSyncedSuggestedRef.current = null;
           lastAppliedQueueKeyRef.current = '';
           setDraftQueue(null);

@@ -148,11 +148,13 @@ describe('HomeCelebrationHost', () => {
     expect(screen.getByText('7')).toBeInTheDocument();
 
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(1360);
+      await vi.advanceTimersByTimeAsync(680);
     });
     const fire = screen.getByTestId('fire-streak');
     const number = screen.getByText('8');
     expect(fire).toHaveAttribute('data-loop', 'false');
     expect(fire.compareDocumentPosition(number) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+    await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
+    expect(screen.queryByRole('status', { name: 'Sequência 8' })).not.toBeInTheDocument();
   });
 });

@@ -265,7 +265,12 @@ export const Foods = {
   },
 
   async visibleByNames(userId: string, names: string[]): Promise<FoodRecord[]> {
-    const folds = [...new Set(names.map(foldFoodName).filter(Boolean))].slice(0, 200);
+    // Initial catalog seeds kept hyphens in name_fold; new foods use normalized spaces.
+    const folds = [...new Set(names.flatMap((name) => [
+      foldFoodName(name),
+      name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+        .replace(/[^a-z0-9\s-]/g, ' ').replace(/\s+/g, ' ').trim(),
+    ]).filter(Boolean))].slice(0, 200);
     if (folds.length === 0) return [];
     const { data, error } = await getSupabase()
       .from('foods')

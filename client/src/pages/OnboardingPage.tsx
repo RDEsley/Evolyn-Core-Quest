@@ -26,7 +26,7 @@ const FEATURES = [
   { icon: Sparkles, title: 'Progresso visível', text: 'XP, níveis e recompensas a cada avanço.' },
   { icon: Flame, title: 'Streak', text: 'Um incentivo simples para voltar amanhã.' },
   { icon: Award, title: 'Conquistas', text: 'Marcos que celebram sua evolução.' },
-  { icon: Sprout, title: 'MyPlant', text: 'Uma nova companhia chegará em breve.' },
+  { icon: Sprout, title: 'MyPlant', text: 'Cuide da sua árvore, colha Folhas e avance na jornada.' },
 ];
 
 type Step = 'welcome' | 'notifications';

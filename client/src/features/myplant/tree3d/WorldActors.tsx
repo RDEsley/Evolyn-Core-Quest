@@ -70,16 +70,16 @@ export function MyPlantBeeActor({
         <boxGeometry args={[0.075, 0.018, 0.09]} />
         <meshBasicMaterial color="#fffbea" transparent opacity={0.72} depthWrite={false} />
       </mesh>
-      {pollenActive ? <PollenTrail seed={seed} animated={animated} /> : null}
+      {pollenActive ? <FallingPollen seed={seed} animated={animated} /> : null}
     </group>
   );
 }
 
-function PollenTrail({ seed, animated }: { seed: string; animated: boolean }) {
+function FallingPollen({ seed, animated }: { seed: string; animated: boolean }) {
   const meshRef = useRef<InstancedMesh>(null);
   const instance = useMemo(() => new Object3D(), []);
   const particles = useMemo(() => Array.from({ length: 6 }, (_, index) => ({
-    phase: ((stableHash(`${seed}:pollen:${index}`) % 1000) / 1000) * Math.PI * 2,
+    phase: (stableHash(`${seed}:pollen:${index}`) % 1000) / 1000,
     speed: 0.7 + index * 0.035,
   })), [seed]);
 
@@ -88,8 +88,9 @@ function PollenTrail({ seed, animated }: { seed: string; animated: boolean }) {
     if (!mesh) return;
     particles.forEach((particle, index) => {
       const time = (animated ? clock.elapsedTime : 0) * particle.speed + particle.phase;
-      instance.position.set(-0.2 - (time % 0.4), Math.sin(time * 1.8) * 0.055, Math.cos(time) * 0.08);
-      instance.scale.setScalar(0.018 + (index % 3) * 0.004);
+      const fall = time % 1;
+      instance.position.set(Math.sin(time * 3 + index) * 0.07, -0.07 - fall * 0.48, Math.cos(time * 2 + index) * 0.06);
+      instance.scale.setScalar((0.016 + (index % 3) * 0.003) * Math.sin(fall * Math.PI));
       instance.updateMatrix();
       mesh.setMatrixAt(index, instance.matrix);
     });

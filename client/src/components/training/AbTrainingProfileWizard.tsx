@@ -58,7 +58,7 @@ import type {
   ShopCatalogItem,
 } from '@/types';
 import { useAuth } from '@/hooks/useAuth';
-import { equipShopItem, getShop, updateAbTrainingProfileV2, updateMe } from '@/lib/api';
+import { equipShopItem, getShop, purchaseShopItem, updateAbTrainingProfileV2, updateMe } from '@/lib/api';
 import {
   actionHaptic,
   errorHaptic,
@@ -67,11 +67,16 @@ import {
 } from '@/lib/platform/native-runtime';
 import { Modal } from '@/components/ui/Modal';
 import { GameButton } from '@/components/ui/GameButton';
+import { PurchaseConfirmDialog } from '@/components/shop/PurchaseConfirmDialog';
+import { GameLeafIcon } from '@/components/ui/CurrencyIcon';
 import { showGameToast } from '@/lib/game-toast';
+import { getErrorMessage } from '@/lib/api-errors';
+import { formatWalletAmount } from '@/lib/format-wallet-amount';
+import { emitWalletChanged } from '@/lib/wallet-events';
 import { LottieView } from '@/components/ui/LottieView';
 import { useLottieAsset } from '@/hooks/useLottieAsset';
 import { BrandMark } from '@/components/brand/BrandMark';
-import { getSfxPack, previewSfxPack, restoreSfxPack, setSfxPack, setSoundSettings } from '@/lib/sounds';
+import { getSfxPack, playPurchase, previewSfxPack, restoreSfxPack, setSfxPack, setSoundSettings } from '@/lib/sounds';
 import {
   buildAudioPreferenciasPatch,
   resolveAudioVolumes,
@@ -81,6 +86,7 @@ import {
   reminderPermissionHint,
   useEnsureReminderPermission,
 } from '@/hooks/useEnsureReminderPermission';
+import './training-polish.css';
 
 type FieldTipKey = AbCustomControlKey;
 
@@ -265,6 +271,10 @@ export function AbTrainingProfileWizard({
     firstVisit ? emptyDraft() : draftFromProfile(user),
   );
   const [soundOptions, setSoundOptions] = useState<ShopCatalogItem[] | null>(null);
+  const [soundBalance, setSoundBalance] = useState<number | null>(null);
+  const [purchaseSound, setPurchaseSound] = useState<ShopCatalogItem | null>(null);
+  const [buyingSound, setBuyingSound] = useState(false);
+  const soundPurchaseInFlight = useRef(false);
   const [selectedSoundId, setSelectedSoundId] = useState<string | null>(
     firstVisit ? null : (user?.cosmeticos?.som_equipado ?? 'som_classico'),
   );
@@ -320,10 +330,14 @@ export function AbTrainingProfileWizard({
     setAudioVolumes(resolveAudioVolumes(user?.preferencias));
     setHint(null);
     setLeafBurst(0);
+    setPurchaseSound(null);
     let cancelled = false;
     getShop()
       .then((shop) => {
-        if (!cancelled) setSoundOptions(shop.sons);
+        if (!cancelled) {
+          setSoundOptions(shop.sons);
+          setSoundBalance(shop.abdoria);
+        }
       })
       .catch(() => {
         if (!cancelled) setSoundOptions([]);
@@ -384,6 +398,36 @@ export function AbTrainingProfileWizard({
     void previewSfxPack(item.id);
   };
 
+  const buySoundPack = async () => {
+    const item = purchaseSound;
+    if (!item || !item.pode_comprar || soundPurchaseInFlight.current) return;
+    soundPurchaseInFlight.current = true;
+    setBuyingSound(true);
+    try {
+      const result = await purchaseShopItem(item.id);
+      applyUser(result.user);
+      if (result.wallet_event) emitWalletChanged(result.wallet_event);
+      playPurchase();
+      const unlocked = { ...item, desbloqueada: true, pode_comprar: false };
+      setSoundOptions((current) => current?.map((entry) => entry.id === item.id ? unlocked : entry) ?? [unlocked]);
+      setPurchaseSound(null);
+      selectSoundPack(unlocked);
+      showGameToast(`${item.nome} desbloqueado.`, { variant: 'success' });
+      try {
+        const shop = await getShop();
+        setSoundOptions(shop.sons);
+        setSoundBalance(shop.abdoria);
+      } catch {
+        // The confirmed purchase remains available if the catalog refresh fails.
+      }
+    } catch (error) {
+      showGameToast(getErrorMessage(error, 'Não foi possível desbloquear o pacote.'), { variant: 'error' });
+    } finally {
+      soundPurchaseInFlight.current = false;
+      setBuyingSound(false);
+    }
+  };
+
   const profilePreview = toProfile(draft, user?.ab_training_profile_v2 ?? null);
   const choose = (update: Partial<WizardDraft>) => {
     void selectionHaptic();
@@ -431,6 +475,7 @@ export function AbTrainingProfileWizard({
   }, [soundOptions, user?.cosmeticos?.som_equipado]);
 
   const close = () => {
+    if (saving || soundPurchaseInFlight.current) return;
     restoreSfxPack(originalPack.current);
     onClose?.();
   };
@@ -462,8 +507,8 @@ export function AbTrainingProfileWizard({
       applyUser(updated);
       await successHaptic();
       showGameToast('Plano de core atualizado.', { variant: 'success' });
-      onReady?.();
-      onClose?.();
+      if (onReady) onReady();
+      else onClose?.();
     } catch {
       showGameToast('Não foi possível salvar seu plano.', { variant: 'error' });
     } finally {
@@ -512,9 +557,10 @@ export function AbTrainingProfileWizard({
         open={open}
         onClose={close}
         labelledBy="ab-plan-title"
-        overlayClassName="ab-plan-wizard-overlay"
+        overlayClassName={`ab-plan-wizard-overlay${firstVisit ? ' ab-plan-wizard-overlay--setup' : ''}`}
         panelClassName="ab-plan-wizard"
-        lockScroll={false}
+        disableDismiss={saving || buyingSound}
+        lockScroll={Boolean(firstVisit)}
         trapFocus={false}
         autoFocus={false}
       >
@@ -735,7 +781,7 @@ export function AbTrainingProfileWizard({
                     <p className="ab-plan-helper">
                       Isso ajusta a seleção de exercícios. A intensidade escolhida é uma preferência para hoje.
                     </p>
-                    <div className="ab-plan-days" aria-label="Experiência de treino">
+                    <div className="ab-plan-experience__options" aria-label="Experiência de treino">
                       {([
                         ['iniciante', 'Estou começando'],
                         ['intermediario', 'Já tenho prática'],
@@ -747,7 +793,7 @@ export function AbTrainingProfileWizard({
                           aria-pressed={draft.experience === experience}
                           onClick={() => choose({ experience })}
                         >
-                          {label}
+                          <span>{label}</span>
                           {draft.experience === experience && <Check size={13} aria-hidden />}
                         </motion.button>
                       ))}
@@ -881,26 +927,39 @@ export function AbTrainingProfileWizard({
                       {sortedSounds.map((item) => {
                         const selected = selectedSoundId === item.id;
                         return (
-                          <button
-                            type="button"
-                            role="radio"
-                            aria-checked={selected}
-                            aria-disabled={!item.desbloqueada}
-                            key={item.id}
-                            className={`${selected ? 'is-selected' : ''}${!item.desbloqueada ? ' is-locked' : ''}`}
-                            onClick={() => selectSoundPack(item)}
-                          >
-                            <span className="ab-plan-sound-option__icon">
-                              {item.desbloqueada ? <Music2 size={16} aria-hidden /> : <Lock size={14} aria-hidden />}
-                            </span>
-                            <span className="ab-plan-sound-option__copy">
-                              <strong>{item.nome}</strong>
-                              <small>{item.desbloqueada ? item.descricao : item.unlock_label}</small>
-                            </span>
-                            <span className="ab-plan-sound-option__status">
-                              {selected ? <Check size={14} aria-hidden /> : <Volume2 size={14} aria-hidden />}
-                            </span>
-                          </button>
+                          <div key={item.id} className="ab-plan-sound-item">
+                            <button
+                              type="button"
+                              role="radio"
+                              aria-checked={selected}
+                              aria-disabled={!item.desbloqueada}
+                              className={`ab-plan-sound-option${selected ? ' is-selected' : ''}${!item.desbloqueada ? ' is-locked' : ''}`}
+                              onClick={() => selectSoundPack(item)}
+                            >
+                              <span className="ab-plan-sound-option__icon">
+                                {item.desbloqueada ? <Music2 size={16} aria-hidden /> : <Lock size={14} aria-hidden />}
+                              </span>
+                              <span className="ab-plan-sound-option__copy">
+                                <strong>{item.nome}</strong>
+                                <small>{item.desbloqueada ? item.descricao : item.unlock_label}</small>
+                              </span>
+                              <span className="ab-plan-sound-option__status">
+                                {selected ? <Check size={14} aria-hidden /> : <Volume2 size={14} aria-hidden />}
+                              </span>
+                            </button>
+                            {!item.desbloqueada && item.pode_comprar && item.unlock.tipo === 'moedas' ? (
+                              <GameButton
+                                variant="secondary"
+                                className="ab-plan-sound-item__buy"
+                                disabled={buyingSound}
+                                aria-label={`Comprar ${item.nome} por ${formatWalletAmount(item.unlock.preco_moedas ?? 0)} Folhas`}
+                                onClick={() => setPurchaseSound(item)}
+                              >
+                                <GameLeafIcon size={16} aria-hidden />
+                                {formatWalletAmount(item.unlock.preco_moedas ?? 0)}
+                              </GameButton>
+                            ) : null}
+                          </div>
                         );
                       })}
                     </div>
@@ -1104,6 +1163,19 @@ export function AbTrainingProfileWizard({
           </>
         )}
       </Modal>
+      <PurchaseConfirmDialog
+        open={purchaseSound != null}
+        details={purchaseSound ? {
+          itemName: purchaseSound.nome,
+          itemDescription: 'Desbloqueia este pacote de sons para todo o app.',
+          priceLabel: `${formatWalletAmount(purchaseSound.unlock.preco_moedas ?? 0)} Folhas`,
+          balanceHint: soundBalance == null ? undefined : `Seu saldo: ${formatWalletAmount(soundBalance)} Folhas`,
+        } : null}
+        busy={buyingSound}
+        confirmLabel="Desbloquear"
+        onConfirm={() => void buySoundPack()}
+        onCancel={() => { if (!buyingSound) setPurchaseSound(null); }}
+      />
       <Modal
         open={fieldTip != null}
         onClose={() => setFieldTip(null)}

@@ -1,8 +1,10 @@
-export const BEE_BOOST_DURATION_MS = 15 * 60 * 1000;
+import { MYPLANT_FREE_BOOST_MULTIPLIER, MYPLANT_FREE_BOOST_SECONDS } from '@shared/myplant';
+
+export const BEE_BOOST_DURATION_MS = MYPLANT_FREE_BOOST_SECONDS * 1000;
 export const BUTTERFLY_BOOST_DURATION_MS = 5 * 60 * 1000;
 export const BUTTERFLY_CHECK_MS = 15 * 60 * 60 * 1000;
 export const BEE_BOOST_CHANGED_EVENT = 'evolyn:myplant-bee-boost-changed';
-export const BEE_BOOST_MULTIPLIER = 3;
+export const BEE_BOOST_MULTIPLIER = MYPLANT_FREE_BOOST_MULTIPLIER;
 
 /** Boosts are owned by the API. This helper only derives presentation state. */
 export function getBeeBoostRemainingMs(boostUntil: string | number | null | undefined, now = Date.now()): number {

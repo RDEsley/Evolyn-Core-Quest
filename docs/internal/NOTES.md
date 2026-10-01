@@ -285,8 +285,8 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
 ## MyPlant V6 — economia de boosts
 
 - A geração passiva, o boost da Abelha e a oportunidade/claim da Borboleta são resolvidos pelo servidor em `plant_boost_state` e RPCs atômicas. O cliente só deriva o contador a partir de `boost_until`.
-- A primeira ativação diária da Abelha concede 15 minutos; rewarded ads ficam feature-gated até existir um provider/verificador real. Nenhum booleano do cliente concede recompensa.
-- Durante o boost, a produção é 3× e a chance de Folha Dourada é 3% (base 1% fora do boost). Folhas Douradas pendentes ficam no `plant_passive_wallet` e são creditadas pela mesma RPC econômica do restante da carteira.
+- A primeira ativação diária da Abelha concede 2× por 15 minutos. Anúncios preparados para 3× por 5 minutos, no máximo 3/dia, ficam indisponíveis até existir um provedor/verificador real; nenhum booleano do cliente concede recompensa.
+- O multiplicador de cada ativação é persistido em `boost_multiplier`; ativações anteriores preservam 3×. Chance dourada permanece 1%, sem bônus de boost. Folhas pendentes comuns/douradas são individualizadas em `plant_pending_leaves` e creditadas pela RPC econômica existente.
 - A Borboleta mantém janela de aproximadamente 15 horas e chance de 10% por oportunidade, sem limite diário artificial; o claim server-side adiciona 5 minutos e é idempotente entre abas.
 - Saldo passivo existente antes da migration V6 permanece comum; não há reroll retroativo. Claims preservam as chaves de idempotência.
 

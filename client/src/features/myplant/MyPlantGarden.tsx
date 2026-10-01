@@ -1,4 +1,4 @@
-import { Backpack, Camera, Droplets, LoaderCircle, Palette, Share2, Sprout } from 'lucide-react';
+import { Backpack, Camera, Droplets, LoaderCircle, Palette, Pencil, Share2, Sprout } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
@@ -105,7 +105,7 @@ export function MyPlantGarden(props: Props) {
   const previewButterflyAvailable = previewOnly && preview.butterflyAvailable === true;
   const butterflyDisabled = props.boostActionBusy || (previewOnly && !previewButterflyAvailable);
   const shownBoost = previewOnly && preview.beeBoostActive !== null
-    ? { ...props.snapshot.boost, active: boostActive, boost_until: boostActive ? preview.beeBoostUntil : null }
+    ? { ...props.snapshot.boost, active: boostActive, multiplier: boostActive ? 3 : 1, boost_until: boostActive ? preview.beeBoostUntil : null }
     : props.snapshot.boost;
   const waterProgress = preview.hydrationProgress ?? props.waterProgress;
   useEffect(() => {
@@ -177,9 +177,9 @@ export function MyPlantGarden(props: Props) {
       <Link to="/myplant/customize" className="myplant-hud" aria-label={`Editar nome e frases de ${props.snapshot.display_name}`} onClick={playClick}>
         <span className="myplant-hud__avatar" aria-hidden><Sprout strokeWidth={2.6} /></span>
         <span className="myplant-hud__identity">
-          <span><Sprout size={12} aria-hidden /> MyPlant · Dia {props.growthDay} de 30</span>
+          <span><Sprout size={12} aria-hidden /> MyPlant</span>
           <h1 id="myplant-title">{props.snapshot.display_name}</h1>
-          <div className="myplant-hud__meta"><span>{props.ageLabel}</span>{props.previewActive ? <b>Prévia admin · Dia {props.growthDay}</b> : null}{preview.pendingEvolution ? <b>evolução pendente</b> : null}</div>
+          <div className="myplant-hud__meta"><span>{props.ageLabel}</span><b>{props.growthDay}/30 dias de cuidado</b>{props.previewActive ? <b>Prévia admin</b> : null}{preview.pendingEvolution ? <b>evolução pendente</b> : null}</div>
           <div className="myplant-hud__water-row">
             <Droplets aria-hidden strokeWidth={2.75} />
             <b>
@@ -200,6 +200,7 @@ export function MyPlantGarden(props: Props) {
             <strong>{percent}%</strong>
           </div>
         </span>
+        <Pencil className="myplant-hud__edit" size={14} aria-hidden />
       </Link>
 
       <MyPlantScene

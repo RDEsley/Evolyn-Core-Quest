@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { ChevronLeft, ChevronRight, X, type LucideIcon } from 'lucide-react';
 import { GameButton } from '@/components/ui/GameButton';
+import { Modal } from '@/components/ui/Modal';
 import { playClick, playCompleteSet } from '@/lib/sounds';
 
 export interface TutorialSlide {
@@ -29,6 +30,7 @@ export function TutorialOverlay({
   dismissible = true,
 }: Props) {
   const [step, setStep] = useState(0);
+  const reduceMotion = useReducedMotion();
 
   useEffect(() => {
     if (open) setStep(0);
@@ -57,20 +59,16 @@ export function TutorialOverlay({
   };
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-stone-900/50 p-4 backdrop-blur-sm">
+    <Modal open={open} onClose={onClose} disableDismiss={!dismissible} variant="bare" overlayClassName="!z-[100]" panelClassName="w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-3xl" labelledBy={`tutorial-title-${step}`} describedBy={`tutorial-body-${step}`}>
       <motion.div
-        initial={{ scale: 0.9 }}
+        initial={reduceMotion ? false : { scale: 0.9 }}
         animate={{ scale: 1 }}
         className="glass-panel-strong relative w-full max-w-md rounded-3xl p-6"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={`tutorial-title-${step}`}
-        aria-describedby={`tutorial-body-${step}`}
       >
         {dismissible && (
           <button
             type="button"
-            onClick={onClose}
+            onClick={() => { playClick(); onClose(); }}
             aria-label="Fechar tutorial"
             className="absolute right-3 top-3 inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-stone-400 hover:bg-stone-100 hover:text-stone-600"
           >
@@ -80,9 +78,9 @@ export function TutorialOverlay({
         <AnimatePresence mode="wait">
           <motion.div
             key={step}
-            initial={{ opacity: 0, x: 20 }}
+            initial={reduceMotion ? false : { opacity: 0, x: 20 }}
             animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -20 }}
+            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, x: -20 }}
           >
             <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-600">
               <Icon size={28} />
@@ -114,7 +112,7 @@ export function TutorialOverlay({
             disabled={step === 0}
             onClick={prev}
             aria-label="Passo anterior"
-            className="cursor-pointer text-stone-500 disabled:opacity-30"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-full cursor-pointer text-stone-500 disabled:opacity-30"
           >
             <ChevronLeft size={24} />
           </button>
@@ -128,13 +126,13 @@ export function TutorialOverlay({
               type="button"
               onClick={next}
               aria-label="Próximo passo"
-              className="cursor-pointer text-stone-500 hover:text-stone-700"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-full cursor-pointer text-stone-500 hover:text-stone-700"
             >
               <ChevronRight size={24} />
             </button>
           )}
         </div>
       </motion.div>
-    </div>
+    </Modal>
   );
 }

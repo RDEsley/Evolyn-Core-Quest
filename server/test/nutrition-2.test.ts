@@ -162,6 +162,61 @@ describe('recommended meal plan meal_type hard rules', () => {
     expect(summary.calorie_target).toBe(2000);
     expect(summary.plan_vs_target_pct).toBeNull();
   });
+
+  it.each(['vegetarian', 'vegan', 'lactose_free'] as const)('respects %s in pinned/fallback and swapped suggestions', (diet_style) => {
+    const blocked = diet_style === 'vegan'
+      ? /ovo|frango|peru|atum|carne|peixe|presunto|leite|iogurte|queijo|whey|mingau/i
+      : diet_style === 'vegetarian'
+        ? /frango|peru|atum|carne|peixe|presunto/i
+        : /leite|iogurte|queijo|whey|mingau/i;
+    for (let nonce = 0; nonce < 30; nonce += 1) {
+      for (const meal of ['breakfast', 'lunch', 'snack', 'dinner', 'supper'] as const) {
+        const input = { goal: 'gain' as const, remaining, diet_style, planned_slots: [meal], pins: { [meal]: ['Pão integral'] }, userId: 'diet-qa', dayKey: '2026-10-01', swap_nonce: { [meal]: nonce } };
+        const [suggestion] = buildRecommendedMealPlan(input);
+        expect(suggestion!.foods.every((food) => !blocked.test(food.name))).toBe(true);
+        const swapped = swapMealPlanFood(suggestion!, input);
+        expect(swapped.foods.every((food) => !blocked.test(food.name))).toBe(true);
+      }
+    }
+  });
+
+  it('uses exact catalog names and one serving for automatic recommendations', () => {
+    const catalog = [
+      { id: 'oats', name: 'Aveia em flocos', name_fold: 'aveia em flocos', calories: 118, protein_g: 4.2, carbs_g: 20, fat_g: 2.3 },
+      { id: 'banana', name: 'Banana prata', name_fold: 'banana prata', calories: 98, protein_g: 1.3, carbs_g: 26, fat_g: .1 },
+      { id: 'peanut', name: 'Pasta de amendoim', name_fold: 'pasta de amendoim', calories: 90, protein_g: 3, carbs_g: 3, fat_g: 8 },
+    ].map((food) => ({ ...food, owner_user_id: null, source: 'global' as const, emoji: null, brand: null, serving_description: '1 porção', serving_grams: 30, fiber_g: null, sodium_mg: null, verified: true, archived_at: null, created_at: '', updated_at: '' }));
+    let breakfast = buildRecommendedMealPlan({ goal: 'gain', remaining, diet_style: 'vegan', planned_slots: ['breakfast'], userId: 'qa' });
+    for (let nonce = 0; nonce < 20 && !breakfast[0]!.foods.some((food) => food.name === 'Aveia em flocos'); nonce += 1) {
+      breakfast = buildRecommendedMealPlan({ goal: 'gain', remaining, diet_style: 'vegan', planned_slots: ['breakfast'], userId: 'qa', swap_nonce: { breakfast: nonce } });
+    }
+    expect(breakfast[0]!.foods.map((food) => food.name)).toEqual(['Aveia em flocos', 'Banana prata', 'Pasta de amendoim']);
+    const [resolved] = enrichMealPlanWithCatalog(breakfast, catalog);
+    expect(resolved!.foods.every((food) => food.food_id && food.resolved_quantity === 1)).toBe(true);
+    expect(resolved!.macros).toMatchObject({ calories: 306, known: true });
+  });
+
+  it.each([
+    { label: 'avoided banana', preferences: { avoid_foods: ['banana'] }, blocked: /banana/i },
+    { label: 'gluten allergy', preferences: { allergies: ['glúten'] }, blocked: /granola|pão|macarrão|trigo/i },
+  ])('filters $label after resolving prepared dish names', ({ preferences, blocked }) => {
+    for (let nonce = 0; nonce < 30; nonce += 1) {
+      const input = {
+        goal: 'maintain' as const,
+        remaining,
+        planned_slots: ['supper' as const],
+        userId: 'restriction-qa',
+        dayKey: '2026-10-01',
+        swap_nonce: { supper: nonce },
+        ...preferences,
+      };
+      const [suggestion] = buildRecommendedMealPlan(input);
+      expect(suggestion!.foods.length).toBeGreaterThan(0);
+      expect(suggestion!.foods.every((food) => !blocked.test(food.name))).toBe(true);
+      const swapped = swapMealPlanFood(suggestion!, input);
+      expect(swapped.foods.every((food) => !blocked.test(food.name))).toBe(true);
+    }
+  });
 });
 
 describe('recommended meal plan pin/swap', () => {
@@ -428,6 +483,14 @@ describe('nutrition plan macro provenance', () => {
     }], [catalogFood]);
     expect(pending?.foods[0]).toMatchObject({ food_id: null, resolved_quantity: null, macros: null });
     expect(pending?.macros.known).toBe(false);
+  });
+
+  it('resolves exact legacy catalog names that stored a hyphenated name_fold', () => {
+    const [resolved] = enrichMealPlanWithCatalog([{
+      ...basePlan, slot_id: 'planned:lunch', foods: [{ name: 'Batata-doce cozida', pinned: false }],
+    }], [{ ...catalogFood, id: 'sweet-potato', name: 'Batata-doce cozida', name_fold: 'batata-doce cozida' }]);
+    expect(resolved?.foods[0]).toMatchObject({ food_id: 'sweet-potato', resolved_quantity: 1 });
+    expect(resolved?.macros.known).toBe(true);
   });
 });
 

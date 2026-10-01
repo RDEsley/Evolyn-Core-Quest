@@ -71,7 +71,7 @@ describe('nutrition batch idempotency contract', () => {
     expect(component).toContain('setEditLines(lines)');
     expect(component).toContain('setEditingMeal(key)');
     expect(component).toContain('onClick={() => { playClick(); void openEditor(meal); }}');
-    expect(component).toContain('Revise os alimentos sem correspondência tocando neles antes de registrar.');
+    expect(component).toContain('Toque no alimento pendente para escolher uma opção do catálogo.');
     expect(component).toContain("typeof quantity !== 'number'");
     expect(component).toContain('!Number.isFinite(quantity)');
     expect(component).toContain('quantity <= 0');

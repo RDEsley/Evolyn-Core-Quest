@@ -145,6 +145,24 @@ describe('balance suggestions', () => {
     const b = balanceSuggestions(input);
     expect(a.map((t) => t.message)).toEqual(b.map((t) => t.message));
   });
+
+  it('keeps food and recipe tips compatible with vegan and combined restrictions', () => {
+    for (let seed = 0; seed < 25; seed += 1) {
+      const veganTips = balanceSuggestions({
+        goal: 'gain', remaining: { calories: 800, protein_g: 50, carbs_g: 80, fat_g: 25 },
+        diet_style: 'vegan', userId: `diet-${seed}`, dayKey: '2026-10-01',
+      });
+      const hints = veganTips.flatMap((tip) => [...tip.foodHints, tip.recipeHint ?? '']).join(' ');
+      expect(hints).not.toMatch(/ovo|frango|peru|atum|carne|peixe|leite|iogurte|queijo/i);
+
+      const restrictedTips = balanceSuggestions({
+        goal: 'gain', remaining: { calories: 800, protein_g: 50, carbs_g: 80, fat_g: 25 },
+        vegetarian: true, lactose_free: true, userId: `diet-${seed}`, dayKey: '2026-10-01',
+      });
+      const restricted = restrictedTips.flatMap((tip) => [...tip.foodHints, tip.recipeHint ?? '']).join(' ');
+      expect(restricted).not.toMatch(/frango|peru|atum|carne|peixe|leite|iogurte|queijo/i);
+    }
+  });
 });
 
 describe('nutrition weight progression', () => {
