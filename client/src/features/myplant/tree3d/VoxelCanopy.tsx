@@ -38,9 +38,9 @@ export function VoxelCanopy({ leaves, clusters, colors, quality, sprouting = fal
   return (
     <group>
       {clusters.map((cluster) => (
-        <mesh key={`${cluster.id}-heart`} position={cluster.center} scale={[cluster.radius * 1.02, cluster.radius * 0.72, cluster.radius * 0.92]}>
-          <icosahedronGeometry args={[1, 0]} />
-          <meshStandardMaterial color={colors[1]} flatShading roughness={0.88} />
+        <mesh key={`${cluster.id}-heart`} position={cluster.center} scale={[cluster.radius * 1.02, cluster.radius * 0.82, cluster.radius * 0.92]}>
+          <dodecahedronGeometry args={[1, 0]} />
+          <meshStandardMaterial color={colors[1]} roughness={0.88} />
         </mesh>
       ))}
       {sprouting && clusters[0] ? [-1, 1].map((direction) => {
@@ -53,8 +53,8 @@ export function VoxelCanopy({ leaves, clusters, colors, quality, sprouting = fal
             rotation={[0, 0, direction * 0.38]}
             scale={[radius * 1.35, radius * 0.34, radius * 0.58]}
           >
-            <octahedronGeometry args={[1, 0]} />
-            <meshStandardMaterial color={colors[direction < 0 ? 0 : 2]} flatShading roughness={0.84} />
+            <dodecahedronGeometry args={[1, 0]} />
+            <meshStandardMaterial color={colors[direction < 0 ? 0 : 2]} roughness={0.84} />
           </mesh>
         );
       }) : null}

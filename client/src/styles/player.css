@@ -79,6 +79,7 @@
 .game-player-mini-player__track {
   display: grid;
   min-width: 0;
+  min-height: 2.75rem;
   flex: 1;
   gap: 0.05rem;
   overflow: hidden;
@@ -107,9 +108,9 @@
 
 .game-player-mini-player__control {
   display: grid;
-  width: 2.5rem;
-  height: 2.5rem;
-  flex: 0 0 2.5rem;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: 0 0 2.75rem;
   place-items: center;
   border: 1px solid #b9dfcc;
   border-radius: 0.85rem;
@@ -125,6 +126,11 @@
 
 .game-player-mini-player__control:not(:disabled):active {
   transform: translateY(1px);
+}
+
+.game-player-mini-player button:focus-visible {
+  outline: 3px solid rgb(16 185 129 / 35%);
+  outline-offset: 2px;
 }
 
 /* Activity player choice list. */

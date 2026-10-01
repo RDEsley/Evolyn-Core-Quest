@@ -177,7 +177,6 @@ export function MyPlantGarden(props: Props) {
       <Link to="/myplant/customize" className="myplant-hud" aria-label={`Editar nome e frases de ${props.snapshot.display_name}`} onClick={playClick}>
         <span className="myplant-hud__avatar" aria-hidden><Sprout strokeWidth={2.6} /></span>
         <span className="myplant-hud__identity">
-          <span><Sprout size={12} aria-hidden /> MyPlant</span>
           <h1 id="myplant-title">{props.snapshot.display_name}</h1>
           <div className="myplant-hud__meta"><span>{props.ageLabel}</span><b>{props.growthDay}/30 dias de cuidado</b>{props.previewActive ? <b>Prévia admin</b> : null}{preview.pendingEvolution ? <b>evolução pendente</b> : null}</div>
           <div className="myplant-hud__water-row">

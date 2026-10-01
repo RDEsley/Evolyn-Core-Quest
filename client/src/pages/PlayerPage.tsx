@@ -155,10 +155,11 @@ export function PlayerPage() {
   );
   const trainingMusicActive =
     Boolean(workout) && !showOverview && phase !== 'done' && !recoveringWorkout;
+  const musicVolume = authUser?.preferencias?.music_volume ?? authUser?.preferencias?.sfx_volume ?? 0.7;
   const trainingMusic = useTrainingMusic(
     trainingMusicActive,
-    authUser?.preferencias?.music_volume ?? authUser?.preferencias?.sfx_volume ?? 0.7,
-    authUser?.preferencias?.som_habilitado ?? true,
+    musicVolume,
+    !muted,
   );
   /** 3, 2, 1 antes de um exercício de tempo começar; null = sem contagem rolando. */
   const [countdownValue, setCountdownValue] = useState<number | null>(null);
@@ -216,7 +217,6 @@ export function PlayerPage() {
       if (!prefs) return;
       void updateMe({
         preferencias: {
-          ...prefs,
           som_habilitado: !mutedRef.current,
           contagem_regressiva_habilitada: countdownEnabledRef.current,
         },
@@ -811,8 +811,8 @@ export function PlayerPage() {
       <PreWorkoutOverview
         workout={workout}
         intensityLabel={intensityLabel}
-        soundEnabled={authUser?.preferencias?.som_habilitado ?? true}
-        musicVolume={authUser?.preferencias?.music_volume ?? authUser?.preferencias?.sfx_volume ?? 0.7}
+        soundEnabled={!muted}
+        musicVolume={musicVolume}
         onStart={() => {
           setShowOverview(false);
           setPaused(false);
@@ -980,13 +980,12 @@ export function PlayerPage() {
             type="button"
             className="game-player-mini-player__track"
             onClick={() => setShowMusicSheet(true)}
-            disabled={!trainingMusic.available}
             aria-label={trainingMusic.currentLabel
               ? `Abrir playlist. Faixa atual: ${trainingMusic.currentLabel}`
               : 'Abrir playlist do treino'}
           >
             <span className="game-player-mini-player__eyebrow">MÚSICA DO TREINO</span>
-            <strong>{trainingMusic.currentLabel ?? (trainingMusic.available ? 'Escolher faixa' : 'Indisponível')}</strong>
+            <strong>{trainingMusic.currentLabel ?? (trainingMusic.available ? 'Escolher faixa' : 'Gerenciar playlist')}</strong>
           </button>
           <button
             type="button"
@@ -997,8 +996,8 @@ export function PlayerPage() {
             }}
             disabled={
               !trainingMusic.available ||
-              !(authUser?.preferencias?.som_habilitado ?? true) ||
-              (authUser?.preferencias?.music_volume ?? authUser?.preferencias?.sfx_volume ?? 0.7) <= 0
+              muted ||
+              musicVolume <= 0
             }
             aria-label={trainingMusic.playing ? 'Pausar música do treino' : trainingMusic.muted ? 'Tocar música do treino' : 'Retomar música do treino'}
           >
@@ -1010,7 +1009,6 @@ export function PlayerPage() {
             type="button"
             className="game-player-mini-player__control game-player-mini-player__control--list"
             onClick={() => setShowMusicSheet(true)}
-            disabled={!trainingMusic.available}
             aria-label="Abrir playlist completa"
           >
             <ListMusic size={17} aria-hidden />
@@ -1413,8 +1411,8 @@ export function PlayerPage() {
           <TrainingPlaylistSheet
             open
             onClose={() => setShowMusicSheet(false)}
-            soundEnabled={authUser?.preferencias?.som_habilitado ?? true}
-            musicVolume={authUser?.preferencias?.music_volume ?? authUser?.preferencias?.sfx_volume ?? 0.7}
+            soundEnabled={!muted}
+            musicVolume={musicVolume}
             playback={trainingMusic}
           />
         )}

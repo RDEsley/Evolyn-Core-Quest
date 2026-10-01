@@ -1,11 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { CheckCircle2, ChevronRight, Flame, Gift, Moon, Sprout, Sun, TrendingUp, Zap } from 'lucide-react';
+import { CheckCircle2, Flame, Gift, Moon, Sprout, Sun, TrendingUp, Zap } from 'lucide-react';
 import { countDaySummaryActions } from '@shared/home/day-summary-actions';
 import { getHourSaoPaulo } from '@shared/utils/timezone';
 import { ACTIVITY_META_POINTS_TARGET } from '@shared/economy/activity-xp';
 import type { DaySnapshot } from '@/lib/api/day';
-import { playClick } from '@/lib/sounds';
 
 type DaySummaryTone = 'morning' | 'pending' | 'risk' | 'first_action' | 'progressing' | 'secured' | 'meta_full';
 
@@ -129,13 +127,6 @@ export function DaySummary({
   );
   const copy = buildCopy(tone, actionsDone, treinoHoje, giftReady, activityPoints);
   const ToneIcon = TONE_ICON[tone];
-  const nextAction = day?.next_up.find((entry) => entry.kind !== 'rest' && entry.kind !== 'review');
-  const action = giftReady
-    ? { href: '/atividades?focus=presente-diario', label: 'Abrir presente' }
-    : nextAction
-      ? { href: nextAction.href, label: nextAction.cta || 'Próximo passo' }
-      : { href: '/atividades', label: 'Ver atividades' };
-
   return (
     <section className={`day-summary glass-card day-summary--${tone}`} aria-live="polite">
       <div className="day-summary__ambient" aria-hidden />
@@ -150,9 +141,6 @@ export function DaySummary({
           <span><Flame size={13} aria-hidden />{streak} {streak === 1 ? 'dia' : 'dias'} de sequência</span>
           <span><Zap size={13} aria-hidden />{xpHoje} XP hoje</span>
         </div>
-        <Link className="day-summary__action" to={action.href} onClick={() => playClick()}>
-          {action.label}<ChevronRight size={15} aria-hidden />
-        </Link>
       </div>
       {activityPoints > 0 && (
         <p className="day-summary__points">Meta de Atividade <strong>{Math.min(activityTarget, activityPoints)}/{activityTarget} pontos</strong></p>

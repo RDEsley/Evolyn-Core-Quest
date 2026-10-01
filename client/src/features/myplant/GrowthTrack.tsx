@@ -36,7 +36,6 @@ export function GrowthTrack({ growthDay, plantAgeLabel, rewards, claimingDay, on
       <div className="myplant-growth-panel__meter" role="progressbar" aria-label="Jornada de cuidado" aria-valuemin={0} aria-valuemax={30} aria-valuenow={growthDay}>
         <span style={{ width: `${Math.min(100, growthDay / 30 * 100)}%` }} />
       </div>
-      <div className="myplant-growth-panel__legend" aria-label="Estados das recompensas"><span>Bloqueado</span><span>Disponível</span><span>Coletado</span></div>
       <div className="myplant-growth-track" role="list">
         {rewards.map((reward) => (
           (() => {
