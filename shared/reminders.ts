@@ -487,7 +487,7 @@ export function buildOnceScheduleAt(
 
 /** Lembrete pessoal (não derivado de atividade/rotina/alimentação). */
 export function isPersonalReminderId(id: string): boolean {
-  return !/^(activity|routine|routine-item|nutrition):/.test(id);
+  return !/^(activity|routine|routine-item|routine-followup|nutrition|system):/.test(id);
 }
 
 /**

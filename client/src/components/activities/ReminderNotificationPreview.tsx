@@ -414,17 +414,29 @@ export function ReminderNotificationPreview({
           <span className="reminder-schedule-ctrl__label">Repetição</span>
           <strong className="reminder-schedule-ctrl__value">{frequencyLabel}</strong>
         </button>
-        <label className="reminder-schedule-ctrl reminder-schedule-ctrl--time">
-          <span className="reminder-schedule-ctrl__label">Horário</span>
-          <strong className="reminder-schedule-ctrl__value">{times[0] || '—'}</strong>
-          <input
-            type="time"
-            className="reminder-schedule-ctrl__native"
-            value={times[0] ?? ''}
-            aria-label="Horário principal"
-            onChange={(event) => onChange({ times: [event.target.value, ...times.slice(1)] })}
-          />
-        </label>
+        {recurrence === 'interval' ? (
+          <button
+            type="button"
+            className="reminder-schedule-ctrl"
+            aria-label={`Janela diária de ${intervalStart} até ${intervalEnd}. Alterar repetição`}
+            onClick={() => openView('repeat')}
+          >
+            <span className="reminder-schedule-ctrl__label">Janela diária</span>
+            <strong className="reminder-schedule-ctrl__value">{intervalStart}–{intervalEnd}</strong>
+          </button>
+        ) : (
+          <label className="reminder-schedule-ctrl reminder-schedule-ctrl--time">
+            <span className="reminder-schedule-ctrl__label">Horário</span>
+            <strong className="reminder-schedule-ctrl__value">{times[0] || '—'}</strong>
+            <input
+              type="time"
+              className="reminder-schedule-ctrl__native"
+              value={times[0] ?? ''}
+              aria-label="Horário principal"
+              onChange={(event) => onChange({ times: [event.target.value, ...times.slice(1)] })}
+            />
+          </label>
+        )}
       </div>
     </div>
   );

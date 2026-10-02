@@ -59,6 +59,7 @@ import {
 } from '../../../shared/personal-records.js';
 import { censorProfanity } from '../../../shared/utils/profanity.js';
 import { ensureUserTag } from '../services/user-tag.js';
+import { isPersonalReminderId } from '../../../shared/reminders.js';
 
 export const usersRouter = Router();
 
@@ -131,6 +132,36 @@ usersRouter.get('/me', async (req: AuthRequest, res) => {
   } catch (error) {
     console.error('GET /api/users/me error:', error);
     res.status(500).json({ error: 'Erro ao buscar usuário.' });
+  }
+});
+
+usersRouter.post('/me/lembretes/confirmar-entrega', async (req: AuthRequest, res) => {
+  const body = req.body as { reminder_id?: unknown; scheduled_at?: unknown } | undefined;
+  const reminderId = typeof body?.reminder_id === 'string' ? body.reminder_id.trim() : '';
+  const scheduledAt = typeof body?.scheduled_at === 'string' ? body.scheduled_at : '';
+  if (!reminderId || reminderId.length > 160 || !isPersonalReminderId(reminderId)
+    || scheduledAt.length > 100 || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(scheduledAt)
+    || !Number.isFinite(new Date(scheduledAt).getTime())) {
+    res.status(400).json({ error: 'Confirmação de lembrete inválida.' });
+    return;
+  }
+  try {
+    const { error } = await getSupabase().rpc('acknowledge_personal_reminder_delivery', {
+      p_user_id: req.userId!,
+      p_reminder_id: reminderId,
+      p_scheduled_at: scheduledAt,
+      p_delivered_at: new Date().toISOString(),
+    });
+    if (error) throw error;
+    const user = await loadCurrentUser(req.userId!);
+    if (!user) {
+      res.status(404).json({ error: 'Usuário não encontrado.' });
+      return;
+    }
+    res.json(sanitizeUser(user));
+  } catch (error) {
+    console.error('POST /api/users/me/lembretes/confirmar-entrega error:', error);
+    res.status(500).json({ error: 'Erro ao confirmar entrega do lembrete.' });
   }
 });
 

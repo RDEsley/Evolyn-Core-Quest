@@ -138,7 +138,7 @@ function leavesForStandardLevel(level: number): number {
   return level === 1 ? 24 : 9 + Math.floor((level - 1) / 25) * 3;
 }
 
-/** Ímpares = free; pares = Level Pass. Determinístico e óbvio na UI. */
+/** Ímpares = free; pares = anúncio (identificador premium preservado nos receipts). */
 export function laneForLevel(level: number): LevelRewardLane {
   return level % 2 === 1 ? 'free' : 'premium';
 }
@@ -203,7 +203,7 @@ function buildEconomyItems(
 
   if (lane !== 'premium') return base;
 
-  // Level Pass: um pouco mais atraente que o free adjacente, sem explodir economia.
+  // Lane com anúncio: preserva os montantes publicados anteriormente.
   return base.map((item) => {
     if (item.type === 'leaves') return { ...item, amount: Math.round(item.amount * 1.4) };
     if (item.type === 'golden_leaves') return { ...item, amount: item.amount + 1 };
@@ -244,16 +244,16 @@ export function resolveLevelReward(level: number): LevelRewardDefinition | null 
 
 /**
  * Recompensa efetiva no claim:
- * - free / com pass → catálogo
- * - premium sem pass mas ≤ legacyThrough → montante free (sem boost), sem dívida
+ * - free → catálogo
+ * - lane com anúncio ≤ legacyThrough → montante free do direito V1 já adquirido
  */
 export function resolveClaimableReward(
   level: number,
-  options: { hasLevelPass: boolean; legacyThrough: number },
+  options: { legacyThrough: number },
 ): LevelRewardDefinition | null {
   const reward = resolveLevelReward(level);
   if (!reward) return null;
-  if (reward.lane === 'free' || options.hasLevelPass) return reward;
+  if (reward.lane === 'free') return reward;
   if (level <= options.legacyThrough) {
     return Object.freeze({
       ...reward,
@@ -269,14 +269,14 @@ export function canClaimLevelReward(
   options: {
     currentLevel: number;
     claimed: boolean;
-    hasLevelPass: boolean;
+    /** Compatibilidade do parâmetro V1; não autoriza um resgate novo. */
     legacyThrough: number;
   },
 ): boolean {
   if (options.claimed || level > options.currentLevel) return false;
   const lane = laneForLevel(level);
   if (lane === 'free') return true;
-  if (options.hasLevelPass) return true;
-  // V1 grandfather: níveis já alcançados na migração não viram dívida.
-  return level <= options.legacyThrough;
+  // Receipts anteriores são preservados pelo serviço. Um resgate novo desta
+  // lane exige anúncio verificado, mesmo com pass ou watermark antigos.
+  return false;
 }

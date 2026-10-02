@@ -1,14 +1,37 @@
 import { useEffect } from 'react';
-import { updateMe } from '@/lib/api';
+import { confirmPersonalReminderDelivery, updateMe } from '@/lib/api';
 import { showGameToast } from '@/lib/game-toast';
 import { getErrorMessage } from '@/lib/api-errors';
 import { useApp } from '@/hooks/useApp';
 import { useAuth } from '@/hooks/useAuth';
 import type { IUserDocument } from '@/types';
+import { normalizePersonalizedReminder, normalizePersonalizedReminders } from '@shared/reminders';
 
 let sharedUser: IUserDocument | null = null;
 let persistChain: Promise<unknown> = Promise.resolve();
 let persistSeq = 0;
+let deliveryUserId: string | undefined;
+const confirmedDeliveries = new Map<string, {
+  scheduledAt: number;
+  originalUpdatedAt: string;
+  updatedAt: string;
+}>();
+
+/** Rebase an old array captured while ACK was pending; explicit edits/rearms change updatedAt. */
+function rebaseConfirmedDeliveries(patch: Record<string, unknown>, userId: string) {
+  if (deliveryUserId !== userId || !Array.isArray(patch.lembretes_personalizados)) return patch;
+  return {
+    ...patch,
+    lembretes_personalizados: patch.lembretes_personalizados.map((raw: unknown) => {
+      const reminder = normalizePersonalizedReminder(raw);
+      const receipt = reminder ? confirmedDeliveries.get(reminder.id) : undefined;
+      if (!receipt || !reminder?.enabled || reminder.schedule.kind !== 'once'
+        || reminder.updatedAt !== receipt.originalUpdatedAt
+        || new Date(reminder.schedule.at).getTime() !== receipt.scheduledAt) return raw;
+      return { ...reminder, enabled: false, updatedAt: receipt.updatedAt };
+    }),
+  };
+}
 
 /**
  * Update otimista de `preferencias`, serializado numa fila global — a UI
@@ -20,7 +43,16 @@ export function usePreferencesPersist() {
   const { applyUser } = useAuth();
 
   useEffect(() => {
+    if (deliveryUserId !== user?.id) {
+      confirmedDeliveries.clear();
+      deliveryUserId = user?.id;
+    }
     sharedUser = user;
+    const reminderIds = new Set(normalizePersonalizedReminders(user?.preferencias?.lembretes_personalizados)
+      .map((reminder) => reminder.id));
+    for (const id of confirmedDeliveries.keys()) {
+      if (!reminderIds.has(id)) confirmedDeliveries.delete(id);
+    }
   }, [user]);
 
   const applyServerUser = (next: Parameters<typeof applyUser>[0]): void => {
@@ -46,7 +78,7 @@ export function usePreferencesPersist() {
 
     const seq = ++persistSeq;
     const task = persistChain
-      .then(() => updateMe({ preferencias }))
+      .then(() => updateMe({ preferencias: rebaseConfirmedDeliveries(patch, base.id) }))
       .then((atualizado) => {
         if (seq !== persistSeq) return;
         sharedUser = atualizado;
@@ -56,11 +88,13 @@ export function usePreferencesPersist() {
         onPersisted?.();
       })
       .catch((err) => {
-        if (seq !== persistSeq) return;
-        showGameToast(getErrorMessage(err, 'Não foi possível salvar — desfazendo.'), {
+        const latest = seq === persistSeq;
+        showGameToast(getErrorMessage(err, latest
+          ? 'Não foi possível salvar — desfazendo.'
+          : 'Não foi possível salvar a alteração anterior.'), {
           variant: 'error',
         });
-        return refresh();
+        if (latest) return refresh();
       })
       .then(() => undefined);
 
@@ -82,7 +116,7 @@ export function usePreferencesPersist() {
     const seq = ++persistSeq;
     const task = persistChain
       .catch(() => undefined)
-      .then(() => updateMe({ preferencias }))
+      .then(() => updateMe({ preferencias: rebaseConfirmedDeliveries(patch, base.id) }))
       .then((updated) => {
         if (seq !== persistSeq) return;
         sharedUser = updated;
@@ -97,5 +131,39 @@ export function usePreferencesPersist() {
     return task;
   };
 
-  return { user, persist, persistStrict, applyServerUser };
+  const confirmReminderDelivery = (reminderId: string, scheduledAt: string): Promise<void> => {
+    const base = sharedUser ?? user;
+    if (!base) return Promise.resolve();
+    const original = normalizePersonalizedReminders(base.preferencias?.lembretes_personalizados)
+      .find((reminder) => reminder.id === reminderId);
+    if (!original?.enabled || original.schedule.kind !== 'once'
+      || new Date(original.schedule.at).getTime() !== new Date(scheduledAt).getTime()) return Promise.resolve();
+    const originalAt = original.schedule.at;
+    const seq = ++persistSeq;
+    const task = persistChain
+      .catch(() => undefined)
+      .then(() => sharedUser?.id === base.id && deliveryUserId === base.id
+        ? confirmPersonalReminderDelivery(reminderId, originalAt) : null)
+      .then((updated) => {
+        if (!updated || deliveryUserId !== base.id || sharedUser?.id !== base.id) return;
+        const confirmed = normalizePersonalizedReminders(updated.preferencias?.lembretes_personalizados)
+          .find((reminder) => reminder.id === reminderId);
+        if (confirmed && !confirmed.enabled && confirmed.schedule.kind === 'once'
+          && new Date(confirmed.schedule.at).getTime() === new Date(originalAt).getTime()) {
+          confirmedDeliveries.set(reminderId, {
+            scheduledAt: new Date(originalAt).getTime(),
+            originalUpdatedAt: original.updatedAt,
+            updatedAt: confirmed.updatedAt,
+          });
+        }
+        if (seq !== persistSeq) return;
+        sharedUser = updated;
+        applyUser(updated);
+        applyAppUser(updated);
+      });
+    persistChain = task.catch(() => undefined);
+    return task;
+  };
+
+  return { user, persist, persistStrict, applyServerUser, confirmReminderDelivery };
 }

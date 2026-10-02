@@ -10,6 +10,7 @@ import {
   resolveRecommendedWaterGoalMl,
   resolvePlantAgeDays,
   normalizePlantGiftRewards,
+  isPlantGrowthGiftMilestone,
   type PlantExpression,
   type PlantGiftKind,
   type PlantGiftReward,
@@ -467,7 +468,7 @@ export function MyPlantPage() {
       applyUser(result.user);
       if (result.gift) {
         reactFor('happy');
-        pushFeedback(day === 30 ? 'Mega Plant liberado na árvore!' : 'Presente liberado na árvore!', 'reward');
+        pushFeedback('Presente liberado na árvore!', 'reward');
       } else if (result.status === 'claimed') {
         playSuccess();
         for (const event of result.wallet_events) {
@@ -739,13 +740,16 @@ export function MyPlantPage() {
   const nextReward =
     snapshot.rewards.find((reward) => reward.status === 'claimable') ??
     snapshot.rewards.find((reward) => reward.status === 'locked');
-  const nextRewardLabel = nextReward
-    ? `Dia ${nextReward.day} · ${
-        nextReward.leaves > 0
-          ? `${nextReward.leaves} Folhas`
-          : `${nextReward.golden_leaves} Folha${nextReward.golden_leaves === 1 ? '' : 's'} Dourada${nextReward.golden_leaves === 1 ? '' : 's'}`
-      }`
-    : 'Trilha completa';
+  const nextRewardIsGift = nextReward !== undefined && isPlantGrowthGiftMilestone(nextReward.day);
+  const nextRewardLabel = nextRewardIsGift
+    ? `Dia ${nextReward.day}`
+    : nextReward
+      ? `Dia ${nextReward.day} · ${
+          nextReward.leaves > 0
+            ? `${nextReward.leaves} Folhas`
+            : `${nextReward.golden_leaves} Folha${nextReward.golden_leaves === 1 ? '' : 's'} Dourada${nextReward.golden_leaves === 1 ? '' : 's'}`
+        }`
+      : 'Trilha completa';
   const recommendedWaterGoal = resolveRecommendedWaterGoalMl({
     idade: user?.idade,
     altura_cm: user?.altura_cm,
@@ -885,7 +889,7 @@ export function MyPlantPage() {
         ) : (
           <>
             <section className="myplant-panel myplant-next-card">
-              <span className="myplant-next-card__icon"><Sprout aria-hidden strokeWidth={2.6} /></span>
+              <span className="myplant-next-card__icon">{nextRewardIsGift ? <Gift aria-hidden strokeWidth={2.6} /> : <Sprout aria-hidden strokeWidth={2.6} />}</span>
               <div>
                 <span>Próximo marco</span>
                 <strong>{nextRewardLabel}</strong>

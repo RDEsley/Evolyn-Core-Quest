@@ -148,4 +148,29 @@ describe('LevelPathPage gift opening', () => {
     expect(mocks.playGiftOpeningSound).not.toHaveBeenCalled();
     expect(mocks.emitLeafFlight).not.toHaveBeenCalled();
   });
+
+  it('explains unavailable ads without claiming a reward or showing a premium upsell', async () => {
+    fixture(false);
+    const track = await mocks.getLevelRewardTrack();
+    mocks.getLevelRewardTrack.mockResolvedValue({
+      ...track,
+      currentLevel: 2,
+      hasLevelPass: true,
+      rewardedAdsAvailable: false,
+      nodes: [{ ...track.nodes[0], level: 2, canClaim: false, lockedByAd: true,
+        lockedByPass: true, reward: { ...track.nodes[0].reward, level: 2, lane: 'premium' } }],
+    });
+
+    await act(async () => render(<MemoryRouter><LevelPathPage /></MemoryRouter>));
+    fireEvent.click(screen.getByRole('button', { name: /^Nível 2\..*anúncio.*liberar a recompensa\.$/i }));
+
+    const dialog = screen.getByRole('dialog', { name: 'Anúncios indisponíveis' });
+    expect(dialog).toHaveTextContent('Ainda não há vídeos disponíveis');
+    expect(screen.queryByText(/Level Pass|Premium|Conhecer.*Pass/i)).not.toBeInTheDocument();
+    expect(mocks.claimLevelReward).not.toHaveBeenCalled();
+    expect(mocks.refresh).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
 });

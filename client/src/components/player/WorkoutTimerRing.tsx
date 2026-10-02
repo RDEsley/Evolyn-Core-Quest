@@ -61,7 +61,7 @@ export function WorkoutTimerRing({
           × {targetReps ?? 0}
         </span>
         <span className="game-timer-ring__sublabel">
-          repetições · série {seriesIndex + 1}/{totalSeries}
+          reps · série {seriesIndex + 1}/{totalSeries}
         </span>
       </>
     ) : (

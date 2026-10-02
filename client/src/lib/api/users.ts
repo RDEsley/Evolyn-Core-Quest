@@ -34,6 +34,13 @@ export function updateMe(
   return fetchJson('/users/me', { method: 'PATCH', body: JSON.stringify(data) });
 }
 
+export function confirmPersonalReminderDelivery(reminderId: string, scheduledAt: string): Promise<IUserDocument> {
+  return fetchJson('/users/me/lembretes/confirmar-entrega', {
+    method: 'POST',
+    body: JSON.stringify({ reminder_id: reminderId, scheduled_at: scheduledAt }),
+  });
+}
+
 export function updateUserDados(data: Partial<UserDadosSalvos>): Promise<UpdateUserDadosResponse> {
   return fetchJson('/users/me/dados', { method: 'PATCH', body: JSON.stringify(data) });
 }

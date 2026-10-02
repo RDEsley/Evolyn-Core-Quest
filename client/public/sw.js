@@ -58,6 +58,8 @@ self.addEventListener('push', (event) => {
   event.waitUntil(
     self.registration.showNotification(payload.title, {
       body: payload.body,
+      // Each scheduled occurrence must alert even if the previous one is still visible.
+      renotify: true,
       icon: payload.icon,
       badge: payload.badge,
       tag: payload.tag,

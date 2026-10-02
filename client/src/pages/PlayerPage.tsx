@@ -136,7 +136,7 @@ export function PlayerPage() {
   );
   const [saving, setSaving] = useState(false);
   const [xpGained, setXpGained] = useState(0);
-  const [coinsGained, setCoinsGained] = useState(0);
+  const [leavesGained, setLeavesGained] = useState(0);
   const [workoutDurationSeconds, setWorkoutDurationSeconds] = useState(0);
   const [xpBreakdown, setXpBreakdown] = useState<XpBreakdown | null>(null);
   const [streakCelebration, setStreakCelebration] = useState<number | null>(null);
@@ -206,6 +206,16 @@ export function PlayerPage() {
   }, [countdownEnabled]);
 
   useEffect(() => keepScreenAwake(), []);
+
+  useEffect(() => {
+    // A classe permite que os modais mantenham seu próprio lock sem sobrescrever estilos.
+    document.documentElement.classList.add('workout-player-open');
+    document.body.classList.add('workout-player-open');
+    return () => {
+      document.documentElement.classList.remove('workout-player-open');
+      document.body.classList.remove('workout-player-open');
+    };
+  }, []);
 
   useEffect(() => {
     if (workout && exercises.length === 0) void ensureExercises();
@@ -712,7 +722,7 @@ export function PlayerPage() {
       });
       setXpGained(result.xp_ganho ?? 0);
       setWorkoutHistoryId(result.history_id);
-      setCoinsGained(result.abdoria_ganha ?? 0);
+      setLeavesGained(result.abdoria_ganha ?? 0);
       setXpBreakdown(result.xp_breakdown ?? null);
       setFirstWorkoutToday(result.first_workout_today ?? true);
       if (result.streak_celebration) {
@@ -721,7 +731,7 @@ export function PlayerPage() {
       }
       if (result.level_up) {
         setLevelUpCelebration(result.level_up);
-        // Overlay global dono do som; Celebration no victory fica visual-only.
+        // O overlay global celebra o nível; o resumo mantém apenas o aviso compacto.
         window.dispatchEvent(
           new CustomEvent('abdoria:level-up', { detail: result.level_up }),
         );
@@ -835,7 +845,7 @@ export function PlayerPage() {
         performedSetCount={completedSeries.length}
         onFeedback={handleWorkoutFeedback}
         xpGained={xpGained}
-        abdoriaGained={coinsGained}
+        abdoriaGained={leavesGained}
         xpBreakdown={xpBreakdown}
         streakCelebration={streakCelebration}
         levelUpCelebration={levelUpCelebration}
@@ -906,7 +916,7 @@ export function PlayerPage() {
   return (
     <WorkoutScene companion={<WorkoutCompanionLayer />}>
       <div
-        className={`game-player game-player--${phase} game-app fixed inset-0 z-50 flex flex-col overflow-hidden`}
+        className={`game-player game-player--${phase} game-app fixed inset-0 z-50`}
       >
         <header className="game-player-hud relative z-10 shrink-0 flex items-center justify-between">
           <motion.button
@@ -914,7 +924,7 @@ export function PlayerPage() {
             onClick={() => setShowQuitModal(true)}
             className="game-player-close"
             aria-label="Desistir do treino"
-            whileTap={{ scale: 0.88, rotate: -8 }}
+            whileTap={reduceMotion ? undefined : { scale: 0.88, rotate: -8 }}
           >
             <X size={24} />
           </motion.button>
@@ -928,7 +938,7 @@ export function PlayerPage() {
                 onClick={skipAllForTests}
                 className="game-player-toggle game-player-admin-skip"
                 title="Pular direto pro fim do treino (só admins, para testes)"
-                whileTap={{ scale: 0.88, rotate: -4 }}
+                whileTap={reduceMotion ? undefined : { scale: 0.88, rotate: -4 }}
               >
                 SKIP
               </motion.button>
@@ -946,7 +956,7 @@ export function PlayerPage() {
               title={
                 countdownEnabled ? 'Contagem regressiva ativada' : 'Contagem regressiva desativada'
               }
-              whileTap={{ scale: 0.84, rotate: 12 }}
+              whileTap={reduceMotion ? undefined : { scale: 0.84, rotate: 12 }}
               onTap={() => void actionHaptic()}
             >
               <Hourglass size={18} />
@@ -966,7 +976,7 @@ export function PlayerPage() {
               aria-label={muted ? 'Ativar sons' : 'Silenciar sons'}
               aria-pressed={!muted}
               title={muted ? 'Som desativado' : 'Som ativado'}
-              whileTap={{ scale: 0.84, rotate: muted ? -12 : 12 }}
+              whileTap={reduceMotion ? undefined : { scale: 0.84, rotate: muted ? -12 : 12 }}
               onTap={() => void actionHaptic()}
             >
               {muted ? <VolumeX size={19} /> : <Volume2 size={19} />}
@@ -1042,8 +1052,8 @@ export function PlayerPage() {
           </div>
         </nav>
 
-        <main className="game-player-body relative z-10 flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-y-contain">
-          <div className="game-player-content flex flex-col items-center gap-2 px-4 py-2 sm:gap-4 sm:px-6 sm:py-4">
+        <main className="game-player-body relative z-10">
+          <div className="game-player-content">
             <div className="game-player-status-row">
               {phaseBadge}
               {(exerciseIndex > 0 || seriesIndex > 0 || sideIndex > 0) && (
@@ -1058,24 +1068,7 @@ export function PlayerPage() {
               )}
             </div>
 
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={`${current.slug}-${exerciseIndex}`}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="game-player-media-shell w-full max-w-sm"
-              >
-                <ExerciseDemo
-                  name={currentName}
-                  slug={current.slug}
-                  className="game-player-frame"
-                  decorative
-                  loading="eager"
-                />
-              </motion.div>
-            </AnimatePresence>
-
-            <div className="game-player-exercise-info w-full text-center">
+            <div className="game-player-exercise-info">
               <p className="game-player-prescription">
                 {phase === 'resting' ? 'A seguir' : `Meta · ${prescription}`}
               </p>
@@ -1099,7 +1092,7 @@ export function PlayerPage() {
                   <>
                     {currentSideInstruction && (
                       <p
-                        className="mx-auto mt-1.5 max-w-xs text-center text-sm font-extrabold text-emerald-700"
+                        className="game-player-side-instruction"
                         aria-live="polite"
                       >
                         {currentSideInstruction}
@@ -1111,116 +1104,132 @@ export function PlayerPage() {
               )}
             </div>
 
-            {phase === 'side_transition' ? (
-              <motion.div
-                className="game-player-side-transition"
-                role="status"
-                aria-live="polite"
-                aria-atomic="true"
-                initial={reduceMotion ? false : { opacity: 0, scale: 0.94, y: 10 }}
-                animate={{ opacity: 1, scale: 1, y: 0 }}
-                transition={{ duration: reduceMotion ? 0 : 0.28 }}
-              >
-                <div className="game-player-side-transition__panel">
-                  <span className="game-player-side-transition__icon" aria-hidden>
-                    <ArrowLeftRight size={28} strokeWidth={2.25} />
-                  </span>
-                  <strong>Troque de lado</strong>
-                  <span>Prepare-se para o lado direito</span>
-                  <AnimatePresence mode="wait">
-                    <motion.em
-                      key={Math.max(1, Math.ceil(sideTransitionLeftMs / 1000))}
-                      className="game-player-side-transition__count"
-                      aria-hidden
-                      initial={reduceMotion ? false : { opacity: 0, y: 6 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={reduceMotion ? undefined : { opacity: 0, y: -6 }}
-                      transition={{ duration: reduceMotion ? 0 : 0.18 }}
-                    >
-                      {Math.max(1, Math.ceil(sideTransitionLeftMs / 1000))}
-                    </motion.em>
-                  </AnimatePresence>
-                </div>
-              </motion.div>
-            ) : (
-              <div className="game-player-metric relative">
-                <div
-                  className={
-                    phase === 'resting'
-                      ? 'grid grid-cols-[auto_1fr_auto] items-center gap-3'
-                      : 'contents'
-                  }
+            <div className="game-player-stage">
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={`${current.slug}-${exerciseIndex}`}
+                  initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: reduceMotion ? 0 : 0.2 }}
+                  className="game-player-media-shell"
                 >
-                  {phase === 'resting' && (
-                    <button
-                      type="button"
-                      className="game-rest-adjust-btn"
-                      aria-label="Menos 5 segundos"
-                      onClick={() => adjustRestSeconds(-REST_ADJUST_STEP_SEC)}
-                    >
-                      −{REST_ADJUST_STEP_SEC}s
-                    </button>
-                  )}
-                  <WorkoutTimerRing
-                    phase={phase as 'ready' | 'working' | 'resting'}
-                    modo={current.modo}
-                    secondsLeft={secondsLeft}
-                    seriesIndex={seriesIndex}
-                    totalSeries={totalSeries}
-                    targetReps={targetReps}
-                    progressPct={progressPct}
-                    paused={paused}
-                    onCenterClick={
-                      phase === 'ready' ? startSeries : canTogglePause ? togglePause : undefined
-                    }
-                    clickLabel={
-                      phase === 'ready'
-                        ? `Iniciar série ${seriesIndex + 1}`
-                        : paused
-                          ? 'Continuar cronômetro'
-                          : 'Pausar cronômetro'
-                    }
+                  <ExerciseDemo
+                    name={currentName}
+                    slug={current.slug}
+                    className="game-player-frame"
+                    decorative
+                    loading="eager"
                   />
-                  {phase === 'resting' && (
-                    <button
-                      type="button"
-                      className="game-rest-adjust-btn"
-                      aria-label="Mais 5 segundos"
-                      onClick={() => adjustRestSeconds(REST_ADJUST_STEP_SEC)}
-                    >
-                      +{REST_ADJUST_STEP_SEC}s
-                    </button>
+                </motion.div>
+              </AnimatePresence>
+
+              {phase === 'side_transition' ? (
+                <motion.div
+                  className="game-player-side-transition"
+                  role="status"
+                  aria-live="polite"
+                  aria-atomic="true"
+                  initial={reduceMotion ? false : { opacity: 0, scale: 0.94, y: 10 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  transition={{ duration: reduceMotion ? 0 : 0.28 }}
+                >
+                  <div className="game-player-side-transition__panel">
+                    <span className="game-player-side-transition__icon" aria-hidden>
+                      <ArrowLeftRight size={28} strokeWidth={2.25} />
+                    </span>
+                    <strong>Troque de lado</strong>
+                    <span>Prepare-se para o lado direito</span>
+                    <AnimatePresence mode="wait">
+                      <motion.em
+                        key={Math.max(1, Math.ceil(sideTransitionLeftMs / 1000))}
+                        className="game-player-side-transition__count"
+                        aria-hidden
+                        initial={reduceMotion ? false : { opacity: 0, y: 6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={reduceMotion ? undefined : { opacity: 0, y: -6 }}
+                        transition={{ duration: reduceMotion ? 0 : 0.18 }}
+                      >
+                        {Math.max(1, Math.ceil(sideTransitionLeftMs / 1000))}
+                      </motion.em>
+                    </AnimatePresence>
+                  </div>
+                </motion.div>
+              ) : (
+                <div className="game-player-metric relative">
+                  <div
+                    className={phase === 'resting' ? 'game-player-rest-controls' : 'game-player-ring-slot'}
+                  >
+                    {phase === 'resting' && (
+                      <button
+                        type="button"
+                        className="game-rest-adjust-btn"
+                        aria-label="Menos 5 segundos"
+                        onClick={() => adjustRestSeconds(-REST_ADJUST_STEP_SEC)}
+                      >
+                        −{REST_ADJUST_STEP_SEC}s
+                      </button>
+                    )}
+                    <WorkoutTimerRing
+                      phase={phase as 'ready' | 'working' | 'resting'}
+                      modo={current.modo}
+                      secondsLeft={secondsLeft}
+                      seriesIndex={seriesIndex}
+                      totalSeries={totalSeries}
+                      targetReps={targetReps}
+                      progressPct={progressPct}
+                      paused={paused}
+                      onCenterClick={
+                        phase === 'ready' ? startSeries : canTogglePause ? togglePause : undefined
+                      }
+                      clickLabel={
+                        phase === 'ready'
+                          ? `Iniciar série ${seriesIndex + 1}`
+                          : paused
+                            ? 'Continuar cronômetro'
+                            : 'Pausar cronômetro'
+                      }
+                    />
+                    {phase === 'resting' && (
+                      <button
+                        type="button"
+                        className="game-rest-adjust-btn"
+                        aria-label="Mais 5 segundos"
+                        onClick={() => adjustRestSeconds(REST_ADJUST_STEP_SEC)}
+                      >
+                        +{REST_ADJUST_STEP_SEC}s
+                      </button>
+                    )}
+                  </div>
+
+                  {countdownValue !== null && countdownValue > 0 && (
+                    <div className="game-countdown-overlay" role="status" aria-live="assertive">
+                      <AnimatePresence mode="wait">
+                        <motion.span
+                          key={countdownValue}
+                          className="game-countdown-overlay__number"
+                          initial={reduceMotion ? false : { scale: 0.8, opacity: 0 }}
+                          animate={{ scale: 1, opacity: 1 }}
+                          exit={reduceMotion ? undefined : { scale: 1.1, opacity: 0 }}
+                          transition={{ duration: reduceMotion ? 0 : 0.2, ease: 'easeOut' }}
+                        >
+                          {countdownValue}
+                        </motion.span>
+                      </AnimatePresence>
+                      <span className="game-countdown-overlay__hint">Prepare-se...</span>
+                    </div>
                   )}
                 </div>
-
-                {countdownValue !== null && countdownValue > 0 && (
-                  <div className="game-countdown-overlay" role="status" aria-live="assertive">
-                    <AnimatePresence mode="wait">
-                      <motion.span
-                        key={countdownValue}
-                        className="game-countdown-overlay__number"
-                        initial={{ scale: 0.4, opacity: 0 }}
-                        animate={{ scale: 1, opacity: 1 }}
-                        exit={{ scale: 1.5, opacity: 0 }}
-                        transition={{ duration: 0.3, ease: 'easeOut' }}
-                      >
-                        {countdownValue}
-                      </motion.span>
-                    </AnimatePresence>
-                    <span className="game-countdown-overlay__hint">Prepare-se...</span>
-                  </div>
-                )}
-              </div>
-            )}
+              )}
+            </div>
 
             {paused && canTogglePause && (
               <p className="game-player-paused">
-                <Pause size={14} /> Cronômetro pausado · use o botão abaixo para continuar
+                <Pause size={14} /> Cronômetro pausado
               </p>
             )}
           </div>
 
-          <div className="game-player-actions mt-auto flex shrink-0 flex-col gap-2 px-4 pt-2 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] sm:gap-3 sm:px-6 sm:pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))]">
+          <div className="game-player-actions">
             {phase === 'ready' && (
               <GameButton
                 size="lg"
@@ -1236,7 +1245,7 @@ export function PlayerPage() {
             )}
 
             {phase === 'side_transition' && (
-              <div className="flex flex-col gap-2">
+              <div className="game-player-actions__pair">
                 <GameButton
                   size="lg"
                   variant="secondary"
@@ -1245,7 +1254,7 @@ export function PlayerPage() {
                 >
                   {paused ? (
                     <>
-                      <Play size={20} fill="currentColor" /> Continuar troca
+                      <Play size={20} fill="currentColor" /> Continuar
                     </>
                   ) : (
                     <>
@@ -1275,20 +1284,21 @@ export function PlayerPage() {
             )}
 
             {phase === 'working' && current.modo === 'tempo' && (
-              <div className="flex gap-2">
+              <div className="game-player-actions__timer">
                 <GameButton
                   size="lg"
                   className="flex-[8] flex items-center justify-center gap-2"
                   variant={paused ? 'primary' : 'secondary'}
                   onClick={togglePause}
+                  aria-label={paused ? 'Continuar exercício' : 'Pausar exercício'}
                 >
                   {paused ? (
                     <>
-                      <Play size={20} fill="currentColor" /> Continuar exercício
+                      <Play size={20} fill="currentColor" /> Continuar
                     </>
                   ) : (
                     <>
-                      <Pause size={20} /> Pausar exercício
+                      <Pause size={20} /> Pausar
                     </>
                   )}
                 </GameButton>
@@ -1311,28 +1321,30 @@ export function PlayerPage() {
                 variant="secondary"
                 className="w-full flex items-center justify-center gap-2"
                 onClick={goToNextExercise}
+                aria-label={exerciseIndex + 1 < workout.queue.length ? 'Próximo exercício' : 'Finalizar treino'}
               >
-                {exerciseIndex + 1 < workout.queue.length ? 'Próximo treino' : 'Finalizar treino'}
+                {exerciseIndex + 1 < workout.queue.length ? 'Próximo' : 'Finalizar'}
                 <ChevronRight size={18} />
               </GameButton>
             )}
 
             {phase === 'resting' && (
               <>
-                <div className="flex gap-2">
+                <div className="game-player-actions__timer">
                   <GameButton
                     size="lg"
                     className="flex-[8] flex items-center justify-center gap-2"
                     variant={paused ? 'primary' : 'secondary'}
                     onClick={togglePause}
+                    aria-label={paused ? 'Continuar descanso' : 'Pausar descanso'}
                   >
                     {paused ? (
                       <>
-                        <Play size={20} fill="currentColor" /> Continuar descanso
+                        <Play size={20} fill="currentColor" /> Continuar
                       </>
                     ) : (
                       <>
-                        <Pause size={20} /> Pausar descanso
+                        <Pause size={20} /> Pausar
                       </>
                     )}
                   </GameButton>

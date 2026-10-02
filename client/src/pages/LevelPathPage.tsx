@@ -5,9 +5,9 @@ import {
   Check,
   ChevronDown,
   ChevronUp,
-  Crown,
   Gift,
   LockKeyhole,
+  Play,
   Snowflake,
   Sparkles,
   Sprout,
@@ -132,7 +132,7 @@ function GiftCluster({
     <div
       className={[
         'level-path-gifts',
-        lane === 'premium' ? 'level-path-gifts--pass' : '',
+        lane === 'premium' ? 'level-path-gifts--ad' : '',
         mega ? 'level-path-gifts--mega' : '',
         claimable ? 'is-ready' : '',
       ]
@@ -152,7 +152,7 @@ function GiftCluster({
           className={[
             'level-path-gift',
             'level-path-gift--lottie',
-            lane === 'premium' ? 'level-path-gift--pass' : '',
+            lane === 'premium' ? 'level-path-gift--ad' : '',
             mega ? 'level-path-gift--accent' : '',
           ]
             .filter(Boolean)
@@ -171,18 +171,19 @@ function LevelNode({
   disabled,
   inClouds,
   onClaim,
-  onPassLocked,
+  onAdLocked,
 }: {
   node: LevelRewardTrackNode;
   busy: boolean;
   disabled: boolean;
   inClouds: boolean;
   onClaim: (level: number, origin: HTMLElement) => void;
-  onPassLocked: () => void;
+  onAdLocked: (level: number) => void;
 }) {
   const label = node.reward.items.map(rewardItemAriaLabel).join(', ');
   const side = node.level % 2 === 0 ? 'right' : 'left';
   const lane = node.reward.lane;
+  const lockedByAd = node.lockedByAd ?? node.lockedByPass;
   const fogged = inClouds && !node.claimed && node.level > 0;
   const mega = isMegaPlantLevel(node.level);
   const economyItems = node.reward.items.filter(
@@ -202,7 +203,7 @@ function LevelNode({
         `level-path-node--${node.reward.checkpoint}`,
         `level-path-node--lane-${lane}`,
         fogged ? 'level-path-node--clouded' : '',
-        node.lockedByPass ? 'level-path-node--pass-locked' : '',
+        lockedByAd ? 'level-path-node--ad-locked' : '',
         mega ? 'level-path-node--mega' : '',
         node.canClaim ? 'is-collectable' : '',
         node.claimed ? 'is-claimed' : '',
@@ -217,8 +218,8 @@ function LevelNode({
           <Check size={17} />
         ) : node.canClaim ? (
           <Gift size={17} />
-        ) : node.lockedByPass ? (
-          <LockKeyhole size={15} />
+        ) : lockedByAd ? (
+          <Play size={15} />
         ) : (
           node.level
         )}
@@ -226,11 +227,11 @@ function LevelNode({
       <button
         type="button"
         className="level-path-node__card"
-        disabled={disabled || (!node.canClaim && !node.lockedByPass)}
-        aria-disabled={(!node.canClaim && !node.lockedByPass) || disabled}
+        disabled={disabled || (!node.canClaim && !lockedByAd)}
+        aria-disabled={(!node.canClaim && !lockedByAd) || disabled}
         onClick={(event) => {
-          if (node.lockedByPass && !disabled) {
-            onPassLocked();
+          if (lockedByAd && !disabled) {
+            onAdLocked(node.level);
             return;
           }
           if (node.canClaim && !disabled) onClaim(node.level, event.currentTarget);
@@ -238,15 +239,15 @@ function LevelNode({
         aria-label={
           fogged
             ? `Nível ${node.level}. Ainda envolvido pelas nuvens.`
-            : `Nível ${node.level}. ${lane === 'premium' ? 'Level Pass. ' : 'Grátis. '}${
+            : `Nível ${node.level}. ${lane === 'premium' ? 'Anúncio. ' : 'Grátis. '}${
                 mega ? 'Mega Plant. ' : ''
               }${
                 node.canClaim
                   ? `Recompensa disponível: ${label}. Coletar.`
                   : node.claimed
                     ? `Recompensa coletada: ${label}.`
-                    : node.lockedByPass
-                      ? 'Recompensa do Level Pass. Toque para conhecer o pass.'
+                    : lockedByAd
+                      ? 'Assista a um anúncio para liberar a recompensa.'
                       : label
                         ? `Recompensa futura: ${label}.`
                         : 'Recompensa futura.'
@@ -262,7 +263,7 @@ function LevelNode({
           <span className="level-path-node__lane" data-lane={lane}>
             {lane === 'premium' ? (
               <>
-                <Crown size={11} aria-hidden /> Pass
+                <Play size={11} aria-hidden /> Anúncio
               </>
             ) : (
               <>
@@ -317,9 +318,9 @@ function LevelNode({
             'Coletar agora'
           ) : node.claimed ? (
             'Coletada'
-          ) : node.lockedByPass ? (
+          ) : lockedByAd ? (
             <span className="level-path-node__locked">
-              <LockKeyhole size={12} aria-hidden /> Desbloquear Pass
+              <Play size={12} aria-hidden /> Assistir anúncio
             </span>
           ) : (
             <span className="level-path-node__locked">
@@ -575,30 +576,29 @@ function ClaimSummary({
   );
 }
 
-function LevelPassModal({ open, onClose }: { open: boolean; onClose: () => void }) {
-  if (!open) return null;
+function RewardAdModal({ level, onClose }: { level: number | null; onClose: () => void }) {
   return (
-    <div className="level-pass-modal" role="dialog" aria-modal="true" aria-labelledby="level-pass-modal-title">
-      <button type="button" className="level-pass-modal__backdrop" aria-label="Fechar" onClick={onClose} />
-      <div className="level-pass-modal__card">
-        <span className="level-pass-modal__orb" aria-hidden>
-          <Crown size={26} />
-        </span>
-        <p className="level-pass-modal__eyebrow">Evolyn · Level Pass</p>
-        <h2 id="level-pass-modal-title">Desbloqueie a trilha Pass</h2>
-        <ul className="level-pass-modal__perks">
-          <li>Recompensas nos níveis pares</li>
-          <li>Mais Folhas e Folhas douradas</li>
-          <li>3 presentes por marco Pass · Mega Plant a cada 5</li>
-        </ul>
-        <p className="level-pass-modal__note">
-          Compra ainda não está disponível neste ambiente. Quando liberarmos, você ativa o Pass por aqui.
-        </p>
-        <button type="button" className="level-pass-modal__primary" onClick={onClose}>
-          Entendi
-        </button>
-      </div>
-    </div>
+    <Modal
+      open={level !== null}
+      onClose={onClose}
+      variant="bare"
+      overlayClassName="level-ad-modal"
+      panelClassName="level-ad-modal__card"
+      labelledBy="level-ad-modal-title"
+      describedBy="level-ad-modal-note"
+    >
+      <span className="level-ad-modal__orb" aria-hidden>
+        <Play size={26} />
+      </span>
+      <p className="level-ad-modal__eyebrow">Caminho da Evolução · Nível {level}</p>
+      <h2 id="level-ad-modal-title">Anúncios indisponíveis</h2>
+      <p id="level-ad-modal-note" className="level-ad-modal__note">
+        Esta recompensa será liberada após assistir a um anúncio. Ainda não há vídeos disponíveis no Evolyn.
+      </p>
+      <button type="button" className="level-ad-modal__primary" onClick={onClose}>
+        Entendi
+      </button>
+    </Modal>
   );
 }
 
@@ -615,14 +615,10 @@ export function LevelPathPage() {
     visible: false,
     direction: 'up',
   });
-  const [passModal, setPassModal] = useState(false);
+  const [adLevel, setAdLevel] = useState<number | null>(null);
   const currentNodeRef = useRef<HTMLElement | null>(null);
   const didInitialScrollRef = useRef(false);
   const settledSummaryRef = useRef<LevelRewardClaimResponse | null>(null);
-
-  const openPassUpsell = useCallback(() => {
-    setPassModal(true);
-  }, []);
 
   const closeSummary = useCallback((origin?: HTMLElement) => {
     if (!summary || settledSummaryRef.current === summary) return;
@@ -713,8 +709,8 @@ export function LevelPathPage() {
     } catch (error) {
       const message = error instanceof Error ? error.message : '';
       showGameToast(
-        /Level Pass/i.test(message)
-          ? 'Essa recompensa faz parte do Level Pass.'
+        /anúncio/i.test(message)
+          ? 'Assista a um anúncio para liberar essa recompensa.'
           : 'Não foi possível coletar essa recompensa.',
         { variant: 'error' },
       );
@@ -796,8 +792,8 @@ export function LevelPathPage() {
               <span className="level-path-hero__chip is-free">
                 <Sprout size={12} aria-hidden /> Grátis
               </span>
-              <span className="level-path-hero__chip is-pass">
-                <Crown size={12} aria-hidden /> Pass
+              <span className="level-path-hero__chip is-ad">
+                <Play size={12} aria-hidden /> Anúncio
               </span>
               <span className="level-path-hero__chip is-mega">
                 <Gift size={12} aria-hidden /> Mega Plant
@@ -814,11 +810,6 @@ export function LevelPathPage() {
           >
             <Gift size={18} />
             {busyLevel === 'all' ? 'Coletando…' : `Coletar disponíveis · ${track.unclaimedCount}`}
-          </button>
-        )}
-        {!track.hasLevelPass && (
-          <button type="button" className="level-path-hero__pass-link" onClick={openPassUpsell}>
-            <Crown size={14} aria-hidden /> Conhecer Level Pass
           </button>
         )}
       </section>
@@ -855,7 +846,7 @@ export function LevelPathPage() {
                 disabled={busyLevel !== null || summary !== null}
                 inClouds={inClouds}
                 onClaim={(level) => void claim(level)}
-                onPassLocked={openPassUpsell}
+                onAdLocked={setAdLevel}
               />
             );
           })}
@@ -903,7 +894,7 @@ export function LevelPathPage() {
           />
         )}
       </AnimatePresence>
-      <LevelPassModal open={passModal} onClose={() => setPassModal(false)} />
+      <RewardAdModal level={adLevel} onClose={() => setAdLevel(null)} />
     </div>
   );
 }

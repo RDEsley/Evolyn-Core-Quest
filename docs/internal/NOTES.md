@@ -143,12 +143,11 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
 ## Caminho da Evolução / Level Rewards
 
 - Trilha: `server/src/data/level-reward-track.ts` (`buildEconomyItems`). UI: `/progresso/niveis` (`LevelPathPage` + `level-path.css`).
-- Free = níveis ímpares; Premium = pares. Entitlement: `has_level_pass`. Compra de Level Pass ainda é **stub** na UI (pagamento não configurado); upsell abre modal ao tocar reward premium bloqueada.
+- Níveis ímpares são gratuitos; pares exigem anúncio recompensado. O provedor/SDK e a verificação do vídeo ainda não estão configurados: a API informa `rewardedAdsAvailable: false` e a UI explica a indisponibilidade. Nunca conceder recompensa com timer ou booleano enviado pelo cliente.
 - **Mega Plant real**: a cada nível múltiplo de 5 (`isMegaPlantLevel`). O servidor resolve até 5 slots usando o pool ponderado central de `level-reward-track.ts`: 3 slots garantidos, 4º com 55% e 5º com 25%; pesos 58% Folhas, 25% Folhas maiores, 12% Folhas douradas e 5% Frozen Streak. Itens iguais são agregados para o grant, mas cada drop permanece no snapshot/reveal.
-- O claim reutiliza a transação `claim_level_rewards`: lock do perfil + PK `(user_id, level, track_version)` + `reward_snapshot`. Assim retry/concorrência retornam o mesmo pack persistido e não rolam/concedem novamente. Free/premium e grandfather continuam validados antes do RPC; cosméticos fixos dos grandes marcos são preservados fora do RNG.
-- Visual: Mega Plant dourado; free=1 presente, premium=Mega+2 accents. Compra do Level Pass continua indisponível e o backend nunca libera lane premium sem entitlement/grandfather válido.
-- **Folhas douradas (ajuste moderado 2026-09)**: final 14 (era 12), prestige 5 (4), major 4 (3), checkpoint 3 (2); minor passa a 1 golden + folhas. Premium: +1 golden e ×1.4 folhas sobre a base free (inalterado).
-- Claim/API inalterados; sem migration nesta entrega.
+- O claim reutiliza a transação `claim_level_rewards`: lock do perfil + PK `(user_id, level, track_version)` + `reward_snapshot`. Retry/concorrência retornam o mesmo pack persistido. Recibos antigos permanecem coletados; `has_level_pass` e `level_pass_legacy_through` não liberam novos resgates da trilha por anúncio.
+- Identificador persistido `lane: 'premium'`, versões da trilha e snapshots antigos permanecem por compatibilidade. Na interface, usar “Anúncio”; `lockedByPass`/`hasLevelPass` são aliases legados, e o campo atual é `lockedByAd`.
+- **Folhas douradas**: final 14, prestige 5, major 4, checkpoint 3; minor concede 1 golden + folhas. A trilha por anúncio preserva o catálogo anterior (+1 golden e ×1.4 folhas sobre a base gratuita).
 
 ## Alimentação — emoji de alimentos
 
@@ -173,6 +172,15 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
 - **Lembretes personalizados** (`preferencias.lembretes_personalizados`):
   - **Android/iOS**: Capacitor Local Notifications (`notification-scheduler.ts`).
   - **Web/PWA**: Web Push + Service Worker (`client/public/sw.js`) com dispatcher server (`/api/cron/reminder-push`) acionado por **Supabase `pg_cron` + `pg_net`** (segredos no Vault: `evolyn_cron_secret`, `evolyn_reminder_cron_url`).
+- Lembrete único só é desativado após confirmação de entrega; passar do horário não significa entrega. Confirmação local confere a ocorrência original para não desativar um lembrete rearmado. No nativo, alarme pendente e inalterado permanece mesmo depois do horário previsto.
+- Falhas/carregamento das fontes derivadas não bloqueiam lembretes personalizados; sincronização parcial preserva os alarmes derivados cuja fonte ainda não foi carregada. Sem assinatura Web Push, o fallback local verifica vencimentos a cada 15 s enquanto a página está visível.
+- Dispatcher Web usa snapshot por conta e confirma todas as assinaturas elegíveis antes de desativar um lembrete único. Recibos permitem retry sem duplicar entrega já aceita.
+- Recorrência por intervalo é ancorada no início da janela diária, com fim exclusivo; não conta a partir do momento de salvar. Web Push usa urgência alta e TTL de 15 min; `renotify` mantém alerta em cada ocorrência mesmo com a notificação anterior visível.
+- Android agenda com `allowWhileIdle`, guardado também em `extra` porque `getPending` omite o campo. Capacitor Local Notifications 8.3.1 perde essa flag ao rearmar regras de calendário: `scripts/patch-local-notifications.mjs` corrige na instalação/`cap:sync`, de forma idempotente e vinculada à versão. Revisar/remover o patch ao atualizar o plugin; não editar `node_modules` manualmente.
+- Confirmação do dispatcher usa `acknowledge_personal_reminder_delivery`, RPC exclusiva do serviço com lock do perfil e guarda da ocorrência original. Altera só o lembrete entregue dentro das preferências atuais; não reescrever `preferencias` a partir de snapshot do worker. Migration `20261001222528_acknowledge_personal_reminder_delivery.sql` aplicada ao projeto Evolyn.
+- Confirmação nativa/fallback passa por `POST /users/me/lembretes/confirmar-entrega`, autenticado e ligado à mesma RPC. A fila de preferências preserva a ordem e ajusta arrays capturados antes da confirmação sem reativar a ocorrência entregue. Rearm explícito preserva seu novo `updatedAt`/horário.
+- Se a confirmação falhar/offline, guardar somente ID e horário por conta, com retry ao voltar ao foreground/foco ou recuperar a conexão. Remoção/rearm descarta a confirmação antiga; não repetir a notificação para tentar confirmar.
+- `pg_net` usa timeout explícito de 30 s, compatível com o dispatcher Vercel (`maxDuration: 30`); migration `20261001221745_reminder_push_http_timeout.sql` aplicada ao projeto Evolyn. Jobs de SQL bem-sucedidos não comprovam entrega: conferir também status/timeout HTTP.
 - `notificacoes_opt_out` desliga entrega OS-level; lembretes continuam salvos.
 - Som de notificação nativo voltou: campo `sound` em lembretes (default `app_default`). Canais Android versionados por som (`evolyn_reminder_*_v1`); WAVs gerados do catálogo SFX. Cor/ícone do lembrete são só organização in-app; large icon do SO é o Broto Assistente.
 - `quest_claims.user_id` aponta para `profiles(id)` (não `auth.users`). Claim usa RPC `claim_quest_slot` + `rewarded_at` para ser recuperável.
@@ -232,7 +240,7 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
 - Contas existentes recebem rewards retroativas: todos os níveis já alcançados começam como claimable e podem ser coletados em uma única operação.
 - Frozen Streak respeita o cap do inventário e converte o excedente em Folhas; cosmético já possuído também recebe fallback explícito.
 - Celebrações de Level usam tiers progressivos e uma única animação para saltos de múltiplos níveis, adotando o maior checkpoint cruzado.
-- Level Pass V2: níveis ímpares free / pares premium; `profiles.has_level_pass` é entitlement server-side. `level_pass_legacy_through` congela o nível no backfill (não no primeiro acesso futuro); default de novos perfis é `0`.
+- Caminho da Evolução: níveis ímpares gratuitos / pares por anúncio; regras atuais e compatibilidade dos campos antigos na seção “Caminho da Evolução / Level Rewards”.
 
 ## Treinos Abdominais 2.0
 
@@ -246,6 +254,13 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
 - Os 27 exercícios ativos têm mídia pronta: 20 GIFs, 4 PNGs de holds (plank, side-plank, hollow-hold, v-hold) e 3 demonstrações procedurais (heel-touches, plank-jacks, reverse-crunch-hip-lift). Jackknife foi aposentado sem alterar os snapshots históricos; V-Ups permanece como a progressão equivalente.
 - Listas renderizam previews estáticos e o Player anima somente o exercício atual. `prefers-reduced-motion` congela a demonstração sem remover instruções textuais.
 - Holds isométricos com PNG são pose estática de primeira classe (sem Pausar e sem animação CSS). Preload via `Image()` ocorre para arquivos reais; procedural nunca busca `.svg` inexistente.
+
+## Player de Treino
+
+- Geometria da sessão e pausa é definida em `styles/player.css`; não reintroduzir overrides de altura em `product-polish.css`. Dock reserva as ações; demonstração e contador ocupam o espaço restante de `100dvh`, com colunas em telas curtas/landscape e áreas de toque de pelo menos 44 px.
+- `/player` fica fora de `AppLayout` e bloqueia scroll do documento somente enquanto montado. Conclusão mantém resumo e ações visíveis; avaliação opcional abre modal próprio, com salvamento imediato. Listas/guia e modais extensos podem ter rolagem própria para preservar acessibilidade.
+- Mini player e playlist compartilham o controlador `useTrainingMusic`. Troca manual, pausa, mute, ocultação e desmontagem invalidam avanços/crossfades pendentes; uma promessa antiga de `play()` não pode retomar nem trocar a faixa selecionada. O deck inativo deve parar ao cancelar transições.
+- Preferências de saída do treino são patches de som/contagem, sem enviar snapshot completo de `preferencias`.
 
 ## MyPlant V3 — contratos de gameplay
 
@@ -295,6 +310,6 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
 - Folhas passivas continuam DOM clicável/swipe, agora ancoradas no overlay inferior da ilha de grama. O share captura a cena WebGL atual por render target sob demanda, sem manter `preserveDrawingBuffer` ligado nem montar um segundo Canvas; fallback estático cobre falhas de captura.
 - Uma folha visual representa 5 Folhas reais. A queda termina pelo `animationend` da própria sprite, sem timers concorrentes; variantes douradas permanecem reservadas para eventos especiais.
 - Vertical slice continua restrito a `sprout_01` + vaso `default`; sem catálogo, loja ou unlock fictício.
-- Trilha fixa de 30 dias usa apenas Folhas/Folhas Douradas e claims atômicos/idempotentes.
+- Trilha fixa de 30 dias mantém claims atômicos/idempotentes. Marcos 10/20/30 liberam apenas presente; seu conteúdo é concedido ao abrir o presente, sem crédito adicional de Folhas/Folhas douradas no resgate do marco.
 - Coleção e personalização exibem somente itens reais; nome e lembretes de cuidado são persistidos server-side.
 - Cosméticos sorteados no mesmo lote de presentes são reservados entre rolls. Em corrida ou ownership duplicado, a RPC converte o item em 1.000 Folhas em vez de conceder zero.

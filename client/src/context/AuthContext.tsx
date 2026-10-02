@@ -76,9 +76,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Best-effort local cleanup — token já inválido; DELETE remoto pode falhar.
       void (async () => {
         try {
-          if (Capacitor.isNativePlatform()) {
-            await notificationScheduler.sync([], { optOut: true }).catch(() => undefined);
-          } else if ('serviceWorker' in navigator) {
+          await notificationScheduler.sync([], { optOut: true }).catch(() => undefined);
+          if (!Capacitor.isNativePlatform() && 'serviceWorker' in navigator) {
             const registration = await navigator.serviceWorker.getRegistration('/');
             const subscription = await registration?.pushManager.getSubscription();
             await subscription?.unsubscribe().catch(() => undefined);
@@ -119,10 +118,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const userId = user?.id;
     try {
       // Limpar push/schedules ANTES de dropar o token (DELETE /push precisa auth).
+      await notificationScheduler.sync([], { optOut: true }).catch(() => undefined);
       if (!Capacitor.isNativePlatform()) {
         await removeWebPushSubscription().catch(() => undefined);
-      } else {
-        await notificationScheduler.sync([], { optOut: true }).catch(() => undefined);
       }
       await clearDeliveredSystemNotifications();
       await logoutApi();
