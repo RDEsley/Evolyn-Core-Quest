@@ -101,7 +101,7 @@
 
 .training-playlist-sheet__controls {
   display: grid;
-  grid-template-columns: repeat(4, 2.75rem) minmax(0, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 0.4rem;
   align-items: center;
   padding: 0.6rem;
@@ -115,6 +115,7 @@
   width: 2.75rem;
   height: 2.75rem;
   place-items: center;
+  justify-self: center;
   border: 1px solid #c8ded3;
   border-radius: 0.85rem;
   color: #17664f;
@@ -134,6 +135,7 @@
 }
 
 .training-playlist-sheet__now-playing {
+  grid-column: 1 / -1;
   min-width: 0;
   overflow: hidden;
   color: #45645d;
@@ -141,6 +143,7 @@
   font-weight: 800;
   text-overflow: ellipsis;
   white-space: nowrap;
+  text-align: center;
 }
 
 .training-playlist-sheet__list {

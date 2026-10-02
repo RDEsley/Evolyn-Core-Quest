@@ -153,4 +153,29 @@ describe('TrainingPlaylistSheet', () => {
     fireEvent(window, new StorageEvent('storage'));
     expect(screen.getByRole('button', { name: `Bloquear ${first.label} no treino` })).toHaveAttribute('aria-pressed', 'false');
   });
+
+  it('ignores a preview play response after another track was chosen or the sheet closed', async () => {
+    const onClose = vi.fn();
+    render(<TrainingPlaylistSheet open onClose={onClose} soundEnabled musicVolume={0.4} />);
+    const audio = createdAudio[0]!;
+    const first = TRAINING_MUSIC_TRACKS[0]!;
+    const second = TRAINING_MUSIC_TRACKS[1]!;
+    let finishFirst!: () => void;
+    audio.play.mockImplementationOnce(() => new Promise<void>((resolve) => { finishFirst = resolve; }));
+    fireEvent.click(screen.getByRole('button', { name: `Ouvir ${first.label}` }));
+    fireEvent.click(screen.getByRole('button', { name: `Ouvir ${second.label}` }));
+    await screen.findByRole('button', { name: `Pausar ${second.label}` });
+    await act(async () => { finishFirst(); });
+    expect(screen.getByRole('button', { name: `Pausar ${second.label}` })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: `Ouvir ${first.label}` })).toBeInTheDocument();
+
+    let finishAfterClose!: () => void;
+    audio.play.mockImplementationOnce(() => new Promise<void>((resolve) => { finishAfterClose = resolve; }));
+    fireEvent.click(screen.getByRole('button', { name: `Ouvir ${first.label}` }));
+    fireEvent.click(screen.getByRole('button', { name: 'Fechar' }));
+    await act(async () => { finishAfterClose(); });
+    expect(audio.paused).toBe(true);
+    expect(screen.queryByRole('button', { name: /^Pausar / })).not.toBeInTheDocument();
+    expect(onClose).toHaveBeenCalledOnce();
+  });
 });

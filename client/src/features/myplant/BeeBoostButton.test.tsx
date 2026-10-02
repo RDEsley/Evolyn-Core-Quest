@@ -84,6 +84,7 @@ describe('BeeBoostButton', () => {
   it('disables the free control when the daily boost is spent and no ad is available', () => {
     mocks.useLottieAsset.mockReturnValue(null);
     render(<BeeBoostButton boost={{ ...boost, free_used_today: true }} onActivate={vi.fn()} onActiveChange={vi.fn()} />);
-    expect(screen.getByRole('button', { name: /Ativar boost 2× da abelhinha/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Boost usado hoje' })).toBeDisabled();
+    expect(screen.getByText('Usado')).toBeInTheDocument();
   });
 });

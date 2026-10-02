@@ -4,7 +4,33 @@ Memória curta de desenvolvimento para continuidade entre agentes e sessões.
 
 O Git continua sendo a fonte de verdade do histórico detalhado.
 
+## 2026-10-02
+
+### Intervalo personalizado de 90 minutos no Android
+
+- Agenda civil verificada minuto a minuto: 08:00–20:00 gera 08:00, 09:30, 11:00, 12:30, 14:00, 15:30, 17:00 e 18:30. Editor exibe a janela real; o campo de horário principal anterior era ignorado no modo intervalo.
+- SW/fallback pedem novo alerta ao substituir a notificação da ocorrência anterior. Push passa de urgência normal/TTL 2 min para alta/15 min. Isso corrige causas identificadas de silêncio/expiração, sem comprovar o comportamento no aparelho do usuário.
+- Nativo permite entrega durante idle; patch versionado mantém essa política nos rearmes do plugin em dias seguintes. `getPending` omite a flag, por isso a comparação usa `extra` e migra alarmes antigos sem rearmar os atuais a cada foco.
+- Conferência remota: 240 execuções/HTTP 200 sem timeout em 4 h. Histórico de `20261001053000_myplant_boost_v_home_reproducibility` reparado com CLI como aplicado: seu efeito já está incluído em `20261001171819`; executar o SQL antigo agora restauraria Boost gratuito 3×. Nenhuma função/recompensa foi regredida.
+- Dry-run remoto final sem migrations pendentes. Lint sem erros (5 warnings existentes), 333 testes cliente + 819 servidor, build, `cap:sync`, encoding/diff e compilação Kotlin do plugin Android passaram. Alterações continuam locais, sem push; entrega no aparelho e integração de anúncios seguem pendentes.
+
+### Fechamento da revisão de Player e notificações
+
+- Confirmação local usa endpoint autenticado ligado à RPC atômica, na fila de preferências. Arrays capturados durante a confirmação são ajustados sem reativar a ocorrência entregue; rearm explícito e troca de conta são preservados.
+- Falha/offline mantém somente ID/horário da entrega por conta, com retry ao recuperar conexão ou voltar ao app; sem repetir a notificação. Confirmações obsoletas são descartadas após remoção/rearm.
+- Gates locais: lint sem erros (5 avisos Fast Refresh existentes), 329 testes cliente + 813 servidor, build, `cap:sync` Android/iOS/Web, encoding e `git diff --check` verdes. Não houve commit/push nesta revisão; as duas migrations de 01/10 já estão aplicadas.
+- Nova tentativa de validação visual encontrou lista de browsers vazia. Screenshots/aparelhos seguem pendentes. Anúncios recompensados dependem de provedor/SDK/IDs e verificação real; a indisponibilidade continua explícita.
+
 ## 2026-10-01
+
+### Revisão de Player, MyPlant e notificações
+
+- Música do Treino: cancelamento de avanços/crossfades assíncronos, mute consistente e recuperação de playlist totalmente bloqueada. Player concentra geometria em `player.css`, reserva controles e reorganiza demonstração/contador/pausa conforme a altura; tipografia segue Jakarta.
+- MyPlant: Boost abreviado para “Usado”; marcos 10/20/30 mostram ícones de presente, sem moedas adicionais, e a Jornada mantém apenas os círculos coloridos de estado.
+- Lembretes personalizados deixam de ser desativados por relógio vencido; fontes derivadas falhando não impedem a agenda pessoal. Fallback Web tem verificação periódica; nativo preserva alarmes atrasados e snooze. Dispatcher confirma todas as assinaturas elegíveis, com recibos para retries.
+- Migrations `20261001221745_reminder_push_http_timeout.sql` e `20261001222528_acknowledge_personal_reminder_delivery.sql` aplicadas ao projeto Evolyn após smoke SQL local com rollback. Prazo HTTP passa a 30 s e confirmação usa lock/guarda da ocorrência sem reescrever preferências antigas. Primeiras nove respostas HTTP após o ajuste: 200, sem timeout; isso não comprova entrega em aparelho.
+- Caminho da Evolução troca Premium por anúncios, preservando recibos e identificadores persistidos. Provedor/SDK/IDs e verificação real do vídeo ainda precisam ser definidos; UI informa indisponibilidade e o servidor não concede novos itens dessa trilha.
+- Validação visual em aparelhos e screenshots permanece pendente: o navegador integrado não disponibiliza instância nesta sessão.
 
 ### Meta de Atividade separada do XP
 

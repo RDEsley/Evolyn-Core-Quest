@@ -83,6 +83,17 @@ function toClaimState(row: DeliveryRow): DeliveryClaimState {
 }
 
 export const PushDeliveryLog = {
+  async getStatus(subscriptionId: string, occurrenceKey: string): Promise<DeliveryStatus | null> {
+    const sb = getSupabase();
+    const { data, error } = await sb.from('push_delivery_log')
+      .select('status')
+      .eq('subscription_id', subscriptionId)
+      .eq('occurrence_key', occurrenceKey)
+      .maybeSingle();
+    if (error) throw error;
+    return (data?.status as DeliveryStatus | undefined) ?? null;
+  },
+
   async claim(
     subscriptionId: string,
     occurrenceKey: string,

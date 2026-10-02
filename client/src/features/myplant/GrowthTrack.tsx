@@ -43,8 +43,8 @@ export function GrowthTrack({ growthDay, plantAgeLabel, rewards, claimingDay, on
             const isGiftMilestone = isPlantGrowthGiftMilestone(reward.day);
             const isLegacyPendingGift = reward.status === 'gift_pending' && !isGiftMilestone;
             const isGiftReward = isGiftMilestone || isLegacyPendingGift;
-            const label = isMega ? 'Mega Plant' : `Dia ${reward.day}`;
-            const accessibleLabel = isGiftReward ? (isMega ? 'Mega Plant' : `Presente do dia ${reward.day}`) : label;
+            const label = `Dia ${reward.day}`;
+            const accessibleLabel = isGiftReward ? `Presente do dia ${reward.day}` : label;
             const state = reward.status === 'claimable'
               ? isGiftMilestone ? 'presente liberado, toque para colocar no jardim' : 'recompensa pronta, toque para coletar'
               : reward.status === 'gift_pending'
@@ -80,10 +80,10 @@ export function GrowthTrack({ growthDay, plantAgeLabel, rewards, claimingDay, on
                   <span>{icon}</span>
                   <strong>{label}</strong>
                   <small>
-                    {isGiftMilestone ? <em>{isMega ? 'Mega presente' : 'Presente'}</em> : null}
+                    {isGiftReward ? <Gift size={16} aria-hidden /> : null}
                     {reward.status === 'gift_pending' ? <em>No jardim</em> : null}
-                    {reward.leaves > 0 ? <><GameLeafIcon size={13} /> {reward.leaves}</> : null}
-                    {reward.golden_leaves > 0 ? <><GoldenLeafIcon size={13} /> {reward.golden_leaves}</> : null}
+                    {!isGiftReward && reward.leaves > 0 ? <><GameLeafIcon size={13} /> {reward.leaves}</> : null}
+                    {!isGiftReward && reward.golden_leaves > 0 ? <><GoldenLeafIcon size={13} /> {reward.golden_leaves}</> : null}
                   </small>
                 </button>
               </div>

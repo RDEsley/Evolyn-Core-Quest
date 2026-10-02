@@ -24,6 +24,7 @@ export function TrainingPlaylistSheet({ open, onClose, soundEnabled, musicVolume
   const [previewTrackId, setPreviewTrackId] = useState<string | null>(null);
   const [previewError, setPreviewError] = useState('');
   const previewAudio = useRef<HTMLAudioElement | null>(null);
+  const previewGeneration = useRef(0);
   const currentBlockedIds = playback?.blockedTrackIds ?? blockedIds;
 
   useEffect(() => {
@@ -42,8 +43,12 @@ export function TrainingPlaylistSheet({ open, onClose, soundEnabled, musicVolume
   }, [playback]);
 
   const close = () => {
-    if (!playback) previewAudio.current?.pause();
+    if (!playback) {
+      previewGeneration.current += 1;
+      previewAudio.current?.pause();
+    }
     setPreviewTrackId(null);
+    setPreviewError('');
     onClose();
   };
 
@@ -53,6 +58,7 @@ export function TrainingPlaylistSheet({ open, onClose, soundEnabled, musicVolume
     audio.preload = 'none';
     previewAudio.current = audio;
     return () => {
+      previewGeneration.current += 1;
       audio.pause();
       audio.removeAttribute('src');
       audio.load();
@@ -65,6 +71,7 @@ export function TrainingPlaylistSheet({ open, onClose, soundEnabled, musicVolume
     const audio = previewAudio.current;
     if (!audio) return;
     if (!open || !soundEnabled || musicVolume <= 0) {
+      previewGeneration.current += 1;
       audio.pause();
       setPreviewTrackId(null);
       return;
@@ -81,6 +88,7 @@ export function TrainingPlaylistSheet({ open, onClose, soundEnabled, musicVolume
     }
     const audio = previewAudio.current;
     if (!audio || !soundEnabled || musicVolume <= 0) return;
+    const generation = ++previewGeneration.current;
     setPreviewError('');
     if (previewTrackId === track.id) {
       audio.pause();
@@ -92,9 +100,13 @@ export function TrainingPlaylistSheet({ open, onClose, soundEnabled, musicVolume
     audio.currentTime = 0;
     try {
       await audio.play();
+      if (generation !== previewGeneration.current) return;
       setPreviewTrackId(track.id);
-      audio.onended = () => setPreviewTrackId(null);
+      audio.onended = () => {
+        if (generation === previewGeneration.current) setPreviewTrackId(null);
+      };
     } catch {
+      if (generation !== previewGeneration.current) return;
       setPreviewTrackId(null);
       setPreviewError('Não foi possível tocar esta faixa agora.');
     }

@@ -43,46 +43,41 @@ export function PlayerPauseOverlay({
       <p className="game-player-pause-panel__progress">
         Exercício {exerciseIndex + 1} de {exerciseCount} · série {setIndex + 1} de {setCount}
       </p>
-      <span
-        className="game-player-pause-panel__orb game-player-pause-panel__orb--one"
-        aria-hidden
-      />
-      <span
-        className="game-player-pause-panel__orb game-player-pause-panel__orb--two"
-        aria-hidden
-      />
-      <ExerciseDemo
-        name={name}
-        slug={exercise.slug}
-        decorative
-        className="game-player-pause-panel__demo"
-      />
-      <div>
+      <div className="game-player-pause-panel__intro">
         <p className="game-player-pause-panel__eyebrow">
           {isResting ? 'Descanso pausado' : 'Treino pausado'}
         </p>
         <h2 id="player-pause-title">{name}</h2>
         {sideLabel && <p className="game-player-pause-panel__side">{sideLabel}</p>}
       </div>
+      <ExerciseDemo
+        name={name}
+        slug={exercise.slug}
+        decorative
+        className="game-player-pause-panel__demo"
+      />
 
-      <GameButton
-        size="lg"
-        className="w-full flex items-center justify-center gap-2"
-        onClick={onResume}
-      >
-        <Play size={20} fill="currentColor" /> Retomar
-      </GameButton>
-      <GameButton
-        size="lg"
-        variant="secondary"
-        className="w-full flex items-center justify-center gap-2"
-        onClick={onRestart}
-      >
-        <RotateCcw size={18} /> {isResting ? 'Reiniciar descanso' : 'Reiniciar série'}
-      </GameButton>
-      <button type="button" className="game-player-pause-panel__exit" onClick={onExit}>
-        <LogOut size={17} aria-hidden /> Sair do treino
-      </button>
+      <div className="game-player-pause-panel__actions">
+        <GameButton
+          size="lg"
+          className="game-player-pause-panel__resume flex items-center justify-center gap-2"
+          onClick={onResume}
+        >
+          <Play size={20} fill="currentColor" /> Retomar
+        </GameButton>
+        <GameButton
+          size="lg"
+          variant="secondary"
+          className="w-full flex items-center justify-center gap-2"
+          onClick={onRestart}
+          aria-label={isResting ? 'Reiniciar descanso' : 'Reiniciar série'}
+        >
+          <RotateCcw size={18} /> Reiniciar
+        </GameButton>
+        <button type="button" className="game-player-pause-panel__exit" onClick={onExit} aria-label="Sair do treino">
+          <LogOut size={17} aria-hidden /> Sair
+        </button>
+      </div>
     </Modal>
   );
 }

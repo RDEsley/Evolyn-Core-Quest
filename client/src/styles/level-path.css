@@ -97,7 +97,7 @@
   color: #047857;
 }
 
-.level-path-hero__chip.is-pass {
+.level-path-hero__chip.is-ad {
   background: rgb(237 233 254 / 0.9);
   color: #5b21b6;
 }
@@ -129,24 +129,6 @@
 .level-path-hero__claim:active {
   translate: 0 2px;
   box-shadow: 0 1px 0 #16332e;
-}
-
-.level-path-hero__pass-link {
-  position: relative;
-  z-index: 1;
-  display: inline-flex;
-  width: 100%;
-  margin-top: 0.45rem;
-  align-items: center;
-  justify-content: center;
-  gap: 0.35rem;
-  min-height: 2.35rem;
-  border-radius: 0.9rem;
-  border: 1.5px solid rgb(167 139 250 / 0.45);
-  background: linear-gradient(145deg, #faf5ff, #fff);
-  color: #6d28d9;
-  font-size: 0.72rem;
-  font-weight: 850;
 }
 
 .level-path-track { position: relative; display: flex; flex-direction: column; gap: .8rem; padding: .75rem 0 0; isolation: isolate; }
@@ -240,7 +222,7 @@
   pointer-events: none;
 }
 
-.level-path-node--pass-locked .level-path-node__card:not(:disabled) { cursor: pointer; }
+.level-path-node--ad-locked .level-path-node__card:not(:disabled) { cursor: pointer; }
 .level-path-node__lane {
   display: inline-flex;
   width: fit-content;
@@ -323,7 +305,7 @@
   gap: 0.35rem;
   min-height: 2.2rem;
 }
-.level-path-gifts--pass { gap: 0.28rem; }
+.level-path-gifts--ad { gap: 0.28rem; }
 .level-path-gifts--mega { flex-wrap: wrap; }
 .level-path-gift {
   display: grid;
@@ -336,7 +318,7 @@
   color: #047857;
   box-shadow: 0 4px 10px rgb(6 95 70 / 0.12);
 }
-.level-path-gift--pass {
+.level-path-gift--ad {
   border-color: rgb(167 139 250 / 0.5);
   background: linear-gradient(145deg, #f5f3ff, #fff);
   color: #6d28d9;
@@ -380,8 +362,8 @@
 .level-path-gifts.is-ready .level-path-gift {
   animation: level-gift-ready 1.8s ease-in-out infinite;
 }
-.level-path-gifts.is-ready .level-path-gift--pass:nth-child(2) { animation-delay: 0.12s; }
-.level-path-gifts.is-ready .level-path-gift--pass:nth-child(3) { animation-delay: 0.24s; }
+.level-path-gifts.is-ready .level-path-gift--ad:nth-child(2) { animation-delay: 0.12s; }
+.level-path-gifts.is-ready .level-path-gift--ad:nth-child(3) { animation-delay: 0.24s; }
 .level-path-gifts.is-ready .level-path-gift--mega {
   animation: level-mega-ready 2s ease-in-out infinite;
 }
@@ -402,7 +384,7 @@
   font-size: 0.62rem;
   font-weight: 800;
 }
-.level-path-node--pass-locked .level-path-node__card {
+.level-path-node--ad-locked .level-path-node__card {
   border-color: rgb(196 181 253 / 0.75);
   background:
     radial-gradient(circle at 100% 0, rgb(237 233 254 / 0.75), transparent 42%),
@@ -419,22 +401,17 @@
   width: min(100%, 28rem);
   height: min(70vh, 28rem);
 }
-.level-pass-modal {
+.level-ad-modal {
   position: fixed;
   z-index: 140;
   inset: 0;
   display: grid;
   place-items: center;
   padding: 1rem;
-}
-.level-pass-modal__backdrop {
-  position: absolute;
-  inset: 0;
-  border: 0;
   background: rgb(15 23 42 / 0.55);
   backdrop-filter: blur(4px);
 }
-.level-pass-modal__card {
+.level-ad-modal__card {
   position: relative;
   z-index: 1;
   width: min(100%, 22.5rem);
@@ -450,7 +427,7 @@
     0 4px 0 rgb(76 29 149 / 0.16),
     0 24px 60px rgb(0 0 0 / 0.28);
 }
-.level-pass-modal__orb {
+.level-ad-modal__orb {
   display: grid;
   width: 3.4rem;
   height: 3.4rem;
@@ -461,7 +438,7 @@
   color: #fff;
   box-shadow: 0 0 0 6px rgb(167 139 250 / 0.22), 0 10px 22px rgb(124 58 237 / 0.28);
 }
-.level-pass-modal__eyebrow {
+.level-ad-modal__eyebrow {
   margin: 0.7rem 0 0.2rem;
   color: #7c3aed;
   font-size: 0.62rem;
@@ -469,36 +446,20 @@
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
-.level-pass-modal__card h2 {
+.level-ad-modal__card h2 {
   margin: 0.15rem 0 0.75rem;
   color: #4c1d95;
   font-size: 1.2rem;
   font-weight: 950;
 }
-.level-pass-modal__perks {
-  margin: 0 0 0.85rem;
-  padding: 0;
-  list-style: none;
-  display: grid;
-  gap: 0.4rem;
-  text-align: left;
-}
-.level-pass-modal__perks li {
-  border-radius: 0.85rem;
-  padding: 0.55rem 0.7rem;
-  background: rgb(245 243 255 / 0.9);
-  color: #5b21b6;
-  font-size: 0.72rem;
-  font-weight: 750;
-}
-.level-pass-modal__note {
+.level-ad-modal__note {
   margin: 0 0 1rem;
   color: #78716c;
   font-size: 0.68rem;
   font-weight: 650;
   line-height: 1.4;
 }
-.level-pass-modal__primary {
+.level-ad-modal__primary {
   width: 100%;
   min-height: 2.85rem;
   border: 2.5px solid #4c1d95;

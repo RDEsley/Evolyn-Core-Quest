@@ -73,9 +73,26 @@ describe('installed app notification cleanup', () => {
       expect.objectContaining({
         body: 'Seu lembrete está pronto.',
         tag: 'water',
+        renotify: true,
         data: expect.objectContaining({ source: 'evolyn', url: '/atividades' }),
       }),
     );
+  });
+
+  it('alerts again when consecutive occurrences replace the same visible reminder', async () => {
+    const { push, showNotification } = loadPushListener();
+    for (const occurrenceKey of ['qa:08:00', 'qa:09:30']) {
+      let delivery: Promise<void> | undefined;
+      push({
+        data: { json: () => ({ title: 'Pausa', body: 'Alongue', tag: 'qa', data: { occurrenceKey } }) },
+        waitUntil: (promise: Promise<void>) => { delivery = promise; },
+      });
+      await delivery;
+    }
+    expect(showNotification).toHaveBeenCalledTimes(2);
+    for (const [, options] of showNotification.mock.calls) {
+      expect(options).toMatchObject({ tag: 'qa', renotify: true });
+    }
   });
 
   it('clears delivered native/web notifications and stale app badges', () => {

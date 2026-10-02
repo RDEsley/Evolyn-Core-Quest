@@ -76,7 +76,7 @@ describe('level reward claims', () => {
     expect(rpc).not.toHaveBeenCalled();
   });
 
-  it('blocks premium claim without Level Pass when outside legacy watermark', async () => {
+  it('blocks a new ad reward when no verified video is available', async () => {
     findById.mockResolvedValue({ gamificacao: { nivel_xp: xpFloorForLevel(4) } });
     from.mockImplementation((table: string) => {
       if (table === 'profiles') {
@@ -84,33 +84,21 @@ describe('level reward claims', () => {
       }
       return claimsQuery();
     });
-    await expect(claimLevelReward('user-1', 2)).rejects.toThrow(/Level Pass/i);
+    await expect(claimLevelReward('user-1', 2)).rejects.toThrow(/an\u00fancio/i);
     expect(rpc).not.toHaveBeenCalled();
   });
 
-  it('allows premium claim with has_level_pass', async () => {
+  it('does not let an obsolete pass grant a new reward without an ad', async () => {
     findById.mockResolvedValue({ gamificacao: { nivel_xp: xpFloorForLevel(4) } });
-    from.mockImplementation((table: string) => {
-      if (table === 'profiles') {
-        return profileQuery({ has_level_pass: true, level_pass_legacy_through: 0 });
-      }
-      return claimsQuery();
-    });
-    rpc.mockResolvedValue({
-      data: { ...awarded, claimed_levels: [2] },
-      error: null,
-    });
-    const result = await claimLevelReward('user-1', 2);
-    expect(result.claimedLevels).toEqual([2]);
-    expect(rpc).toHaveBeenCalledWith(
-      'claim_level_rewards',
-      expect.objectContaining({
-        p_rewards: [expect.objectContaining({ level: 2, lane: 'premium' })],
-      }),
-    );
+    from.mockImplementation((table: string) => table === 'profiles'
+      ? profileQuery({ has_level_pass: true, level_pass_legacy_through: 0 })
+      : claimsQuery());
+
+    await expect(claimLevelReward('user-1', 2)).rejects.toThrow(/an\u00fancio/i);
+    expect(rpc).not.toHaveBeenCalled();
   });
 
-  it('claim-all skips locked premium without pass', async () => {
+  it('claim-all skips ad rewards without a verified video', async () => {
     findById.mockResolvedValue({ gamificacao: { nivel_xp: xpFloorForLevel(4) } });
     from.mockImplementation((table: string) => {
       if (table === 'profiles') {
@@ -129,7 +117,7 @@ describe('level reward claims', () => {
     expect(result.claimedLevels).toEqual([1, 3]);
   });
 
-  it('claim-all with pass includes premium nodes', async () => {
+  it('claim-all cannot use an obsolete pass to bypass video verification', async () => {
     findById.mockResolvedValue({ gamificacao: { nivel_xp: xpFloorForLevel(4) } });
     from.mockImplementation((table: string) => {
       if (table === 'profiles') {
@@ -143,7 +131,7 @@ describe('level reward claims', () => {
     }));
     await claimAllLevelRewards('user-1');
     const payload = rpc.mock.calls[0]?.[1] as { p_rewards: Array<{ level: number }> };
-    expect(payload.p_rewards.map((r) => r.level)).toEqual([1, 2, 3, 4]);
+    expect(payload.p_rewards.map((r) => r.level)).toEqual([1, 3]);
   });
 
   it('preserves V1 claims: already claimed premium is not re-granted', async () => {
@@ -166,7 +154,7 @@ describe('level reward claims', () => {
     }));
     await claimAllLevelRewards('user-1');
     const payload = rpc.mock.calls[0]?.[1] as { p_rewards: Array<{ level: number }> };
-    expect(payload.p_rewards.map((r) => r.level)).toEqual([1, 3, 4]);
+    expect(payload.p_rewards.map((r) => r.level)).toEqual([1, 3]);
   });
 
   it('normalizes an idempotent retry without granting twice', async () => {
@@ -183,6 +171,24 @@ describe('level reward claims', () => {
     const result = await claimLevelReward('user-1', 1);
     expect(result.alreadyClaimed).toBe(true);
     expect(result.summary.leaves).toBe(0);
+  });
+
+  it('returns a collected legacy ad-lane receipt without requiring another unlock', async () => {
+    findById.mockResolvedValue({ gamificacao: { nivel_xp: xpFloorForLevel(4) } });
+    const receipt = { level: 2, lane: 'premium', items: [{ type: 'leaves', amount: 13 }] };
+    from.mockImplementation((table: string) => table === 'profiles'
+      ? profileQuery({ has_level_pass: false, level_pass_legacy_through: 0 })
+      : claimsQuery([{ level: 2, claimed_at: '2026-09-01T00:00:00Z', reward_snapshot: receipt }]));
+    const track = await getLevelRewardTrack('user-1');
+    const result = await claimLevelReward('user-1', 2);
+
+    expect(track.nodes.find((node) => node.level === 2)).toMatchObject({
+      status: 'claimed', claimed: true, canClaim: false, lockedByAd: false,
+    });
+    expect(result.alreadyClaimed).toBe(true);
+    expect(result.rewards).toEqual([receipt]);
+    expect(result.summary.leaves).toBe(0);
+    expect(rpc).not.toHaveBeenCalled();
   });
 
   it('resolves Mega Plant drops on the server before the atomic claim', async () => {
@@ -268,7 +274,7 @@ describe('level reward claims', () => {
     expect(JSON.stringify(track)).not.toContain('"level":35');
   });
 
-  it('unclaimedCount ignores premium locked without pass', async () => {
+  it('reports unavailable ads and excludes their rewards from collectable totals', async () => {
     findById.mockResolvedValue({ gamificacao: { nivel_xp: xpFloorForLevel(4) } });
     from.mockImplementation((table: string) => {
       if (table === 'profiles') {
@@ -280,11 +286,13 @@ describe('level reward claims', () => {
     expect(track.unclaimedFreeCount).toBe(2);
     expect(track.unclaimedPremiumCount).toBe(0);
     expect(track.unclaimedCount).toBe(2);
+    expect(track.rewardedAdsAvailable).toBe(false);
+    expect(track.nodes.find((n) => n.level === 2)?.lockedByAd).toBe(true);
     expect(track.nodes.find((n) => n.level === 2)?.lockedByPass).toBe(true);
     expect(track.nodes.find((n) => n.level === 2)?.canClaim).toBe(false);
   });
 
-  it('legacy watermark keeps earned premium claimable without pass', async () => {
+  it('a legacy watermark does not authorize a new ad reward without video verification', async () => {
     findById.mockResolvedValue({ gamificacao: { nivel_xp: xpFloorForLevel(4) } });
     from.mockImplementation((table: string) => {
       if (table === 'profiles') {
@@ -292,10 +300,8 @@ describe('level reward claims', () => {
       }
       return claimsQuery();
     });
-    rpc.mockResolvedValue({ data: { ...awarded, claimed_levels: [2] }, error: null });
-    const result = await claimLevelReward('user-1', 2);
-    expect(result.claimedLevels).toEqual([2]);
-    expect(rpc).toHaveBeenCalled();
+    await expect(claimLevelReward('user-1', 2)).rejects.toThrow(/an\u00fancio/i);
+    expect(rpc).not.toHaveBeenCalled();
   });
 
   it('null watermark falls back to 0 (new user) and does not freeze current level', async () => {
@@ -306,7 +312,7 @@ describe('level reward claims', () => {
       }
       return claimsQuery();
     });
-    await expect(claimLevelReward('user-1', 2)).rejects.toThrow(/Level Pass/i);
+    await expect(claimLevelReward('user-1', 2)).rejects.toThrow(/an\u00fancio/i);
     expect(rpc).not.toHaveBeenCalled();
   });
 });
@@ -319,20 +325,18 @@ describe('level reward lanes', () => {
     expect(laneForLevel(4)).toBe('premium');
   });
 
-  it('legacy watermark keeps V1 progress claimable without pass', () => {
+  it('a watermark cannot substitute for a verified ad in a new claim', () => {
     expect(
       canClaimLevelReward(2, {
         currentLevel: 10,
         claimed: false,
-        hasLevelPass: false,
         legacyThrough: 10,
       }),
-    ).toBe(true);
+    ).toBe(false);
     expect(
       canClaimLevelReward(2, {
         currentLevel: 10,
         claimed: false,
-        hasLevelPass: false,
         legacyThrough: 0,
       }),
     ).toBe(false);

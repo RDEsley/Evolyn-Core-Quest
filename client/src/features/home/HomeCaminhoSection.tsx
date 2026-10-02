@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Crown, Gift, Snowflake, Sprout, Zap } from 'lucide-react';
+import { Gift, Snowflake, Sparkles, Sprout, Zap } from 'lucide-react';
 import type { LevelRewardItem, LevelRewardTrackResponse } from '@shared/progression/level-reward-types';
 import { COSMETIC_BY_ID } from '@shared/cosmetics';
 import { xpProgressFromTotal } from '@shared/types/xp-level';
@@ -27,7 +27,7 @@ function RewardIcon({ item }: { item?: LevelRewardItem }) {
   if (item?.type === 'golden_leaves') return <GoldenLeafIcon size={16} aria-hidden />;
   if (item?.type === 'frozen_streak') return <Snowflake size={16} aria-hidden />;
   if (item?.type === 'xp') return <Zap size={16} aria-hidden />;
-  if (item?.type === 'cosmetic') return <Crown size={16} aria-hidden />;
+  if (item?.type === 'cosmetic') return <Sparkles size={16} aria-hidden />;
   return <Gift size={16} aria-hidden />;
 }
 
@@ -65,7 +65,7 @@ export function HomeCaminhoSection() {
     ? Math.min(100, Math.round((progress.xpInLevel / progress.xpToNext) * 100))
     : 100;
 
-  const rewardLaneLocked = nextNode?.reward.lane === 'premium' && track?.hasLevelPass === false;
+  const rewardRequiresAd = nextNode?.reward.lane === 'premium';
 
   return (
     <Link
@@ -103,7 +103,7 @@ export function HomeCaminhoSection() {
           {nextLevel == null
             ? 'Trilha concluída'
             : track
-              ? `${rewardLaneLocked ? 'Level Pass · ' : 'Próxima recompensa · '}${rewardLabel(reward)}`
+              ? `${rewardRequiresAd ? 'Anúncio · ' : 'Próxima recompensa · '}${rewardLabel(reward)}`
               : 'Próxima recompensa · abrindo caminho…'}
         </p>
       </div>

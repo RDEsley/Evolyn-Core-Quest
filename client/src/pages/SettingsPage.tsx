@@ -293,7 +293,7 @@ export function SettingsPage() {
       try {
         await removeWebPushSubscription().catch(() => undefined);
         const updated = await updateMe({
-          preferencias: { ...user!.preferencias, notificacoes_opt_out: true },
+          preferencias: { notificacoes_opt_out: true },
         });
         applyUser(updated);
         await notificationScheduler.sync([], { optOut: true });
@@ -322,7 +322,7 @@ export function SettingsPage() {
 
     try {
       const updated = await updateMe({
-        preferencias: { ...user!.preferencias, notificacoes_opt_out: false },
+        preferencias: { notificacoes_opt_out: false },
       });
       applyUser(updated);
       await ensureWebPushSubscription().catch(() => undefined);

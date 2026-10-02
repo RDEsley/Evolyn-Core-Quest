@@ -31,8 +31,12 @@ describe('GrowthTrack gift states', () => {
     expect(screen.getByRole('button', { name: 'Presente do dia 20. presente bloqueado' })).toHaveAttribute('data-reward-kind', 'gift');
     expect(screen.getByRole('button', { name: 'Dia 21. recompensa bloqueada' })).toHaveAttribute('data-reward-kind', 'standard');
     expect(screen.getByRole('button', { name: 'Dia 29. recompensa bloqueada' })).toHaveAttribute('data-reward-kind', 'standard');
-    expect(screen.getByRole('button', { name: 'Mega Plant. presente liberado, toque para colocar no jardim' })).toHaveAttribute('data-reward-kind', 'mega');
+    expect(screen.getByRole('button', { name: 'Presente do dia 30. presente liberado, toque para colocar no jardim' })).toHaveAttribute('data-reward-kind', 'mega');
     expect(screen.getByRole('button', { name: 'Dia 9. recompensa pronta, toque para coletar' })).not.toHaveTextContent('Presente');
+    for (const day of [10, 20, 30]) {
+      const milestone = screen.getByRole('button', { name: new RegExp(`^Presente do dia ${day}\\.`) });
+      expect(milestone).toHaveTextContent(new RegExp(`^Dia ${day}$`));
+    }
   });
 
   it('opens a legacy common-day pending gift without changing its compatibility path', () => {
@@ -79,7 +83,7 @@ describe('GrowthTrack gift states', () => {
     const day20 = screen.getByRole('button', { name: 'Presente do dia 20. presente liberado, toque para colocar no jardim' });
     expect(day20).toHaveAttribute('data-reward-kind', 'gift');
     expect(day20).toHaveClass('myplant-growth-day--claimable');
-    const day30 = screen.getByRole('button', { name: 'Mega Plant. presente aberto' });
+    const day30 = screen.getByRole('button', { name: 'Presente do dia 30. presente aberto' });
     expect(day30).toHaveAttribute('data-reward-kind', 'mega');
     expect(day30).toHaveClass('myplant-growth-day--claimed');
   });

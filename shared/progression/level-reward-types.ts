@@ -11,6 +11,7 @@ export type LevelCheckpointTier =
   | 'prestige'
   | 'final';
 
+/** `premium` é o identificador legado da lane que hoje requer anúncio. */
 export type LevelRewardLane = 'free' | 'premium';
 
 export type LevelRewardItem =
@@ -53,7 +54,7 @@ export interface MegaPlantPack {
 export interface LevelRewardDefinition {
   level: number;
   trackVersion: typeof LEVEL_REWARD_TRACK_VERSION;
-  /** V2: free nos ímpares, Level Pass nos pares — claims V1 preservados. */
+  /** Free nos ímpares, anúncio nos pares; identificadores e receipts V1 preservados. */
   lane: LevelRewardLane;
   checkpoint: LevelCheckpointTier;
   xpFloor: number;
@@ -87,7 +88,9 @@ export interface LevelRewardTrackNode {
   isCurrent: boolean;
   claimed: boolean;
   canClaim: boolean;
-  /** Bloqueado por falta de Level Pass (lane premium). */
+  /** Requer anúncio verificado; ausente apenas em respostas de versões anteriores. */
+  lockedByAd?: boolean;
+  /** @deprecated Alias de lockedByAd para clientes anteriores. */
   lockedByPass: boolean;
   claimedAt: string | null;
   reward: LevelRewardDefinition;
@@ -101,7 +104,10 @@ export interface LevelRewardTrackResponse {
   unclaimedCount: number;
   unclaimedFreeCount: number;
   unclaimedPremiumCount: number;
+  /** @deprecated Sempre false. Acesso novo exige anúncio verificado. */
   hasLevelPass: boolean;
+  /** Só true quando há um provedor com verificação server-side configurado. */
+  rewardedAdsAvailable?: boolean;
   lastRevealedLevel: number;
   hiddenFromLevel: number | null;
   cloudFromLevel: number | null;

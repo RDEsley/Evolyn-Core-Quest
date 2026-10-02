@@ -51,7 +51,7 @@ export function BeeBoostButton({ boost, disabled = false, onActivate, onActiveCh
     return () => media.removeEventListener('change', sync);
   }, []);
 
-  const label = boost.free_used_today ? 'Grátis usado hoje' : `${MYPLANT_FREE_BOOST_MULTIPLIER}× · 15 min grátis`;
+  const label = boost.free_used_today ? 'Usado' : `${MYPLANT_FREE_BOOST_MULTIPLIER}× · 15 min grátis`;
   const activate = async () => {
     if (disabled || active || boost.free_used_today) return;
     playClick();
@@ -68,7 +68,7 @@ export function BeeBoostButton({ boost, disabled = false, onActivate, onActiveCh
       onClick={() => void activate()}
       disabled={disabled || active || boost.free_used_today}
       aria-pressed={active}
-      aria-label={active ? `Boost ${boost.multiplier}× ativo, ${formatRemaining(remainingMs)} restantes` : 'Ativar boost 2× da abelhinha por 15 minutos'}
+      aria-label={active ? `Boost ${boost.multiplier}× ativo, ${formatRemaining(remainingMs)} restantes` : boost.free_used_today ? 'Boost usado hoje' : 'Ativar boost 2× da abelhinha por 15 minutos'}
       title="Vídeos: 3× por 5 min, até 3 por dia. Anúncios em breve."
     >
       <span className="myplant-bee-fab__icon" aria-hidden="true">

@@ -90,7 +90,7 @@ export function NotificationPermissionProvider({ children }: { children: ReactNo
       if (optOut && user) {
         try {
           const updated = await updateMe({
-            preferencias: { ...user.preferencias, notificacoes_opt_out: false },
+            preferencias: { notificacoes_opt_out: false },
           });
           applyUser(updated);
         } catch {

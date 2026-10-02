@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
-import { useUserPreferences } from '@/hooks/useUserPreferences';
-import { notificationScheduler } from '@/lib/platform/notification-scheduler';
+import { usePreferencesPersist } from '@/hooks/usePreferencesPersist';
+import { notificationScheduler, PERSONAL_REMINDER_DELIVERED_EVENT } from '@/lib/platform/notification-scheduler';
 import {
   deriveActivityReminders,
   deriveNutritionReminders,
@@ -9,7 +9,7 @@ import {
   deriveTrainingReminder,
   deriveWeightReminder,
   normalizePersonalizedReminders,
-  withSpentOnceRemindersDisabled,
+  PERSONAL_NOTIFICATION_MAX_REQUESTS,
 } from '@shared/reminders';
 import { listUnlockedReminderPacks } from '@shared/reminder-sounds';
 import { Capacitor } from '@capacitor/core';
@@ -20,7 +20,7 @@ import { getTodaySaoPaulo } from '@shared/utils/timezone';
 
 export function usePersonalizedReminders() {
   const { user } = useAuth();
-  const { patchPreferences } = useUserPreferences();
+  const { confirmReminderDelivery } = usePreferencesPersist();
   const optOut = user?.preferencias?.notificacoes_opt_out ?? false;
   const unlockedSoundPacks = useMemo(() => listUnlockedReminderPacks(user?.cosmeticos?.desbloqueados), [user?.cosmeticos?.desbloqueados]);
   const userId = user?.id;
@@ -32,7 +32,10 @@ export function usePersonalizedReminders() {
   );
   const [activities, setActivities] = useState<ActivityRecord[]>([]);
   const [activitiesUserId, setActivitiesUserId] = useState<string>();
-  const disablingSpentRef = useRef(false);
+  const personalRef = useRef(personal);
+  const confirmDeliveryRef = useRef(confirmReminderDelivery);
+  const retryConfirmationsRef = useRef<(() => void) | undefined>(undefined);
+  const confirmingRef = useRef(new Set<string>());
   const loadEpochRef = useRef(0);
 
   const loadActivities = useCallback(async () => {
@@ -70,20 +73,93 @@ export function usePersonalizedReminders() {
     };
   }, [loadActivities]);
 
-  // Uma vez disparado → desliga o toggle (e ao reativar agenda o próximo horário).
+  // O horário vencido não confirma entrega: o cron ou o SO ainda podem estar atrasados.
   useEffect(() => {
-    if (!user || disablingSpentRef.current) return;
-    const { reminders: next, changed } = withSpentOnceRemindersDisabled(personal);
-    if (!changed) return;
-    disablingSpentRef.current = true;
-    void patchPreferences({ lembretes_personalizados: next })
-      .catch((error) => {
-        console.error('Falha ao desativar lembretes únicos expirados:', error);
-      })
-      .finally(() => {
-        disablingSpentRef.current = false;
-      });
-  }, [personal, patchPreferences, user]);
+    personalRef.current = personal;
+    confirmDeliveryRef.current = confirmReminderDelivery;
+    retryConfirmationsRef.current?.();
+  }, [personal, confirmReminderDelivery]);
+  useEffect(() => {
+    if (!userId) return;
+    let active = true;
+    const storageKey = `evolyn:pending-reminder-deliveries:${userId}`;
+    const pending = new Map<string, string>();
+    try {
+      const stored: unknown = JSON.parse(localStorage.getItem(storageKey) ?? '[]');
+      if (Array.isArray(stored)) {
+        for (const item of stored.slice(0, PERSONAL_NOTIFICATION_MAX_REQUESTS)) {
+          if (item && typeof item.reminderId === 'string' && typeof item.scheduledAt === 'string'
+            && Number.isFinite(new Date(item.scheduledAt).getTime())) {
+            pending.set(item.reminderId, item.scheduledAt);
+          }
+        }
+      }
+    } catch { /* Storage may be unavailable; the in-memory retry still works. */ }
+    const savePending = () => {
+      try {
+        if (pending.size === 0) localStorage.removeItem(storageKey);
+        else localStorage.setItem(storageKey, JSON.stringify(
+          [...pending].map(([reminderId, scheduledAt]) => ({ reminderId, scheduledAt })),
+        ));
+      } catch { /* Never let unavailable storage block notification delivery. */ }
+    };
+    const flush = () => {
+      if (!active || navigator.onLine === false) return;
+      for (const [reminderId, scheduledAt] of pending) {
+        const reminder = personalRef.current.find((item) => item.id === reminderId);
+        if (!reminder?.enabled || reminder.schedule.kind !== 'once'
+          || new Date(reminder.schedule.at).getTime() !== new Date(scheduledAt).getTime()) {
+          pending.delete(reminderId);
+          continue;
+        }
+        const key = `${userId}:${reminderId}:${scheduledAt}`;
+        if (confirmingRef.current.has(key)) continue;
+        confirmingRef.current.add(key);
+        void confirmDeliveryRef.current(reminderId, scheduledAt)
+          .then(() => {
+            if (!active || pending.get(reminderId) !== scheduledAt) return;
+            pending.delete(reminderId);
+            savePending();
+          })
+          .catch((error) => console.error('Falha ao confirmar entrega do lembrete; tentaremos novamente:', error))
+          .finally(() => confirmingRef.current.delete(key));
+      }
+      savePending();
+    };
+    const onDelivered = (event: Event) => {
+      const { reminderId, scheduledAt } = (event as CustomEvent<{
+        reminderId?: string;
+        scheduledAt?: string;
+      }>).detail ?? {};
+      const delivered = personalRef.current.find((item) => item.id === reminderId);
+      if (!delivered?.enabled || delivered.schedule.kind !== 'once' || !scheduledAt) return;
+      // Legacy schedules preserve their ISO representation, while native Date payloads normalize it.
+      if (new Date(delivered.schedule.at).getTime() !== new Date(scheduledAt).getTime()) return;
+      pending.set(delivered.id, delivered.schedule.at);
+      savePending();
+      flush();
+    };
+    const onVisible = () => { if (document.visibilityState === 'visible') flush(); };
+    const onAppState = (event: Event) => {
+      if ((event as CustomEvent<{ isActive?: boolean }>).detail?.isActive) flush();
+    };
+    retryConfirmationsRef.current = flush;
+    window.addEventListener(PERSONAL_REMINDER_DELIVERED_EVENT, onDelivered);
+    window.addEventListener('focus', flush);
+    window.addEventListener('online', flush);
+    window.addEventListener('evolyn:app-state', onAppState);
+    document.addEventListener('visibilitychange', onVisible);
+    flush();
+    return () => {
+      active = false;
+      retryConfirmationsRef.current = undefined;
+      window.removeEventListener(PERSONAL_REMINDER_DELIVERED_EVENT, onDelivered);
+      window.removeEventListener('focus', flush);
+      window.removeEventListener('online', flush);
+      window.removeEventListener('evolyn:app-state', onAppState);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [userId]);
 
   const reminders = useMemo(
     () => [
@@ -107,9 +183,14 @@ export function usePersonalizedReminders() {
   );
 
   useEffect(() => {
-    if ((sourcesLoading || sourcesError || !userId || activitiesUserId !== userId) && !optOut) return;
+    if (!userId && !optOut) return;
+    const complete = !sourcesLoading && !sourcesError && activitiesUserId === userId;
     const sync = () =>
-      void notificationScheduler.sync(reminders, { optOut, unlockedSoundPacks }).catch((error) => {
+      void notificationScheduler.sync(complete ? reminders : personal, {
+        optOut,
+        unlockedSoundPacks,
+        scope: complete ? 'complete' : 'personal',
+      }).catch((error) => {
         console.error('Falha ao sincronizar lembretes personalizados:', error);
       });
 
@@ -133,5 +214,5 @@ export function usePersonalizedReminders() {
       window.removeEventListener('focus', sync);
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [reminders, optOut, unlockedSoundPacks, sourcesLoading, sourcesError, activitiesUserId, userId]);
+  }, [reminders, personal, optOut, unlockedSoundPacks, sourcesLoading, sourcesError, activitiesUserId, userId]);
 }

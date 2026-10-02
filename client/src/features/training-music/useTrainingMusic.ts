@@ -234,6 +234,7 @@ export function useTrainingMusic(active: boolean, musicVolume: number, soundEnab
   }, [animateVolumes, persistMuted, setCurrentTrack, setPlaybackState]);
 
   const selectTrack = useCallback((trackId: string) => {
+    if (!activeRef.current || !soundEnabledRef.current || targetVolumeRef.current <= 0 || !allowedTracksRef.current.some((track) => track.id === trackId)) return;
     if (trackId === currentTrackIdRef.current) {
       if (!playingRef.current) {
         manuallyPaused.current = false;
@@ -247,7 +248,7 @@ export function useTrainingMusic(active: boolean, musicVolume: number, soundEnab
   }, [persistMuted, playActive, recordHistory, switchToTrack]);
 
   const next = useCallback(() => {
-    if (allowedTracksRef.current.length === 0) return;
+    if (!activeRef.current || !soundEnabledRef.current || targetVolumeRef.current <= 0 || allowedTracksRef.current.length === 0) return;
     const futureId = future.current.pop();
     const nextId = futureId ?? pickNextTrackId();
     if (!nextId || nextId === currentTrackIdRef.current) return;
@@ -260,6 +261,7 @@ export function useTrainingMusic(active: boolean, musicVolume: number, soundEnab
   }, [pickNextTrackId, recordHistory, switchToTrack]);
 
   const previous = useCallback(() => {
+    if (!activeRef.current || !soundEnabledRef.current || targetVolumeRef.current <= 0) return;
     while (history.current.length > 0) {
       const previousId = history.current.pop();
       if (!previousId || !allowedTracksRef.current.some((track) => track.id === previousId)) continue;
@@ -270,12 +272,18 @@ export function useTrainingMusic(active: boolean, musicVolume: number, soundEnab
     const current = allowedTracksRef.current.find((track) => track.id === currentTrackIdRef.current);
     if (current && players.current[activeIndex.current]) {
       const audio = players.current[activeIndex.current]!;
+      selectionGeneration.current += 1;
+      animationGeneration.current += 1;
+      if (animationFrame.current !== undefined) cancelAnimationFrame(animationFrame.current);
+      animationFrame.current = undefined;
+      transitionRunning.current = false;
+      clearInactivePlayers();
       audio.currentTime = 0;
       manuallyPaused.current = false;
       if (locallyMutedRef.current && soundEnabledRef.current && targetVolumeRef.current > 0) persistMuted(false);
       void playActive(true, true);
     }
-  }, [persistMuted, playActive, switchToTrack]);
+  }, [clearInactivePlayers, persistMuted, playActive, switchToTrack]);
 
   const togglePlayback = useCallback(() => {
     if (!available || !activeRef.current || !soundEnabledRef.current || targetVolumeRef.current <= 0) return;
@@ -355,7 +363,7 @@ export function useTrainingMusic(active: boolean, musicVolume: number, soundEnab
     if (effectiveEnabledRef.current) void playActive(true);
   }, [allowedTrackKey, blockedTrackKey, playActive, setCurrentTrack, setPlaybackState]);
 
-  const advance = useCallback(async () => {
+  const advance = useCallback(async function advanceTrack(retryBlockedTrack = true): Promise<void> {
     if (transitionRunning.current || players.current.length < 2 || !effectiveEnabledRef.current || document.hidden || manuallyPaused.current) return;
     const generation = selectionGeneration.current;
     transitionRunning.current = true;
@@ -382,6 +390,14 @@ export function useTrainingMusic(active: boolean, musicVolume: number, soundEnab
         transitionRunning.current = false;
         return;
       }
+      if (!allowedTracksRef.current.some((track) => track.id === nextId)) {
+        to.pause();
+        to.removeAttribute('src');
+        transitionRunning.current = false;
+        if (retryBlockedTrack) await advanceTrack(false);
+        else setPlaybackState(!from.paused && !from.ended);
+        return;
+      }
       recordHistory(currentTrackIdRef.current);
       setCurrentTrack(nextId);
       setBlocked(false);
@@ -389,7 +405,10 @@ export function useTrainingMusic(active: boolean, musicVolume: number, soundEnab
       activeIndex.current = toIndex;
     } catch {
       if (generation !== selectionGeneration.current) return;
+      to.pause();
+      to.removeAttribute('src');
       setBlocked(true);
+      setPlaybackState(!from.paused && !from.ended);
       transitionRunning.current = false;
       return;
     }
@@ -402,6 +421,7 @@ export function useTrainingMusic(active: boolean, musicVolume: number, soundEnab
       () => {
         from.pause();
         from.removeAttribute('src');
+        to.volume = targetVolumeRef.current;
         activeIndex.current = toIndex;
         transitionRunning.current = false;
       },

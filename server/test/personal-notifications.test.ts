@@ -280,6 +280,24 @@ describe('resumo compacto de agenda na lista', () => {
 });
 
 describe('lembretes com intervalo e janela explícita', () => {
+  it('mantém exatamente 90 minutos nas ocorrências civis e nas regras nativas', () => {
+    const times = ['08:00', '09:30', '11:00', '12:30', '14:00', '15:30', '17:00', '18:30'];
+    expect(generateReminderIntervalTimes('08:00', '20:00', 90)).toEqual(times);
+    const reminder = normalizePersonalizedReminder({
+      ...recurring,
+      schedule: { kind: 'recurring', weekdays: [0, 1, 2, 3, 4, 5, 6], times,
+        interval: { minutes: 90, start: '08:00', end: '20:00' } },
+    })!;
+    expect(reminder).not.toBeNull();
+    expect(buildNativeNotificationSchedules(reminder).map(({ on }) => on)).toEqual(
+      times.map((time) => { const [hour, minute] = time.split(':').map(Number); return { hour, minute }; }),
+    );
+    for (let minute = 0; minute < 24 * 60; minute++) {
+      const instant = new Date(Date.UTC(2026, 9, 2, 3, minute));
+      const clock = `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;
+      expect(isReminderDueInTimeZone(reminder, instant, 'America/Sao_Paulo')).toBe(times.includes(clock));
+    }
+  });
   it('gera ocorrências com fim exclusivo e não atravessa a madrugada', () => {
     expect(generateReminderIntervalTimes('08:00', '20:00', 60)).toEqual([
       '08:00', '09:00', '10:00', '11:00', '12:00', '13:00',

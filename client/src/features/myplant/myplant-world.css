@@ -884,21 +884,23 @@
 .myplant-page .myplant-growth-day {
   min-height: 5.35rem;
   gap: .2rem;
-  border: 1.5px solid transparent;
-  border-radius: 1rem;
+  border: 0;
   padding: .4rem .28rem;
-  transition: transform .16s ease, filter .16s ease;
+  background: transparent;
+  box-shadow: none;
+  animation: none;
+  transition: transform .16s ease;
 }
 .myplant-page .myplant-growth-day:not(:disabled):active { transform: translateY(2px) scale(.97); }
-.myplant-page .myplant-growth-day > span { width: 2.35rem; height: 2.35rem; }
+.myplant-page .myplant-growth-day > span,
+.myplant-page .myplant-growth-day--mega > span { width: 2.75rem; height: 2.75rem; border-radius: 50%; }
 .myplant-page .myplant-growth-day strong { font-size: .74rem; }
 .myplant-page .myplant-growth-day small { font-size: .66rem; }
 .myplant-page .myplant-growth-day--locked {
   filter: none;
-  border-color: #a8bcf0;
   color: #2f477e;
-  background: linear-gradient(150deg, #eef3ff, #d7e2ff);
-  box-shadow: 0 5px 0 #a4b8e8, 0 8px 14px rgb(55 79 134 / 14%);
+  background: transparent;
+  box-shadow: none;
 }
 .myplant-page .myplant-growth-day--locked strong { color: #2c4479; }
 .myplant-page .myplant-growth-day--locked small { color: #486397; }
@@ -909,10 +911,9 @@
   box-shadow: 0 4px 0 #4058a7, 0 7px 12px rgb(49 75 148 / 20%);
 }
 .myplant-page .myplant-growth-day--claimable {
-  border-color: #39b875;
   color: #022619;
-  background: linear-gradient(145deg, #42ca7b, #0e9c67);
-  box-shadow: 0 5px 0 #087448, 0 9px 17px rgb(17 137 82 / 25%);
+  background: transparent;
+  box-shadow: none;
 }
 .myplant-page .myplant-growth-day--claimable strong,
 .myplant-page .myplant-growth-day--claimable small { color: #022619; }
@@ -923,10 +924,9 @@
   box-shadow: 0 4px 0 #087448, 0 0 15px rgb(180 255 198 / 55%);
 }
 .myplant-page .myplant-growth-day--claimed {
-  border-color: #50c6ca;
   color: #001b22;
-  background: linear-gradient(145deg, #48c8cb, #168f9c);
-  box-shadow: 0 5px 0 #116c77, 0 8px 14px rgb(21 120 130 / 19%);
+  background: transparent;
+  box-shadow: none;
 }
 .myplant-page .myplant-growth-day--claimed strong,
 .myplant-page .myplant-growth-day--claimed small { color: #001b22; }
@@ -940,7 +940,9 @@
 .myplant-page .myplant-growth-day--mega.myplant-growth-day--claimable > span { color: #022619; }
 .myplant-page .myplant-growth-day--mega.myplant-growth-day--claimed > span { color: #001b22; }
 .myplant-page .myplant-growth-day--mega.myplant-growth-day--claimed > span { background: linear-gradient(145deg, #43bdbc, #148b91); }
-.myplant-page .myplant-growth-day:focus-visible { outline: 3px solid #16845f; outline-offset: 3px; }
+.myplant-page .myplant-growth-day--gift_pending { background: transparent; box-shadow: none; }
+.myplant-page .myplant-growth-day:focus-visible { outline: none; }
+.myplant-page .myplant-growth-day:focus-visible > span { outline: 3px solid #16845f; outline-offset: 3px; }
 .myplant-water-button { width: var(--myplant-water-size); height: var(--myplant-water-size); border: 0; }
 .myplant-garden-controls button,
 .myplant-music-button { width: 3.35rem; height: 3.35rem; }

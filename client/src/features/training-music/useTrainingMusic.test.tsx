@@ -12,6 +12,7 @@ class MockAudio extends EventTarget {
   paused = true;
   currentTime = 0;
   duration = 180;
+  get ended() { return this.currentTime >= this.duration; }
   volume = 1;
   play = vi.fn(async () => { this.paused = false; });
   pause = vi.fn(() => { this.paused = true; });
@@ -184,6 +185,84 @@ describe('useTrainingMusic audio preferences', () => {
     expect(second.play).toHaveBeenCalledOnce();
     expect(first.paused).toBe(true);
     expect(second.paused).toBe(false);
+    unmount();
+  });
+
+  it('restarts the current track when previous is pressed during the first pending transition', async () => {
+    const { result, unmount } = renderHook(() => useTrainingMusic(true, 0.5, true));
+    const first = createdAudio[0]!;
+    const second = createdAudio[1]!;
+    await waitFor(() => expect(first.paused).toBe(false));
+    const originalTrackId = result.current.currentTrackId;
+    let finishTransition!: () => void;
+    second.play.mockImplementationOnce(() => new Promise<void>((resolve) => { finishTransition = resolve; }));
+    first.currentTime = first.duration;
+    act(() => first.dispatchEvent(new Event('ended')));
+
+    await act(async () => result.current.previous());
+    await act(async () => finishTransition());
+    expect(result.current.currentTrackId).toBe(originalTrackId);
+    expect(first.currentTime).toBe(0);
+    expect(first.paused).toBe(false);
+    expect(second.src).toBe('');
+    unmount();
+  });
+
+  it('does not activate an incoming track blocked while its playback is pending', async () => {
+    const { result, unmount } = renderHook(() => useTrainingMusic(true, 0.5, true));
+    const first = createdAudio[0]!;
+    const second = createdAudio[1]!;
+    await waitFor(() => expect(first.paused).toBe(false));
+    const originalTrackId = result.current.currentTrackId;
+    let finishTransition!: () => void;
+    second.play.mockImplementationOnce(() => new Promise<void>((resolve) => { finishTransition = resolve; }));
+    first.currentTime = first.duration;
+    first.paused = true;
+    act(() => first.dispatchEvent(new Event('ended')));
+    const incoming = TRAINING_MUSIC_TRACKS.find((track) => track.src === second.src)!;
+
+    act(() => writeBlockedTrainingTrackIds([incoming.id]));
+    await act(async () => finishTransition());
+    expect(result.current.currentTrackId).not.toBe(originalTrackId);
+    expect(result.current.currentTrackId).not.toBe(incoming.id);
+    expect(second.src).not.toBe(incoming.src);
+    expect(second.paused).toBe(false);
+    expect(result.current.playing).toBe(true);
+    expect(result.current.blockedTrackIds).toContain(incoming.id);
+    unmount();
+  });
+
+  it('reports stopped playback when the previous track ended and the next track cannot play', async () => {
+    const { result, unmount } = renderHook(() => useTrainingMusic(true, 0.5, true));
+    const first = createdAudio[0]!;
+    const second = createdAudio[1]!;
+    await waitFor(() => expect(first.paused).toBe(false));
+    first.currentTime = first.duration;
+    first.paused = true;
+    second.play.mockRejectedValueOnce(new Error('Playback unavailable'));
+    await act(async () => first.dispatchEvent(new Event('ended')));
+    expect(result.current.playing).toBe(false);
+    expect(result.current.blocked).toBe(true);
+    expect(second.src).toBe('');
+    unmount();
+  });
+
+  it('finishes a crossfade at the latest music volume', async () => {
+    const frames: FrameRequestCallback[] = [];
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => { frames.push(callback); return frames.length; });
+    vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(() => undefined);
+    const { rerender, unmount } = renderHook(
+      ({ volume }) => useTrainingMusic(true, volume, true),
+      { initialProps: { volume: 0.5 } },
+    );
+    const first = createdAudio[0]!;
+    const second = createdAudio[1]!;
+    await waitFor(() => expect(first.paused).toBe(false));
+    await act(async () => first.dispatchEvent(new Event('ended')));
+    rerender({ volume: 0.2 });
+    act(() => frames.at(-1)?.(performance.now() + 3_000));
+    expect(second.volume).toBeCloseTo(0.144);
+    expect(first.paused).toBe(true);
     unmount();
   });
 });

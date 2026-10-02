@@ -15,6 +15,7 @@ import {
   type PersonalizedReminder,
 } from '../../../shared/reminders.js';
 import { getTodaySaoPaulo } from '../../../shared/utils/timezone.js';
+import { getSupabase } from '../db.js';
 import { Activities, ActivityLogs } from '../repositories/activities-repository.js';
 import {
   NutritionDailyMealStates,
@@ -39,23 +40,16 @@ export { ReminderPushMisconfiguredError } from './reminder-push-config.js';
 async function disableSpentPersonalOnceReminder(
   userId: string,
   reminderId: string,
+  scheduledAt: string,
   now: Date,
 ): Promise<void> {
-  const user = await User.findById(userId);
-  if (!user?.preferencias) return;
-  const personal = normalizePersonalizedReminders(user.preferencias.lembretes_personalizados);
-  let changed = false;
-  const next = personal.map((item) => {
-    if (item.id !== reminderId || !item.enabled || item.schedule.kind !== 'once') return item;
-    changed = true;
-    return { ...item, enabled: false, updatedAt: now.toISOString() };
+  const { error } = await getSupabase().rpc('acknowledge_personal_reminder_delivery', {
+    p_user_id: userId,
+    p_reminder_id: reminderId,
+    p_scheduled_at: scheduledAt,
+    p_delivered_at: now.toISOString(),
   });
-  if (!changed) return;
-  user.preferencias = {
-    ...user.preferencias,
-    lembretes_personalizados: next,
-  };
-  await user.saveColumns(['preferencias']);
+  if (error) throw error;
 }
 
 async function sendPush(
@@ -73,7 +67,9 @@ async function sendPush(
       keys: { p256dh: subscription.p256dh, auth: subscription.auth },
     },
     JSON.stringify(payload),
-    { TTL: 120 },
+    // Scheduled, visible reminders should arrive promptly even while Android is idle.
+    // Keep a bounded grace period for a brief disconnect without queuing old alerts all day.
+    { TTL: 15 * 60, urgency: 'high' },
   );
 }
 
@@ -94,13 +90,25 @@ export async function dispatchDuePersonalReminders(now = new Date()): Promise<{
 
   const subscriptions = await PushSubscriptions.listAll();
   const lookbackMinutes = getReminderPushLookbackMinutes();
+  const userCache = new Map<string, Awaited<ReturnType<typeof User.findById>>>();
   const derivedCache = new Map<string, PersonalizedReminder[]>();
+  const onceDeliveries = new Map<string, {
+    userId: string;
+    reminderId: string;
+    scheduledAt: string;
+    confirmed: boolean;
+    waiting: boolean;
+  }>();
   let sent = 0;
   let skipped = 0;
   let occurrences = 0;
 
   for (const subscription of subscriptions) {
-    const user = await User.findById(subscription.user_id, { lean: true });
+    let user = userCache.get(subscription.user_id);
+    if (!userCache.has(subscription.user_id)) {
+      user = await User.findById(subscription.user_id, { lean: true });
+      userCache.set(subscription.user_id, user);
+    }
     if (!user?.preferencias || user.preferencias.notificacoes_opt_out) {
       skipped += 1;
       continue;
@@ -162,6 +170,19 @@ export async function dispatchDuePersonalReminders(now = new Date()): Promise<{
 
     for (const occurrence of dueOccurrences) {
       occurrences += 1;
+      const onceKey = occurrence.reminder.schedule.kind === 'once' && isPersonalReminderId(occurrence.reminder.id)
+        ? `${subscription.user_id}:${occurrence.reminder.id}:${occurrence.reminder.schedule.at}`
+        : null;
+      if (onceKey && !onceDeliveries.has(onceKey)) {
+        onceDeliveries.set(onceKey, {
+          userId: subscription.user_id,
+          reminderId: occurrence.reminder.id,
+          scheduledAt: occurrence.reminder.schedule.kind === 'once' ? occurrence.reminder.schedule.at : '',
+          confirmed: false,
+          waiting: false,
+        });
+      }
+      const onceDelivery = onceKey ? onceDeliveries.get(onceKey)! : null;
       if (isFollowUpReminderId(occurrence.reminder.id)) {
         const source = derivedReminderSource(occurrence.reminder.id);
         if (source) {
@@ -182,6 +203,11 @@ export async function dispatchDuePersonalReminders(now = new Date()): Promise<{
       }
       const claim = await PushDeliveryLog.claim(subscription.id, occurrence.occurrenceKey, now);
       if (claim === 'skip') {
+        if (onceDelivery) {
+          const status = await PushDeliveryLog.getStatus(subscription.id, occurrence.occurrenceKey).catch(() => null);
+          if (status === 'sent') onceDelivery.confirmed = true;
+          else onceDelivery.waiting = true;
+        }
         skipped += 1;
         continue;
       }
@@ -190,19 +216,7 @@ export async function dispatchDuePersonalReminders(now = new Date()): Promise<{
         await sendPush(subscription, occurrence.reminder, occurrence.occurrenceKey);
         await PushDeliveryLog.markSent(subscription.id, occurrence.occurrenceKey, now);
         sent += 1;
-
-        if (
-          occurrence.reminder.schedule.kind === 'once' &&
-          isPersonalReminderId(occurrence.reminder.id)
-        ) {
-          await disableSpentPersonalOnceReminder(
-            subscription.user_id,
-            occurrence.reminder.id,
-            now,
-          ).catch((error) => {
-            console.error('Falha ao auto-desativar lembrete único:', error);
-          });
-        }
+        if (onceDelivery) onceDelivery.confirmed = true;
       } catch (error) {
         const statusCode = readPushErrorStatus(error);
         if (isExpiredPushSubscriptionStatus(statusCode)) {
@@ -219,6 +233,7 @@ export async function dispatchDuePersonalReminders(now = new Date()): Promise<{
 
         const message =
           error instanceof Error ? error.message : 'falha desconhecida ao enviar push';
+        if (onceDelivery) onceDelivery.waiting = true;
         await PushDeliveryLog.markFailed(subscription.id, occurrence.occurrenceKey, message, now);
 
         if (!isTransientPushFailure(statusCode)) {
@@ -227,6 +242,13 @@ export async function dispatchDuePersonalReminders(now = new Date()): Promise<{
         skipped += 1;
       }
     }
+  }
+
+  // A primeira assinatura não deve desligar a ocorrência antes das demais, nem impedir retries.
+  for (const delivery of onceDeliveries.values()) {
+    if (!delivery.confirmed || delivery.waiting) continue;
+    await disableSpentPersonalOnceReminder(delivery.userId, delivery.reminderId, delivery.scheduledAt, now)
+      .catch((error) => console.error('Falha ao auto-desativar lembrete único:', error));
   }
 
   await PushDeliveryLog.pruneOlderThan(14).catch((error) => {
