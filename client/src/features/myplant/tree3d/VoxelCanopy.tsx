@@ -13,10 +13,11 @@ interface Props {
 export function VoxelCanopy({ leaves, clusters, colors, quality, sprouting = false }: Props) {
   const meshRef = useRef<InstancedMesh>(null);
   const visibleLeaves = useMemo(() => {
+    if (sprouting) return [];
     if (quality === 'high') return leaves;
     const limit = quality === 'low' ? 58 : 82;
     return leaves.slice(0, Math.min(limit, leaves.length));
-  }, [leaves, quality]);
+  }, [leaves, quality, sprouting]);
 
   useLayoutEffect(() => {
     const mesh = meshRef.current;
@@ -33,28 +34,35 @@ export function VoxelCanopy({ leaves, clusters, colors, quality, sprouting = fal
     mesh.count = visibleLeaves.length;
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    mesh.computeBoundingSphere();
   }, [colors, visibleLeaves]);
 
   return (
     <group>
-      {clusters.map((cluster) => (
+      {!sprouting ? clusters.map((cluster) => (
         <mesh key={`${cluster.id}-heart`} position={cluster.center} scale={[cluster.radius * 1.02, cluster.radius * 0.82, cluster.radius * 0.92]}>
           <dodecahedronGeometry args={[1, 0]} />
           <meshStandardMaterial color={colors[1]} roughness={0.88} />
         </mesh>
-      ))}
+      )) : null}
+      {sprouting && clusters[0] ? (
+        <mesh position={clusters[0].center} scale={[clusters[0].radius * 0.62, clusters[0].radius * 0.92, clusters[0].radius * 0.62]}>
+          <sphereGeometry args={[1, 10, 8]} />
+          <meshStandardMaterial color={colors[2]} roughness={0.85} />
+        </mesh>
+      ) : null}
       {sprouting && clusters[0] ? [-1, 1].map((direction) => {
         const cluster = clusters[0]!;
         const radius = cluster.radius;
         return (
           <mesh
             key={`seedling-leaf-${direction}`}
-            position={[cluster.center[0] + direction * radius * 0.9, cluster.center[1] - radius * 0.22, cluster.center[2]]}
-            rotation={[0, 0, direction * 0.38]}
-            scale={[radius * 1.35, radius * 0.34, radius * 0.58]}
+            position={[cluster.center[0] + direction * radius * 0.86, cluster.center[1] - radius * 0.18, cluster.center[2]]}
+            rotation={[0.12, direction * 0.08, direction * 0.23]}
+            scale={[radius * 1.25, radius * 0.5, radius * 0.9]}
           >
-            <dodecahedronGeometry args={[1, 0]} />
-            <meshStandardMaterial color={colors[direction < 0 ? 0 : 2]} roughness={0.84} />
+            <sphereGeometry args={[1, 12, 8]} />
+            <meshStandardMaterial color={colors[direction < 0 ? 1 : 2]} roughness={0.84} />
           </mesh>
         );
       }) : null}

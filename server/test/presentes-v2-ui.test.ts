@@ -44,10 +44,14 @@ describe('Daily gift XP reveal', () => {
 });
 
 describe('Home Caminho card', () => {
-  it('makes the whole card a link without nested Ver caminho CTA', () => {
+  it('makes the whole card one current-level link with a decorative CTA', () => {
+    expect(caminho.match(/<Link\b/g)).toHaveLength(1);
+    expect(caminho.match(/<\/Link>/g)).toHaveLength(1);
     expect(caminho).toContain('to="/progresso/niveis"');
-    expect(caminho).toContain('home-caminho__status-text');
+    expect(caminho).toContain('state={{ focusLevel: currentLevel }}');
+    expect(caminho).toContain('className="home-caminho"');
+    expect(caminho).toMatch(/<span className="home-caminho__cta">[\s\S]*?<\/span>/);
+    expect(caminho).not.toMatch(/<(?:button|a|NavLink|GameButton)\b/);
     expect(caminho).not.toContain('Ver caminho');
-    expect(caminho).not.toContain('<ChevronRight');
   });
 });

@@ -3,6 +3,7 @@ import { lazyWithRecovery } from '@/lib/lazy-with-recovery';
 import type { GardenTime, PlantAppearance, PlantExpression, PlantPendingGift, PlantPendingLeaf, PlantStage } from '@shared/myplant';
 import type { LeafFlightSpawn } from '@/lib/leaf-flight';
 import type { EvolynTreeQuality, EvolynTreeTheme, MyPlantTreeAnchor, MyPlantWorldProps } from './tree3d/tree3d.types';
+import { RakeIcon } from './RakeIcon';
 
 const MyPlantWorld = lazyWithRecovery<MyPlantWorldProps>('MyPlantWorld', () => import('./tree3d/MyPlantWorld').then((module) => ({ default: module.MyPlantWorld })));
 
@@ -119,7 +120,7 @@ export function MyPlantScene({
     }
     const bounds = scene.getBoundingClientRect();
     cursor.style.display = 'block';
-    cursor.style.transform = `translate3d(${point.x - bounds.left}px, ${point.y - bounds.top}px, 0) translate(-50%, -50%)`;
+    cursor.style.transform = `translate3d(${point.x - bounds.left}px, ${point.y - bounds.top}px, 0) translate(-67.1875%, -67.1875%)`;
   }, []);
   const updateTreeAnchor = useCallback((anchor: MyPlantTreeAnchor | null) => {
     const scene = sceneRef.current;
@@ -184,11 +185,7 @@ export function MyPlantScene({
         />
       </Suspense>
       <div ref={rakeCursorRef} className="myplant-rake-cursor" aria-hidden="true">
-        <svg viewBox="0 0 56 56" focusable="false">
-          <path d="M16 9 41 34" className="myplant-rake-cursor__handle" />
-          <path d="m32 35 12-12M36 39l12-12M40 43l12-12" className="myplant-rake-cursor__teeth" />
-          <path d="M29 32 42 45" className="myplant-rake-cursor__head" />
-        </svg>
+        <RakeIcon />
       </div>
       {children}
     </div>

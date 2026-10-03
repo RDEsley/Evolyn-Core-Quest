@@ -33,6 +33,10 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
 - Linhas de atividade em `workout_history` identificam-se pela coluna `atividade IS NOT NULL`. O prefixo `Atividade:` no nome não é mais lido.
 - Fuso oficial do Dia Ativo, XP diário e ranking: `America/Sao_Paulo`. Fuso do dispositivo só para entrega de push.
 
+## Validação local
+
+- A suíte cliente pode exceder o `waitFor` de import lazy em `AdminPage.test.tsx` sob alta concorrência no Windows. Reproduzir com `npm test --prefix client -- --maxWorkers=4`, mantendo toda a suíte; essa configuração passou após a falha de timeout com workers padrão. Não alterar checks ou a UI administrativa para encobrir o timeout.
+
 ## Plataforma
 
 - Fontes de lembretes derivadas compartilham `reminder-sources.ts`: cache em memória por conta, TTL de 60 s, invalidação por domínio e descarte no logout. Não duplicar os quatro fetches no editor/agendador nem persistir esse snapshot no SW.
@@ -120,10 +124,11 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
 
 ## Boot / splash
 
-- UI: `AppBootGate` + `AppBootScreen` + `styles/app-boot.css`. Backgrounds em `client/public/media/boot/` (arte fornecida; não regenerar).
-- Tema: `resolveBootTheme` (`boot-theme.ts`) — Halloween **24 out–1 nov** civil `America/Sao_Paulo`.
-- Progresso: `resolveBootProgress` — milestones reais `authLoading` / `dataReady`; nunca 100% enquanto bloqueado; shell HTML espelha o visual até React montar.
-- Tips: `boot-tips.ts` (rotação ≥4.5s). Sem autoplay de `opening.mp3`.
+- Loading padrão: `config/system-loading.ts`, `SYSTEM_LOADING_STYLE = 'evolyn'`. Boot React, rotas lazy e cargas iniciais de páginas usam `PageLoader`; spinners de ações e cargas parciais continuam contextuais. Trocar a constante para `'legacy'` reativa os visuais antigos preservados.
+- Arte original: `client/public/assets/loading_evolyn.lottie` (dotLottie v2 compactado). O runtime usa o JSON derivado, sem outro motor/decompressor: `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/prepare-loading-animation.ps1` regenera `loading_evolyn.json`. Ao substituir o pacote, atualizar o hash de `SYSTEM_LOADING_ASSET` conforme a saída do script. Esse preparo é manual; o build usa o JSON versionado.
+- Player Lottie permanece lazy, com cache compartilhado, reserva estática até o DOM da animação ficar pronto e marca estática em movimento reduzido/falha. Não esperar a animação terminar para liberar conteúdo.
+- `AppBootGate` mantém providers montados sob overlay apenas durante o cold start pendente; conteúdo atrás fica `inert`/`aria-hidden`. Prazo máximo de 8 s; boot não reaparece em navegação/refetch/remount no mesmo documento. Splash Android/iOS é escondida após dois frames React para mostrar o fallback/animação durante a hidratação, e também na conclusão.
+- UI antiga: `AppBootScreen` conserva backgrounds em `client/public/media/boot/`, milestones reais `resolveBootProgress`, tema Halloween **24 out–1 nov** (`America/Sao_Paulo`) e tips ≥4.5s. O shell HTML antigo não possui elemento montado; não assumir que ele está exibindo loading/recovery. Sem autoplay de `opening.mp3`.
 - **Boot vs notificações**: `main.tsx` monta React sem `await` de `clearDeliveredSystemNotifications` (fire-and-forget pós-mount). A limpeza em si usa soft timeout (~1s) em torno de `getNotifications` / badge — hang ou erro nunca bloqueia mount nem dispara recovery do shell.
 
 
@@ -144,11 +149,12 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
 
 - Trilha: `server/src/data/level-reward-track.ts` (`buildEconomyItems`). UI: `/progresso/niveis` (`LevelPathPage`, `features/level-path/` e `evolution-map.css`; `level-path.css` mantém celebração e entradas externas).
 - O mapa apresenta trechos de 10 níveis, com baús uniformes e inventário em modal acessível. Trocar de trecho não altera a recompensa; “Coletar disponíveis” continua global. `canClaim` vem da API, e nuvens/status oculto não expõem itens. O detalhe de um marco coletado é prévia do catálogo, não histórico dos itens sorteados. `focusLevel` abre o trecho correspondente e retorna o foco ao marco.
+- Capítulos usam apenas setas; o localizador do nível atual é um botão flutuante em portal no `body`, para não depender do transform das transições de rota. Fica desabilitado e oculto da acessibilidade enquanto um modal está aberto. Home também envia `focusLevel` ao abrir a trilha.
 - Níveis ímpares são gratuitos; pares exigem anúncio recompensado. O provedor/SDK e a verificação do vídeo ainda não estão configurados: a API informa `rewardedAdsAvailable: false` e a UI explica a indisponibilidade. Nunca conceder recompensa com timer ou booleano enviado pelo cliente.
 - **Mega Plant real**: a cada nível múltiplo de 5 (`isMegaPlantLevel`). O servidor resolve até 5 slots usando o pool ponderado central de `level-reward-track.ts`: 3 slots garantidos, 4º com 55% e 5º com 25%; pesos 58% Folhas, 25% Folhas maiores, 12% Folhas douradas e 5% Frozen Streak. Itens iguais são agregados para o grant, mas cada drop permanece no snapshot/reveal.
 - O claim reutiliza a transação `claim_level_rewards`: lock do perfil + PK `(user_id, level, track_version)` + `reward_snapshot`. Retry/concorrência retornam o mesmo pack persistido. Recibos antigos permanecem coletados; `has_level_pass` e `level_pass_legacy_through` não liberam novos resgates da trilha por anúncio.
 - Identificador persistido `lane: 'premium'`, versões da trilha e snapshots antigos permanecem por compatibilidade. Na interface, usar “Anúncio”; `lockedByPass`/`hasLevelPass` são aliases legados, e o campo atual é `lockedByAd`.
-- **Folhas douradas**: final 14, prestige 5, major 4, checkpoint 3; minor concede 1 golden + folhas. A trilha por anúncio preserva o catálogo anterior (+1 golden e ×1.4 folhas sobre a base gratuita).
+- **Recompensa fixa garantida**: nível inicial 32 Folhas; níveis comuns partem de 20 e crescem por faixa; marcos 5/10/25/50/final têm reforços próprios. Folhas douradas: final 18, prestige 6, major 5, checkpoint 3; minor concede 1. A trilha por anúncio mantém +1 dourada e ×1.4 Folhas sobre a base gratuita. Pools de presentes/Mega Plant permanecem separados. Alterar esses valores não exige nova `trackVersion`: resgates anteriores preservam seu `reward_snapshot` e não são concedidos novamente.
 
 ## Alimentação — emoji de alimentos
 
@@ -307,7 +313,10 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
 - Saldo passivo existente antes da migration V6 permanece comum; não há reroll retroativo. Claims preservam as chaves de idempotência.
 
 - Jardim Evolyn usa uma cena WebGL 3D lazy-loaded (Three.js + React Three Fiber) com árvore procedural determinística por planta/dia, terreno blocky, paletas Default/Summer e qualidade reduzida em telas móveis. WebGL indisponível ou perdido exibe fallback DOM; movimento contínuo pausa em aba oculta e respeita `prefers-reduced-motion`.
+- Grama e flores são geradas sobre os blocos reais de `ground-generator.ts`, considerando altura e footprint; não gerar coordenadas livres fora da ilha. O taper de cada trecho do tronco deve coincidir com o raio inicial do seguinte. Bounds das instâncias são recalculados ao atualizar a geometria.
+- Rastelo usa a mesma arte `RakeIcon` no cursor e no botão. A cabeça fica próxima de `(43,43)` no viewBox 64×64; o offset do cursor deve acompanhar esse ponto para os dentes coincidirem com a colisão da coleta em pixels CSS.
 - O renderer 3D é visual: rega, crescimento, rewards e renda passiva permanecem server-authoritative. A idade cronológica usa `resolvePlantAgeDays`; `growth_day` continua sendo progressão de gameplay de 0 a 30.
+- Feedback de rega é único em `enqueueFloatingFeedback`, com ID criado fora do updater React. O valor não usa `text-shadow`: sombra sólida deslocada reproduz os números e parece duplicação, mesmo com um único elemento no DOM. A regra visual atual pertence a `myplant-world.css`.
 - Folhas passivas continuam DOM clicável/swipe, agora ancoradas no overlay inferior da ilha de grama. O share captura a cena WebGL atual por render target sob demanda, sem manter `preserveDrawingBuffer` ligado nem montar um segundo Canvas; fallback estático cobre falhas de captura.
 - Uma folha visual representa 5 Folhas reais. A queda termina pelo `animationend` da própria sprite, sem timers concorrentes; variantes douradas permanecem reservadas para eventos especiais.
 - Vertical slice continua restrito a `sprout_01` + vaso `default`; sem catálogo, loja ou unlock fictício.

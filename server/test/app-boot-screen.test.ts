@@ -21,6 +21,10 @@ import {
   isHalloweenBootWindow,
   resolveBootTheme,
 } from '../../client/src/lib/boot-theme.js';
+import {
+  SYSTEM_LOADING_ASSET,
+  SYSTEM_LOADING_STYLE,
+} from '../../client/src/config/system-loading.js';
 
 const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const read = (path: string) => readFileSync(resolve(rootDir, path), 'utf8');
@@ -142,11 +146,12 @@ describe('boot progress', () => {
   });
 });
 
-describe('AppBootScreen legacy assets', () => {
-  it('keeps the legacy component accessible while the gate renders no splash', () => {
+describe('AppBootScreen shared loading and preserved assets', () => {
+  it('keeps the legacy component accessible behind the shared visual choice', () => {
     const screen = read('client/src/components/auth/AppBootScreen.tsx');
     const css = read('client/src/styles/app-boot.css');
-    const gate = read('client/src/components/auth/AppBootGate.tsx');
+    expect(screen).toContain("SYSTEM_LOADING_STYLE === 'legacy'");
+    expect(screen).toContain('LegacyAppBootScreen');
     expect(screen).toContain('role="progressbar"');
     expect(screen).toContain('aria-valuemin={0}');
     expect(screen).toContain('aria-valuemax={100}');
@@ -155,9 +160,43 @@ describe('AppBootScreen legacy assets', () => {
     expect(css).toContain('background-size: cover');
     expect(css).toContain('env(safe-area-inset-bottom');
     expect(css).toContain('prefers-reduced-motion');
-    expect(gate).not.toContain('AppBootScreen');
-    expect(gate).not.toContain('resolveBootProgress');
-    expect(gate).not.toContain('resolveBootTheme');
+  });
+
+  it('uses the supplied Evolyn animation for boot and page loading by default', () => {
+    const screen = read('client/src/components/auth/AppBootScreen.tsx');
+    const pageLoader = read('client/src/components/ui/PageLoader.tsx');
+    expect(SYSTEM_LOADING_STYLE).toBe('evolyn');
+    expect(screen).toContain('<PageLoader />');
+    expect(pageLoader).toContain('EvolynLoadingAnimation');
+    expect(pageLoader).toContain("SYSTEM_LOADING_STYLE === 'legacy'");
+    expect(pageLoader).toContain('LegacyPageLoader');
+    expect(existsSync(resolve(rootDir, 'client/public/assets/loading_evolyn.lottie'))).toBe(true);
+    const animationPath = SYSTEM_LOADING_ASSET.split('?')[0].replace(/^\//, '');
+    const animation = JSON.parse(read(`client/public/${animationPath}`));
+    expect(animation.w).toBeGreaterThan(0);
+    expect(animation.h).toBeGreaterThan(0);
+    expect(animation.fr).toBeGreaterThan(0);
+    expect(animation.op).toBeGreaterThan(animation.ip);
+    expect(animation.layers.length).toBeGreaterThan(0);
+  });
+
+  it('covers only the pending cold start while keeping data providers mounted', () => {
+    const gate = read('client/src/components/auth/AppBootGate.tsx');
+    expect(gate).toContain("phase === 'boot' && blocking");
+    expect(gate).toContain('completedInDocument.current || blocking');
+    expect(gate).toContain("classList.contains('evolyn-booted')");
+    expect(gate).toContain('MAX_BOOT_BLOCK_MS = 8_000');
+    expect(gate).toContain('setDeadlineReached(true), MAX_BOOT_BLOCK_MS');
+    expect(gate).toContain('{children}');
+    expect(gate).toContain('inert={showBoot || undefined}');
+    expect(gate).toContain('aria-hidden={showBoot || undefined}');
+    expect(gate).toContain('<AppBootScreen');
+    expect(gate).toContain('resolveBootProgress');
+    expect(gate).toContain('resolveBootTheme');
+    expect(gate).toContain('window.requestAnimationFrame');
+    expect(gate).toContain('window.cancelAnimationFrame');
+    expect(gate).toContain('hideNativeSplash()');
+    expect(gate).not.toMatch(/onComplete|animationend|BOOT_ANIMATION_DURATION|MIN_BOOT_DURATION/);
   });
 
   it('does not connect opening.mp3 on boot', () => {

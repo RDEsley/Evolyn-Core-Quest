@@ -26,5 +26,8 @@ export function enqueueFloatingFeedback(
   current: FloatingFeedbackItem[],
   next: FloatingFeedbackItem,
 ): FloatingFeedbackItem[] {
-  return [...current, next].slice(-FLOATING_FEEDBACK_MAX);
+  const remaining = next.kind === 'water'
+    ? current.filter((item) => item.kind !== 'water')
+    : current;
+  return [...remaining, next].slice(-FLOATING_FEEDBACK_MAX);
 }

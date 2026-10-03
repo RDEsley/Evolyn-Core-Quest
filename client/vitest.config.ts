@@ -14,6 +14,8 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
-    css: false,
+    css: {
+      include: [/myplant(?:-world)?\.css\?raw$/],
+    },
   },
 });

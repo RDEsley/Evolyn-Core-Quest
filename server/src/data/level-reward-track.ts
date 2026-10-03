@@ -135,7 +135,7 @@ const TRACK_COSMETICS = new Map<number, readonly TrackCosmeticReward[]>([
 ]);
 
 function leavesForStandardLevel(level: number): number {
-  return level === 1 ? 24 : 9 + Math.floor((level - 1) / 25) * 3;
+  return level === 1 ? 32 : 20 + Math.floor((level - 1) / 25) * 4;
 }
 
 /** Ímpares = free; pares = anúncio (identificador premium preservado nos receipts). */
@@ -148,18 +148,20 @@ function buildEconomyItems(
   checkpoint: LevelCheckpointTier,
   lane: LevelRewardLane,
 ): LevelRewardItem[] {
-  // Folhas douradas: bump leve/moderado (2026-09) — ver docs/internal/NOTES.md.
+  // Valores garantidos crescem com a jornada; presentes e RNG mantêm seus pools.
+  // Só novos claims usam este catálogo. Retry sempre lê o snapshot persistido,
+  // sem uma nova track_version que tornaria níveis já coletados resgatáveis.
   const base: LevelRewardItem[] = (() => {
     switch (checkpoint) {
       case 'final':
         return [
-          { type: 'leaves', amount: 280 },
-          { type: 'golden_leaves', amount: 14 },
+          { type: 'leaves', amount: 420 },
+          { type: 'golden_leaves', amount: 18 },
         ];
       case 'prestige':
         return [
-          { type: 'leaves', amount: 92 + Math.floor(level / 2) },
-          { type: 'golden_leaves', amount: 5 },
+          { type: 'leaves', amount: 140 + Math.floor(level / 2) },
+          { type: 'golden_leaves', amount: 6 },
           {
             type: 'frozen_streak',
             amount: 1,
@@ -168,8 +170,8 @@ function buildEconomyItems(
         ];
       case 'major':
         return [
-          { type: 'leaves', amount: 72 + Math.floor(level / 5) * 2 },
-          { type: 'golden_leaves', amount: 4 },
+          { type: 'leaves', amount: 100 + Math.floor(level / 5) * 3 },
+          { type: 'golden_leaves', amount: 5 },
           {
             type: 'frozen_streak',
             amount: 1,
@@ -178,13 +180,13 @@ function buildEconomyItems(
         ];
       case 'checkpoint':
         return [
-          { type: 'leaves', amount: 38 + Math.floor(level / 10) * 3 },
+          { type: 'leaves', amount: 60 + Math.floor(level / 10) * 4 },
           { type: 'golden_leaves', amount: 3 },
         ];
       case 'minor':
         // Mega Plant (a cada 5): folhas + 1 dourada — UI apresenta como presente especial.
         return [
-          { type: 'leaves', amount: 30 + Math.floor(level / 10) * 3 },
+          { type: 'leaves', amount: 45 + Math.floor(level / 10) * 4 },
           { type: 'golden_leaves', amount: 1 },
         ];
       default: {
@@ -203,7 +205,7 @@ function buildEconomyItems(
 
   if (lane !== 'premium') return base;
 
-  // Lane com anúncio: preserva os montantes publicados anteriormente.
+  // Lane com anúncio mantém o bônus proporcional sobre o valor garantido.
   return base.map((item) => {
     if (item.type === 'leaves') return { ...item, amount: Math.round(item.amount * 1.4) };
     if (item.type === 'golden_leaves') return { ...item, amount: item.amount + 1 };

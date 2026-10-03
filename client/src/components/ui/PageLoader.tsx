@@ -1,11 +1,21 @@
 import { motion, useReducedMotion } from 'framer-motion';
 import { LoadingMascot } from './LoadingMascot';
+import { SYSTEM_LOADING_STYLE } from '@/config/system-loading';
+import { EvolynLoadingAnimation } from './EvolynLoadingAnimation';
 
-/**
- * Loader fantasma: uma silhueta fantasma + blocos em skeleton para dar
- * sensação de interface já montada enquanto o conteúdo termina de chegar.
- */
+/** Loader comum para a abertura do sistema e os carregamentos de páginas. */
 export function PageLoader() {
+  if (SYSTEM_LOADING_STYLE === 'legacy') return <LegacyPageLoader />;
+  return (
+    <div className="page-loader flex w-full flex-col items-center justify-center gap-3 px-4 py-4 text-center" role="status" aria-live="polite" aria-busy="true">
+      <EvolynLoadingAnimation />
+      <p className="text-sm font-bold tracking-wide text-stone-500">Carregando...</p>
+    </div>
+  );
+}
+
+/** Preservado para reativação pela configuração compartilhada. */
+function LegacyPageLoader() {
   const reduceMotion = useReducedMotion();
   return (
     <div className="page-loader flex w-full flex-col items-center justify-center gap-6 px-4 py-8 text-center" role="status" aria-live="polite" aria-busy="true">

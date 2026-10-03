@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { LottieViewProps } from './LottieView';
 import { useLottie } from 'lottie-react';
 
@@ -10,13 +10,17 @@ export default function LottieRenderer({
   speed = 1,
   contain = false,
   onComplete,
+  fallback,
 }: LottieViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const [ready, setReady] = useState(false);
+  const onDOMLoaded = useCallback(() => setReady(true), []);
   const { View, setSpeed, animationItem } = useLottie(
     {
       animationData: data ?? undefined,
       loop,
       onComplete: !loop ? onComplete : undefined,
+      onDOMLoaded: fallback ? onDOMLoaded : undefined,
       rendererSettings: cover
         ? { preserveAspectRatio: 'xMidYMin slice' }
         : contain
@@ -50,5 +54,10 @@ export default function LottieRenderer({
       motion.removeEventListener('change', sync);
     };
   }, [animationItem, loop]);
-  return <div ref={containerRef} style={{ width: '100%', height: '100%' }}>{View}</div>;
+  return (
+    <div ref={containerRef} style={{ position: 'relative', width: '100%', height: '100%' }}>
+      {!ready && fallback && <div style={{ position: 'absolute', inset: 0 }}>{fallback}</div>}
+      {View}
+    </div>
+  );
 }

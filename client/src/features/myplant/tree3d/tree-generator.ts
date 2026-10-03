@@ -22,6 +22,8 @@ const CANOPY_LAYOUT = [
   { x: 0.05, y: 0.49, z: -0.04, radius: 0.34, unlockDay: 29 },
 ] as const;
 
+export const TRUNK_SEGMENT_TAPER = 0.82;
+
 function seededRandom(seed: string) {
   let state = 2166136261;
   for (let index = 0; index < seed.length; index += 1) {
@@ -52,7 +54,7 @@ function makeTrunk(height: number, leanX: number, leanZ: number, progress: numbe
     const endRatio = ((index + 1) / sectionCount) * trunkEndRatio;
     const [fromX, , fromZ] = trunkCenterAt(startRatio, leanX, leanZ);
     const [toX, , toZ] = trunkCenterAt(endRatio, leanX, leanZ);
-    const radius = (0.05 + progress * 0.14) * (1 - startRatio * 0.76);
+    const radius = (0.036 + progress * 0.154) * TRUNK_SEGMENT_TAPER ** index;
     segments.push({
       id: `trunk-${index}`,
       from: [fromX, startRatio * height, fromZ],
@@ -64,20 +66,21 @@ function makeTrunk(height: number, leanX: number, leanZ: number, progress: numbe
   return segments;
 }
 
-function makeClusters(seed: string, height: number, day: number): TreeCanopyCluster[] {
+function makeClusters(seed: string, height: number, day: number, leanX: number, leanZ: number): TreeCanopyCluster[] {
   const random = seededRandom(`${seed}:canopy`);
   return CANOPY_LAYOUT.filter(({ unlockDay }) => unlockDay <= day).map((layout, index) => {
     const jitterX = (random() - 0.5) * height * 0.045;
     const jitterY = (random() - 0.5) * height * 0.035;
     const jitterZ = (random() - 0.5) * height * 0.045;
+    const trunkCenter = trunkCenterAt(layout.y, leanX, leanZ);
     return {
       id: `canopy-${index}`,
       center: [
-        layout.x * height * 0.35 + jitterX,
+        layout.x * height * 0.35 + jitterX + (index === 0 ? trunkCenter[0] : 0),
         layout.y * height + jitterY,
-        layout.z * height * 0.34 + jitterZ,
+        layout.z * height * 0.34 + jitterZ + (index === 0 ? trunkCenter[2] : 0),
       ],
-      radius: Math.max(0.1, height * layout.radius * 0.245),
+      radius: Math.max(0.115, height * layout.radius * 0.245),
       unlockDay: layout.unlockDay,
     };
   });
@@ -133,9 +136,10 @@ function makeLeaves(seed: string, clusters: TreeCanopyCluster[], progress: numbe
 export function generatePlantTree(seed: string, growthDay: number | undefined, stage: PlantStage): ProceduralTreeModel {
   const growth = resolvePlantTreeGrowth(growthDay, stage);
   const random = seededRandom(`${seed}:trunk`);
-  const leanX = (random() - 0.5) * 0.18;
-  const leanZ = (random() - 0.5) * 0.16;
-  const canopy = makeClusters(seed, growth.height, growth.day);
+  const leanStrength = 0.35 + growth.progress * 0.65;
+  const leanX = (random() - 0.5) * 0.18 * leanStrength;
+  const leanZ = (random() - 0.5) * 0.16 * leanStrength;
+  const canopy = makeClusters(seed, growth.height, growth.day, leanX, leanZ);
 
   return {
     growth,

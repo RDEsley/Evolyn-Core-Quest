@@ -56,8 +56,8 @@ export function resolvePlantPalette(
 }
 
 export const EVOLYN_GARDEN_SKIES: Record<GardenTime, { sky: string; haze: string; distant: string }> = {
-  morning: { sky: '#d7f1ec', haze: '#f5f1d8', distant: '#c1dba9' },
-  day: { sky: '#c8eeed', haze: '#f5f0d6', distant: '#b8d99e' },
-  sunset: { sky: '#eed6c8', haze: '#f2e7cf', distant: '#c2d5a9' },
+  morning: { sky: '#cfede7', haze: '#f4e9c9', distant: '#bbd2a5' },
+  day: { sky: '#bce8e6', haze: '#deedcc', distant: '#a8cb9b' },
+  sunset: { sky: '#ecc7bc', haze: '#efdabf', distant: '#b7c7a1' },
   night: { sky: '#244958', haze: '#526f68', distant: '#829c76' },
 };

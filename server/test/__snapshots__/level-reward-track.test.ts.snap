@@ -1,13 +1,13 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`LEVEL_REWARD_TRACK_V1 > keeps checkpoint rewards stable in the published V1 track 1`] = `
+exports[`LEVEL_REWARD_TRACK_V1 > keeps the guaranteed economy catalog stable within the existing claim version 1`] = `
 {
   "rewards": [
     {
       "checkpoint": "standard",
       "items": [
         {
-          "amount": 24,
+          "amount": 32,
           "type": "leaves",
         },
       ],
@@ -20,7 +20,7 @@ exports[`LEVEL_REWARD_TRACK_V1 > keeps checkpoint rewards stable in the publishe
       "checkpoint": "minor",
       "items": [
         {
-          "amount": 30,
+          "amount": 45,
           "type": "leaves",
         },
         {
@@ -47,7 +47,7 @@ exports[`LEVEL_REWARD_TRACK_V1 > keeps checkpoint rewards stable in the publishe
       "checkpoint": "checkpoint",
       "items": [
         {
-          "amount": 57,
+          "amount": 90,
           "type": "leaves",
         },
         {
@@ -74,11 +74,11 @@ exports[`LEVEL_REWARD_TRACK_V1 > keeps checkpoint rewards stable in the publishe
       "checkpoint": "major",
       "items": [
         {
-          "amount": 82,
+          "amount": 115,
           "type": "leaves",
         },
         {
-          "amount": 4,
+          "amount": 5,
           "type": "golden_leaves",
         },
         {
@@ -101,11 +101,11 @@ exports[`LEVEL_REWARD_TRACK_V1 > keeps checkpoint rewards stable in the publishe
       "checkpoint": "prestige",
       "items": [
         {
-          "amount": 164,
+          "amount": 231,
           "type": "leaves",
         },
         {
-          "amount": 6,
+          "amount": 7,
           "type": "golden_leaves",
         },
         {
@@ -133,11 +133,11 @@ exports[`LEVEL_REWARD_TRACK_V1 > keeps checkpoint rewards stable in the publishe
       "checkpoint": "prestige",
       "items": [
         {
-          "amount": 199,
+          "amount": 266,
           "type": "leaves",
         },
         {
-          "amount": 6,
+          "amount": 7,
           "type": "golden_leaves",
         },
         {
@@ -165,11 +165,11 @@ exports[`LEVEL_REWARD_TRACK_V1 > keeps checkpoint rewards stable in the publishe
       "checkpoint": "prestige",
       "items": [
         {
-          "amount": 234,
+          "amount": 301,
           "type": "leaves",
         },
         {
-          "amount": 6,
+          "amount": 7,
           "type": "golden_leaves",
         },
         {
@@ -197,11 +197,11 @@ exports[`LEVEL_REWARD_TRACK_V1 > keeps checkpoint rewards stable in the publishe
       "checkpoint": "prestige",
       "items": [
         {
-          "amount": 269,
+          "amount": 336,
           "type": "leaves",
         },
         {
-          "amount": 6,
+          "amount": 7,
           "type": "golden_leaves",
         },
         {
@@ -229,11 +229,11 @@ exports[`LEVEL_REWARD_TRACK_V1 > keeps checkpoint rewards stable in the publishe
       "checkpoint": "final",
       "items": [
         {
-          "amount": 392,
+          "amount": 588,
           "type": "leaves",
         },
         {
-          "amount": 15,
+          "amount": 19,
           "type": "golden_leaves",
         },
         {

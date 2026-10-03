@@ -6,13 +6,31 @@ O Git continua sendo a fonte de verdade do histórico detalhado.
 
 ## 2026-10-02
 
+### Feedback de rega e loading Evolyn
+
+- O “+500 ml” duplicado era uma sombra sólida antiga, deslocada 3 px, herdada pelo CSS atual. Estilo conflitante removido; regressão insere as duas folhas CSS reais e confere `text-shadow: none`. Feedback de água permanece único e IDs são gerados fora do updater React.
+- `loading_evolyn.lottie` passa a ser a arte padrão na abertura e nas cargas completas de páginas, incluindo Treino/Alimentação. JSON extraído fielmente para o player existente; pacote original e loaders anteriores preservados, com seletor único em `config/system-loading.ts`. Sem nova dependência de runtime.
+- Fallback estático cobre download/chunk/DOM do player, falha e movimento reduzido. Tamanho responde à largura e altura da tela; dados prontos liberam a UI sem aguardar o ciclo da animação. Boot único mantém providers montados, evita status acessível duplicado, tem limite de 8 s e libera splash nativa após o primeiro paint React.
+- Contrato antigo que proibia a camada visual de boot foi atualizado para a escolha pedida. Validação visual em navegador/aparelho segue pendente: lista do navegador integrado permanece vazia.
+- Gates finais: 375 testes cliente + 825 servidor verdes; lint sem erros (5 avisos Fast Refresh existentes), build, `cap:sync` Android/iOS/Web, encoding e diff passaram. O teste de cascata habilita somente os dois imports CSS `?raw`; detector de encoding reconhece queries de URLs relativas. Sem migration/commit/push nesta tarefa.
+
+### Revisão do caminho, novidades e jardim
+
+- Card Progressão da Home acompanha a trilha com mini caminho, baú, capítulo e XP. Baús refeitos com corpo largo, tampa baixa arredondada e lateral alinhada; removida a faixa horizontal grossa que fazia a arte parecer presente. Arte SVG conferida isoladamente nas três paletas em 48/88 px. Capítulos usam setas e localizador flutuante, com retorno ao nível atual e reduced motion.
+- Recompensas fixas da trilha reforçadas em cerca de 56% nas Folhas totais; marcos recebem mais moedas garantidas. Recibos antigos, versão da trilha, pools aleatórios e exigência de anúncio preservados; não há migration.
+- Aviso de novidades desmontava sua própria caixa ao zerar o contador de não lidas. Modal agora permanece montado; regressões cobrem avisos locais/remotos e falha de conexão.
+- Broto recebe folhas ovais mais largas e tronco contínuo. Grama fora da ilha e flores suspensas corrigidas pela ancoragem nos blocos reais. Cenário recebe colinas arredondadas em duas profundidades, nuvens, estrelas e iluminação por horário. Bounds e cores de partículas restaurados ao crescer/retomar a cena.
+- Rastelo redesenhado com cabo de madeira, encaixe dourado, cabeça metálica e cinco dentes arredondados; arte compartilhada entre controle e cursor. Cursor maior, limitado em pixels, com a cabeça alinhada ao ponto real de coleta.
+- Gates: lint sem erros (5 avisos Fast Refresh existentes), 352 testes cliente e 821 servidor verdes; build, encoding/diff e `cap:sync` Android/iOS/Web concluídos. Teste de fonte do card atualizado para o contrato de Link único e CTA decorativo. Alterações desta revisão permanecem locais.
+- Validação visual em navegador/aparelho permanece pendente: lista de browsers vazia nesta sessão.
+
 ### Novo mapa do Caminho da evolução
 
 - Referências oficiais de Trophy Road (Brawl Stars e Clash Royale) orientaram capítulos, marcos destacados e prévia ao tocar. Arte SVG original: ilha flutuante, portal, árvores arredondadas e baús teal/violeta/dourados.
 - Mapa sinuoso dividido em trechos de 10 níveis, com cinco temas visuais, etapas de tamanho uniforme e inventário em modal. Layout amplo em duas colunas; telas pequenas mantêm navegação, áreas de toque de 44 px e detalhe com ação reservada e safe area.
 - Coleta individual/global, recibos idempotentes, limite 250, foco vindo de level-up, celebração e reduced motion preservados. Guarda síncrona evita requests duplicadas; itens ocultos permanecem ocultos. Anúncios continuam explicitamente indisponíveis até integração real.
 - 12 testes da página cobrem abertura, prévia sem coleta, foco/scroll lock, capítulos, destinos de level-up, último nível, nuvens, concorrência e coleta global. Conferência visual em navegador/aparelho permanece pendente: lista de browsers vazia nesta sessão. Não há alteração de schema ou migration neste redesenho.
-- Gates gerais: lint sem erros (5 avisos Fast Refresh existentes), 339 testes cliente e 819 servidor verdes; build, encoding e `cap:sync` Android/iOS/Web concluídos. Alterações deste redesenho permanecem locais.
+- Gates gerais: lint sem erros (5 avisos Fast Refresh existentes), 339 testes cliente e 819 servidor verdes; build, encoding e `cap:sync` Android/iOS/Web concluídos.
 
 ### Intervalo personalizado de 90 minutos no Android
 
@@ -20,7 +38,7 @@ O Git continua sendo a fonte de verdade do histórico detalhado.
 - SW/fallback pedem novo alerta ao substituir a notificação da ocorrência anterior. Push passa de urgência normal/TTL 2 min para alta/15 min. Isso corrige causas identificadas de silêncio/expiração, sem comprovar o comportamento no aparelho do usuário.
 - Nativo permite entrega durante idle; patch versionado mantém essa política nos rearmes do plugin em dias seguintes. `getPending` omite a flag, por isso a comparação usa `extra` e migra alarmes antigos sem rearmar os atuais a cada foco.
 - Conferência remota: 240 execuções/HTTP 200 sem timeout em 4 h. Histórico de `20261001053000_myplant_boost_v_home_reproducibility` reparado com CLI como aplicado: seu efeito já está incluído em `20261001171819`; executar o SQL antigo agora restauraria Boost gratuito 3×. Nenhuma função/recompensa foi regredida.
-- Dry-run remoto final sem migrations pendentes. Lint sem erros (5 warnings existentes), 333 testes cliente + 819 servidor, build, `cap:sync`, encoding/diff e compilação Kotlin do plugin Android passaram. Alterações continuam locais, sem push; entrega no aparelho e integração de anúncios seguem pendentes.
+- Dry-run remoto final sem migrations pendentes. Lint sem erros (5 warnings existentes), 333 testes cliente + 819 servidor, build, `cap:sync`, encoding/diff e compilação Kotlin do plugin Android passaram. Entrega no aparelho e integração de anúncios seguem pendentes.
 
 ### Fechamento da revisão de Player e notificações
 

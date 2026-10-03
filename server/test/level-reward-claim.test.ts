@@ -39,7 +39,7 @@ const awarded = {
   claimed_levels: [1],
   already_claimed_levels: [],
   rewards: [],
-  summary: { leaves: 24, goldenLeaves: 0, frozenStreak: 0, fallbackLeaves: 0, cosmeticIds: [] },
+  summary: { leaves: 32, goldenLeaves: 0, frozenStreak: 0, fallbackLeaves: 0, cosmeticIds: [] },
 };
 
 describe('level reward claims', () => {
@@ -60,13 +60,15 @@ describe('level reward claims', () => {
     rpc.mockResolvedValue({ data: awarded, error: null });
     const result = await claimLevelReward('user-1', 1);
 
-    expect(result.summary.leaves).toBe(24);
+    expect(result.summary.leaves).toBe(32);
     expect(rpc).toHaveBeenCalledWith(
       'claim_level_rewards',
       expect.objectContaining({
         p_user_id: 'user-1',
         p_track_version: 1,
-        p_rewards: [expect.objectContaining({ level: 1, xpFloor: 0, lane: 'free' })],
+        p_rewards: [expect.objectContaining({
+          level: 1, xpFloor: 0, lane: 'free', items: [{ type: 'leaves', amount: 32 }],
+        })],
       }),
     );
   });
@@ -191,6 +193,25 @@ describe('level reward claims', () => {
     expect(rpc).not.toHaveBeenCalled();
   });
 
+  it('returns the original free-level snapshot after the fixed currency catalog improves', async () => {
+    const receipt = {
+      level: 1, trackVersion: 1, lane: 'free',
+      items: [{ type: 'leaves', amount: 24 }],
+      giftRolls: [{ type: 'leaves', leaves: 12 }],
+      grant: { leaves: 36, goldenLeaves: 0, frozenStreak: 0, fallbackLeaves: 0, cosmeticIds: [] },
+    };
+    from.mockImplementation((table: string) => table === 'profiles'
+      ? profileQuery({ level_pass_legacy_through: 0 })
+      : claimsQuery([{ level: 1, claimed_at: '2026-09-01T00:00:00Z', reward_snapshot: receipt }]));
+
+    const result = await claimLevelReward('user-1', 1);
+
+    expect(result.alreadyClaimed).toBe(true);
+    expect(result.rewards).toEqual([receipt]);
+    expect(result.summary.leaves).toBe(0);
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
   it('resolves Mega Plant drops on the server before the atomic claim', async () => {
     findById.mockResolvedValue({ gamificacao: { nivel_xp: xpFloorForLevel(5) } });
     rpc.mockImplementation(async (_name: string, args: { p_rewards: Array<Record<string, unknown>> }) => ({
@@ -256,7 +277,7 @@ describe('level reward claims', () => {
       claimLevelReward('user-1', 1),
     ]);
     expect([first, retry].filter((result) => !result.alreadyClaimed)).toHaveLength(1);
-    expect(first.summary.leaves + retry.summary.leaves).toBe(24);
+    expect(first.summary.leaves + retry.summary.leaves).toBe(32);
   });
 
   it('keeps rewards beyond the next ten levels out of the API payload', async () => {
