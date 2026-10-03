@@ -199,13 +199,15 @@ function WorldScene({ stage, growthDay, seed, theme = 'default', appearance, qua
   }, [cameraFree, gl, growth.height, invalidate, size.height, size.width]);
 
   const sky = EVOLYN_GARDEN_SKIES[background];
+  const night = background === 'night';
+  const warmLight = background === 'morning' || background === 'sunset';
   return (
     <>
       <fog attach="fog" args={[sky.sky, 13, 28]} />
-      <ambientLight intensity={1.15} color="#fff9e9" />
-      <hemisphereLight args={['#f8fff2', '#627d4e', 1.15]} />
-      <directionalLight position={[-4, 8, 5]} intensity={2.25} color="#fff4d5" />
-      <directionalLight position={[4, 4, -4]} intensity={0.62} color="#d1f1dc" />
+      <ambientLight intensity={night ? 0.85 : 1.05} color={night ? '#d9e9f4' : '#fff9e9'} />
+      <hemisphereLight args={[night ? '#cde4ef' : '#f8fff2', '#627d4e', night ? 0.8 : 1.05]} />
+      <directionalLight position={[-4, 8, 5]} intensity={night ? 1.35 : 2.1} color={night ? '#d8e9ff' : warmLight ? '#ffe5ba' : '#fff4d5'} />
+      <directionalLight position={[4, 4, -4]} intensity={night ? 0.42 : 0.62} color={night ? '#a9d6e8' : '#d1f1dc'} />
 
       <group>
         <DistantHills haze={sky.haze} distant={sky.distant} />
@@ -247,7 +249,7 @@ function WorldScene({ stage, growthDay, seed, theme = 'default', appearance, qua
           onRakeTouch={onRakeTouch}
           onRakeCancelled={onRakeCancelled}
         />
-        {waterProgress > 0 ? <WateringParticles progress={waterProgress} amountMl={waterAmountMl} treeHeight={growth.height} /> : null}
+        {waterProgress > 0 ? <WateringParticles progress={waterProgress} amountMl={waterAmountMl} treeHeight={growth.height} animated={animated} /> : null}
       </group>
       <CaptureBridge onCaptureReady={onCaptureReady} focusY={growth.height * 0.43} frameWidth={size.width} frameHeight={size.height} treeHeight={growth.height} worldRef={worldRef} />
     </>
@@ -256,16 +258,17 @@ function WorldScene({ stage, growthDay, seed, theme = 'default', appearance, qua
 
 function DistantHills({ haze, distant }: { haze: string; distant: string }) {
   const hills = useMemo(() => [
-    { position: [-3.7, 1.25, -4.2] as const, scale: [2.4, 1.2, 0.7] as const, color: haze },
-    { position: [3.5, 1.42, -4.6] as const, scale: [2.6, 1.35, 0.72] as const, color: distant },
-    { position: [0.1, 0.84, -5.2] as const, scale: [3.2, 0.92, 0.62] as const, color: haze },
+    { position: [-4.2, -0.55, -7.4] as const, scale: [3.2, 1.1, 0.78] as const, color: haze, opacity: 0.38 },
+    { position: [3.2, -0.42, -7.9] as const, scale: [3.5, 1.35, 0.86] as const, color: haze, opacity: 0.36 },
+    { position: [-3.55, -0.78, -4.9] as const, scale: [2.3, 0.98, 0.72] as const, color: distant, opacity: 0.3 },
+    { position: [3.7, -0.92, -5.3] as const, scale: [2.65, 1.14, 0.74] as const, color: distant, opacity: 0.27 },
   ], [distant, haze]);
   return (
     <group>
       {hills.map((hill, index) => (
         <mesh key={index} position={hill.position} scale={hill.scale}>
-          <icosahedronGeometry args={[1, 0]} />
-          <meshBasicMaterial color={hill.color} transparent opacity={0.31} depthWrite={false} />
+          <sphereGeometry args={[1, 14, 8]} />
+          <meshBasicMaterial color={hill.color} transparent opacity={hill.opacity} depthWrite={false} />
         </mesh>
       ))}
     </group>

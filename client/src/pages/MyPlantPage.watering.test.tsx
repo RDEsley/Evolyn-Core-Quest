@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { StrictMode } from 'react';
 import { MemoryRouter, useSearchParams } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PlantGrowthReward, PlantPendingLeaf } from '@shared/myplant';
@@ -45,6 +46,7 @@ vi.mock('@/features/myplant/MyPlantGarden', async () => {
     onAdminPreviewGiftOpen: (kind: 'mega') => void;
     onGiftCollect: (giftId: string, origin: HTMLElement) => void;
     onRendererReady: () => void;
+    onWater: (amountMl: number) => Promise<void>;
   }) => {
     const { onRendererReady } = props;
     useEffect(() => onRendererReady(), [onRendererReady]);
@@ -52,6 +54,7 @@ vi.mock('@/features/myplant/MyPlantGarden', async () => {
     <section>
       <output data-testid="water-ml">{props.snapshot.today.water_ml}</output>
       <output data-testid="feedbacks">{props.feedbacks.map((item) => item.text).join('|')}</output>
+      <button type="button" onClick={() => void props.onWater(500)}>Regar 500 ml QA</button>
       {props.snapshot.pending_gifts[0] ? (
         <button type="button" onClick={(event) => props.onGiftCollect(props.snapshot.pending_gifts[0]!.id, event.currentTarget)}>Abrir presente QA</button>
       ) : null}
@@ -382,6 +385,26 @@ describe('MyPlantPage watering notification', () => {
     expect(screen.getByTestId('feedbacks')).not.toHaveTextContent('Não foi possível confirmar a rega');
     expect(setItem).toHaveBeenCalled();
     setItem.mockRestore();
+  });
+
+  it('shows one 500 ml confirmation for one watering under StrictMode and repeated input', async () => {
+    localStorage.setItem('evolyn:myplant-intro:v3:synthetic-qa', 'seen');
+    mocks.getHome.mockResolvedValue(makeSnapshot(0));
+    mocks.water.mockResolvedValue({
+      status: 'watered',
+      amount_ml: 500,
+      growth_advanced: false,
+      snapshot: makeSnapshot(500),
+    });
+
+    render(<StrictMode><MemoryRouter><MyPlantPage /></MemoryRouter></StrictMode>);
+    const waterButton = await screen.findByRole('button', { name: 'Regar 500 ml QA' });
+    fireEvent.click(waterButton);
+    fireEvent.click(waterButton);
+
+    await waitFor(() => expect(screen.getByTestId('water-ml')).toHaveTextContent('500'));
+    expect(mocks.water).toHaveBeenCalledExactlyOnceWith(expect.any(String), 500);
+    expect(screen.getByTestId('feedbacks')).toHaveTextContent(/^\+500 ml$/);
   });
 
   it('opens a persistent gift from the server receipt and shows the actual reward amounts', async () => {

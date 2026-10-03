@@ -43,11 +43,34 @@ describe('LEVEL_REWARD_TRACK_V1', () => {
     expect(lastVisibleLevelFor(250)).toBe(250);
   });
 
-  it('keeps checkpoint rewards stable in the published V1 track', () => {
+  it('keeps the guaranteed economy catalog stable within the existing claim version', () => {
     const levels = [1, 5, 10, 25, 50, 100, 150, 200, 250];
     expect({
       version: LEVEL_REWARD_TRACK_VERSION,
       rewards: levels.map((level) => resolveLevelReward(level)),
     }).toMatchSnapshot();
+  });
+
+  it('keeps fixed rewards separate from gift XP and supports stronger milestone currency', () => {
+    expect(LEVEL_REWARD_TRACK_V1.every((reward) =>
+      reward.items.every((item) => item.type !== 'xp'),
+    )).toBe(true);
+    const totals = { free: 0, premium: 0 };
+    for (const reward of LEVEL_REWARD_TRACK_V1) {
+      const leaves = reward.items.find((item) => item.type === 'leaves');
+      if (leaves?.type === 'leaves') totals[reward.lane] += leaves.amount;
+      for (const item of reward.items) {
+        if (item.type === 'cosmetic') continue;
+        expect(Number.isSafeInteger(item.amount)).toBe(true);
+        expect(item.amount).toBeGreaterThan(0);
+        if (item.type === 'frozen_streak') expect(item.amount).toBeLessThanOrEqual(2);
+        if (item.type === 'golden_leaves') expect(item.amount).toBeLessThanOrEqual(19);
+      }
+    }
+    // One-time grants: protect against an accidental order-of-magnitude buff.
+    expect(totals.free).toBeGreaterThan(4_195);
+    expect(totals.free).toBeLessThan(8_000);
+    expect(totals.premium).toBeGreaterThan(6_523);
+    expect(totals.premium).toBeLessThan(12_000);
   });
 });

@@ -137,6 +137,9 @@ type RewardChestProps = { mega?: boolean; bonus?: boolean; className?: string };
 
 export function RewardChest({ mega = false, bonus = false, className }: RewardChestProps) {
   const id = `evolution-chest-${useId().replace(/:/g, '')}`;
+  const front = 'M14 77V40C14 32 26 28 43 28S72 32 72 40V77Q72 80 69 80H17Q14 80 14 77Z';
+  const lid = 'M14 49V40C14 32 26 28 43 28S72 32 72 40V49Z';
+  const roof = 'M14 40C14 32 26 28 43 28S72 32 72 40L84 34C84 26 72 22 55 22S26 26 26 34Z';
   const colors = mega
     ? { light: '#FFE68E', main: '#F5B945', shade: '#CF7E29', deep: '#8B4A24', trim: '#FFF1B5' }
     : bonus
@@ -144,34 +147,85 @@ export function RewardChest({ mega = false, bonus = false, className }: RewardCh
       : { light: '#9AF0CA', main: '#43C3A0', shade: '#269583', deep: '#155F5F', trim: '#FFE199' };
 
   return (
-    <svg className={className} viewBox="0 0 100 100" fill="none" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+    <svg
+      className={className}
+      viewBox="0 0 100 100"
+      fill="none"
+      aria-hidden="true"
+      focusable="false"
+      xmlns="http://www.w3.org/2000/svg"
+    >
       <defs>
-        <linearGradient id={`${id}-lid`} x1="26" y1="23" x2="70" y2="60" gradientUnits="userSpaceOnUse">
-          <stop stopColor={colors.light} /><stop offset="1" stopColor={colors.main} />
+        <linearGradient
+          id={`${id}-lid`}
+          x1="30"
+          y1="28"
+          x2="53"
+          y2="50"
+          gradientUnits="userSpaceOnUse"
+        >
+          <stop stopColor={colors.light} />
+          <stop offset="1" stopColor={colors.main} />
         </linearGradient>
-        <linearGradient id={`${id}-front`} x1="23" y1="44" x2="62" y2="82" gradientUnits="userSpaceOnUse">
-          <stop stopColor={colors.main} /><stop offset="1" stopColor={colors.shade} />
+        <linearGradient
+          id={`${id}-front`}
+          x1="23"
+          y1="50"
+          x2="62"
+          y2="82"
+          gradientUnits="userSpaceOnUse"
+        >
+          <stop stopColor={colors.main} />
+          <stop offset="1" stopColor={colors.shade} />
         </linearGradient>
+        <clipPath id={`${id}-face`}>
+          <path d={front} />
+        </clipPath>
+        <clipPath id={`${id}-roof`}>
+          <path d={roof} />
+        </clipPath>
       </defs>
-      <ellipse cx="51" cy="84" rx="36" ry="7" fill={colors.deep} opacity="0.18" />
-      {mega && <path d="m14 22 3-8 3 8 8 3-8 3-3 8-3-8-8-3Zm68-10 2-5 2 5 5 2-5 2-2 5-2-5-5-2Z" fill="#FFD878" />}
-      {bonus && <path d="m82 21 2.5-7 2.5 7 7 2.5-7 2.5-2.5 7-2.5-7-7-2.5Z" fill="#D6B7FF" />}
-      <path d="m17 44 47 11 23-12v29L64 86 17 74Z" fill={colors.deep} />
-      <path d="m19 49 44 10v22L19 71Z" fill={`url(#${id}-front)`} />
-      <path d="m67 58 18-10v21L67 81Z" fill={colors.shade} />
-      <path d="M15 45V35c0-12 9-17 22-14l33 8c11 3 17 9 18 18L64 60Z" fill={colors.deep} />
-      <path d="M18 42v-7c0-10 8-14 19-11l32 8c9 2 15 7 16 13L64 56Z" fill={`url(#${id}-lid)`} />
-      <path d="M64 56v-8c0-8 4-13 10-13 6 3 10 6 11 10Z" fill={colors.shade} />
-      <path d="M23 34c1-5 6-7 13-5l24 6" stroke={colors.light} strokeWidth="3" strokeLinecap="round" />
-      <path d="m30 22 8 2c-7 2-8 7-8 13v8l-8-2v-8c0-6 3-11 8-13Zm32 8 8 2c-6 2-9 7-9 14v9l-8-2v-9c0-6 3-11 9-14Z" fill={colors.trim} />
-      <path d="m22 51 8 2v20l-8-2Zm31 7 8 2v20l-8-2Z" fill={colors.trim} opacity="0.9" />
-      <path d="m18 43 45 11 23-12v5L64 60 18 49Z" fill={colors.trim} />
-      <path d="m35 51 15 3v15l-7 4-8-7Z" fill={colors.deep} opacity="0.4" />
-      <path d="m35 49 15 3v14l-7 4-8-7Z" fill="#FFF0B7" />
-      <path d="M42 62c-6-2-4-8 4-8 2 5 0 9-4 8Z" fill={colors.deep} />
-      <path d="m40 64 5-8" stroke={colors.deep} strokeWidth="1.4" strokeLinecap="round" />
-      <path d="m70 64 10-6m-10 13 10-6" stroke={colors.deep} strokeWidth="1.5" strokeLinecap="round" opacity="0.45" />
-      <circle cx="26" cy="67" r="1.6" fill="#FFFADE" /><circle cx="57" cy="75" r="1.6" fill="#FFFADE" />
+      <ellipse cx="49" cy="84" rx="34" ry="4.5" fill={colors.deep} opacity="0.16" />
+      {mega && (
+        <path
+          d="m11 28 1.5-4 1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5Zm77-8 2-5 2 5 5 2-5 2-2 5-2-5-5-2Z"
+          fill="#FFD878"
+        />
+      )}
+      <g stroke={colors.deep} strokeWidth="2.3" strokeLinejoin="round">
+        <path d="m72 49 12-6v31l-12 6Z" fill={colors.shade} />
+        <path d={roof} fill={colors.light} />
+        <g clipPath={`url(#${id}-roof)`} stroke="none">
+          <path
+            d="m24 31 12-6q3-1.3 7-2l-12 6q-4 .6-7 2Zm32-2 12-6q4 .7 7 2l-12 6q-3-1.4-7-2Z"
+            fill={colors.trim}
+          />
+        </g>
+        <path d="m72 40 12-6v9l-12 6Z" fill={colors.shade} />
+        <path d={front} fill={`url(#${id}-front)`} />
+        <path d={lid} fill={`url(#${id}-lid)`} />
+      </g>
+      <g clipPath={`url(#${id}-face)`}>
+        <path d="M16 66h54" stroke={colors.deep} strokeWidth="1.4" opacity=".16" />
+        <path d="M24 20h7v61h-7Zm32 0h7v61h-7Z" fill={colors.trim} />
+        <path d="M25.5 32v44M57.5 31v45" stroke="#FFFADE" strokeWidth="1.3" opacity=".65" />
+      </g>
+      <path d="M14 49h58l12-6" stroke={colors.deep} strokeWidth="2.6" strokeLinejoin="round" />
+      <rect x="38" y="46" width="12" height="15" rx="2.6" fill={colors.deep} opacity=".2" />
+      <rect
+        x="37"
+        y="44.5"
+        width="12"
+        height="15"
+        rx="2.6"
+        fill="#FFF0B7"
+        stroke={colors.deep}
+        strokeWidth="1.2"
+      />
+      <circle cx="43" cy="50.5" r="2.1" fill={colors.deep} />
+      <path d="m42 52-.7 4.5h3.4L44 52Z" fill={colors.deep} />
+      <circle cx="27.5" cy="70" r="1.25" fill={colors.deep} opacity=".6" />
+      <circle cx="59.5" cy="70" r="1.25" fill={colors.deep} opacity=".6" />
     </svg>
   );
 }

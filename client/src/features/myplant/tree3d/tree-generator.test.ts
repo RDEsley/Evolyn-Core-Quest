@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { generatePlantTree } from './tree-generator';
+import { generatePlantTree, TRUNK_SEGMENT_TAPER } from './tree-generator';
 import { resolvePlantTreeGrowth } from './tree-growth-model';
 import { EVOLYN_TREE_PALETTES } from './tree-palette';
 
@@ -64,6 +64,31 @@ describe('procedural MyPlant tree', () => {
 
     expect(second.canopy).not.toEqual(first.canopy);
     expect(second.branches).not.toEqual(first.branches);
+  });
+
+  it('tapers the trunk continuously instead of restarting thicker at each section', () => {
+    for (let day = 0; day <= 30; day += 1) {
+      const tree = generatePlantTree('continuous-trunk', day, 'd0');
+      tree.trunk.slice(1).forEach((segment, index) => {
+        const previous = tree.trunk[index]!;
+        expect(segment.from).toEqual(previous.to);
+        expect(segment.radius).toBeCloseTo(previous.radius * TRUNK_SEGMENT_TAPER);
+      });
+    }
+  });
+
+  it('connects every seedling stem to its crown even when the plant seed changes', () => {
+    for (let index = 0; index < 100; index += 1) {
+      for (let day = 0; day < 3; day += 1) {
+        const tree = generatePlantTree(`seedling-${index}`, day, 'd0');
+        const crown = tree.canopy[0]!;
+        const tip = tree.trunk.at(-1)!.to;
+        const coreDistance = ((tip[0] - crown.center[0]) / (crown.radius * 0.62)) ** 2
+          + ((tip[1] - crown.center[1]) / (crown.radius * 0.92)) ** 2
+          + ((tip[2] - crown.center[2]) / (crown.radius * 0.62)) ** 2;
+        expect(coreDistance).toBeLessThan(1);
+      }
+    }
   });
 
   it('provides usable default and summer theme palettes', () => {

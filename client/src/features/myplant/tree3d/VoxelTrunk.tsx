@@ -1,13 +1,15 @@
 import { useLayoutEffect, useRef } from 'react';
 import { Color, InstancedMesh, Object3D, Vector3 } from 'three';
 import type { TreeBranchSegment } from './tree3d.types';
+import { TRUNK_SEGMENT_TAPER } from './tree-generator';
 
 interface Props {
   segments: readonly TreeBranchSegment[];
   colors: readonly string[];
+  taper: number;
 }
 
-function BranchInstances({ segments, colors }: Props) {
+function BranchInstances({ segments, colors, taper }: Props) {
   const meshRef = useRef<InstancedMesh>(null);
 
   useLayoutEffect(() => {
@@ -30,11 +32,12 @@ function BranchInstances({ segments, colors }: Props) {
     }
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    mesh.computeBoundingSphere();
   }, [colors, segments]);
 
   return (
     <instancedMesh ref={meshRef} args={[undefined, undefined, segments.length]} castShadow receiveShadow>
-      <cylinderGeometry args={[0.56, 1, 1, 5, 1]} />
+      <cylinderGeometry args={[taper, 1, 1, 7, 1]} />
       <meshStandardMaterial color="#ffffff" flatShading roughness={0.92} />
     </instancedMesh>
   );
@@ -43,8 +46,8 @@ function BranchInstances({ segments, colors }: Props) {
 export function VoxelTrunk({ trunk, branches, colors }: { trunk: readonly TreeBranchSegment[]; branches: readonly TreeBranchSegment[]; colors: readonly string[] }) {
   return (
     <group>
-      <BranchInstances segments={trunk} colors={colors} />
-      {branches.length > 0 ? <BranchInstances segments={branches} colors={colors} /> : null}
+      {trunk.length > 0 ? <BranchInstances segments={trunk} colors={colors} taper={TRUNK_SEGMENT_TAPER} /> : null}
+      {branches.length > 0 ? <BranchInstances segments={branches} colors={colors} taper={0.72} /> : null}
     </group>
   );
 }

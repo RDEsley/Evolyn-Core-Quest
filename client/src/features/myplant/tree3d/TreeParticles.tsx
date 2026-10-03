@@ -34,7 +34,7 @@ export function AmbientTreeParticles({ seed, height, accent, animated }: {
       meshRef.current?.setColorAt(index, new Color(index % 2 === 0 ? accent : '#e7f6b9'));
     });
     if (meshRef.current.instanceColor) meshRef.current.instanceColor.needsUpdate = true;
-  }, [accent, particles]);
+  }, [accent, animated, particles]);
 
   useFrame(({ clock }) => {
     const mesh = meshRef.current;
@@ -53,17 +53,18 @@ export function AmbientTreeParticles({ seed, height, accent, animated }: {
 
   if (!animated) return null;
   return (
-    <instancedMesh ref={meshRef} args={[undefined, undefined, particles.length]}>
+    <instancedMesh ref={meshRef} args={[undefined, undefined, particles.length]} frustumCulled={false}>
       <boxGeometry args={[1, 1, 1]} />
       <meshBasicMaterial color="#ffffff" />
     </instancedMesh>
   );
 }
 
-export function WateringParticles({ progress, amountMl, treeHeight }: {
+export function WateringParticles({ progress, amountMl, treeHeight, animated }: {
   progress: number;
   amountMl: number;
   treeHeight: number;
+  animated: boolean;
 }) {
   const meshRef = useRef<InstancedMesh>(null);
   const instance = useMemo(() => new Object3D(), []);
@@ -76,7 +77,7 @@ export function WateringParticles({ progress, amountMl, treeHeight }: {
     mesh.visible = active;
     if (!active) return;
     phases.forEach((phase, index) => {
-      const fall = (phase + clock.elapsedTime * (0.48 + amountMl / 2200)) % 1;
+      const fall = (phase + (animated ? clock.elapsedTime : 0) * (0.48 + amountMl / 2200)) % 1;
       instance.position.set(
         Math.sin(fall * 4 + index) * 0.26,
         treeHeight + 0.35 - fall * (treeHeight + 0.12),
@@ -91,7 +92,7 @@ export function WateringParticles({ progress, amountMl, treeHeight }: {
   });
 
   return (
-    <instancedMesh ref={meshRef} args={[undefined, undefined, dropCount]}>
+    <instancedMesh ref={meshRef} args={[undefined, undefined, dropCount]} frustumCulled={false}>
       <boxGeometry args={[1, 1, 1]} />
       <meshBasicMaterial color="#81dced" />
     </instancedMesh>
@@ -116,7 +117,7 @@ export function FloatingLeafVoxels({ seed, palette, height, animated }: {
     if (!meshRef.current) return;
     leaves.forEach((_, index) => meshRef.current?.setColorAt(index, new Color(palette.leaves[index % palette.leaves.length])));
     if (meshRef.current.instanceColor) meshRef.current.instanceColor.needsUpdate = true;
-  }, [leaves, palette.leaves]);
+  }, [animated, leaves, palette.leaves]);
 
   useFrame(({ clock }) => {
     const mesh = meshRef.current;
@@ -132,8 +133,9 @@ export function FloatingLeafVoxels({ seed, palette, height, animated }: {
     mesh.instanceMatrix.needsUpdate = true;
   });
 
+  if (!animated) return null;
   return (
-    <instancedMesh ref={meshRef} args={[undefined, undefined, leaves.length]}>
+    <instancedMesh ref={meshRef} args={[undefined, undefined, leaves.length]} frustumCulled={false}>
       <boxGeometry args={[1, 1, 1]} />
       <meshBasicMaterial color="#ffffff" />
     </instancedMesh>

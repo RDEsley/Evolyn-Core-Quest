@@ -210,12 +210,8 @@ export function MyPlantPage() {
   );
 
   const pushFeedback = useCallback((text: string, kind: FloatingFeedbackKind = 'info') => {
-    setFeedbacks((current) => {
-      const withoutRepeatedWater = kind === 'water'
-        ? current.filter((item) => item.kind !== 'water')
-        : current;
-      return enqueueFloatingFeedback(withoutRepeatedWater, createFloatingFeedback(text, kind));
-    });
+    const feedback = createFloatingFeedback(text, kind);
+    setFeedbacks((current) => enqueueFloatingFeedback(current, feedback));
   }, []);
 
   const expireFeedback = useCallback((id: string) => {

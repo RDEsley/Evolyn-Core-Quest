@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { OrthographicCamera } from 'three';
+import { OrthographicCamera, Vector3 } from 'three';
 import { frameMyPlantCamera, PLANT_CAMERA_FREE_ZOOM_RANGE, resolvePlantCameraOffset } from './camera-framing';
+import { generatePlantTree } from './tree-generator';
 
 function cameraFor(width: number, height: number) {
   return new OrthographicCamera(-width / 2, width / 2, height / 2, -height / 2, 0.1, 80);
@@ -33,5 +34,37 @@ describe('MyPlant camera framing', () => {
     expect(camera.zoom).toBeCloseTo(baseZoom * 2);
     frameMyPlantCamera(camera, 390, 700, 2.8, 0, baseZoom * 3, PLANT_CAMERA_FREE_ZOOM_RANGE);
     expect(camera.zoom).toBeCloseTo(baseZoom * PLANT_CAMERA_FREE_ZOOM_RANGE[1]);
+  });
+
+  it('keeps the complete tree within the viewport after mobile and desktop resizing', () => {
+    const viewports = [[320, 408], [360, 520], [390, 640], [768, 700], [832, 736]];
+    for (const [width, height] of viewports) {
+      const camera = cameraFor(width, height);
+      for (const day of [0, 3, 6, 10, 15, 20, 30]) {
+        const tree = generatePlantTree('camera-bounds', day, 'd0');
+        frameMyPlantCamera(camera, width, height, tree.growth.height);
+        const points = tree.trunk.flatMap((segment) => [segment.from, segment.to]);
+        for (const cluster of tree.canopy) {
+          const sprouting = day < 3;
+          for (const directionX of [-1, 1]) {
+            for (const directionY of [-1, 1]) {
+              for (const directionZ of [-1, 1]) {
+                points.push([
+                  cluster.center[0] + directionX * cluster.radius * (sprouting ? 2.11 : 1.02),
+                  cluster.center[1] + directionY * cluster.radius,
+                  cluster.center[2] + directionZ * cluster.radius * (sprouting ? 0.9 : 0.92),
+                ]);
+              }
+            }
+          }
+        }
+        for (const point of points) {
+          const projected = new Vector3(point[0] * tree.growth.scale * 1.08, point[1] * tree.growth.scale + 0.19, point[2] * tree.growth.scale * 1.08).project(camera);
+          expect(Math.abs(projected.x)).toBeLessThan(0.94);
+          expect(Math.abs(projected.y)).toBeLessThan(0.94);
+          expect(Math.abs(projected.z)).toBeLessThan(1);
+        }
+      }
+    }
   });
 });

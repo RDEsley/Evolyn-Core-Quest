@@ -34,7 +34,18 @@ function isUrlToken(line, index) {
   const tokenEndCandidates = [' ', '"', "'", '`', ')', ']', ','];
   const tokenEnds = tokenEndCandidates.map((delimiter) => line.indexOf(delimiter, index)).filter((end) => end >= 0);
   const tokenEnd = tokenEnds.length ? Math.min(...tokenEnds) : line.length;
-  return /^(?:https?:\/\/|\/)/iu.test(line.slice(tokenStart, tokenEnd));
+  return /^(?:https?:\/\/|\/|\.{1,2}\/)/iu.test(line.slice(tokenStart, tokenEnd));
+}
+// Queries de assets locais (Vite ?raw) são URLs válidas, assim como as absolutas.
+for (const sample of [
+  { text: "import styles from './myplant.css?raw';", url: true },
+  { text: "import styles from '../myplant.css?raw';", url: true },
+  { text: `Mensagem com op${questionMark.repeat(2)}o quebrada`, url: false },
+]) {
+  const match = sample.text.match(brokenQuestionMarkPattern);
+  if (!match || isUrlToken(sample.text, match.index ?? 0) !== sample.url) {
+    throw new Error(`Text encoding URL detector regression for: ${sample.text}`);
+  }
 }
 for (const file of existingCandidates) {
   const lines = readFileSync(file, 'utf8').split(/\r?\n/);

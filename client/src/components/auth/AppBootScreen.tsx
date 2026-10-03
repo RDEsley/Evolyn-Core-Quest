@@ -9,6 +9,8 @@ import {
 import type { BootProgressState } from '@/lib/boot-progress';
 import type { BootThemeId } from '@/lib/boot-theme';
 import { BOOT_BACKGROUND_SRC } from '@/lib/boot-theme';
+import { SYSTEM_LOADING_STYLE } from '@/config/system-loading';
+import { PageLoader } from '@/components/ui/PageLoader';
 
 interface Props {
   theme: BootThemeId;
@@ -16,8 +18,17 @@ interface Props {
   exiting?: boolean;
 }
 
-/** Loading inicial exclusivo da abertura do app — não substitui loaders internos. */
-export function AppBootScreen({ theme, progress, exiting = false }: Props) {
+/** O boot usa a mesma escolha visual dos carregamentos de páginas. */
+export function AppBootScreen(props: Props) {
+  if (SYSTEM_LOADING_STYLE === 'legacy') return <LegacyAppBootScreen {...props} />;
+  return (
+    <div className="app-boot-screen app-boot-screen--evolyn">
+      <PageLoader />
+    </div>
+  );
+}
+
+function LegacyAppBootScreen({ theme, progress, exiting = false }: Props) {
   const reduceMotion = Boolean(useReducedMotion());
   const halloween = theme === 'halloween';
   const [staticTip] = useState(() => randomBootTip(halloween));

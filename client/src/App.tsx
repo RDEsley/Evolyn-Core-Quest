@@ -9,6 +9,7 @@ import { AppBootGate } from '@/components/auth/AppBootGate';
 import { ProtectedRoute, PublicOnlyRoute } from '@/components/auth/ProtectedRoute';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { PageLoader } from '@/components/ui/PageLoader';
+import { SYSTEM_LOADING_STYLE } from '@/config/system-loading';
 import { RouteErrorBoundary } from '@/components/routing/RouteErrorBoundary';
 import { PwaInstallProvider } from '@/context/PwaInstallContext';
 import { AppUpdateProvider } from '@/context/AppUpdateContext';
@@ -79,7 +80,7 @@ function LazyPage({ children }: { children: React.ReactNode }) {
     <RouteErrorBoundary key={retryKey} onRetry={() => setRetryKey((value) => value + 1)}>
       <Suspense
         fallback={
-          booted ? (
+          booted && SYSTEM_LOADING_STYLE === 'legacy' ? (
             <div className="route-page-fallback" aria-busy="true" aria-label="Carregando página">
               <div className="route-page-fallback__bar" />
               <div className="route-page-fallback__card" />

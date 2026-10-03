@@ -5,11 +5,18 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NutritionPage } from './NutritionPage';
 
 const mocks = vi.hoisted(() => ({
+  loadingStyle: 'evolyn' as 'evolyn' | 'legacy',
   getNutritionDay: vi.fn(),
   getNutritionProfile: vi.fn(),
   showGameToast: vi.fn(),
 }));
 
+vi.mock('@/config/system-loading', () => ({
+  get SYSTEM_LOADING_STYLE() { return mocks.loadingStyle; },
+}));
+vi.mock('@/components/ui/PageLoader', () => ({
+  PageLoader: () => <div role="status">Carregando página</div>,
+}));
 vi.mock('@/lib/api/nutrition', () => ({
   deleteFoodLog: vi.fn(),
   getNutritionDay: mocks.getNutritionDay,
@@ -44,11 +51,30 @@ vi.mock('@/features/nutrition/NutritionSkeleton', () => ({ NutritionSkeleton: ()
 
 describe('NutritionPage background refresh', () => {
   beforeEach(() => {
+    mocks.loadingStyle = 'evolyn';
     mocks.getNutritionProfile.mockReset();
     mocks.getNutritionDay.mockReset();
     mocks.showGameToast.mockReset();
     mocks.getNutritionProfile.mockResolvedValue({ setup_completed_at: '2026-09-01' });
     mocks.getNutritionDay.mockResolvedValue({ meals: [] });
+  });
+
+  it('uses the system loader until the first journal load finishes', async () => {
+    render(<MemoryRouter><NutritionPage /></MemoryRouter>);
+
+    expect(screen.getByRole('status')).toHaveTextContent('Carregando página');
+    expect(screen.queryByText('Carregando diário')).not.toBeInTheDocument();
+    expect(await screen.findByText('Conteúdo do diário carregado')).toBeInTheDocument();
+    expect(screen.queryByText('Carregando página')).not.toBeInTheDocument();
+  });
+
+  it('keeps the previous nutrition skeleton available in legacy loading mode', async () => {
+    mocks.loadingStyle = 'legacy';
+    render(<MemoryRouter><NutritionPage /></MemoryRouter>);
+
+    expect(screen.getByText('Carregando diário')).toBeInTheDocument();
+    expect(screen.queryByText('Carregando página')).not.toBeInTheDocument();
+    expect(await screen.findByText('Conteúdo do diário carregado')).toBeInTheDocument();
   });
 
   it('preserves the loaded journal and provides a retry when its refresh fails', async () => {

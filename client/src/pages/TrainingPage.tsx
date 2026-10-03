@@ -15,6 +15,8 @@ import { BuilderTabs, type BuilderTab } from '@/components/builder/BuilderTabs';
 import { useStickyTab } from '@/hooks/useStickyTab';
 import { BuilderStickyBar } from '@/components/builder/BuilderStickyBar';
 import { BuilderSkeleton } from '@/components/builder/BuilderSkeleton';
+import { PageLoader } from '@/components/ui/PageLoader';
+import { SYSTEM_LOADING_STYLE } from '@/config/system-loading';
 import { TrainPresetSection } from '@/components/builder/TrainPresetSection';
 import { WorkoutQueueList } from '@/components/builder/WorkoutQueueList';
 import { isValidWorkoutVariation } from '@/components/builder/workout-swap';
@@ -1105,7 +1107,9 @@ export function TrainingPage() {
     hasCoreProfile &&
     loading;
 
-  if (holdInitialSkeleton) return <BuilderSkeleton />;
+  if (holdInitialSkeleton) {
+    return SYSTEM_LOADING_STYLE === 'legacy' ? <BuilderSkeleton /> : <PageLoader />;
+  }
 
   return (
     <div className="builder-page flex flex-col gap-5">

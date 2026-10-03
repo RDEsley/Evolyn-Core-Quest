@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { GamePageHeader } from '@/components/ui/GamePageHeader';
+import { PageLoader } from '@/components/ui/PageLoader';
+import { SYSTEM_LOADING_STYLE } from '@/config/system-loading';
 import { GameTabs } from '@/components/ui/GameTabs';
 import { getGameTabId, getGameTabPanelId } from '@/lib/game-tab-ids';
 import { showGameToast } from '@/lib/game-toast';
@@ -331,6 +333,8 @@ export function NutritionPage() {
   };
 
   if (initialLoading) {
+    if (SYSTEM_LOADING_STYLE !== 'legacy') return <PageLoader />;
+
     return (
       <div className="nutrition-page flex flex-col gap-4">
         <GamePageHeader title="Alimentação" />

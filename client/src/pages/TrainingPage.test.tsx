@@ -10,6 +10,7 @@ vi.mock('@/context/confirmation-dialog-context', () => ({ useConfirmation: () =>
 import { showGameToast } from '@/lib/game-toast';
 
 const mocks = vi.hoisted(() => ({
+  loadingStyle: 'evolyn' as 'evolyn' | 'legacy',
   useApp: vi.fn(),
   useAuth: vi.fn(),
   useUserPreferences: vi.fn(),
@@ -19,6 +20,12 @@ const mocks = vi.hoisted(() => ({
   navigate: vi.fn(),
 }));
 
+vi.mock('@/config/system-loading', () => ({
+  get SYSTEM_LOADING_STYLE() { return mocks.loadingStyle; },
+}));
+vi.mock('@/components/ui/PageLoader', () => ({
+  PageLoader: () => <div role="status">Carregando página</div>,
+}));
 vi.mock('@/hooks/useApp', () => ({ useApp: mocks.useApp }));
 vi.mock('@/hooks/useAuth', () => ({ useAuth: mocks.useAuth }));
 vi.mock('@/hooks/useUserPreferences', () => ({ useUserPreferences: mocks.useUserPreferences }));
@@ -188,6 +195,7 @@ const createAppContext = (overrides: Record<string, unknown> = {}) => ({
 describe('TrainingPage recommendation flow', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.loadingStyle = 'evolyn';
     confirmation.confirmAction.mockReset().mockResolvedValue(true);
     localStorage.removeItem('evolyn:treino-tab');
     Element.prototype.scrollIntoView = vi.fn();
@@ -220,6 +228,29 @@ describe('TrainingPage recommendation flow', () => {
       toggleExerciseBlock: vi.fn(),
     });
     mocks.useApp.mockReturnValue(createAppContext());
+  });
+
+  it('uses the system loader only while the initial training data is pending', async () => {
+    mocks.useApp.mockReturnValue(createAppContext({ loading: true }));
+    const { rerender } = render(<MemoryRouter><TrainingPage /></MemoryRouter>);
+
+    expect(screen.getByRole('status')).toHaveTextContent('Carregando página');
+    expect(screen.queryByText('Carregando')).not.toBeInTheDocument();
+
+    mocks.useApp.mockReturnValue(createAppContext());
+    rerender(<MemoryRouter><TrainingPage /></MemoryRouter>);
+
+    expect(await screen.findByRole('heading', { name: 'Treino' })).toBeInTheDocument();
+    expect(screen.queryByText('Carregando página')).not.toBeInTheDocument();
+  });
+
+  it('keeps the previous training skeleton available in legacy loading mode', async () => {
+    mocks.loadingStyle = 'legacy';
+    mocks.useApp.mockReturnValue(createAppContext({ loading: true }));
+    render(<MemoryRouter><TrainingPage /></MemoryRouter>);
+
+    expect(await screen.findByText('Carregando')).toBeInTheDocument();
+    expect(screen.queryByText('Carregando página')).not.toBeInTheDocument();
   });
 
   it('replaces the recommendation and the queue after Trocar treino', async () => {

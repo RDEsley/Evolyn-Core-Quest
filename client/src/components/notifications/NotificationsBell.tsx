@@ -340,7 +340,6 @@ export function NotificationsBell({ className }: { className?: string } = {}) {
 /** Soft card contextual na Home — só quando há novidades. */
 export function HomeInboxNudge() {
   const inbox = useNotificationsInbox();
-  if (inbox.badgeCount <= 0) return null;
 
   const label =
     inbox.badgeCount === 1
@@ -349,14 +348,17 @@ export function HomeInboxNudge() {
 
   return (
     <>
-      <button
-        type="button"
-        className="home-inbox-nudge"
-        onClick={() => void inbox.handleOpen()}
-      >
-        <Inbox size={16} aria-hidden />
-        <span>{label}</span>
-      </button>
+      {inbox.badgeCount > 0 && (
+        <button
+          type="button"
+          className="home-inbox-nudge"
+          onClick={() => void inbox.handleOpen()}
+          aria-haspopup="dialog"
+        >
+          <Inbox size={16} aria-hidden />
+          <span>{label}</span>
+        </button>
+      )}
       <NotificationsInboxModal
         open={inbox.open}
         onClose={() => inbox.setOpen(false)}

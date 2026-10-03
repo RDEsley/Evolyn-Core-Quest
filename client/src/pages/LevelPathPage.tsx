@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import {
   ArrowLeft,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Compass,
@@ -632,26 +632,12 @@ export function LevelPathPage() {
               </button>
             ) : null}
           </div>
-          <div className="evolution-guide">
-            <span>
-              <i className="is-ready" /> Disponível
-            </span>
-            <span>
-              <i className="is-claimed" /> Coletado
-            </span>
-            <span>
-              <Play size={12} aria-hidden /> Bônus por anúncio
-            </span>
-          </div>
         </aside>
 
         <div className="evolution-journey">
           <nav className="evolution-region-nav" aria-label="Navegar pelos trechos">
             <div className="evolution-region-nav__top">
               <span>CAPÍTULO {String(activeRegion + 1).padStart(2, '0')}</span>
-              <button type="button" onClick={jumpToCurrent} className="evolution-current-button">
-                <MapPin size={14} aria-hidden /> Meu nível
-              </button>
             </div>
             <div className="evolution-region-nav__controls">
               <button
@@ -666,29 +652,8 @@ export function LevelPathPage() {
               >
                 <ChevronLeft size={21} />
               </button>
-              <div className="evolution-region-nav__select">
-                <label className="sr-only" htmlFor="evolution-region">
-                  Escolher trecho
-                </label>
-                <select
-                  id="evolution-region"
-                  value={activeRegion}
-                  disabled={disabled}
-                  onChange={(event) => {
-                    setRegion(Number(event.target.value));
-                    setFocusLevel(null);
-                  }}
-                >
-                  {Array.from({ length: maxRegion + 1 }, (_, index) => (
-                    <option key={index} value={index}>
-                      {String(index + 1).padStart(2, '0')} · {regionAppearance(index).name}
-                    </option>
-                  ))}
-                </select>
-                <h2>
-                  {appearance.name}
-                  <ChevronDown size={13} aria-hidden />
-                </h2>
+              <div className="evolution-region-nav__chapter" aria-live="polite" aria-atomic="true">
+                <h2>{appearance.name}</h2>
                 <span>
                   Níveis {startLevel}–{endLevel} <b>·</b> {chapterCollected} coletados
                 </span>
@@ -717,6 +682,21 @@ export function LevelPathPage() {
           />
         </div>
       </div>
+
+      {createPortal(
+        <button
+          type="button"
+          className="evolution-locate"
+          onClick={jumpToCurrent}
+          disabled={disabled || selectedNode != null || adLevel !== null}
+          aria-hidden={selectedNode != null || summary !== null || adLevel !== null || undefined}
+          aria-label="Voltar ao meu nível"
+          title="Voltar ao meu nível"
+        >
+          <MapPin size={24} strokeWidth={2.3} aria-hidden />
+        </button>,
+        document.body,
+      )}
 
       {selectedNode ? (
         <EvolutionRewardDetail

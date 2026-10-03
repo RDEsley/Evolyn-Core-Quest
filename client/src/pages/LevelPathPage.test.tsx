@@ -286,6 +286,8 @@ describe('LevelPathPage gift opening', () => {
       ),
     );
     const node = screen.getByRole('button', { name: /^Nível 1\./ });
+    const locator = screen.getByRole('button', { name: 'Voltar ao meu nível' });
+    expect(locator.parentElement).toBe(document.body);
     node.focus();
     fireEvent.click(node);
     const dialog = screen.getByRole('dialog');
@@ -293,9 +295,13 @@ describe('LevelPathPage gift opening', () => {
     expect(dialog).toHaveTextContent('1 presente');
     expect(mocks.claimLevelReward).not.toHaveBeenCalled();
     expect(document.body.style.overflow).toBe('hidden');
+    expect(locator).toBeDisabled();
+    expect(locator).toHaveAttribute('aria-hidden', 'true');
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(node).toHaveFocus();
     expect(document.body.style.overflow).not.toBe('hidden');
+    expect(locator).toBeEnabled();
+    expect(locator).not.toHaveAttribute('aria-hidden');
   });
 
   it('keeps future inventory concealed even if the response contains items', async () => {
@@ -365,15 +371,36 @@ describe('LevelPathPage gift opening', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Trecho anterior' }));
     expect(screen.getByRole('button', { name: /^Nível 1\./ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Trecho anterior' })).toBeDisabled();
-    fireEvent.click(screen.getByRole('button', { name: 'Meu nível' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar ao meu nível' }));
     await act(async () => vi.advanceTimersByTime(80));
     expect(stages().getByRole('button', { name: /^Nível 12\./ })).toHaveFocus();
     expect(Element.prototype.scrollIntoView).toHaveBeenCalledOnce();
-    fireEvent.change(screen.getByRole('combobox', { name: 'Escolher trecho' }), {
-      target: { value: '2' },
+    expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({
+      behavior: 'smooth',
+      block: 'center',
     });
+    fireEvent.click(screen.getByRole('button', { name: 'Próximo trecho' }));
     expect(stages().getAllByRole('listitem')).toHaveLength(2);
     expect(screen.getByRole('button', { name: 'Próximo trecho' })).toBeDisabled();
+  });
+
+  it('locates the current level without smooth motion when reduced motion is enabled', async () => {
+    mocks.reduceMotion = true;
+    fixture(false);
+    await act(async () =>
+      render(
+        <MemoryRouter>
+          <LevelPathPage />
+        </MemoryRouter>,
+      ),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar ao meu nível' }));
+    await act(async () => vi.advanceTimersByTime(80));
+    expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({
+      behavior: 'auto',
+      block: 'center',
+    });
+    expect(screen.getByRole('button', { name: /^Nível 1\./ })).toHaveFocus();
   });
 
   it('honors the level-up destination and stops at the final chapter', async () => {
@@ -402,11 +429,11 @@ describe('LevelPathPage gift opening', () => {
     );
     await act(async () => vi.advanceTimersByTime(80));
     expect(screen.getByRole('button', { name: /^Nível 239\./ })).toHaveFocus();
-    fireEvent.click(screen.getByRole('button', { name: 'Meu nível' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar ao meu nível' }));
     await act(async () => vi.advanceTimersByTime(80));
     expect(screen.getByRole('button', { name: /^Nível 250\./ })).toHaveFocus();
     expect(screen.getByRole('button', { name: 'Próximo trecho' })).toBeDisabled();
-    expect(screen.getAllByRole('option')).toHaveLength(25);
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
     expect(screen.getByText('Uma jornada extraordinária!')).toBeInTheDocument();
   });
 
