@@ -37,6 +37,7 @@ export function AppLayout() {
   const reduceMotion = useReducedMotion();
   const isMyPlantRoute = location.pathname.startsWith('/myplant');
   const isTrainingRoute = location.pathname === '/treino';
+  const isEvolutionRoute = location.pathname === '/progresso/niveis';
   const { setSwipeNode, enterFrom } = usePrimaryNavSwipe();
   const [pageEntrance, setPageEntrance] = useState({ pathname: '', ready: false });
   const [showTutorial, setShowTutorial] = useState(() => shouldShowFirstTimeTutorial(user));
@@ -132,7 +133,7 @@ export function AppLayout() {
             ref={setSwipeNode}
             className={isMyPlantRoute
               ? 'w-full max-w-none flex-1 px-0 pb-0 pt-[var(--top-navbar-height)] md:max-w-none md:px-0 md:pb-0 md:pt-[var(--top-navbar-height)] app-main--myplant'
-              : `mx-auto w-full max-w-lg flex-1 px-4 pt-[calc(var(--top-navbar-height)+0.75rem)] pb-[calc(7rem+env(safe-area-inset-bottom,0px))] md:max-w-3xl md:pb-8 md:pt-[calc(var(--top-navbar-height)+1rem)]${isTrainingRoute ? ' app-main--training' : ''}`}
+              : `mx-auto w-full max-w-lg flex-1 px-4 pt-[calc(var(--top-navbar-height)+0.75rem)] pb-[calc(7rem+env(safe-area-inset-bottom,0px))] md:max-w-3xl md:pb-8 md:pt-[calc(var(--top-navbar-height)+1rem)]${isTrainingRoute ? ' app-main--training' : ''}${isEvolutionRoute ? ' app-main--evolution' : ''}`}
           >
             <motion.div
               key={location.pathname}
