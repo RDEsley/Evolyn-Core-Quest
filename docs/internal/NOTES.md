@@ -142,7 +142,8 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
 
 ## Caminho da Evolução / Level Rewards
 
-- Trilha: `server/src/data/level-reward-track.ts` (`buildEconomyItems`). UI: `/progresso/niveis` (`LevelPathPage` + `level-path.css`).
+- Trilha: `server/src/data/level-reward-track.ts` (`buildEconomyItems`). UI: `/progresso/niveis` (`LevelPathPage`, `features/level-path/` e `evolution-map.css`; `level-path.css` mantém celebração e entradas externas).
+- O mapa apresenta trechos de 10 níveis, com baús uniformes e inventário em modal acessível. Trocar de trecho não altera a recompensa; “Coletar disponíveis” continua global. `canClaim` vem da API, e nuvens/status oculto não expõem itens. O detalhe de um marco coletado é prévia do catálogo, não histórico dos itens sorteados. `focusLevel` abre o trecho correspondente e retorna o foco ao marco.
 - Níveis ímpares são gratuitos; pares exigem anúncio recompensado. O provedor/SDK e a verificação do vídeo ainda não estão configurados: a API informa `rewardedAdsAvailable: false` e a UI explica a indisponibilidade. Nunca conceder recompensa com timer ou booleano enviado pelo cliente.
 - **Mega Plant real**: a cada nível múltiplo de 5 (`isMegaPlantLevel`). O servidor resolve até 5 slots usando o pool ponderado central de `level-reward-track.ts`: 3 slots garantidos, 4º com 55% e 5º com 25%; pesos 58% Folhas, 25% Folhas maiores, 12% Folhas douradas e 5% Frozen Streak. Itens iguais são agregados para o grant, mas cada drop permanece no snapshot/reveal.
 - O claim reutiliza a transação `claim_level_rewards`: lock do perfil + PK `(user_id, level, track_version)` + `reward_snapshot`. Retry/concorrência retornam o mesmo pack persistido. Recibos antigos permanecem coletados; `has_level_pass` e `level_pass_legacy_through` não liberam novos resgates da trilha por anúncio.

@@ -6,6 +6,14 @@ O Git continua sendo a fonte de verdade do histórico detalhado.
 
 ## 2026-10-02
 
+### Novo mapa do Caminho da evolução
+
+- Referências oficiais de Trophy Road (Brawl Stars e Clash Royale) orientaram capítulos, marcos destacados e prévia ao tocar. Arte SVG original: ilha flutuante, portal, árvores arredondadas e baús teal/violeta/dourados.
+- Mapa sinuoso dividido em trechos de 10 níveis, com cinco temas visuais, etapas de tamanho uniforme e inventário em modal. Layout amplo em duas colunas; telas pequenas mantêm navegação, áreas de toque de 44 px e detalhe com ação reservada e safe area.
+- Coleta individual/global, recibos idempotentes, limite 250, foco vindo de level-up, celebração e reduced motion preservados. Guarda síncrona evita requests duplicadas; itens ocultos permanecem ocultos. Anúncios continuam explicitamente indisponíveis até integração real.
+- 12 testes da página cobrem abertura, prévia sem coleta, foco/scroll lock, capítulos, destinos de level-up, último nível, nuvens, concorrência e coleta global. Conferência visual em navegador/aparelho permanece pendente: lista de browsers vazia nesta sessão. Não há alteração de schema ou migration neste redesenho.
+- Gates gerais: lint sem erros (5 avisos Fast Refresh existentes), 339 testes cliente e 819 servidor verdes; build, encoding e `cap:sync` Android/iOS/Web concluídos. Alterações deste redesenho permanecem locais.
+
 ### Intervalo personalizado de 90 minutos no Android
 
 - Agenda civil verificada minuto a minuto: 08:00–20:00 gera 08:00, 09:30, 11:00, 12:30, 14:00, 15:30, 17:00 e 18:30. Editor exibe a janela real; o campo de horário principal anterior era ignorado no modo intervalo.
