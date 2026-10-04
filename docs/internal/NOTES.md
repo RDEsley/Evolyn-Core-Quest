@@ -20,6 +20,7 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
 
 ## Banco de dados
 
+- Tabelas de aplicação são service-only: sem grants para anon/authenticated e com RLS sem policies permissivas. Exceção deliberada: SELECT anon em `health_ping` para keep-alive. Conferir consumidores diretos antes de alterar grants.
 - Migrations aplicadas são imutáveis; mudanças de schema devem criar novas migrations.
 - Evitar snapshots completos de perfil quando apenas campos específicos mudaram.
 - Preferir escritas parciais quando aplicável para reduzir risco de sobrescrever alterações concorrentes.
@@ -39,6 +40,11 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
 
 ## Plataforma
 
+- Overlays compartilham `acquireBodyScrollLock` (`client/src/lib/body-scroll-lock.ts`); somente o último libera o overflow original. Não guardar/restaurar body overflow individualmente em modais.
+- `/api/health` retorna 503/degraded quando o probe falha; HTTP 200/ok exige conexão. Dispatcher de reminders registra ID, duração e contadores sem payload pessoal. Ruído Warp do PostgREST não comprova timeout de SQL/HTTP; ver auditoria global de 2026-10-04.
+- API JSON usa CSP restrita. SPA tem CSP **report-only**, boot JS/CSS externo e exceção de estilo inline; enforcement depende de validação Web/PWA/Lottie/Three/Capacitor. Não tratar report-only como proteção ativa contra XSS.
+- Sessões JWT: `jti` novo por login, logout persiste hash SHA-256 em `auth_token_revocations`, e middleware faz lookup na PK após validar assinatura/expiração. Tokens antigos também são revogáveis. Erro de banco retorna 503; migração deve preceder deploy. Retenção só remove tokens expirados. Logout offline não garante revogação remota.
+- Account recovery está bloqueado: forgot-password retorna 503 e não há provider de envio/reset implementado. Exige token de uso único com hash/expiração, resposta não enumerável e invalidação de todas as sessões; não improvisar.
 - Fontes de lembretes derivadas compartilham `reminder-sources.ts`: cache em memória por conta, TTL de 60 s, invalidação por domínio e descarte no logout. Não duplicar os quatro fetches no editor/agendador nem persistir esse snapshot no SW.
 - Three 0.186.1: a LUT compartilhada pode reter listeners de renderers desmontados. `renderer-texture-scope.ts` captura o uniform público e descarta a textura ao sair do MyPlant; reavaliar ao atualizar Three. Não importar outra cópia de `three/src` para tentar liberar o singleton.
 - Evitar `layoutId` global em cards que atravessam remounts de rota: profiling encontrou cadeias `resumeFrom` retidas. Cards de atividade usam layout local; destaques de navegação usam opacity.
@@ -132,17 +138,19 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
 - **Boot vs notificações**: `main.tsx` monta React sem `await` de `clearDeliveredSystemNotifications` (fire-and-forget pós-mount). A limpeza em si usa soft timeout (~1s) em torno de `getNotifications` / badge — hang ou erro nunca bloqueia mount nem dispara recovery do shell.
 
 
-## Economy 2.0 / Presente Diário
+## Fonte atual da economia
 
 - **SFX de eventos Evolyn** (`client/public/media/sounds/events/` + `event-assets.ts` / slots em `engine.ts`): somente `frozen-streak-sound.mp3` permanece como áudio original documentado. Level Up, streak, presente, crescimento e rega usam os fallbacks sintetizados do `engine.ts` enquanto os MP3s sem proveniência ficam fora do runtime público. Packs de click/rest/timer e WAVs de notificação são gerados pelo próprio projeto.
-- **Pool de Atividades/Checks**: `ACTIVITY_DAILY_XP_CAP = 100` (`shared/economy/activity-xp.ts`). XP full = 20, mínimo = 10. `ACTIVITY_XP_DISTINCT_CAP` está deprecado (não limita mais).
+- **Fonte de verdade**: `shared/economy/activity-xp.ts`, `server/src/services/economy.ts`, `server/src/services/activities/complete.ts` e `server/src/services/daily-gift.ts`. Banco: `20261001171758_activity_meta_points_xp_separation.sql`, que substitui as regras econômicas anteriores das RPCs; não reaplicar SQL histórico.
+- **Pontos da Meta**: `ACTIVITY_META_POINTS_TARGET = 100`, `ACTIVITY_META_POINTS_PER_ACTIVITY = 20`, `QUICK_NOTE_META_POINTS = 5`; persistidos em `xp_diario.activity_pontos_hoje`. Não são XP.
+- **XP de Atividades + Notas**: `ACTIVITY_XP_HIGH_REWARD_COUNT = 5`; primeiras cinco atividades distintas do dia concedem `ACTIVITY_XP_FULL_HIGH = 50` ou `ACTIVITY_XP_MINIMUM_HIGH = 25`; seguintes concedem `ACTIVITY_XP_AFTER_HIGH_TIER = 5`. `QUICK_NOTE_XP = 5`; teto interno `ACTIVITY_NOTE_DAILY_XP_CAP = 500`, separado da Meta. Idempotência e recibos históricos permanecem autoritativos.
 - Releases grandes lançadas aos usuários devem bumpa a `version` em `package.json` (ex.: `0.3.0`). Commits internos não precisam de bump; clientes usam a version para detectar atualização.
-- Persistência no JSON `xp_diario` (sem migration de coluna): `activity_ganho_hoje`, `workout_awarded_today`, `workout_reward_xp`, `note_rewarded_ids`. `ganho_hoje` continua como total de display do dia.
-- **Treino**: primeiro do dia = XP **uniforme aleatório 100–150** (`rollDailyWorkoutXp`, server-only). Persistência: tabela `daily_workout_rewards` (unique user+day) + `xp_diario.workout_reward_xp` / `workout_awarded_today`. Segundo+ = 0. Fora do pool 100. Flag `first_workout_today` na resposta. Folhas: regra própria `MOEDA_XP_STEP` (1 Folha / 10 XP de progresso total) — não há RNG separado de Folhas.
-- **Lembretes**: `NOTA_XP_POR_CHECK = 1`; `POST /users/me/lembrete-xp` exige `item_id` + `day_key`; ids em `note_rewarded_ids` (anti-farm de toggle). Consome o pool de atividades.
+- Persistência no JSON `xp_diario`: `activity_pontos_hoje`, `activity_ganho_hoje`, `workout_awarded_today`, `workout_reward_xp`, `note_rewarded_ids`. `ganho_hoje` continua como total de display do dia.
+- **Treino**: primeiro do dia = XP **uniforme aleatório 100–150** (`rollDailyWorkoutXp`, server-only). Persistência: tabela `daily_workout_rewards` (unique user+day) + `xp_diario.workout_reward_xp` / `workout_awarded_today`. Segundo+ = 0. Fora do pool de Atividades + Notas. Flag `first_workout_today` na resposta. Folhas: regra própria `MOEDA_XP_STEP` (1 Folha / 10 XP de progresso total) — não há RNG separado de Folhas.
+- **Nota Rápida**: `POST /users/me/lembrete-xp` exige `item_id` + `day_key`; ids em `note_rewarded_ids` impedem farm por toggle. Ganha 5 XP no pool de 500 e 5 Pontos da Meta até 100. Notificação entregue não equivale a conclusão recompensada.
 - **Missões / Presente**: fora dos pools (`awardQuestXp` / `awardGiftXp`).
-- **Presente Diário**: unlock quando `activity_ganho_hoje >= 100`; tabela `daily_reward_claims` (migration `20260907120000_daily_reward_claims.sql`); `GET/POST /api/daily-gift/status|claim`. RNG server-side (55/36/5/2/1/0.9/0.1%); retry idempotente. Secret pool nunca inclui `borda_admin`. Fallbacks: secret vazio → 100 Folhas douradas; mythic titles vazios → 1000 Folhas.
-- UI: `DailyXpMetaCard` (Atividades) + `DailyGiftOverlay`; Home NextUp mostra card opcional se `daily_gift_ready`. `/workouts/stats` e `/day` expõem `activity_xp_hoje` / cap. Cosméticos novos do gift vão em `preferencias.unseen_cosmetic_ids` (badge no Perfil).
+- **Presente Diário**: libera por `activity_pontos_hoje >= 100`, nunca por XP. Tabela `daily_reward_claims`; `GET/POST /api/daily-gift/status|claim`. RNG server-side (55/36/5/2/1/0.9/0.1%); retry idempotente. Secret pool nunca inclui `borda_admin`. Fallbacks: secret vazio → 100 Folhas douradas; mythic titles vazios → 1000 Folhas.
+- UI: `DailyActivityMetaCard` (Atividades) + `DailyGiftOverlay`; Home NextUp mostra card opcional se `daily_gift_ready`. `/workouts/stats` e `/day` expõem Pontos/alvo e XP em campos distintos. Cosméticos novos do gift vão em `preferencias.unseen_cosmetic_ids` (badge no Perfil).
 - Cosméticos (ondas de raridade): `borda_prata` unobtainable; esmeralda/ametista/imparável → lendária; fogo/lendária → mítica; `titulo_mestre`/`titulo_fenix` → mítico; `titulo_dono_do_jogo` → secreto.
 
 ## Caminho da Evolução / Level Rewards
@@ -289,7 +297,7 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
 - `reauthorization_required` pausa sync manual/automático e bloqueia mudanças de agenda/preferências, mas não apaga `sync_enabled`; ao reconectar a mesma conta, o auto-sync volta conforme a preferência anterior.
 - Erros 403 de quota, rate limit ou organizador não invalidam a conexão. Somente evidência de autenticação inválida exige reconexão; falhas transitórias usam retry curto com backoff e jitter.
 - A aba Alimentação Hoje prioriza registro rápido, repetição da refeição anterior e feedback otimista com rollback. Os 7 itens adicionados na expansão rastreiam USDA FoodData Central e licença CC0/domínio público; os 55 alimentos históricos ainda não possuem proveniência retroativa declarada. Receitas têm macros derivados dos ingredientes persistidos.
-- Auth público possui rate limit distribuído por endereço e endereço+identidade, recuperação sem enumeração, senha mínima uniforme de 8 caracteres, body limit, CORS explícito e headers defensivos. A sessão Bearer existente foi preservada nesta rodada para não quebrar Web/Capacitor sem um fluxo de refresh testável.
+- Auth público possui rate limit distribuído por endereço e endereço+identidade, senha mínima uniforme de 8 caracteres, body limit, CORS explícito e headers defensivos. Forgot-password permanece indisponível com resposta não enumerável; a sessão Bearer mantém compatibilidade Web/Capacitor e agora verifica revogação por token.
 
 ## Hardening de atomicidade e privacidade
 

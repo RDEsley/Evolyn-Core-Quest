@@ -1,7 +1,8 @@
 import { Router, type Request, type Response } from 'express';
 import bcrypt from 'bcryptjs';
 import { User, sanitizeUser } from '../domain/User.js';
-import { signToken } from '../middleware/auth.js';
+import { signToken, requireAuth, type AuthRequest } from '../middleware/auth.js';
+import { revokeAuthToken } from '../services/auth-token-revocations.js';
 import {
   DEFAULT_PREFERENCIAS,
   DEFAULT_XP_DIARIO,
@@ -157,8 +158,13 @@ authRouter.post('/login', async (req, res) => {
   }
 });
 
-authRouter.post('/logout', (_req, res) => {
-  res.json({ ok: true });
+authRouter.post('/logout', requireAuth, async (req: AuthRequest, res) => {
+  try {
+    await revokeAuthToken(req.authToken!, req.tokenExpiresAt!);
+    res.json({ ok: true });
+  } catch {
+    res.status(503).json({ error: 'Não foi possível encerrar a sessão no servidor. Tente novamente.' });
+  }
 });
 
 authRouter.post('/forgot-password', async (req, res) => {

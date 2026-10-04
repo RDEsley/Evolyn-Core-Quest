@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
+import { acquireBodyScrollLock } from '@/lib/body-scroll-lock';
 
 interface Props {
   open: boolean;
@@ -52,7 +53,7 @@ function getPersistentNavigationItems(): HTMLElement[] {
 }
 
 const surfaceStack: SurfaceEntry[] = [];
-let previousBodyOverflow: string | null = null;
+let releaseBodyScroll: (() => void) | null = null;
 let previousMainInert: boolean | null = null;
 
 function syncSurfaceStack() {
@@ -67,13 +68,10 @@ function syncSurfaceStack() {
   }
 
   const shouldLockBody = surfaceStack.length > 0;
-  if (shouldLockBody && previousBodyOverflow === null) {
-    previousBodyOverflow = document.body.style.overflow;
-  }
-  if (shouldLockBody) document.body.style.overflow = 'hidden';
-  else if (previousBodyOverflow !== null) {
-    document.body.style.overflow = previousBodyOverflow;
-    previousBodyOverflow = null;
+  if (shouldLockBody && !releaseBodyScroll) releaseBodyScroll = acquireBodyScrollLock();
+  else if (!shouldLockBody && releaseBodyScroll) {
+    releaseBodyScroll();
+    releaseBodyScroll = null;
   }
 
   const top = surfaceStack.at(-1);

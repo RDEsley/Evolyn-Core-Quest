@@ -1,5 +1,7 @@
 # Evolyn — Design polish checkpoint
 
+> HISTORICO: snapshot da rodada indicada, nao fonte de regras vigentes de economia. Consulte a secao Fonte atual da economia em `NOTES.md` antes de implementar XP, Pontos da Meta ou Presente Diario.
+
 ## Etapa A — baseline e reprodução
 
 - Data da revisão: 2026-09-23.

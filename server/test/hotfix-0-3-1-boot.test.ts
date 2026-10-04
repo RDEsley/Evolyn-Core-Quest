@@ -76,7 +76,8 @@ describe('hotfix 0.3.1 — white screen / BrowserRouter', () => {
 
   it('RootErrorBoundary e shell watchdog existem', () => {
     expect(read('client/src/main.tsx')).toMatch(/RootErrorBoundary/);
-    expect(read('client/index.html')).toMatch(/evolyn-shell-boot/);
+    expect(read('client/index.html')).toContain('/boot-shell.js');
+    expect(read('client/public/boot-shell.js')).toMatch(/evolyn-shell-boot/);
     expect(read('client/src/components/effects/GlobalEffectsHost.tsx')).toMatch(/MiniErrorBoundary/);
     expect(read('client/src/components/effects/GlobalEffectsHost.tsx')).toMatch(/lazyWithRecovery/);
   });

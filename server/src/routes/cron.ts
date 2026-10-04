@@ -1,4 +1,5 @@
 import { Router, type Response } from 'express';
+import { randomUUID } from 'node:crypto';
 import {
   dispatchDuePersonalReminders,
   ReminderPushMisconfiguredError,
@@ -23,14 +24,24 @@ function handleReminderPush(
     return;
   }
 
+  const dispatchId = randomUUID();
+  const started = performance.now();
+  res.setHeader('X-Evolyn-Dispatch-Id', dispatchId);
   void dispatchDuePersonalReminders()
-    .then((result) => res.json({ ok: true, ...result }))
+    .then((result) => {
+      console.info(JSON.stringify({ event: 'reminder_dispatch', dispatchId,
+        status: 200, durationMs: Math.round(performance.now() - started), ...result }));
+      res.json({ ok: true, ...result });
+    })
     .catch((error) => {
+      console.error(JSON.stringify({ event: 'reminder_dispatch', dispatchId,
+        status: error instanceof ReminderPushMisconfiguredError ? 503 : 500,
+        durationMs: Math.round(performance.now() - started),
+        failure: error instanceof ReminderPushMisconfiguredError ? 'configuration' : 'dispatch_failed' }));
       if (error instanceof ReminderPushMisconfiguredError) {
         res.status(503).json({ error: error.message });
         return;
       }
-      console.error('cron/reminder-push error:', error);
       res.status(500).json({ error: 'Falha ao despachar lembretes push.' });
     });
 }

@@ -1,5 +1,7 @@
 # Evolyn — reconciliação pós-Astra, gameplay e mobile
 
+> HISTORICO: snapshot da rodada indicada, nao fonte de regras vigentes de economia. Consulte a secao Fonte atual da economia em `NOTES.md` antes de implementar XP, Pontos da Meta ou Presente Diario.
+
 ## Checkpoint 0 — auditoria concluída
 
 - Data de início: 29/09/2026.

@@ -34,6 +34,8 @@ export function createApp() {
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
     res.setHeader('Cross-Origin-Resource-Policy', 'same-site');
+    // API responses are JSON; the SPA is served separately by Vercel.
+    res.setHeader('Content-Security-Policy', "default-src 'none'; base-uri 'none'; frame-ancestors 'none'");
     if (process.env.NODE_ENV === 'production') {
       res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
     }
@@ -72,13 +74,16 @@ export function createApp() {
   app.use(express.json({ limit: '256kb' }));
 
   app.get('/api/health', async (_req, res) => {
-    const probe = await probeDatabase();
-    if (probe.status === 'disconnected') {
-      console.error('Health check: Supabase probe failed:', probe.error);
+    let connected = false;
+    try {
+      connected = (await probeDatabase()).status === 'connected';
+    } catch {
+      // Health never exposes raw dependency errors or configuration.
     }
-    res.json({
-      status: 'ok',
-      database: probe.status,
+    res.setHeader('Cache-Control', 'no-store');
+    res.status(connected ? 200 : 503).json({
+      status: connected ? 'ok' : 'degraded',
+      database: connected ? 'connected' : 'disconnected',
       timestamp: new Date().toISOString(),
     });
   });

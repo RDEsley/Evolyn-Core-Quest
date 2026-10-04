@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronDown } from 'lucide-react';
 import { GameButton } from '@/components/ui/GameButton';
+import { acquireBodyScrollLock } from '@/lib/body-scroll-lock';
 
 const ITEM_HEIGHT = 36;
 const PAD_COUNT = 2;
@@ -181,11 +182,10 @@ export function WheelNumberPicker({
       if (e.key === 'Escape') closePicker();
     };
     document.addEventListener('keydown', onKeyDown);
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    const releaseScroll = acquireBodyScrollLock();
     return () => {
       document.removeEventListener('keydown', onKeyDown);
-      document.body.style.overflow = prevOverflow;
+      releaseScroll();
     };
   }, [open]);
 
