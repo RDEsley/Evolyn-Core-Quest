@@ -1,5 +1,7 @@
 # Evolyn Admin Control Center — Checkpoint
 
+> HISTORICO: snapshot da rodada indicada, nao fonte de regras vigentes de economia. Consulte a secao Fonte atual da economia em `NOTES.md` antes de implementar XP, Pontos da Meta ou Presente Diario.
+
 ## Baseline
 
 - Branch: `main`

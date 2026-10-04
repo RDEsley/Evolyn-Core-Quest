@@ -4,6 +4,17 @@ Memória curta de desenvolvimento para continuidade entre agentes e sessões.
 
 O Git continua sendo a fonte de verdade do histórico detalhado.
 
+## 2026-10-04 — Hardening global
+
+- Base atual da main: `14ec2a9`; alterações desta rodada isoladas do trabalho local anterior. Health passa a retornar 503/degraded quando o probe falha. Sem redesign ou alteração de economia.
+- Bug global de scroll após exclusão: AppSurface/Modal restauravam snapshots conflitantes de body overflow. Todos os overlays manuais agora compartilham proprietários do lock; regressões cobrem fechamento nas duas ordens, StrictMode e troca de página.
+- Logout persiste hash SHA-256 do Bearer; middleware consulta a PK após validar JWT e falha fechado com 503. Tokens antigos compatíveis, novos jti únicos, múltiplos aparelhos independentes. Falha da limpeza de notificações não impede logout remoto. Recovery real continua bloqueado por ausência de fluxo/provider de reset; logout offline não comprova revogação.
+- Auditoria PostgREST: 3.409 registros Warp na janela ~24 h, sem 5xx HTTP Supabase; cron reminders 1.440 sucessos e 360 respostas pg_net 200 sem timeout. Compatível com bug upstream #4799, sem provar origem de cada registro. Nenhum timeout/config alterado; dispatcher ganha ID/duração/contadores. Ver `GLOBAL_HARDENING_AUDIT_2026-10-04.md` para evidências e limites.
+- Grants das 67 tabelas de aplicação explícitos como service-only; 14 tinham privilégios públicos amplos revogados. health_ping conserva apenas SELECT anon do keep-alive. Security Advisor após DDL: 68 INFO RLS sem policy intencionais. Aplicadas `20261004200014`, `20261004200017`, `20261004200419` no projeto `bhjpxkrqwllmtctqymhh`; histórico sincronizado.
+- Índice plant-first em pending leaves justificado por RPC e confirmado pelo plano; demais quatro FKs sem índice adiadas, nenhum unused removido. Integridade antes/depois: 11 contadores zero, sem reparos. Transação de validação da revogação sob service_role foi revertida.
+- NOTES passa a representar Meta por Pontos e XP separado; DEVLOG antigo e seis checkpoints marcados históricos. API recebe CSP restrita; SPA somente report-only, boot inline externalizado. Enforcement Web/PWA/Capacitor depende de validação real. **REWARDED ADS PROVIDER + SERVER VERIFICATION** permanece pendente, sem rewards fictícios.
+- Gates: 380 testes cliente + 841 servidor; lint sem erros (5 warnings existentes), build, cap:sync, media/encoding/diff passaram. Navegador integrado indisponível; sem alegação de validação física Android/iOS.
+
 ## 2026-10-02
 
 ### Feedback de rega e loading Evolyn
@@ -67,6 +78,10 @@ O Git continua sendo a fonte de verdade do histórico detalhado.
 
 - Setup de Treino e editor de Alimentação ocupam a tela abaixo da topbar. Boas-vindas MyPlant são persistidas por conta; idade e dias de cuidado têm leituras separadas.
 - Boost gratuito passa a 2×/15 min. `20261001171819_myplant_boost_source_multiplier.sql` aplicada ao projeto confirmado; preserva boosts anteriores em 3× e prepara anúncio 3×/5 min, até 3/dia, restrito ao serviço e sem endpoint ativo até verificação real do vídeo.
+
+## HISTÓRICO — registros até 2026-09-29
+
+Os registros abaixo descrevem estados anteriores. Valores antigos de XP, Meta, Nota Rápida, componentes e desbloqueio do Presente Diário não são regras vigentes. Consulte **Fonte atual da economia** em `NOTES.md` e a migration `20261001171758_activity_meta_points_xp_separation.sql`.
 
 ## 2026-09-29
 

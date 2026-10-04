@@ -122,7 +122,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (!Capacitor.isNativePlatform()) {
         await removeWebPushSubscription().catch(() => undefined);
       }
-      await clearDeliveredSystemNotifications();
+      await clearDeliveredSystemNotifications().catch(() => undefined);
       await logoutApi();
     } finally {
       if (userId) clearLegacyLocalData(userId);

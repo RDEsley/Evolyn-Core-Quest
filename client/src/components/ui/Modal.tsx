@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { acquireBodyScrollLock } from '@/lib/body-scroll-lock';
 
 interface Props {
   open: boolean;
@@ -36,19 +37,15 @@ interface ModalEntry {
 }
 
 const modalStack: ModalEntry[] = [];
-let previousBodyOverflow: string | null = null;
+let releaseBodyScroll: (() => void) | null = null;
 let previousRootInert: boolean | null = null;
 
 function syncBodyScrollLock() {
   const shouldLock = modalStack.some((entry) => entry.lockScroll);
-  if (shouldLock && previousBodyOverflow === null) {
-    previousBodyOverflow = document.body.style.overflow;
-  }
-  if (shouldLock) {
-    document.body.style.overflow = 'hidden';
-  } else if (previousBodyOverflow !== null) {
-    document.body.style.overflow = previousBodyOverflow;
-    previousBodyOverflow = null;
+  if (shouldLock && !releaseBodyScroll) releaseBodyScroll = acquireBodyScrollLock();
+  else if (!shouldLock && releaseBodyScroll) {
+    releaseBodyScroll();
+    releaseBodyScroll = null;
   }
 }
 

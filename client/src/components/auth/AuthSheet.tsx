@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useVisualViewportInset } from '@/hooks/useVisualViewportInset';
+import { acquireBodyScrollLock } from '@/lib/body-scroll-lock';
 
 interface AuthSheetProps {
   open: boolean;
@@ -29,8 +30,7 @@ export function AuthSheet({ open, titleId, onClose, children }: AuthSheetProps) 
     if (!open) return undefined;
 
     previouslyFocused.current = document.activeElement as HTMLElement | null;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    const releaseScroll = acquireBodyScrollLock();
     panelRef.current?.focus();
 
     const onKeyDown = (event: KeyboardEvent) => {
@@ -58,7 +58,7 @@ export function AuthSheet({ open, titleId, onClose, children }: AuthSheetProps) 
     document.addEventListener('keydown', onKeyDown);
     return () => {
       document.removeEventListener('keydown', onKeyDown);
-      document.body.style.overflow = prevOverflow;
+      releaseScroll();
       previouslyFocused.current?.focus();
     };
   }, [open]);

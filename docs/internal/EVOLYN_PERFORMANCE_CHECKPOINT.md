@@ -1,5 +1,7 @@
 # Evolyn — performance, responsividade e carregamento
 
+> HISTORICO: snapshot da rodada indicada, nao fonte de regras vigentes de economia. Consulte a secao Fonte atual da economia em `NOTES.md` antes de implementar XP, Pontos da Meta ou Presente Diario.
+
 ## Escopo e metodologia — 29/09/2026
 
 - Base: `78606b7de7fa255e36cbde5c45d34c843d89209c`, branch `main`.

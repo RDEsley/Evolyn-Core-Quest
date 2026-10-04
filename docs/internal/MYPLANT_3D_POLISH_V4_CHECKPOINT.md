@@ -1,5 +1,7 @@
 # MyPlant 3D Polish V4 — checkpoint
 
+> HISTORICO: snapshot da rodada indicada, nao fonte de regras vigentes de economia. Consulte a secao Fonte atual da economia em `NOTES.md` antes de implementar XP, Pontos da Meta ou Presente Diario.
+
 ## Baseline and scope
 
 - Branch: `main`; initial HEAD and `origin/main`: `e18ee59a738e52036d2b80dd943c12949dd03aad`.
