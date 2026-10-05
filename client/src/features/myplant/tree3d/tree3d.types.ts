@@ -1,3 +1,4 @@
+import type { GardenSpeciesKey } from '@shared/myplant-catalog';
 import type { GardenTime, PlantAppearance, PlantExpression, PlantPendingLeaf, PlantStage } from '@shared/myplant';
 import type { LeafFlightSpawn } from '@/lib/leaf-flight';
 import type { PlantPendingGift } from '@shared/myplant';
@@ -17,6 +18,8 @@ export interface TreePalette {
   treeVariant: 'classic' | 'ancient';
   canopyVariant: 'balanced' | 'broad';
   flowers?: readonly string[];
+  environment?: string;
+  groundDecoration?: string;
   groundVariant?: 'meadow' | 'bloom';
 }
 
@@ -68,6 +71,7 @@ export interface MyPlantTreeAnchor {
 }
 
 export interface MyPlantWorldProps {
+  species?: GardenSpeciesKey;
   stage: PlantStage;
   growthDay?: number;
   seed?: string;

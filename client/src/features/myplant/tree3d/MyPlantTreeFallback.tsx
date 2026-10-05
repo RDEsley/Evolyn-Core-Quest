@@ -1,6 +1,10 @@
 import type { PlantAppearance, PlantStage } from '@shared/myplant';
+import { GARDEN_ITEM_BY_ID, type GardenSpeciesKey } from '@shared/myplant-catalog';
+import { GardenItemPreview } from '../GardenItemPreview';
+import { resolvePlantPalette } from './tree-palette';
 
 interface Props {
+  species?: GardenSpeciesKey;
   growthDay?: number;
   stage: PlantStage;
   appearance?: PlantAppearance;
@@ -22,10 +26,15 @@ const CLUSTERS = [
 
 const DAY_FOR_STAGE: Record<PlantStage, number> = { d0: 0, d1: 4, d2: 8, d3: 12, d4: 16, d5: 20, d6: 25, d7: 30 };
 
-export function MyPlantTreeFallback({ growthDay, stage, appearance }: Props) {
+export function MyPlantTreeFallback({ species = 'sprout_01', growthDay, stage, appearance }: Props) {
   const day = Math.max(0, Math.min(30, growthDay ?? DAY_FOR_STAGE[stage]));
   const seedling = day < 3;
   const clusterCount = seedling ? 1 : Math.max(1, Math.min(CLUSTERS.length, 1 + Math.floor(day / 3)));
+  const palette = resolvePlantPalette('default', appearance, species);
+  const item = GARDEN_ITEM_BY_ID[species];
+  if (!seedling && species !== 'sprout_01' && item) {
+    return <div className="myplant-tree-fallback myplant-tree-fallback--species" data-growth-day={day} data-species={species} aria-hidden="true"><GardenItemPreview item={{ ...item, colors: [...palette.leaves] }} /></div>;
+  }
 
   return (
     <div

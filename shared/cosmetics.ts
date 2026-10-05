@@ -1,4 +1,5 @@
 import type { CosmeticDefinition } from './types/index.js';
+import { GARDEN_COSMETIC_DEFINITIONS } from './myplant-catalog.js';
 
 /**
  * Catálogo único de cosméticos (molduras de loja, títulos, sons, efeitos, banners).
@@ -15,6 +16,7 @@ import type { CosmeticDefinition } from './types/index.js';
 export const REMOVED_COSMETIC_IDS = ['borda_bronze', 'borda_ouro'] as const;
 
 export const COSMETICS: CosmeticDefinition[] = [
+  ...GARDEN_COSMETIC_DEFINITIONS,
   {
     id: 'borda_basica',
     kind: 'moldura_loja',

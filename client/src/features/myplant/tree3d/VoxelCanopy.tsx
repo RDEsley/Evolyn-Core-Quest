@@ -9,17 +9,19 @@ interface Props {
   colors: readonly string[];
   quality: 'low' | 'medium' | 'high';
   sprouting?: boolean;
+  pine?: boolean;
+  blossoms?: boolean;
 }
 
-export const VoxelCanopy = memo(function VoxelCanopy({ leaves, clusters, colors, quality, sprouting = false }: Props) {
+export const VoxelCanopy = memo(function VoxelCanopy({ leaves, clusters, colors, quality, sprouting = false, pine = false, blossoms = false }: Props) {
   const meshRef = useRef<InstancedMesh>(null);
   const seedlingLeafShape = useMemo(() => createSeedlingLeafShape(), []);
   const visibleLeaves = useMemo(() => {
-    if (sprouting) return [];
+    if (sprouting || pine) return [];
     if (quality === 'high') return leaves;
     const limit = quality === 'low' ? 58 : 82;
     return leaves.slice(0, Math.min(limit, leaves.length));
-  }, [leaves, quality, sprouting]);
+  }, [leaves, quality, sprouting, pine]);
 
   useLayoutEffect(() => {
     const mesh = meshRef.current;
@@ -43,10 +45,11 @@ export const VoxelCanopy = memo(function VoxelCanopy({ leaves, clusters, colors,
     <group>
       {!sprouting ? clusters.map((cluster) => (
         <mesh key={`${cluster.id}-heart`} position={cluster.center} scale={[cluster.radius * 1.02, cluster.radius * 0.82, cluster.radius * 0.92]}>
-          <dodecahedronGeometry args={[1, 0]} />
+          {pine ? <coneGeometry args={[1, 1.9, 7]} /> : <dodecahedronGeometry args={[1, 0]} />}
           <meshStandardMaterial color={colors[1]} roughness={0.88} />
         </mesh>
       )) : null}
+      {blossoms && !sprouting ? clusters.slice(0, quality === 'low' ? 5 : 9).map(cluster => <mesh key={`${cluster.id}-flower`} position={[cluster.center[0] + cluster.radius * 0.45, cluster.center[1] + cluster.radius * 0.35, cluster.center[2] + cluster.radius * 0.6]} scale={cluster.radius * 0.12}><dodecahedronGeometry args={[1, 0]} /><meshStandardMaterial color={colors[3]} roughness={0.75} /></mesh>) : null}
       {sprouting && clusters[0] ? [0, Math.PI, Math.PI / 2].map((angle, index) => {
         const cluster = clusters[0]!;
         const radius = cluster.radius;

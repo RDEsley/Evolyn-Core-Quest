@@ -53,7 +53,7 @@ export function resolveRecommendedWaterGoalMl(input: {
 
 export const PLANT_STAGES = ['d0', 'd1', 'd2', 'd3', 'd4', 'd5', 'd6', 'd7'] as const;
 export type PlantStage = (typeof PLANT_STAGES)[number];
-export type PlantSpeciesKey = 'sprout_01';
+export type PlantSpeciesKey = import('./myplant-catalog.js').GardenSpeciesKey;
 export type PlantPotKey = 'default';
 export type PlantExpression =
   | 'idle'
@@ -82,6 +82,9 @@ export interface PlantStageVisualConfig {
 }
 
 export interface PlantTodayProgress {
+  care_plant_id?: string | null;
+  care_plant_name?: string | null;
+  care_completed?: boolean;
   day_key: string;
   water_ml: number;
   goal_ml: number;
@@ -119,6 +122,11 @@ export interface PlantBoostState {
 }
 
 export interface PlantHomeSnapshot {
+  active_revision?: number;
+  active_seconds?: number;
+  server_now?: string;
+  can_switch?: boolean;
+  collection_enabled?: boolean;
   plant_id: string;
   species: PlantSpeciesKey;
   pot: PlantPotKey;
@@ -161,6 +169,7 @@ export interface PlantLevel {
 }
 
 export interface PlantSettings {
+  theme_id?: string;
   reminders_enabled: boolean;
   reminder_start: string;
   reminder_end: string;
@@ -187,9 +196,10 @@ export interface PlantPhraseSlotCatalog {
   prices: PlantPhraseSlotPrice[];
 }
 
-export type PlantSkinSlot = 'tree' | 'ground' | 'leaves';
+export type PlantSkinSlot = 'tree' | 'ground' | 'leaves' | 'theme';
 
 export interface PlantAppearance {
+  theme_id?: string;
   tree_skin_id: string;
   ground_skin_id: string;
   leaf_skin_id: string;
@@ -242,6 +252,8 @@ export function isPlantGrowthGiftMilestone(day: number): boolean {
 export type PlantGiftKind = 'evolution' | 'watering' | 'mega';
 
 export interface PlantPendingGift {
+  ground_slot?: number | null;
+  ground_layout_version?: number;
   id: string;
   kind: PlantGiftKind;
   source: 'growth' | 'watering';
@@ -250,7 +262,12 @@ export interface PlantPendingGift {
 }
 
 export interface PlantCollectionSnapshot {
+  snapshot?: PlantHomeSnapshot;
+  pending_gifts?: Array<PlantPendingGift & { plant_id: string; plant_name: string }>;
   plants: Array<{
+    active_seconds?: number;
+    rarity?: import('./types/index.js').CosmeticRarity;
+    leaves_per_day?: number;
     id: string;
     species: PlantSpeciesKey;
     name: string;
@@ -274,7 +291,8 @@ export interface PlantRewardClaimResult {
 }
 
 export type PlantGiftReward =
-  | { type: 'leaves'; amount: number }
+  | { type: 'plant_species' | 'plant_cosmetic'; item_id: string; amount: number; label: string; rarity?: import('./types/index.js').CosmeticRarity; plant_id?: string }
+  | { type: 'leaves'; amount: number; label?: string; compensated?: boolean }
   | { type: 'golden_leaves'; amount: number }
   | { type: 'xp'; amount: number }
   | { type: 'item'; item_id: string; amount: number; label?: string };
@@ -296,13 +314,19 @@ export function normalizePlantGiftRewards(
       const amount = safeAmount(reward.amount);
       if (amount <= 0) continue;
       if (reward.type === 'leaves' || reward.type === 'golden_leaves' || reward.type === 'xp') {
-        rewards.push({ type: reward.type, amount });
+        rewards.push({ type: reward.type, amount, ...(reward.type === 'leaves' && reward.compensated === true ? { compensated: true, ...(typeof reward.label === 'string' ? { label: reward.label } : {}) } : {}) });
       } else if (reward.type === 'item' && typeof reward.item_id === 'string' && reward.item_id.trim()) {
         rewards.push({
           type: 'item',
           item_id: reward.item_id.trim(),
           amount,
           ...(typeof reward.label === 'string' && reward.label.trim() ? { label: reward.label.trim() } : {}),
+        });
+      } else if ((reward.type === 'plant_species' || reward.type === 'plant_cosmetic') && typeof reward.item_id === 'string') {
+        rewards.push({ type: reward.type, item_id: reward.item_id, amount,
+          label: typeof reward.label === 'string' ? reward.label : reward.item_id,
+          ...(typeof reward.plant_id === 'string' ? { plant_id: reward.plant_id } : {}),
+          ...(['comum', 'raro', 'epico', 'lendario', 'mitico', 'secreto'].includes(String(reward.rarity)) ? { rarity: reward.rarity as import('./types/index.js').CosmeticRarity } : {}),
         });
       }
     }

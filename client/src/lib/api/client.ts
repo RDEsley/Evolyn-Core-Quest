@@ -38,7 +38,9 @@ export async function fetchJson<T>(path: string, options?: RequestInit): Promise
     if (!response.ok) {
       const body = await response.json().catch(() => ({}));
       const serverMessage = (body as { error?: string }).error;
-      throw mapHttpStatus(response.status, serverMessage);
+      const mapped = mapHttpStatus(response.status, serverMessage);
+      if (typeof (body as { code?: unknown }).code === 'string') mapped.domainCode = (body as { code: string }).code;
+      throw mapped;
     }
 
     return await response.json() as T;

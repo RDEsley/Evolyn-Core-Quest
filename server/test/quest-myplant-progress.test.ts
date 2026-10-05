@@ -19,7 +19,7 @@ function makeQuery(result: { data: unknown; error: unknown }) {
 describe('MyPlant mission evidence', () => {
   beforeEach(() => mocks.from.mockReset());
 
-  it('uses the equipped plant and server-persisted daily watering aggregate', async () => {
+  it('reads account care even after the cared-for tree is stored', async () => {
     const plantQuery = makeQuery({ data: { id: 'plant-1' }, error: null });
     const progressQuery = makeQuery({ data: { water_ml: 250 }, error: null });
     mocks.from.mockReturnValueOnce(plantQuery).mockReturnValueOnce(progressQuery);
@@ -30,11 +30,11 @@ describe('MyPlant mission evidence', () => {
     });
     expect(mocks.from.mock.calls.map(([table]) => table)).toEqual([
       'user_plants',
-      'plant_daily_progress',
+      'plant_account_care_days',
     ]);
     expect(plantQuery.eq).toHaveBeenNthCalledWith(1, 'user_id', 'user-1');
     expect(plantQuery.eq).toHaveBeenNthCalledWith(2, 'equipped', true);
-    expect(progressQuery.eq).toHaveBeenNthCalledWith(1, 'user_plant_id', 'plant-1');
+    expect(progressQuery.eq).toHaveBeenNthCalledWith(1, 'user_id', 'user-1');
     expect(progressQuery.eq).toHaveBeenNthCalledWith(2, 'day_key', '2026-09-29');
   });
 

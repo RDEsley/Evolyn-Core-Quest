@@ -38,6 +38,7 @@ describe('MyPlant persistent passive leaves', () => {
     expect(route).toContain("plantRouter.post('/passive/harvest'");
     expect(route).toContain('ids.length < 1 || ids.length > 100');
     expect(route).toContain('new Set(ids).size === ids.length');
-    expect(service).toContain("rpc('harvest_myplant_pending_leaves_atomic'");
+    expect(service).toContain("target ? 'harvest_myplant_pending_leaves_v2_atomic' : 'harvest_myplant_pending_leaves_atomic'");
+    expect(service).toContain('...activeRpcArgs(target)');
   });
 });

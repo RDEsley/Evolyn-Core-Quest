@@ -27,6 +27,20 @@ export const HIDDEN_CREATE_TEMPLATE_IDS = [
 ] as const;
 
 export const ACTIVITY_TEMPLATES: ActivityTemplate[] = [
+  ...([
+    ['treinar', 'Treinar', 'Registre um treino feito fora do Player.', 'corpo', 'dumbbell', 'emerald', ['treinar', 'treino', 'academia', 'musculação', 'musculacao']],
+    ['ciclismo', 'Ciclismo', 'Pedale no seu ritmo.', 'corpo', 'sun', 'sky', ['ciclismo', 'pedalar', 'bicicleta', 'bike']],
+    ['dancar', 'Dançar', 'Movimente o corpo com música.', 'corpo', 'sparkles', 'rose', ['dançar', 'dancar', 'dança', 'danca']],
+    ['esporte', 'Praticar esporte', 'Reserve um momento para seu esporte.', 'corpo', 'target', 'amber', ['esporte', 'futebol', 'basquete', 'vôlei', 'volei', 'natação', 'natacao']],
+    ['arte', 'Criar arte', 'Desenhe, pinte ou explore sua criatividade.', 'mente', 'sparkles', 'violet', ['desenhar', 'pintar', 'arte', 'ilustração']],
+    ['projeto', 'Projeto pessoal', 'Avance um pouco em um projeto seu.', 'mente', 'target', 'indigo', ['projeto pessoal', 'projeto', 'programar', 'programação']],
+    ['refeicoes', 'Preparar refeições', 'Organize e prepare suas refeições.', 'vida', 'heart', 'emerald', ['cozinhar', 'preparar refeições', 'marmita', 'preparar comida']],
+    ['financas', 'Organizar finanças', 'Cuide das contas e do seu planejamento.', 'vida', 'calendar', 'amber', ['finanças', 'financas', 'orçamento', 'orcamento', 'contas']],
+    ['pessoas', 'Tempo com pessoas', 'Esteja presente com quem importa.', 'vida', 'heart', 'rose', ['família', 'familia', 'amigos', 'tempo com pessoas', 'conversar']],
+  ] as const).map(([id, name, description, category, icon, color, aliases]): ActivityTemplate => ({
+    id: `tpl_${id}`, name, description, category, icon, color,
+    metric_kind: 'none', metric_unit: null, goal_value: null, aliases: [...aliases],
+  })),
   {
     id: 'tpl_leitura',
     name: 'Leitura',

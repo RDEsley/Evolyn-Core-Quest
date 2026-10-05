@@ -327,10 +327,14 @@ export function ActivityCreatorSheet({
                   key={entry.id}
                   type="button"
                   aria-pressed={category === entry.id}
-                  className={`game-tab${category === entry.id ? ' game-tab--active' : ''}`}
-                  onClick={() => setCategory(entry.id)}
+                  className={`activity-category${category === entry.id ? ' activity-category--selected' : ''}`}
+                  disabled={busy}
+                  onClick={() => {
+                    setCategory(entry.id);
+                    if (template && template.category !== entry.id) setTemplateId(null);
+                  }}
                 >
-                  {entry.label}
+                  {entry.id === 'corpo' ? 'Corpo e saúde' : entry.label}
                 </button>
               ))}
             </div>

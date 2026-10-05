@@ -4,6 +4,15 @@ Memória curta de desenvolvimento para continuidade entre agentes e sessões.
 
 O Git continua sendo a fonte de verdade do histórico detalhado.
 
+## 2026-10-05 — Coleção MyPlant e swipe
+
+- Sete espécies e 22 visuais novos, compra/gifts com raridades e previews SVG. Idade/progresso próprios; cuidado diário global fixa árvore/meta na primeira rega, troca após 80% e preserva água restante. Produção 100–400/dia, chão 100, Broto antigo com track original.
+- Migration `20261005173736` aplicada no projeto correto; rollout inicia desativado até publicação compatível. Integridade original e nova zerada, sem reparos; novas tabelas/RPCs service-only. Relatório e instruções em `MYPLANT_COLLECTION_DELIVERY_2026-10-05.md`.
+- Presentes reservam item/preço antes da abertura, têm seis posições persistidas e overflow acessível no Inventário. Recompensas prontas animam o círculo; temas/árvores são procedurais, sem alteração de assets originais.
+- Swipe completo conclui uma vez; gesto curto/vertical não conclui. Categorias receberam superfícies com contraste e nove templates novos. Meta alterada após primeira rega não muda a hidratação visual do dia; resgate atrasado de outra conta é descartado.
+- Gates: 492 testes cliente e 872 servidor passaram, incluindo 18 testes SQL. Cliente validado isolado com dois workers após timeout lazy conhecido sob build concorrente; testes/checks preservados. Lint sem erros, build, mídia/áudio/encoding/diff e sync Android/iOS/Web passaram.
+- Conferência local com API sintética em 320/360 px e desktop; sem aparelho físico ou medição de FPS. PGlite executa transações PostgreSQL locais com economia/pity reais, sem concorrência de conexões reais. Nenhuma publicação Git/release nesta rodada.
+
 ## 2026-10-04 — Fluidez mobile, receita e banners
 
 - Boot, chunk e dados compartilham um player de loading, sem dupla animação ou reinício entre etapas. Asset original preservado e reprodução nos seus 30 fps; Lotties cobertos/offscreen pausam e retomam. Fallback não sobrepõe o SVG em preparação.

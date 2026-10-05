@@ -95,6 +95,7 @@ export function secretCosmeticPool(owned: Set<string>): string[] {
   return COSMETICS.filter(
     (c) =>
       c.raridade === 'secreto' &&
+      c.kind !== 'plant_skin' &&
       c.unlock.tipo !== 'level_track' &&
       c.id !== ADMIN_MOLDURA_ID &&
       !owned.has(c.id),

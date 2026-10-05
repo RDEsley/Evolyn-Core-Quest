@@ -41,6 +41,18 @@ describe('ActivityCreatorSheet', () => {
 
     expect(screen.getByDisplayValue(name)).toBeInTheDocument();
   });
+  it('offers Treinar and keeps free activity categories visible with explicit surfaces', () => {
+    renderCreator(vi.fn(async () => undefined));
+    fireEvent.change(screen.getByPlaceholderText('Ex.: estudar japonês'), { target: { value: 'academia' } });
+    expect(screen.getByRole('button', { name: /Selecionar.*Treinar/ })).toBeInTheDocument();
+    fireEvent.change(screen.getByPlaceholderText('Ex.: estudar japonês'), { target: { value: 'tricotar' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    const body = screen.getByRole('button', { name: 'Corpo e saúde' });
+    expect(body).toHaveClass('activity-category');
+    fireEvent.click(body);
+    expect(body).toHaveClass('activity-category--selected');
+    expect(body).toHaveAttribute('aria-pressed', 'true');
+  });
 
   it('sends the selected template id as part of the creation payload', async () => {
     const onCreate = vi.fn(async () => undefined);

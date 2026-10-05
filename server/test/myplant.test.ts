@@ -268,7 +268,7 @@ describe('MyPlant V4 rewards and settings', () => {
 
   it('keeps ownership server-side and never accepts reward amounts from the client', () => {
     expect(plantRoutes).toContain('plantRouter.use(requireAuth)');
-    expect(plantRoutes).toContain('claimMyPlantGrowthReward(req.userId!, day, idempotencyKey)');
+    expect(plantRoutes).toContain('claimMyPlantGrowthReward(req.userId!, day, idempotencyKey, plantId)');
     const claimStart = plantClient.indexOf('claimMyPlantGrowthReward');
     const claimEnd = plantClient.indexOf('export function waterMyPlant', claimStart);
     const claimClient = plantClient.slice(claimStart, claimEnd);

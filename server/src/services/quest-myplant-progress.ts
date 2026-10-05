@@ -27,9 +27,9 @@ export async function readMyPlantQuestProgress(
   if (typeof plant?.id !== 'string') return NO_PLANT_PROGRESS;
 
   const { data: daily, error: dailyError } = await db
-    .from('plant_daily_progress')
+    .from('plant_account_care_days')
     .select('water_ml')
-    .eq('user_plant_id', plant.id)
+    .eq('user_id', userId)
     .eq('day_key', dayKey)
     .maybeSingle();
 

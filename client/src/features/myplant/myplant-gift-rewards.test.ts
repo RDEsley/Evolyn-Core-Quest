@@ -28,4 +28,13 @@ describe('normalizePlantGiftRewards', () => {
       { type: 'unknown', amount: 8 },
     ], { leaves: 5 })).toEqual([{ type: 'leaves', amount: 5 }]);
   });
+  it('retains species rarity and saved duplicate compensation in receipts', () => {
+    expect(normalizePlantGiftRewards([
+      { type: 'plant_species', item_id: 'cherry_01', label: 'Cerejeira', rarity: 'epico', amount: 1, plant_id: 'tree' },
+      { type: 'leaves', amount: 1125, label: 'Cerejeira', compensated: true },
+    ])).toEqual([
+      { type: 'plant_species', item_id: 'cherry_01', label: 'Cerejeira', rarity: 'epico', amount: 1, plant_id: 'tree' },
+      { type: 'leaves', amount: 1125, label: 'Cerejeira', compensated: true },
+    ]);
+  });
 });
