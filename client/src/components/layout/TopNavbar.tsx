@@ -4,6 +4,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Gift } from 'lucide-react';
 import { GameLeafIcon, GoldenLeafIcon } from '@/components/ui/CurrencyIcon';
 import { formatWalletAmount } from '@/lib/format-wallet-amount';
+import { resolveBannerAppearance } from '@/lib/banner-appearance';
 import {
   registerXpBarTarget,
   XP_BAR_TARGET_PRIORITY,
@@ -20,6 +21,8 @@ export interface TopNavbarProps {
   /** Folhas douradas na UI; o contrato interno permanece `gemsAmount` por compatibilidade. */
   gemsAmount?: number;
   avatarUrl?: string | null;
+  /** Equipped profile banner; default preserves the standard navbar. */
+  bannerId?: string | null;
   /** Sobrescreve avatarUrl quando presente (ex.: CosmeticAvatar). */
   avatar?: ReactNode;
   /** Nó pronto (ex.: <AnimatedTitleText>) — já traz sua própria classe/animação. */
@@ -109,6 +112,7 @@ export function TopNavbar({
   doriasAmount,
   gemsAmount = 0,
   avatarUrl,
+  bannerId,
   avatar,
   userTitle,
   coinsEarnedPulse,
@@ -118,6 +122,7 @@ export function TopNavbar({
   actions,
 }: TopNavbarProps) {
   const xpPct = isMaxLevel ? 100 : xpMax > 0 ? Math.min(100, (userXp / xpMax) * 100) : 0;
+  const banner = resolveBannerAppearance(bannerId);
   const reduceMotion = Boolean(useReducedMotion());
   const xpTrackRef = useRef<HTMLDivElement>(null);
 
@@ -139,7 +144,7 @@ export function TopNavbar({
       : '';
 
   return (
-    <header className="top-navbar fixed top-0 right-0 left-0 z-50 md:left-64">
+    <header className={`top-navbar fixed top-0 right-0 left-0 z-50 md:left-64${banner.isDefault ? '' : ` top-navbar--skinned ${banner.className}`}`}>
       <div className="top-navbar__inner flex items-center justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-4 sm:py-3">
         <button
           type="button"

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef } from 'react';
+import { memo, useLayoutEffect, useMemo, useRef } from 'react';
 import { Color, InstancedMesh, Object3D } from 'three';
 import type { TreeCanopyCluster, TreeLeafVoxel } from './tree3d.types';
 import { createSeedlingLeafShape, SEEDLING_LEAF_EXTRUSION } from './seedling-leaf';
@@ -11,7 +11,7 @@ interface Props {
   sprouting?: boolean;
 }
 
-export function VoxelCanopy({ leaves, clusters, colors, quality, sprouting = false }: Props) {
+export const VoxelCanopy = memo(function VoxelCanopy({ leaves, clusters, colors, quality, sprouting = false }: Props) {
   const meshRef = useRef<InstancedMesh>(null);
   const seedlingLeafShape = useMemo(() => createSeedlingLeafShape(), []);
   const visibleLeaves = useMemo(() => {
@@ -74,4 +74,4 @@ export function VoxelCanopy({ leaves, clusters, colors, quality, sprouting = fal
       </instancedMesh>
     </group>
   );
-}
+});

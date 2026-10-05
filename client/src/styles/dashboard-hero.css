@@ -285,7 +285,7 @@
   content: '';
   position: absolute;
   inset: -1px;
-  background: rgba(10, 12, 20, 0.5);
+  background: var(--banner-content-scrim, rgba(8, 20, 32, 0.64));
   pointer-events: none;
   z-index: 0;
 }
@@ -297,11 +297,11 @@
 
 .game-xp-section__hero--skinned .game-xp-section__title,
 .game-xp-section__hero--skinned .game-xp-section__subtitle {
-  color: #f8fafc;
+  color: var(--banner-text, #f8fafc);
 }
 
 .game-xp-section__hero--skinned .game-xp-section__subtitle strong {
-  color: #6ee7b7;
+  color: var(--banner-accent, #d1fae5);
 }
 
 .game-xp-section__hero--skinned .game-xp-section__title-icon {
@@ -327,7 +327,7 @@
   content: '';
   position: absolute;
   inset: -1px;
-  background: rgba(255, 255, 255, 0.24);
+  background: var(--banner-content-scrim, rgba(255, 255, 255, 0.58));
   pointer-events: none;
   z-index: 0;
 }
@@ -338,15 +338,15 @@
 }
 
 .game-xp-section__hero--skinned-light .game-xp-section__title {
-  color: #0f172a;
+  color: var(--banner-text, #0f172a);
 }
 
 .game-xp-section__hero--skinned-light .game-xp-section__subtitle {
-  color: #1c1917;
+  color: var(--banner-secondary, #0f172a);
 }
 
 .game-xp-section__hero--skinned-light .game-xp-section__subtitle strong {
-  color: #047857;
+  color: var(--banner-accent, #12312b);
 }
 
 .game-xp-section__ring {
@@ -517,6 +517,10 @@
 
 .game-xp-section__hero--skinned .game-xp-section__player-title {
   color: #fcd34d;
+}
+
+.game-xp-section__hero--skinned-light .game-xp-section__player-title:not(.cosmetic-title--dono-do-jogo):not(.cosmetic-title--secreto) {
+  color: var(--banner-accent, #12312b);
 }
 
 .game-xp-section__subtitle {

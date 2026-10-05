@@ -511,21 +511,34 @@
 
 /* Pódio/linha do próprio usuário com a skin de fundo equipada no perfil */
 .game-podium__bar.game-podium__bar--skinned {
+  position: relative;
+  isolation: isolate;
   border: 3px solid var(--game-ink);
-  color: #fff;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+  color: var(--banner-text, #f8fafc);
   box-shadow:
     3px 3px 0 var(--game-ink),
     inset 0 2px 0 rgba(255, 255, 255, 0.2);
 }
 
 .game-rank-row--skinned {
+  position: relative;
+  isolation: isolate;
   border-color: var(--game-ink);
+}
+
+.game-podium__bar--skinned::before,
+.game-rank-row--skinned::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--banner-content-scrim);
+  pointer-events: none;
 }
 
 .game-rank-row--skinned .game-rank-row__rank,
 .game-rank-row--skinned .game-rank-row__name,
 .game-rank-row--skinned .game-rank-row__value {
-  color: #fff;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+  color: var(--banner-text, #f8fafc);
 }

@@ -4,7 +4,9 @@ import type { Group } from 'three';
 import { generatePlantTree } from './tree-generator';
 import { VoxelCanopy } from './VoxelCanopy';
 import { VoxelTrunk } from './VoxelTrunk';
-import type { MyPlantWorldProps, TreePalette } from './tree3d.types';
+import type { MyPlantWorldProps, TreeBranchSegment, TreePalette } from './tree3d.types';
+
+const NO_BRANCHES: readonly TreeBranchSegment[] = [];
 
 interface Props extends Pick<MyPlantWorldProps, 'stage' | 'growthDay' | 'seed' | 'reaction' | 'waterProgress' | 'animated'> {
   palette: TreePalette;
@@ -15,7 +17,7 @@ export function EvolynVoxelTree({ stage, growthDay, seed = 'evolyn', reaction, w
   const canopyRef = useRef<Group>(null);
   const model = useMemo(() => generatePlantTree(seed, growthDay, stage), [growthDay, seed, stage]);
   const sprouting = model.growth.day < 3;
-  const stemColors = sprouting ? [palette.leaves[1]] : palette.bark;
+  const stemColors = useMemo(() => sprouting ? [palette.leaves[1]] : palette.bark, [palette.bark, palette.leaves, sprouting]);
   const pivot = model.growth.height * 0.62;
   const previousGrowthDay = useRef(model.growth.day);
   const growthPulseAt = useRef<number | null>(null);
@@ -40,7 +42,7 @@ export function EvolynVoxelTree({ stage, growthDay, seed = 'evolyn', reaction, w
   return (
     <group position={[0, 0.19, 0]} scale={model.growth.scale}>
       <group scale={palette.treeVariant === 'ancient' ? [1.1, 1, 1.08] : [1, 1, 1]}>
-        <VoxelTrunk trunk={model.trunk} branches={[]} colors={stemColors} />
+        <VoxelTrunk trunk={model.trunk} branches={NO_BRANCHES} colors={stemColors} />
         {palette.treeVariant === 'ancient' && model.growth.day >= 9 ? (
           <>
             <mesh position={[0.12, 0.48, 0.015]} rotation={[0.1, 0.24, -0.18]} scale={[0.16, 0.1, 0.11]}>
@@ -57,7 +59,7 @@ export function EvolynVoxelTree({ stage, growthDay, seed = 'evolyn', reaction, w
       <group ref={canopyRef} position={[0, pivot, 0]}>
         <group scale={palette.canopyVariant === 'broad' ? [1.08, 0.94, 1.08] : [1, 1, 1]}>
           <group position={[0, -pivot, 0]}>
-            <VoxelTrunk trunk={[]} branches={model.branches} colors={palette.bark} />
+            <VoxelTrunk trunk={NO_BRANCHES} branches={model.branches} colors={palette.bark} />
             <VoxelCanopy leaves={model.leaves} clusters={model.canopy} colors={palette.leaves} quality={quality} sprouting={sprouting} />
           </group>
         </group>

@@ -1,3 +1,8 @@
+.myplant-scene--paused,
+.myplant-scene--paused * {
+  animation-play-state: paused !important;
+}
+
 .myplant-page {
   --garden-sky: #bce8e6;
   --garden-haze: #eef4dd;

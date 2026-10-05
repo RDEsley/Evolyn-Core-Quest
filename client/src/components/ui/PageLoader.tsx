@@ -1,24 +1,94 @@
+import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import { LoadingMascot } from './LoadingMascot';
 import { SYSTEM_LOADING_STYLE } from '@/config/system-loading';
 import { EvolynLoadingAnimation } from './EvolynLoadingAnimation';
 
-/** Loader comum para a abertura do sistema e os carregamentos de páginas. */
-export function PageLoader() {
-  if (SYSTEM_LOADING_STYLE === 'legacy') return <LegacyPageLoader />;
+interface LoadingSlot {
+  node: HTMLDivElement;
+  priority: number;
+}
+
+const PageLoadingContext = createContext<{
+  register: (slot: LoadingSlot) => () => void;
+} | null>(null);
+
+/** Um único player atravessa boot, import da rota e dados sem reiniciar a arte. */
+export function PageLoadingProvider({ children }: { children: ReactNode }) {
+  const slots = useRef(new Map<symbol, LoadingSlot>());
+  const [target, setTarget] = useState<HTMLDivElement | null>(null);
+  const [container] = useState(() => {
+    if (typeof document === 'undefined') return null;
+    const node = document.createElement('div');
+    node.className = 'w-full';
+    return node;
+  });
+  const register = useCallback((slot: LoadingSlot) => {
+    const id = Symbol('page-loading');
+    const publish = () => {
+      let selected: LoadingSlot | null = null;
+      for (const candidate of slots.current.values()) {
+        if (!selected || candidate.priority > selected.priority) selected = candidate;
+      }
+      setTarget(selected?.node ?? null);
+    };
+    slots.current.set(id, slot);
+    publish();
+    return () => {
+      slots.current.delete(id);
+      publish();
+    };
+  }, []);
+  const value = useMemo(() => ({ register }), [register]);
+
+  useLayoutEffect(() => {
+    if (target && container) target.appendChild(container);
+    return () => container?.remove();
+  }, [target, container]);
+
   return (
-    <div className="page-loader flex w-full flex-col items-center justify-center gap-3 px-4 py-4 text-center" role="status" aria-live="polite" aria-busy="true">
-      <EvolynLoadingAnimation />
+    <PageLoadingContext.Provider value={value}>
+      {children}
+      {target && container ? createPortal(<PageLoaderVisual embedded visibilityRoot={target} />, container) : null}
+    </PageLoadingContext.Provider>
+  );
+}
+
+/** Conserva o espaço de cada página; só o destino ativo recebe o player. */
+export function PageLoader({ priority = 'page' }: { priority?: 'page' | 'boot' }) {
+  const scope = useContext(PageLoadingContext);
+  return scope ? <PageLoadingSlot register={scope.register} priority={priority} /> : <PageLoaderVisual />;
+}
+
+function PageLoadingSlot({ register, priority }: {
+  register: (slot: LoadingSlot) => () => void;
+  priority: 'page' | 'boot';
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (!ref.current) return;
+    return register({ node: ref.current, priority: priority === 'boot' ? 1 : 0 });
+  }, [register, priority]);
+  return <div ref={ref} className="page-loader flex w-full items-center justify-center" />;
+}
+
+/** A configuração antiga continua disponível, inclusive dentro do coordenador. */
+function PageLoaderVisual({ embedded = false, visibilityRoot }: { embedded?: boolean; visibilityRoot?: HTMLElement }) {
+  if (SYSTEM_LOADING_STYLE === 'legacy') return <LegacyPageLoader embedded={embedded} />;
+  return (
+    <div className={`${embedded ? '' : 'page-loader '}flex w-full flex-col items-center justify-center gap-3 px-4 py-4 text-center`} role="status" aria-live="polite" aria-busy="true">
+      <EvolynLoadingAnimation visibilityRoot={visibilityRoot} />
       <p className="text-sm font-bold tracking-wide text-stone-500">Carregando...</p>
     </div>
   );
 }
 
 /** Preservado para reativação pela configuração compartilhada. */
-function LegacyPageLoader() {
+function LegacyPageLoader({ embedded = false }: { embedded?: boolean }) {
   const reduceMotion = useReducedMotion();
   return (
-    <div className="page-loader flex w-full flex-col items-center justify-center gap-6 px-4 py-8 text-center" role="status" aria-live="polite" aria-busy="true">
+    <div className={`${embedded ? '' : 'page-loader '}flex w-full flex-col items-center justify-center gap-6 px-4 py-8 text-center`} role="status" aria-live="polite" aria-busy="true">
       <div className="relative flex h-36 w-36 items-center justify-center">
         <motion.div
           className="absolute inset-0 rounded-full bg-emerald-400/15 blur-2xl"

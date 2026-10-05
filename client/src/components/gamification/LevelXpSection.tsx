@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { BarChart2, Flame, Sun, Zap } from 'lucide-react';
 import { XpBar } from '@/components/ui/XpBar';
 import { useAuth } from '@/hooks/useAuth';
+import { resolveBannerAppearance } from '@/lib/banner-appearance';
 import { resolveCosmeticos, type DashboardStats } from '@/types';
 import { ACTIVITY_META_POINTS_PER_ACTIVITY, QUICK_NOTE_META_POINTS, ACTIVITY_META_POINTS_TARGET } from '@shared/economy/activity-xp';
 import { MAX_ACCOUNT_LEVEL } from '@/types';
@@ -31,13 +32,11 @@ export function LevelXpSection({
 }: Props) {
   const { user } = useAuth();
   const cosmeticos = resolveCosmeticos(user?.cosmeticos, user?.gamificacao.nivel_xp);
-  const fundoKey = cosmeticos.banner_equipado.replace('fundo_', '');
+  const banner = resolveBannerAppearance(cosmeticos.banner_equipado);
   const heroClass =
-    fundoKey === 'padrao'
+    banner.isDefault
       ? 'game-xp-section__hero'
-      : fundoKey === 'praia'
-        ? `game-xp-section__hero game-xp-section__hero--skinned-light game-card-banner--${fundoKey}`
-        : `game-xp-section__hero game-xp-section__hero--skinned game-card-banner--${fundoKey}`;
+      : `game-xp-section__hero game-xp-section__hero--${banner.tone === 'light' ? 'skinned-light' : 'skinned'} ${banner.className}`;
 
   const levelPct = xpToNext > 0 ? Math.min(100, Math.round((xpInLevel / xpToNext) * 100)) : 100;
   const prevLevelRef = useRef(level);

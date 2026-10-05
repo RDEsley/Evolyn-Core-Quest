@@ -209,8 +209,8 @@ export function listRecipes(params?: {
   return fetchJson(`/nutrition/recipes${qs ? `?${qs}` : ''}`);
 }
 
-export function getRecipe(id: string): Promise<RecipeRecord> {
-  return fetchJson(`/nutrition/recipes/${id}`);
+export function getRecipe(id: string, options?: { signal?: AbortSignal }): Promise<RecipeRecord> {
+  return fetchJson(`/nutrition/recipes/${id}`, options);
 }
 
 export function createUserRecipe(body: Record<string, unknown>): Promise<RecipeRecord> {

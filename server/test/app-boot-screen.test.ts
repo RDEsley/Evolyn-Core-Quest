@@ -166,7 +166,7 @@ describe('AppBootScreen shared loading and preserved assets', () => {
     const screen = read('client/src/components/auth/AppBootScreen.tsx');
     const pageLoader = read('client/src/components/ui/PageLoader.tsx');
     expect(SYSTEM_LOADING_STYLE).toBe('evolyn');
-    expect(screen).toContain('<PageLoader />');
+    expect(screen).toContain('<PageLoader priority="boot" />');
     expect(pageLoader).toContain('EvolynLoadingAnimation');
     expect(pageLoader).toContain("SYSTEM_LOADING_STYLE === 'legacy'");
     expect(pageLoader).toContain('LegacyPageLoader');

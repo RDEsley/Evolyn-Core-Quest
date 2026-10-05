@@ -8,8 +8,6 @@
   isolation: isolate;
   padding-top: env(safe-area-inset-top, 0px);
   background: #f4faf7;
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
   border-bottom: 1px solid rgba(16, 104, 76, 0.12);
   box-shadow: 0 3px 14px rgba(22, 78, 61, 0.09);
 }
@@ -28,6 +26,60 @@
   z-index: -1;
   inset: 0;
   background: linear-gradient(180deg, #f7fcf9 0%, #f1f9f5 100%);
+}
+
+/* A skin cobre também a safe-area. O fundo já é opaco: blur da página
+   atrás da barra só acrescentava composição durante a rolagem. */
+.top-navbar--skinned {
+  color: var(--banner-text);
+  border-bottom-color: rgba(8, 20, 32, 0.22);
+  background-position: center;
+}
+
+.top-navbar--skinned::before {
+  background: var(--banner-content-scrim);
+}
+
+.top-navbar--skinned .top-navbar__name {
+  color: var(--banner-text);
+}
+
+.top-navbar--skinned .top-navbar__level-badge {
+  background: #047857;
+}
+
+.top-navbar--skinned .top-navbar__title:not(.cosmetic-title--dono-do-jogo):not(.cosmetic-title--secreto) {
+  color: var(--banner-secondary);
+}
+
+.top-navbar--skinned .top-navbar__profile:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+  border-radius: 0.5rem;
+}
+
+.top-navbar--skinned.game-banner--dark .top-navbar__xp-track {
+  background: rgba(0, 0, 0, 0.4);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22);
+}
+
+.top-navbar--skinned.game-banner--dark .top-navbar__xp-fill {
+  background: #6ee7b7;
+}
+
+.top-navbar--skinned.game-banner--light .top-navbar__xp-track {
+  background: rgba(15, 23, 42, 0.18);
+}
+
+.top-navbar--skinned .top-navbar__pill-pulse {
+  padding: 0.05rem 0.25rem;
+  border-radius: 999px;
+  background: #fffdf5;
+}
+
+.top-navbar--skinned.game-banner--dark .top-navbar__xp-track--land,
+.top-navbar--skinned.game-banner--dark .top-navbar__xp-track--land-glow {
+  box-shadow: 0 0 0 2px rgba(110, 231, 183, 0.55), 0 0 12px rgba(110, 231, 183, 0.4);
 }
 
 /* Hugging a altura real do conteúdo (avatar 3.15rem + padding vertical

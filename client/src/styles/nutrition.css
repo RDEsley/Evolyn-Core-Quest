@@ -2025,11 +2025,9 @@
 .nutrition-recipe-detail {
   display: grid;
   gap: 1rem;
-  max-height: min(78dvh, 54rem);
-  overflow-y: auto;
   padding: 0.25rem;
-  overscroll-behavior: contain;
 }
+.nutrition-recipe-workspace .app-surface__content { width: min(100%, 48rem); }
 .nutrition-recipe-detail__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; }
 .nutrition-recipe-detail__head h2 { margin: 0.25rem 0 0; color: #1c3028; font-size: clamp(1.2rem, 4vw, 1.7rem); font-weight: 900; line-height: 1.12; overflow-wrap: anywhere; }
 .nutrition-recipe-detail__head-actions { display: flex; flex: none; gap: 0.35rem; }
@@ -2064,7 +2062,7 @@
 .nutrition-recipe-detail__log .nutrition-serving-row { grid-column: 2; }
 .nutrition-recipe-detail__log > button { grid-column: 1 / -1; min-height: 2.9rem; }
 @media (max-width: 420px) {
-  .nutrition-recipe-detail { gap: 0.8rem; max-height: 76dvh; }
+  .nutrition-recipe-detail { gap: 0.8rem; }
   .nutrition-recipe-detail__macros { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .nutrition-recipe-detail__log { grid-template-columns: minmax(0, 1fr); }
   .nutrition-recipe-detail__log .nutrition-serving-row,

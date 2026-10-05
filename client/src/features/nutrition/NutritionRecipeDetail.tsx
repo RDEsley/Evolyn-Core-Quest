@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Clock3, CookingPot, ListChecks, Star, UtensilsCrossed, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Clock3, CookingPot, ListChecks, Star, UtensilsCrossed } from 'lucide-react';
 import { GameButton } from '@/components/ui/GameButton';
 import { AppSurface } from '@/components/ui/AppSurface';
 import { showGameToast } from '@/lib/game-toast';
@@ -23,7 +23,7 @@ function ingredientAmount(item: RecipeItemRecord, recipe: RecipeRecord, servings
   if (item.grams != null) return `${numberFormat.format(item.grams * scale)} g`;
   const quantity = item.quantity * scale;
   const serving = item.food?.serving_description?.trim();
-  if (!serving) return `${numberFormat.format(quantity)} porção${quantity === 1 ? '' : 'ões'}`;
+  if (!serving) return `${numberFormat.format(quantity)} ${quantity === 1 ? 'porção' : 'porções'}`;
   return quantity === 1 ? serving : `${numberFormat.format(quantity)} × ${serving}`;
 }
 
@@ -44,40 +44,58 @@ export function NutritionRecipeDetail({
   const [servings, setServings] = useState(1);
   const [logging, setLogging] = useState(false);
   const [favoriteBusy, setFavoriteBusy] = useState(false);
+  const requestEpoch = useRef(0);
+  const loggingRef = useRef(false);
+  const favoriteBusyRef = useRef(false);
+  const onCloseRef = useRef(onClose);
+  const onLoggedRef = useRef(onLogged);
 
   useEffect(() => {
-    if (!recipeId) {
-      setRecipe(null);
-      return;
-    }
-    let cancelled = false;
+    onCloseRef.current = onClose;
+    onLoggedRef.current = onLogged;
+  }, [onClose, onLogged]);
+
+  useEffect(() => {
+    const epoch = ++requestEpoch.current;
+    loggingRef.current = false;
+    favoriteBusyRef.current = false;
+    setLogging(false);
+    setFavoriteBusy(false);
     setRecipe(null);
     setServings(1);
+    if (!recipeId) {
+      setLoading(false);
+      return;
+    }
+    const controller = new AbortController();
     setLoading(true);
-    void getRecipe(recipeId)
+    void getRecipe(recipeId, { signal: controller.signal })
       .then((next) => {
-        if (!cancelled) {
+        if (epoch === requestEpoch.current) {
           setRecipe(next);
           const preferred = next.meal_types[0];
           setMealType(preferred ?? 'lunch');
         }
       })
       .catch((error) => {
-        if (!cancelled) {
+        if (epoch === requestEpoch.current) {
           showGameToast(getErrorMessage(error, 'Receita indisponível.'), { variant: 'error' });
-          onClose();
+          onCloseRef.current();
         }
       })
       .finally(() => {
-        if (!cancelled) setLoading(false);
+        if (epoch === requestEpoch.current) setLoading(false);
       });
     return () => {
-      cancelled = true;
+      requestEpoch.current += 1;
+      controller.abort();
     };
-  }, [recipeId, onClose]);
+  }, [recipeId]);
 
   const logMeal = async () => {
-    if (!recipe || logging) return;
+    if (!recipe || loggingRef.current) return;
+    const epoch = requestEpoch.current;
+    loggingRef.current = true;
     setLogging(true);
     try {
       await logRecipeAsMeal(recipe.id, {
@@ -86,21 +104,26 @@ export function NutritionRecipeDetail({
         servings,
       });
       showGameToast('Receita registrada na refeição.', { variant: 'success' });
-      onLogged();
-      onClose();
+      onLoggedRef.current();
+      if (epoch === requestEpoch.current) onCloseRef.current();
     } catch (error) {
       showGameToast(getErrorMessage(error, 'Não foi possível registrar a receita.'), {
         variant: 'error',
       });
     } finally {
-      setLogging(false);
+      if (epoch === requestEpoch.current) {
+        loggingRef.current = false;
+        setLogging(false);
+      }
     }
   };
 
   const toggleFavorite = async () => {
-    if (!recipe || favoriteBusy) return;
+    if (!recipe || favoriteBusyRef.current) return;
+    const epoch = requestEpoch.current;
     const previousFavorite = Boolean(recipe.favorited);
     const nextFavorite = !recipe.favorited;
+    favoriteBusyRef.current = true;
     setFavoriteBusy(true);
     setRecipe((current) => current ? { ...current, favorited: nextFavorite } : current);
     window.dispatchEvent(new CustomEvent(RECIPE_FAVORITE_EVENT, {
@@ -109,13 +132,18 @@ export function NutritionRecipeDetail({
     try {
       await setRecipeFavorite(recipe.id, nextFavorite);
     } catch (error) {
-      setRecipe((current) => current ? { ...current, favorited: previousFavorite } : current);
+      if (epoch === requestEpoch.current) {
+        setRecipe((current) => current ? { ...current, favorited: previousFavorite } : current);
+      }
       window.dispatchEvent(new CustomEvent(RECIPE_FAVORITE_EVENT, {
         detail: { recipeId: recipe.id, favorited: previousFavorite },
       }));
       showGameToast(getErrorMessage(error, 'Não foi possível atualizar o favorito.'), { variant: 'error' });
     } finally {
-      setFavoriteBusy(false);
+      if (epoch === requestEpoch.current) {
+        favoriteBusyRef.current = false;
+        setFavoriteBusy(false);
+      }
     }
   };
 
@@ -126,6 +154,10 @@ export function NutritionRecipeDetail({
       open={Boolean(recipeId)}
       onClose={onClose}
       labelledBy="nutrition-recipe-detail-title"
+      className="nutrition-recipe-workspace"
+      coverNavigation
+      showCloseButton
+      closeButtonLabel="Fechar receita"
     >
       <div className="nutrition-recipe-detail">
         <header className="nutrition-recipe-detail__head">
@@ -149,9 +181,6 @@ export function NutritionRecipeDetail({
                 <Star size={18} fill={recipe.favorited ? 'currentColor' : 'none'} />
               </button>
             )}
-            <button type="button" className="game-icon-btn" aria-label="Fechar receita" onClick={onClose}>
-              <X size={18} />
-            </button>
           </div>
         </header>
 

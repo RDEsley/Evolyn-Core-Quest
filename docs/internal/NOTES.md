@@ -41,6 +41,9 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
 ## Plataforma
 
 - Overlays compartilham `acquireBodyScrollLock` (`client/src/lib/body-scroll-lock.ts`); somente o último libera o overflow original. Não guardar/restaurar body overflow individualmente em modais.
+- Receita usa `AppSurface coverNavigation`: ocupa o viewport, oculta as barras e mantém o X sticky no único container de rolagem. Outros workspaces conservam a navegação por padrão.
+- `fetchJson` respeita o AbortSignal do chamador sem perder seu timeout de 20 s; ambos permanecem ativos até terminar a leitura do JSON. Cancelar leituras obsoletas, sem cancelar gravações já enviadas só por fechar uma tela.
+- Banner equipado e contraste das superfícies vêm de `lib/banner-appearance.ts` e tokens em `calendar-week.css`, incluindo a TopNavbar fixa/HUD temporário. Novas skins precisam de classificação no helper; não repetir checks isolados por página.
 - `/api/health` retorna 503/degraded quando o probe falha; HTTP 200/ok exige conexão. Dispatcher de reminders registra ID, duração e contadores sem payload pessoal. Ruído Warp do PostgREST não comprova timeout de SQL/HTTP; ver auditoria global de 2026-10-04.
 - API JSON usa CSP restrita. SPA tem CSP **report-only**, boot JS/CSS externo e exceção de estilo inline; enforcement depende de validação Web/PWA/Lottie/Three/Capacitor. Não tratar report-only como proteção ativa contra XSS.
 - Sessões JWT: `jti` novo por login, logout persiste hash SHA-256 em `auth_token_revocations`, e middleware faz lookup na PK após validar assinatura/expiração. Tokens antigos também são revogáveis. Erro de banco retorna 503; migração deve preceder deploy. Retenção só remove tokens expirados. Logout offline não garante revogação remota.
@@ -51,7 +54,7 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
 
 - O produto é mobile-first, mas desktop deve continuar responsivo e funcional.
 - Mudanças nativas devem considerar Capacitor, Android e iOS quando aplicável.
-- A splash nativa (`launchAutoHide: false`) permanece visível até a hidratação inicial em `AppBootGate`, que também cobre PWA/web com o mesmo fundo `#f4faf7`.
+- A splash nativa (`launchAutoHide: false`) é substituída após dois frames React pelo boot de `AppBootGate` enquanto a hidratação continua; ver Boot / splash.
 - Ícones instaláveis vêm de `docs/internal/logos-icons/app-icon.png`, propagados por `scripts/update-brand-assets.ps1` para `client/public/brand/app-icon-*`.
 - Adaptive Android usa o `app-icon` full-bleed no foreground; cor de fundo do launcher `#1A8A4A`. Splash Android/iOS continua com o símbolo transparente de `logo-oficial/`.
 - Imagem de notificação do SO: `docs/internal/logos-icons/broto-assistente.png` → `client/public/media/notifications/icons/evolyn-{96,192}.png` (mesmo script de brand).
@@ -131,8 +134,11 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
 ## Boot / splash
 
 - Loading padrão: `config/system-loading.ts`, `SYSTEM_LOADING_STYLE = 'evolyn'`. Boot React, rotas lazy e cargas iniciais de páginas usam `PageLoader`; spinners de ações e cargas parciais continuam contextuais. Trocar a constante para `'legacy'` reativa os visuais antigos preservados.
+- `PageLoadingProvider` dentro de `AppBootGate` coordena os slots: um único player atravessa boot → chunk → dados sem reiniciar; o slot de boot tem prioridade. Não montar players completos independentes atrás do boot. Loading usa os 30 fps originais (`subframes=false`); demais Lotties mantêm interpolação.
 - Arte original: `client/public/assets/loading_evolyn.lottie` (dotLottie v2 compactado). O runtime usa o JSON derivado, sem outro motor/decompressor: `powershell -NoProfile -ExecutionPolicy Bypass -File scripts/prepare-loading-animation.ps1` regenera `loading_evolyn.json`. Ao substituir o pacote, atualizar o hash de `SYSTEM_LOADING_ASSET` conforme a saída do script. Esse preparo é manual; o build usa o JSON versionado.
 - Player Lottie permanece lazy, com cache compartilhado, reserva estática até o DOM da animação ficar pronto e marca estática em movimento reduzido/falha. Não esperar a animação terminar para liberar conteúdo.
+- Loops Lottie e MyPlant pausam fora do viewport, com documento oculto ou ancestral `inert`, retomando no retorno. `observe-inert-ancestors.ts` observa somente o atributo `inert`; `aria-hidden` decorativo não significa invisibilidade. Host de loading movido informa `visibilityRoot` para reobservar ancestrais sem recriar o player.
+- MyPlant mantém paleta por IDs de skin e componentes estáticos Ground/Trunk/Canopy memoizados. Atualizações de progresso da rega não refazem geometria; crescimento, qualidade e skin continuam invalidando seus props. Não recriar arrays vazios/paletas por frame.
 - `AppBootGate` mantém providers montados sob overlay apenas durante o cold start pendente; conteúdo atrás fica `inert`/`aria-hidden`. Prazo máximo de 8 s; boot não reaparece em navegação/refetch/remount no mesmo documento. Splash Android/iOS é escondida após dois frames React para mostrar o fallback/animação durante a hidratação, e também na conclusão.
 - UI antiga: `AppBootScreen` conserva backgrounds em `client/public/media/boot/`, milestones reais `resolveBootProgress`, tema Halloween **24 out–1 nov** (`America/Sao_Paulo`) e tips ≥4.5s. O shell HTML antigo não possui elemento montado; não assumir que ele está exibindo loading/recovery. Sem autoplay de `opening.mp3`.
 - **Boot vs notificações**: `main.tsx` monta React sem `await` de `clearDeliveredSystemNotifications` (fire-and-forget pós-mount). A limpeza em si usa soft timeout (~1s) em torno de `getNotifications` / badge — hang ou erro nunca bloqueia mount nem dispara recovery do shell.

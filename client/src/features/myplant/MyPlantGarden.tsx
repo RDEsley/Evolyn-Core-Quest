@@ -1,5 +1,5 @@
 import { Backpack, Camera, Droplets, LoaderCircle, Palette, Pencil, Share2, Sprout } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   isPlantDailyWaterComplete,
@@ -91,11 +91,12 @@ export function MyPlantGarden(props: Props) {
   const completeToday = isPlantDailyWaterComplete(today);
   const previewOnly = props.previewActive;
   const gardenTime = preview.gardenTime ?? props.background;
-  const previewAppearance = {
+  const previewAppearance = useMemo(() => ({
     tree_skin_id: preview.appearance.tree_skin_id ?? props.snapshot.settings.tree_skin_id,
     ground_skin_id: preview.appearance.ground_skin_id ?? props.snapshot.settings.ground_skin_id,
     leaf_skin_id: preview.appearance.leaf_skin_id ?? props.snapshot.settings.leaf_skin_id,
-  };
+  }), [preview.appearance.tree_skin_id, preview.appearance.ground_skin_id, preview.appearance.leaf_skin_id,
+    props.snapshot.settings.tree_skin_id, props.snapshot.settings.ground_skin_id, props.snapshot.settings.leaf_skin_id]);
   const pendingLeaves = preview.pendingLeaves ?? (previewOnly ? [] : props.snapshot.passive.pending_leaves);
   const pendingGifts = preview.pendingGifts ?? (previewOnly ? [] : props.snapshot.pending_gifts);
   const boostActive = previewOnly && preview.beeBoostUntil

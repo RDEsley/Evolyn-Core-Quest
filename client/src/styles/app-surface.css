@@ -10,6 +10,28 @@
   bottom: 0;
 }
 
+/* Recipe/fullscreen details own the viewport; other workspaces keep navigation. */
+body > .app-surface-layer--cover-navigation {
+  z-index: calc(var(--z-navigation, 40) + 1);
+  inset: 0;
+}
+
+body:has(> .app-surface-layer--cover-navigation) .game-app :is(.top-navbar, nav, .game-sidebar) {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.app-surface-layer--cover-navigation .app-surface--with-close .app-surface__content {
+  padding-top: calc(3.5rem + env(safe-area-inset-top, 0px));
+  padding-bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
+}
+
+.app-surface-layer--cover-navigation .app-surface__close {
+  top: calc(.65rem + env(safe-area-inset-top, 0px));
+  margin-top: calc(.65rem + env(safe-area-inset-top, 0px));
+  margin-right: max(1rem, env(safe-area-inset-right, 0px));
+}
+
 .app-surface-scrim {
   position: absolute;
   inset: 0;

@@ -13,6 +13,10 @@ const REQUEST_TIMEOUT_MS = 20_000;
 export async function fetchJson<T>(path: string, options?: RequestInit): Promise<T> {
   const token = getToken();
   const controller = new AbortController();
+  const callerSignal = options?.signal;
+  const cancelFromCaller = () => controller.abort(callerSignal?.reason);
+  if (callerSignal?.aborted) cancelFromCaller();
+  else callerSignal?.addEventListener('abort', cancelFromCaller, { once: true });
   const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
   try {
@@ -37,10 +41,11 @@ export async function fetchJson<T>(path: string, options?: RequestInit): Promise
       throw mapHttpStatus(response.status, serverMessage);
     }
 
-    return response.json() as Promise<T>;
+    return await response.json() as T;
   } catch (error) {
     throw toApiError(error);
   } finally {
     clearTimeout(timeoutId);
+    callerSignal?.removeEventListener('abort', cancelFromCaller);
   }
 }
