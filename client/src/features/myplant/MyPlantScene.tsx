@@ -1,5 +1,6 @@
 import { Suspense, useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { lazyWithRecovery } from '@/lib/lazy-with-recovery';
+import { observeInertAncestors } from '@/lib/observe-inert-ancestors';
 import type { GardenTime, PlantAppearance, PlantExpression, PlantPendingGift, PlantPendingLeaf, PlantStage } from '@shared/myplant';
 import type { LeafFlightSpawn } from '@/lib/leaf-flight';
 import type { EvolynTreeQuality, EvolynTreeTheme, MyPlantTreeAnchor, MyPlantWorldProps } from './tree3d/tree3d.types';
@@ -80,6 +81,7 @@ export function MyPlantScene({
   const rakeCursorRef = useRef<HTMLDivElement>(null);
   const lastTreeAnchor = useRef<MyPlantTreeAnchor | null>(null);
   const [inViewport, setInViewport] = useState(true);
+  const [blockedBySurface, setBlockedBySurface] = useState(false);
   const [documentVisible, setDocumentVisible] = useState(
     () => typeof document === 'undefined' || document.visibilityState !== 'hidden',
   );
@@ -108,7 +110,13 @@ export function MyPlantScene({
     return () => observer.disconnect();
   }, []);
 
-  const animated = !staticRender && documentVisible && inViewport && !reducedMotion;
+  useEffect(() => {
+    if (!sceneRef.current) return;
+    return observeInertAncestors(sceneRef.current, setBlockedBySurface);
+  }, []);
+
+  const paused = !documentVisible || !inViewport || blockedBySurface;
+  const animated = !staticRender && !paused && !reducedMotion;
   const day = Math.max(0, Math.min(30, growthDay ?? 0));
   const updateRakeCursor = useCallback((point: { x: number; y: number } | null) => {
     const cursor = rakeCursorRef.current;
@@ -143,7 +151,7 @@ export function MyPlantScene({
   return (
     <div
       ref={sceneRef}
-      className={['myplant-scene', `myplant-scene--${reaction}`, staticRender && 'myplant-scene--static', !documentVisible && 'myplant-scene--paused', rakeActive && 'myplant-scene--raking', cameraFree && 'myplant-scene--camera-free', className].filter(Boolean).join(' ')}
+      className={['myplant-scene', `myplant-scene--${reaction}`, staticRender && 'myplant-scene--static', paused && 'myplant-scene--paused', rakeActive && 'myplant-scene--raking', cameraFree && 'myplant-scene--camera-free', className].filter(Boolean).join(' ')}
       data-growth-day={day}
       data-motion={animated ? 'animated' : 'static'}
       style={{ '--water-progress': Math.max(0, Math.min(1, waterProgress)) } as CSSProperties}

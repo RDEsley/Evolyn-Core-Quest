@@ -114,6 +114,20 @@ describe('MyPlantScene tree integration', () => {
     }
   });
 
+  it('pauses a covered scene and resumes without remounting or disabling decorative animations', async () => {
+    const { container } = render(<div aria-hidden="true"><MyPlantScene stage="d3" growthDay={12} reaction="idle" /></div>);
+    const tree = await screen.findByTestId('myplant-world');
+    const ancestor = container.firstElementChild!;
+    expect(tree).toHaveAttribute('data-animated', 'true');
+    act(() => ancestor.setAttribute('inert', ''));
+    await waitFor(() => expect(tree).toHaveAttribute('data-animated', 'false'));
+    expect(container.querySelector('.myplant-scene')).toHaveClass('myplant-scene--paused');
+    act(() => ancestor.removeAttribute('inert'));
+    await waitFor(() => expect(tree).toHaveAttribute('data-animated', 'true'));
+    expect(screen.getByTestId('myplant-world')).toBe(tree);
+    expect(container.querySelector('.myplant-scene')).not.toHaveClass('myplant-scene--paused');
+  });
+
   it('honors the operating system reduced-motion preference', async () => {
     vi.spyOn(window, 'matchMedia').mockReturnValue({
       matches: true,

@@ -117,6 +117,12 @@
   font-style: italic;
 }
 
+.game-profile-hero-shell.game-banner--dark .game-profile-hero__bio--hint,
+.game-profile-hero-shell.game-banner--light .game-profile-hero__bio--hint {
+  color: var(--banner-secondary);
+  opacity: 1;
+}
+
 /* Modal de edição de perfil */
 .profile-edit-modal {
   display: flex;
@@ -479,7 +485,10 @@
   bottom: 0.55rem;
   font-size: 0.78rem;
   font-weight: 800;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+  color: #fff;
+  padding: 0.2rem 0.5rem;
+  border-radius: 0.45rem;
+  background: rgba(8, 20, 32, 0.78);
 }
 
 .profile-banner-preview__lock {
@@ -705,6 +714,11 @@
 .game-profile-hero-shell--skinned .profile-counts {
   border-top-color: rgba(255, 255, 255, 0.22);
   background: rgba(15, 23, 42, 0.35);
+}
+
+.game-profile-hero-shell--skinned-light .profile-counts {
+  border-top-color: rgba(15, 23, 42, 0.15);
+  background: rgba(255, 255, 255, 0.65);
 }
 
 .profile-counts__item {

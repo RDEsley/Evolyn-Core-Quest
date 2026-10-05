@@ -1,4 +1,20 @@
 ﻿/* Banners do card jogador */
+/* Contraste compartilhado das superfícies que recebem o banner equipado.
+   Arte e cores originais permanecem abaixo do véu, sem filtros animados. */
+.game-banner--dark {
+  --banner-content-scrim: rgba(8, 20, 32, 0.64);
+  --banner-text: #f8fafc;
+  --banner-secondary: #edf5f7;
+  --banner-accent: #d1fae5;
+}
+
+.game-banner--light {
+  --banner-content-scrim: rgba(255, 255, 255, 0.58);
+  --banner-text: #0f172a;
+  --banner-secondary: #0f172a;
+  --banner-accent: #12312b;
+}
+
 .game-card-banner--padrao {
   background:
     radial-gradient(circle at 18% 22%, rgba(251, 191, 36, 0.22), transparent 38%),
@@ -288,7 +304,7 @@
   position: absolute;
   inset: -1px;
   border-radius: inherit;
-  background: rgba(12, 10, 9, 0.42);
+  background: var(--banner-content-scrim, rgba(8, 20, 32, 0.64));
   pointer-events: none;
   z-index: 0;
 }
@@ -312,26 +328,26 @@
   background: transparent;
   border: none;
   box-shadow: none;
-  color: inherit;
+  color: var(--banner-text, #f8fafc);
 }
 
 .game-profile-hero-shell--skinned .game-profile-hero__name,
 .game-profile-hero-shell--skinned .game-profile-hero__level {
-  color: #f8fafc;
+  color: var(--banner-text, #f8fafc);
 }
 
 .game-profile-hero-shell--skinned
   .game-profile-hero__title:not(.cosmetic-title--dono-do-jogo):not(.cosmetic-title--secreto) {
-  color: rgba(248, 250, 252, 0.92);
+  color: var(--banner-secondary, #edf5f7);
 }
 
-/* Skin claro (banners claros como praia) — overlay claro + texto escuro */
+/* Praia, Céu e Nevasca: véu claro e texto escuro. */
 .game-profile-hero-shell--skinned-light::before {
   content: '';
   position: absolute;
   inset: -1px;
   border-radius: inherit;
-  background: rgba(255, 255, 255, 0.28);
+  background: var(--banner-content-scrim, rgba(255, 255, 255, 0.58));
   pointer-events: none;
   z-index: 0;
 }
@@ -345,17 +361,17 @@
   background: transparent;
   border: none;
   box-shadow: none;
-  color: inherit;
+  color: var(--banner-text, #0f172a);
 }
 
 .game-profile-hero-shell--skinned-light .game-profile-hero__name,
 .game-profile-hero-shell--skinned-light .game-profile-hero__level {
-  color: #0f172a;
+  color: var(--banner-text, #0f172a);
 }
 
 .game-profile-hero-shell--skinned-light
   .game-profile-hero__title:not(.cosmetic-title--dono-do-jogo):not(.cosmetic-title--secreto) {
-  color: #047857;
+  color: var(--banner-accent, #12312b);
 }
 
 .game-profile-hero {

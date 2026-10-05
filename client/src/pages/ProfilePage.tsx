@@ -39,6 +39,7 @@ import { playTabSwitch } from '@/lib/sounds';
 import { AnimatedTitleText } from '@/components/ui/AnimatedTitleText';
 import { resolveEquippedTitle } from '@/lib/cosmetic-title';
 import { resolveIdentityBorder } from '@/lib/identity-border';
+import { resolveBannerAppearance } from '@/lib/banner-appearance';
 import { shareContent } from '@/lib/platform/share';
 import { usePwaInstall } from '@/hooks/usePwaInstall';
 import {
@@ -174,13 +175,11 @@ export function ProfilePage() {
   const cosmeticos = resolveCosmeticos(profile.cosmeticos, profile.gamificacao.nivel_xp);
   const identityBorder = resolveIdentityBorder(cosmeticos);
   const resolvedTitle = resolveEquippedTitle(cosmeticos.titulo_equipado);
-  const fundoKey = cosmeticos.banner_equipado.replace('fundo_', '');
+  const banner = resolveBannerAppearance(cosmeticos.banner_equipado);
   const heroShellClass =
-    fundoKey === 'padrao'
+    banner.isDefault
       ? 'game-profile-hero-shell game-profile-hero-shell--default'
-      : fundoKey === 'praia'
-        ? `game-profile-hero-shell game-profile-hero-shell--skinned-light game-card-banner--${fundoKey}`
-        : `game-profile-hero-shell game-profile-hero-shell--skinned game-card-banner--${fundoKey}`;
+      : `game-profile-hero-shell game-profile-hero-shell--${banner.tone === 'light' ? 'skinned-light' : 'skinned'} ${banner.className}`;
   const xpLevel = xpProgressFromTotal(profile.gamificacao.nivel_xp).level;
   const unseenCosmeticCount = profile.preferencias?.unseen_cosmetic_ids?.length ?? 0;
 

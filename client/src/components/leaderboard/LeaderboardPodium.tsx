@@ -2,6 +2,7 @@ import { motion } from 'framer-motion';
 import { Flame, Zap } from 'lucide-react';
 import { LeaderboardUserAvatar } from '@/components/leaderboard/LeaderboardUserAvatar';
 import { GameLeafIcon } from '@/components/ui/CurrencyIcon';
+import { resolveBannerAppearance } from '@/lib/banner-appearance';
 import { CURRENCY_NAME, type LeaderboardEntry, type LeaderboardMetric } from '@/types';
 
 const PODIUM_SLOTS = [
@@ -46,6 +47,7 @@ export function LeaderboardPodium({
       {PODIUM_SLOTS.map((slot, visualIdx) => {
         const entry = top3[slot.entryIndex];
         if (!entry) return null;
+        const banner = resolveBannerAppearance(entry.banner_equipado);
 
         return (
           <motion.div
@@ -82,8 +84,8 @@ export function LeaderboardPodium({
             </p>
             <div
               className={
-                entry.banner_equipado && entry.banner_equipado !== 'fundo_padrao'
-                  ? `game-podium__bar game-podium__bar--skinned game-card-banner--${entry.banner_equipado.replace('fundo_', '')} ${slot.height}`
+                !banner.isDefault
+                  ? `game-podium__bar game-podium__bar--skinned ${banner.className} ${slot.height}`
                   : `game-podium__bar game-podium__bar--${slot.medal} ${slot.height}`
               }
             >

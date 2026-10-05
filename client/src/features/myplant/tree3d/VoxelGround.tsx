@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef } from 'react';
+import { memo, useLayoutEffect, useMemo, useRef } from 'react';
 import { Color, InstancedMesh, Object3D } from 'three';
 import type { GardenTime } from '@shared/myplant';
 import type { TreePalette, TreePoint } from './tree3d.types';
@@ -35,7 +35,7 @@ function TileInstances({ tiles, colors, geometrySize, yOffset }: {
   );
 }
 
-export function VoxelGround({ seed, palette, treeHeight = 1, background = 'day' }: { seed: string; palette: TreePalette; treeHeight?: number; background?: GardenTime }) {
+export const VoxelGround = memo(function VoxelGround({ seed, palette, treeHeight = 1, background = 'day' }: { seed: string; palette: TreePalette; treeHeight?: number; background?: GardenTime }) {
   const tiles = useMemo(() => generateGroundTiles(seed), [seed]);
   const grassTop = useMemo(() => tiles.map((tile) => ({ ...tile, position: [tile.position[0], GROUND_SURFACE_Y - GROUND_GRASS_HEIGHT / 2 + tile.position[1], tile.position[2]] as TreePoint })), [tiles]);
   const soilBlocks = useMemo(() => tiles.map((tile) => ({ ...tile, position: [tile.position[0], -0.075 + tile.position[1], tile.position[2]] as TreePoint })), [tiles]);
@@ -57,7 +57,7 @@ export function VoxelGround({ seed, palette, treeHeight = 1, background = 'day' 
       {palette.groundVariant === 'bloom' && palette.flowers ? <BloomFlowers seed={seed} colors={palette.flowers} stemColor={palette.leaves[1]} tiles={tiles} /> : null}
     </group>
   );
-}
+});
 
 function BloomFlowers({ seed, colors, stemColor, tiles }: { seed: string; colors: readonly string[]; stemColor: string; tiles: readonly GroundTile[] }) {
   const meshRef = useRef<InstancedMesh>(null);

@@ -23,7 +23,7 @@ export function AppBootScreen(props: Props) {
   if (SYSTEM_LOADING_STYLE === 'legacy') return <LegacyAppBootScreen {...props} />;
   return (
     <div className="app-boot-screen app-boot-screen--evolyn">
-      <PageLoader />
+      <PageLoader priority="boot" />
     </div>
   );
 }

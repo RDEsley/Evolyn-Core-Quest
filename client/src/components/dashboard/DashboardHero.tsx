@@ -6,6 +6,7 @@ import { AnimatedTitleText } from '@/components/ui/AnimatedTitleText';
 import { useAuth } from '@/hooks/useAuth';
 import { useCopy } from '@/hooks/useCopy';
 import { resolveEquippedTitle } from '@/lib/cosmetic-title';
+import { resolveBannerAppearance } from '@/lib/banner-appearance';
 import { playClick } from '@/lib/sounds';
 import { MAX_ACCOUNT_LEVEL, resolveCosmeticos } from '@/types';
 import { usePageEntranceReady } from '@/hooks/usePageEntranceReady';
@@ -28,13 +29,11 @@ export function DashboardHero({ level, xpInLevel, xpToNext, xpParaLevelUp }: Pro
   const copy = useCopy();
   const cosmeticos = resolveCosmeticos(user?.cosmeticos, user?.gamificacao.nivel_xp);
   const resolvedTitle = resolveEquippedTitle(cosmeticos.titulo_equipado);
-  const fundoKey = cosmeticos.banner_equipado.replace('fundo_', '');
+  const banner = resolveBannerAppearance(cosmeticos.banner_equipado);
   const heroClass =
-    fundoKey === 'padrao'
+    banner.isDefault
       ? 'game-xp-section__hero'
-      : fundoKey === 'praia'
-        ? `game-xp-section__hero game-xp-section__hero--skinned-light game-card-banner--${fundoKey}`
-        : `game-xp-section__hero game-xp-section__hero--skinned game-card-banner--${fundoKey}`;
+      : `game-xp-section__hero game-xp-section__hero--${banner.tone === 'light' ? 'skinned-light' : 'skinned'} ${banner.className}`;
 
   const levelPct = xpToNext > 0 ? Math.min(100, Math.round((xpInLevel / xpToNext) * 100)) : 100;
   const minimal = Boolean(useReducedMotion());

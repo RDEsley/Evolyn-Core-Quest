@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react';
+import { memo, useLayoutEffect, useRef } from 'react';
 import { Color, InstancedMesh, Object3D, Vector3 } from 'three';
 import type { TreeBranchSegment } from './tree3d.types';
 import { TRUNK_SEGMENT_TAPER } from './tree-generator';
@@ -43,11 +43,11 @@ function BranchInstances({ segments, colors, taper }: Props) {
   );
 }
 
-export function VoxelTrunk({ trunk, branches, colors }: { trunk: readonly TreeBranchSegment[]; branches: readonly TreeBranchSegment[]; colors: readonly string[] }) {
+export const VoxelTrunk = memo(function VoxelTrunk({ trunk, branches, colors }: { trunk: readonly TreeBranchSegment[]; branches: readonly TreeBranchSegment[]; colors: readonly string[] }) {
   return (
     <group>
       {trunk.length > 0 ? <BranchInstances segments={trunk} colors={colors} taper={TRUNK_SEGMENT_TAPER} /> : null}
       {branches.length > 0 ? <BranchInstances segments={branches} colors={colors} taper={0.72} /> : null}
     </group>
   );
-}
+});

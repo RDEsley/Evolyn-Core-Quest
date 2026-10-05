@@ -5,6 +5,7 @@ import { hideNativeSplash } from '@/lib/platform/native-runtime';
 import { resolveBootProgress } from '@/lib/boot-progress';
 import { resolveBootTheme } from '@/lib/boot-theme';
 import { AppBootScreen } from './AppBootScreen';
+import { PageLoadingProvider } from '@/components/ui/PageLoader';
 
 type BootPhase = 'boot' | 'done';
 
@@ -72,7 +73,7 @@ export function AppBootGate({ children }: { children: ReactNode }) {
     return undefined;
   }, [blocking]);
   return (
-    <>
+    <PageLoadingProvider>
       <div
         className="app-boot-content"
         inert={showBoot || undefined}
@@ -88,6 +89,6 @@ export function AppBootGate({ children }: { children: ReactNode }) {
           />
         </div>
       ) : null}
-    </>
+    </PageLoadingProvider>
   );
 }

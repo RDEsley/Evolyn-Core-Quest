@@ -11,6 +11,7 @@ import { getErrorMessage } from '@/lib/api-errors';
 import { GamePageHeader } from '@/components/ui/GamePageHeader';
 import { PageLoader } from '@/components/ui/PageLoader';
 import { GameLeafIcon } from '@/components/ui/CurrencyIcon';
+import { resolveBannerAppearance } from '@/lib/banner-appearance';
 import {
   CURRENCY_NAME,
   type LeaderboardEntry,
@@ -66,9 +67,9 @@ function RankRow({
   onOpen?: () => void;
   pinned?: boolean;
 }) {
-  const skinned = entry.banner_equipado && entry.banner_equipado !== 'fundo_padrao';
-  const skinClass = skinned
-    ? ` game-rank-row--skinned game-card-banner--${entry.banner_equipado.replace('fundo_', '')}`
+  const banner = resolveBannerAppearance(entry.banner_equipado);
+  const skinClass = !banner.isDefault
+    ? ` game-rank-row--skinned ${banner.className}`
     : '';
 
   return (

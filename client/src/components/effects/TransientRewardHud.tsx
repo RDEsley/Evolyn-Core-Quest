@@ -124,6 +124,7 @@ export function TransientRewardHud() {
             unclaimedLevelRewards={stats?.unclaimed_level_rewards ?? 0}
             doriasAmount={wallet.leavesDisplayed}
             gemsAmount={wallet.goldenDisplayed}
+            bannerId={cosmeticos.banner_equipado}
             avatar={
               <UserAvatar
                 nome={firstName}

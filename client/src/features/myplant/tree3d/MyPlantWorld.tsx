@@ -8,7 +8,7 @@ import { frameMyPlantCamera, PLANT_CAMERA_FREE_ZOOM_RANGE, resolvePlantCameraOff
 import { capturePlantWorld } from './capture-plant-world';
 import { trackRendererLookupTexture } from './renderer-texture-scope';
 import { MyPlantTreeFallback } from './MyPlantTreeFallback';
-import type { PlantAppearance, PlantStage } from '@shared/myplant';
+import { DEFAULT_MYPLANT_APPEARANCE, type PlantAppearance, type PlantStage } from '@shared/myplant';
 import { GardenBirds, GardenFireflies, FloatingLeafVoxels, WateringParticles } from './TreeParticles';
 import { VoxelGround } from './VoxelGround';
 import { EVOLYN_GARDEN_SKIES, resolvePlantPalette } from './tree-palette';
@@ -78,7 +78,12 @@ function WorldScene({ stage, growthDay, seed, theme = 'default', appearance, qua
   const cameraFrame = useRef<{ width: number; height: number; treeHeight: number; resetKey: number } | null>(null);
   const cameraTarget = useRef({ yaw: 0, offset: 0, zoom: 1 });
   const currentOffset = useRef(0);
-  const palette = useMemo(() => resolvePlantPalette(theme, appearance), [appearance, theme]);
+  const treeSkin = appearance?.tree_skin_id ?? DEFAULT_MYPLANT_APPEARANCE.tree_skin_id;
+  const groundSkin = appearance?.ground_skin_id ?? DEFAULT_MYPLANT_APPEARANCE.ground_skin_id;
+  const leafSkin = appearance?.leaf_skin_id ?? DEFAULT_MYPLANT_APPEARANCE.leaf_skin_id;
+  const palette = useMemo(() => resolvePlantPalette(theme, {
+    tree_skin_id: treeSkin, ground_skin_id: groundSkin, leaf_skin_id: leafSkin,
+  }), [groundSkin, leafSkin, theme, treeSkin]);
   const growth = useMemo(() => resolvePlantTreeGrowth(growthDay, stage), [growthDay, stage]);
 
   useLayoutEffect(() => trackRendererLookupTexture(scene), [scene]);

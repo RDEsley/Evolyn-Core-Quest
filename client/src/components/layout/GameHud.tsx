@@ -82,6 +82,7 @@ export function GameHud() {
 
   return (
     <TopNavbar
+      bannerId={cosmeticos.banner_equipado}
       userName={firstName}
       userLevel={level}
       userXp={xpInLevel}

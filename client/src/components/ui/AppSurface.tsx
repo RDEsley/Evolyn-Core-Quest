@@ -10,6 +10,8 @@ interface Props {
   labelledBy: string;
   className?: string;
   coverBottomNav?: boolean;
+  /** Fullscreen detail: navigation is hidden and focus stays inside the surface. */
+  coverNavigation?: boolean;
   showCloseButton?: boolean;
   closeButtonLabel?: string;
 }
@@ -19,6 +21,7 @@ interface SurfaceEntry {
   backdrop: HTMLDivElement;
   previousFocus: HTMLElement | null;
   onClose: () => void;
+  coverNavigation: boolean;
 }
 
 const FOCUSABLE_SELECTOR = 'a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])';
@@ -37,6 +40,7 @@ function getFocusableItems(root: HTMLElement): HTMLElement[] {
 }
 
 function getPersistentNavigationItems(): HTMLElement[] {
+  if (surfaceStack.some((entry) => entry.coverNavigation)) return [];
   const selector = [
     '.game-app nav a[href]', '.game-app nav button', '.game-app nav input', '.game-app nav select', '.game-app nav textarea',
     '.game-app .top-navbar a[href]', '.game-app .top-navbar button', '.game-app .top-navbar input',
@@ -84,7 +88,7 @@ function syncSurfaceStack() {
   }
 }
 
-/** Large, page-like content that keeps the Evolyn navigation available. */
+/** Page-like content; fullscreen details can also cover persistent navigation. */
 export function AppSurface({
   open,
   onClose,
@@ -92,6 +96,7 @@ export function AppSurface({
   labelledBy,
   className = '',
   coverBottomNav = false,
+  coverNavigation = false,
   showCloseButton = false,
   closeButtonLabel = 'Fechar',
 }: Props) {
@@ -137,6 +142,7 @@ export function AppSurface({
       backdrop,
       previousFocus: document.activeElement instanceof HTMLElement ? document.activeElement : null,
       onClose: () => {},
+      coverNavigation,
     };
     const settleClose = (afterClosed?: () => void) => {
       window.setTimeout(() => {
@@ -180,6 +186,20 @@ export function AppSurface({
       const firstNav = navItems[0];
       const lastNav = navItems.at(-1);
       const active = document.activeElement;
+
+      if (surfaceStack.some((layer) => layer.coverNavigation)) {
+        if (!firstSurface) {
+          event.preventDefault();
+          panel.focus();
+        } else if (event.shiftKey && (active === firstSurface || active === panel || !panel.contains(active))) {
+          event.preventDefault();
+          lastSurface?.focus();
+        } else if (!event.shiftKey && (active === lastSurface || active === panel || !panel.contains(active))) {
+          event.preventDefault();
+          firstSurface.focus();
+        }
+        return;
+      }
 
       if (!event.shiftKey && active === panel && firstSurface) {
         event.preventDefault();
@@ -258,12 +278,12 @@ export function AppSurface({
       syncSurfaceStack();
       entry.previousFocus?.focus({ preventScroll: true });
     };
-  }, [open]);
+  }, [open, coverNavigation]);
 
   if (!open) return null;
 
   return createPortal(
-    <div className={`app-surface-layer${coverBottomNav ? ' app-surface-layer--cover-bottom-nav' : ''}`}>
+    <div className={`app-surface-layer${coverBottomNav ? ' app-surface-layer--cover-bottom-nav' : ''}${coverNavigation ? ' app-surface-layer--cover-navigation' : ''}`}>
       <div
         ref={backdropRef}
         className="app-surface-scrim"
@@ -278,7 +298,7 @@ export function AppSurface({
         ref={panelRef}
         className={`app-surface${showCloseButton ? ' app-surface--with-close' : ''} ${className}`.trim()}
         role="dialog"
-        aria-modal="false"
+        aria-modal={coverNavigation ? 'true' : 'false'}
         aria-labelledby={labelledBy}
         tabIndex={-1}
       >

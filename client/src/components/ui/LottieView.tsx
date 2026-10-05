@@ -9,6 +9,10 @@ export interface LottieViewProps {
   cover?: boolean;
   contain?: boolean;
   speed?: number;
+  /** False conserva o frame rate original do asset, sem interpolação por refresh da tela. */
+  subframes?: boolean;
+  /** Atualiza a observação de ancestrais quando um host compartilhado muda de destino. */
+  visibilityRoot?: HTMLElement;
   onComplete?: () => void;
   fallback?: ReactNode;
 }

@@ -4,6 +4,15 @@ Memória curta de desenvolvimento para continuidade entre agentes e sessões.
 
 O Git continua sendo a fonte de verdade do histórico detalhado.
 
+## 2026-10-04 — Fluidez mobile, receita e banners
+
+- Boot, chunk e dados compartilham um player de loading, sem dupla animação ou reinício entre etapas. Asset original preservado e reprodução nos seus 30 fps; Lotties cobertos/offscreen pausam e retomam. Fallback não sobrepõe o SVG em preparação.
+- MyPlant mantém paleta/geometria estáticas durante a rega. Regressão de 30 atualizações com aparência clonada confirma uma montagem de Ground/Canopy e duas de Trunk, enquanto partículas recebem todo o progresso. Crescimento/skins ainda atualizam a cena. Não representa medição de FPS no aparelho.
+- Ficha da receita ocupa a tela com navegação oculta, X sticky e um scroll. Callback inline do pai não refaz GET; leituras obsoletas são abortadas e respostas antigas não alteram outra receita. Gravações confirmadas continuam atualizando o diário. Cancelamento/deadline da API cobrem também a leitura do body.
+- Banner equipado aplicado à TopNavbar fixa e HUD temporário; contraste centralizado nas 14 skins atuais e consumidores, corrigindo Céu/Nevasca. Blur redundante sobre o fundo opaco removido. Áudios, imagens e arquivos de animação intactos; sem economia/migration.
+- Gates: 462 testes cliente + 854 servidor verdes; lint sem erros (5 avisos Fast Refresh existentes), build, mídia, encoding/diff e cap:sync Android/iOS/Web passaram. Build mantém avisos conhecidos de chunks grandes/Lottie eval.
+- Navegador integrado indisponível. Fluidez e aparência em Android/iOS físicos ainda requerem conferência; mudanças locais, sem commit/push nesta rodada.
+
 ## 2026-10-04 — Hardening global
 
 - Base atual da main: `14ec2a9`; alterações desta rodada isoladas do trabalho local anterior. Health passa a retornar 503/degraded quando o probe falha. Sem redesign ou alteração de economia.

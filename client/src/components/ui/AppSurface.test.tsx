@@ -2,15 +2,16 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { StrictMode, useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AppSurface } from './AppSurface';
+import surfaceCss from '../../styles/app-surface.css?raw';
 
-function AppSurfaceHarness() {
+function AppSurfaceHarness({ coverNavigation = false }: { coverNavigation?: boolean }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="game-app">
       <nav aria-label="Navegação principal"><button type="button" onClick={onNavigate}>Início</button></nav>
       <main><button type="button">Ação da página</button></main>
       <button type="button" onClick={() => setOpen(true)}>Abrir superfície</button>
-      <AppSurface open={open} onClose={() => setOpen(false)} labelledBy="surface-title">
+      <AppSurface open={open} coverNavigation={coverNavigation} showCloseButton={coverNavigation} onClose={() => setOpen(false)} labelledBy="surface-title">
         <h2 id="surface-title">Detalhes longos</h2>
         <button type="button">Salvar</button>
       </AppSurface>
@@ -25,6 +26,35 @@ describe('AppSurface', () => {
     vi.restoreAllMocks();
     window.history.replaceState(null, '', window.location.href);
     onNavigate.mockClear();
+  });
+
+  it('keeps fullscreen detail focus inside the page and restores navigation after closing', () => {
+    render(<><style>{surfaceCss}</style><AppSurfaceHarness coverNavigation /></>);
+    const opener = screen.getByRole('button', { name: 'Abrir superfície' });
+    opener.focus();
+    fireEvent.click(opener);
+
+    const dialog = screen.getByRole('dialog', { name: 'Detalhes longos' });
+    const close = screen.getByRole('button', { name: 'Fechar' });
+    const save = screen.getByRole('button', { name: 'Salvar' });
+    const nav = document.querySelector('nav')!;
+    expect(window.getComputedStyle(nav).visibility).toBe('hidden');
+    expect(window.getComputedStyle(close).position).toBe('sticky');
+    expect(dialog).toHaveAttribute('aria-modal', 'true');
+    expect(dialog.closest('.app-surface-layer')).toHaveClass('app-surface-layer--cover-navigation');
+    fireEvent.keyDown(document, { key: 'Tab' });
+    expect(close).toHaveFocus();
+    fireEvent.keyDown(document, { key: 'Tab', shiftKey: true });
+    expect(save).toHaveFocus();
+    fireEvent.keyDown(document, { key: 'Tab' });
+    expect(close).toHaveFocus();
+
+    fireEvent.click(close);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(document.querySelector('.app-surface-layer--cover-navigation')).toBeNull();
+    expect(document.body.style.overflow).toBe('');
+    expect(window.getComputedStyle(nav).visibility).toBe('visible');
+    expect(opener).toHaveFocus();
   });
 
   it('can extend its scrim over the bottom navigation for notification editors', () => {
