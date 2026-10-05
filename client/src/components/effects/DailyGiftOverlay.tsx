@@ -1,3 +1,4 @@
+import { GardenBonusRewards } from '@/features/myplant/GardenBonusRewards';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, useReducedMotion } from 'framer-motion';
@@ -413,6 +414,7 @@ export function DailyGiftOverlay() {
                   );
                 })()}
               </div>
+              <GardenBonusRewards rewards={reward.bonus_rewards} />
               <GameButton className="mt-4 w-full" onClick={close}>
                 Continuar
               </GameButton>

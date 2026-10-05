@@ -1,3 +1,4 @@
+import { GARDEN_ITEM_BY_ID, type GardenSpeciesKey } from '@shared/myplant-catalog';
 import { DEFAULT_MYPLANT_APPEARANCE, type GardenTime, type PlantAppearance } from '@shared/myplant';
 import type { EvolynTreeTheme, TreePalette } from './tree3d.types';
 
@@ -29,8 +30,14 @@ export const EVOLYN_TREE_PALETTES: Record<EvolynTreeTheme, TreePalette> = {
 export function resolvePlantPalette(
   theme: EvolynTreeTheme = 'default',
   appearance: PlantAppearance = DEFAULT_MYPLANT_APPEARANCE,
+  species: GardenSpeciesKey = 'sprout_01',
 ): TreePalette {
   const base = EVOLYN_TREE_PALETTES[theme] ?? EVOLYN_TREE_PALETTES.default;
+  const barkItem = GARDEN_ITEM_BY_ID[appearance.tree_skin_id];
+  const leafItem = GARDEN_ITEM_BY_ID[appearance.leaf_skin_id];
+  const groundItem = GARDEN_ITEM_BY_ID[appearance.ground_skin_id];
+  const themeItem = GARDEN_ITEM_BY_ID[appearance.theme_id ?? 'default'];
+  const naturalLeaves = GARDEN_ITEM_BY_ID[species]?.colors as unknown as TreePalette['leaves'] | undefined;
   const bark = appearance.tree_skin_id === 'myplant_tree_ancient'
     ? ['#503a2d', '#75543b', '#9d7652'] as const
     : base.bark;
@@ -41,17 +48,19 @@ export function resolvePlantPalette(
 
   return {
     ...base,
-    bark,
+    bark: barkItem?.category === 'tree' ? barkItem.colors as unknown as TreePalette['bark'] : bark,
     treeAccent: appearance.tree_skin_id === 'myplant_tree_ancient' ? '#c1a178' : base.treeAccent,
     treeVariant: appearance.tree_skin_id === 'myplant_tree_ancient' ? 'ancient' : 'classic',
     canopyVariant: appearance.tree_skin_id === 'myplant_tree_ancient' ? 'broad' : 'balanced',
-    leaves,
-    grass: bloomGround ? ['#519963', '#73b77a', '#a6d58d'] as const : base.grass,
+    leaves: leafItem?.category === 'leaves' ? leafItem.colors as unknown as TreePalette['leaves'] : appearance.leaf_skin_id === 'myplant_leaves_autumn' ? leaves : naturalLeaves ?? leaves,
+    grass: groundItem?.category === 'ground' ? groundItem.colors as unknown as TreePalette['grass'] : bloomGround ? ['#519963', '#73b77a', '#a6d58d'] as const : base.grass,
     soil: bloomGround ? ['#725343', '#94715a', '#b79170'] as const : base.soil,
     stone: bloomGround ? '#d2dabc' : base.stone,
     accent: appearance.leaf_skin_id === 'myplant_leaves_autumn' ? '#f0bd63' : base.accent,
-    flowers: bloomGround ? ['#f2d170', '#e89ca0', '#f7f1d8'] : undefined,
-    groundVariant: bloomGround ? 'bloom' : 'meadow',
+    flowers: bloomGround || themeItem?.id === 'myplant_theme_spring' ? ['#f2d170', '#e89ca0', '#f7f1d8'] : undefined,
+    environment: themeItem?.id,
+    groundDecoration: groundItem?.category === 'ground' ? groundItem.id : undefined,
+    groundVariant: bloomGround || themeItem?.id === 'myplant_theme_spring' ? 'bloom' : 'meadow',
   };
 }
 

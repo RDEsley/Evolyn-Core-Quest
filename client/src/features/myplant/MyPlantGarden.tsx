@@ -92,10 +92,11 @@ export function MyPlantGarden(props: Props) {
   const previewOnly = props.previewActive;
   const gardenTime = preview.gardenTime ?? props.background;
   const previewAppearance = useMemo(() => ({
+    theme_id: props.snapshot.settings.theme_id,
     tree_skin_id: preview.appearance.tree_skin_id ?? props.snapshot.settings.tree_skin_id,
     ground_skin_id: preview.appearance.ground_skin_id ?? props.snapshot.settings.ground_skin_id,
     leaf_skin_id: preview.appearance.leaf_skin_id ?? props.snapshot.settings.leaf_skin_id,
-  }), [preview.appearance.tree_skin_id, preview.appearance.ground_skin_id, preview.appearance.leaf_skin_id,
+  }), [props.snapshot.settings.theme_id, preview.appearance.tree_skin_id, preview.appearance.ground_skin_id, preview.appearance.leaf_skin_id,
     props.snapshot.settings.tree_skin_id, props.snapshot.settings.ground_skin_id, props.snapshot.settings.leaf_skin_id]);
   const pendingLeaves = preview.pendingLeaves ?? (previewOnly ? [] : props.snapshot.passive.pending_leaves);
   const pendingGifts = preview.pendingGifts ?? (previewOnly ? [] : props.snapshot.pending_gifts);
@@ -203,11 +204,14 @@ export function MyPlantGarden(props: Props) {
         <Pencil className="myplant-hud__edit" size={14} aria-hidden />
       </Link>
 
+      {props.snapshot.today.care_plant_id && props.snapshot.today.care_plant_id !== props.snapshot.plant_id ? <p className="myplant-care-target" role="status">A água de hoje continua em {props.snapshot.today.care_plant_name ?? 'sua árvore anterior'}. O crescimento de {props.snapshot.display_name} começa no próximo dia de cuidado.</p> : null}
+
       <MyPlantScene
         stage={props.growthStage}
         growthDay={props.growthDay}
         seed={props.snapshot.planted_at ?? props.snapshot.plant_id}
         theme={preview.theme ?? 'default'}
+        species={props.snapshot.species}
         appearance={previewAppearance}
         pendingLeaves={pendingLeaves}
         pendingGifts={pendingGifts}

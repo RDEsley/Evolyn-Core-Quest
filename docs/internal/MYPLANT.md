@@ -1,55 +1,88 @@
-# MyPlant V4
+# MyPlant — jardim e coleção
 
-MyPlant é o jardim persistente do Evolyn. A experiência atual usa a espécie `sprout_01`, o vaso `default` e o cenário Jardim Evolyn. A Coleção reutiliza o catálogo compartilhado de cosméticos para aparências reais da árvore, terreno e folhas; as regras de desbloqueio existentes continuam server-authoritative e não foi criada outra carteira. Nome e falas curtas são preferências persistidas da planta.
+MyPlant mantém árvores persistentes com crescimento por cuidado, idade ativa, produção de Folhas e personalização. O catálogo tem sete espécies e 22 novos cosméticos; os visuais existentes permanecem válidos.
 
-As regras de gameplay abaixo continuam server-authoritative. A representação visual atual da árvore é uma cena 3D procedural; descrições anteriores de corpos SVG, vaso em camadas e cenário CSS são históricas.
+## Fontes de verdade
 
-## Regras de cuidado
+- `shared/myplant-catalog.ts`: IDs, descrições, previews, pesos e preços de referência.
+- `plant_collection_catalog`, `plant_species`: preços e produção efetivos no servidor.
+- `plant_species_reward_tracks`: 30 dias de rewards por espécie/versão. Broto existente mantém track 1; novas aquisições usam track 2.
+- `20261005173736_myplant_species_collection.sql`: transações, backfill e permissões. Migrations antigas permanecem imutáveis.
+- `plant_collection_config.enabled`: false até API e cliente compatíveis estarem publicados e validados. Detalhes operacionais no relatório desta entrega.
 
-- Cada hold completo registra o volume do copo configurado; soltar antes de 1,5 s cancela sem persistir.
-- O volume selecionado também dirige o feedback visual de água. O servidor continua validando a ação e o progresso diário.
-- Atingir 80% da meta diária libera no máximo um dia de crescimento por `day_key` de São Paulo.
-- `growth_day` vai de 0 a 30; a planta nunca morre nem regride.
-- D0=0, D1=1, D2=2, D3=3, D4=4–9, D5=10–19, D6=20–29 e D7=30+.
-- Níveis conceituais: Semente (0–3), Broto (4–10), Jovem (11–20), Crescida (21–29) e Completa (30).
-- A planta equipada gera até 100 Folhas em 24 horas. A geração é linear, lazy e usa horário do servidor.
-- Rega, renda passiva e rewards são server-authoritative, serializados e idempotentes.
+## Espécies
 
-## Jardim e interação
+| Espécie | Raridade | Folhas/dia | Preço em Folhas |
+| --- | --- | ---: | ---: |
+| Broto Evolyn | Comum | 100 | Inicial |
+| Carvalho | Rara | 140 | 1.800 |
+| Cerejeira | Épica | 200 | 4.500 |
+| Pinheiro Glacial | Lendária | 260 | 10.000 |
+| Jacarandá | Mítica | 330 | 22.000 |
+| Árvore Aurora | Secreta | 400 | 45.000 |
+| Árvore Meia-noite | Épica | 200 | 4.500 |
 
-A cena usa Three.js e React Three Fiber em um chunk carregado sob demanda na rota MyPlant. Uma geração procedural determinística recebe o ID/data de plantio e o `growth_day` (0–30); o crescimento altera altura, galhos e densidade da copa sem rerollar a identidade. A aparência é resolvida por três slots persistidos — árvore, terreno e folhas — e compartilhada por jardim, previews, card de compartilhamento e fallback. A hora `America/Sao_Paulo` escolhe o céu da cena: manhã 05:00–10:59, dia 11:00–16:59, pôr do sol 17:00–18:59 e noite 19:00–04:59.
+Uma instância por espécie e usuário. Apenas uma equipada. A aquisição chega guardada, com cuidado/idade zero. Não há replantio para repetir recompensas. A espécie define produção; cosméticos não alteram taxa.
 
-A cena é apenas visual: rega, `growth_day`, Folhas, boosts e recompensas continuam usando os contratos server-authoritative existentes. Abelinha, borboleta, pólen e Folhas passivas são atores/instâncias da cena; toque e swipe acionam a coleta agrupada existente, enquanto a borboleta também tem um hit-area 3D ampliado e ação DOM acessível com alvo de 44px. A câmera ortográfica reenquadra a árvore; rotação limitada retorna suavemente ao centro ao soltar, o zoom tem limites e o gesto vertical continua rolando a página. Dispositivos compactos usam qualidade e DPR reduzidos. Se WebGL não iniciar ou perder contexto, a página mostra uma árvore DOM de fallback e permite tentar novamente. A animação idle pausa com a aba oculta e respeita `prefers-reduced-motion`.
+## Cuidado, idade e troca
 
-O hold de rega exibe o volume do copo selecionado, gotas, reação e feedback háptico/sonoro. Os sons de água são síntese WebAudio original e respeitam master/SFX; não há asset sonoro externo novo. Folhas passivas são low-poly instanciadas na cena, com a regra **1 folha visual = 5 Folhas reais** (`floor(accrued / 5)`, cap **10** sprites). Variantes verdes são usadas para folhas comuns; douradas ficam reservadas a recompensas especiais. A coleta mantém a RPC existente, rollback visual em falha e voo para a carteira.
+- Hold completo registra o copo configurado; soltar antes cancela. Rega é validada e idempotente no servidor.
+- Primeira rega do dia de São Paulo fixa árvore e meta em `plant_account_care_days`.
+- Aos 80%, conclui cuidado e incrementa `growth_day` uma vez, limitado a 30.
+- Antes da primeira rega, troca livre. Depois, troca bloqueada até 80%; água restante continua vinculada à árvore cuidada hoje, mesmo após trocar.
+- Meta alterada depois da primeira rega vale no dia seguinte.
+- Árvores adultas continuam sendo cuidadas sem dia 31.
+- Idade é tempo equipado, incluindo offline: `active_seconds_total` + intervalo de `active_since`. Guardadas pausam idade e produção, mantendo todo progresso.
+- Antes da troca, materializa renda da anterior; a nova reinicia o checkpoint, sem renda retroativa do período guardado.
+- Rega/boost/colheita enviam árvore + revisão. Seleção obsoleta é rejeitada; retry retorna recibo anterior antes de conferir revisão.
+- Copos, hidratação, lembretes, Boost e quotas permanecem globais da conta.
 
-Compartilhar captura o canvas 3D atual sob demanda para compor o card de compartilhamento. A captura temporária não mantém `preserveDrawingBuffer` ligado nem cria um segundo Canvas; se falhar, o card usa uma imagem de fallback. O enquadramento final e o comportamento real precisam ser confirmados em browser e dispositivo antes da aprovação visual.
+## Renda e rewards
 
-## Crescimento e economia
+Produção lazy pelo relógio do servidor, 100–400 unidades/dia; capacidade do chão 100. Cada unidade tem ID persistido e tom comum/dourado (chance dourada atual: 1%). O rastelo concede uma unidade da moeda correspondente. Boost mantém os multiplicadores e quotas existentes.
 
-`plant_growth_rewards` é a fonte server-authoritative da trilha fixa de 30 dias. Todas as recompensas são somente Folhas ou Folhas Douradas, sem cosméticos ou unlocks. `plant_growth_reward_claims` garante unicidade por planta/dia e por UUID de execução. A RPC resolve o reward no banco e aplica a economia dentro da mesma transação.
+Cada árvore tem uma jornada própria de 30 dias de cuidado. Rewards são resolvidos pela track persistida; claim único por planta/dia. Marcos 10/20/30 colocam presente no jardim, sem crédito adicional ao resgatar o marco. Conteúdo é concedido ao abrir.
 
-## Lembretes
+Bônus de coleção é independente do pool principal e do pity de XP:
 
-As preferências vivem em `user_plant_settings`: opt-in, janela de início/fim, intervalo, copo e meta. O reminder é derivado pelo scheduler existente, aponta para `/myplant` e é suprimido quando os 80% do dia já foram atingidos, quando desativado ou fora dos horários configurados pelo próprio scheduler. Não existe um segundo sistema de notificações.
+| Fonte | Chance do bônus |
+| --- | ---: |
+| Diário / Alimentação / baú normal de nível | 10% |
+| Mega Plant de nível | 35%, uma vez por baú |
+| MyPlant dias 10 e 20 | 20% |
+| Primeiro cuidado concluído do dia | 10% |
+| MyPlant dia 30 | Espécie não possuída/reservada; sem elegível, 1.000 Folhas |
 
-## API
+Os valores efetivos vêm de `plant_collection_config` e são exibidos pela API. Sorteio escolhe raridade elegível, categoria elegível e item uniforme, renormalizando pesos; não existe chance client-side nem anúncios simulados.
 
-- `GET /api/plant/home`
-- `POST /api/plant/water`
-- `POST /api/plant/passive/claim`
-- `GET /api/plant/collection`
-- `PATCH /api/plant/:id/name`
-- `POST /api/plant/reward/claim`
-- `GET /api/plant/settings`
-- `PATCH /api/plant/settings`
+Posse e reservas excluem itens dos novos sorteios. O presente salva item/preço/compensação na criação. Compra antes da abertura converte o item em 25% do preço salvo, sem novo sorteio. Coleção completa sorteia compensação do catálogo. Recibos e gifts antigos não são rerollados.
 
-## Persistência e segurança
+## Presentes no chão e Inventário
 
-V3 permanece em `20260914141228_myplant_vertical_slice.sql`. A migration `20260928232228_myplant_v4_personalization.sql` acrescenta os campos de aparência e falas curtas a `user_plant_settings`, com limites no banco; foi aplicada ao projeto ligado após revisão e dry-run exato. Os campos continuam sendo lidos/escritos pelo backend com `service_role`; skins exigem ownership no servidor. Nenhuma migration histórica foi alterada.
+Seis slots aleatórios persistidos por árvore. Presentes excedentes continuam no Inventário; ao liberar espaço, o mais antigo sem slot ocupa a vaga (desempate por ID). Presentes de árvores guardadas podem ser abertos pelo Inventário ou jornada da árvore, sem ativá-la.
 
-## Personalização e validação
+## Cena e personalização
 
-- `custom_phrases` aceita até cinco textos normalizados com até 56 caracteres, persistidos em `user_plant_settings`; frases padrão são restauráveis.
-- `MyPlantTreeLab` só aparece para `user.role === 'admin'` e altera o dia renderizado localmente, sem alterar crescimento, idade real, hidratação ou recompensas.
-- Validação visual autenticada e screenshots continuam pendentes quando não há navegador/sessão QA disponível. `cap:sync` confirma sincronização dos projetos Android/iOS/Web, não validação em device.
+Cena procedural Three/R3F lazy, com um Canvas. Espécie altera copa, estrutura e cores naturais; casca, terreno, cor das folhas e tema são quatro slots globais independentes. Previews da coleção são SVG estático, sem novos contextos WebGL ou downloads de texturas.
+
+Halloween tem abóboras, Inverno neve e outros temas detalhes estáticos. Céu/vida decorativa continuam acompanhando São Paulo: manhã 05:00–10:59, dia 11:00–16:59, entardecer 17:00–18:59 e noite 19:00–04:59. Vagalumes somente à noite; borboleta coletável segue o servidor.
+
+Movimento pausa com documento oculto, fora do viewport ou ancestral inert e respeita movimento reduzido. Rewards prontos animam somente o círculo. Perda de WebGL mostra fallback; captura para compartilhar não cria segundo Canvas. Áudios/imagens/Lottie existentes preservados.
+
+## API e segurança
+
+Rotas autenticadas `/api/plant`:
+
+- `GET /home|collection|catalog|settings`
+- `GET /:id/journey`
+- `POST /species/:key/purchase` e `/cosmetics/:key/purchase`
+- `POST /:id/activate`
+- `POST /water|passive/claim|passive/harvest|reward/claim`
+- `POST /gifts/:id/claim` e `/boost/:action`
+- `PATCH /:id/name` e `/settings`
+
+Tabelas/RPCs novas são service-only, RLS sem políticas permissivas e sem grants anon/authenticated. Preço, quantidade, ownership, revisão, RNG e saldo são resolvidos no backend/banco. Operações econômicas têm lock do perfil e recibos persistidos; nenhuma secret no cliente.
+
+## Validação
+
+Testes SQL via PostgreSQL local/PGlite usam as funções reais de economia e pity e verificam rollback/idempotência. Não cobrem concorrência entre conexões reais. Navegador local usa componentes reais com dados sintéticos; não equivale a teste em Android/iOS físico. Gates e rollout estão em `MYPLANT_COLLECTION_DELIVERY_2026-10-05.md`.

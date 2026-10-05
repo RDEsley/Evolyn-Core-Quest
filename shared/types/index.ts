@@ -543,7 +543,7 @@ export interface CosmeticDefinition {
   id: string;
   kind: CosmeticKind;
   /** Slot visual da MyPlant; ausente para cosméticos de perfil, áudio e celebração. */
-  myplant_slot?: 'tree' | 'ground' | 'leaves';
+  myplant_slot?: 'tree' | 'ground' | 'leaves' | 'theme';
   nome: string;
   descricao: string;
   icon: AchievementIcon;

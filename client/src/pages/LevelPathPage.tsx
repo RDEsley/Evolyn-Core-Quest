@@ -1,3 +1,4 @@
+import { GardenBonusRewards } from '@/features/myplant/GardenBonusRewards';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -330,6 +331,7 @@ function ClaimSummary({
                 </section>
               </div>
             ) : null}
+            <GardenBonusRewards rewards={result.rewards.flatMap(reward => reward.bonus_rewards ?? [])} />
             <div className="level-claim-card__rewards">
               {(summary.xp ?? 0) > 0 && (
                 <p>

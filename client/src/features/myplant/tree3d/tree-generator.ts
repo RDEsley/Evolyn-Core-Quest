@@ -1,3 +1,4 @@
+import type { GardenSpeciesKey } from '@shared/myplant-catalog';
 import { resolvePlantTreeGrowth } from './tree-growth-model';
 import type {
   ProceduralTreeModel,
@@ -140,13 +141,21 @@ function makeLeaves(seed: string, clusters: TreeCanopyCluster[], progress: numbe
   return leaves;
 }
 
-export function generatePlantTree(seed: string, growthDay: number | undefined, stage: PlantStage): ProceduralTreeModel {
+export function generatePlantTree(seed: string, growthDay: number | undefined, stage: PlantStage, species: GardenSpeciesKey = 'sprout_01'): ProceduralTreeModel {
   const growth = resolvePlantTreeGrowth(growthDay, stage);
   const random = seededRandom(`${seed}:trunk`);
   const leanStrength = 0.35 + growth.progress * 0.65;
-  const leanX = (random() - 0.5) * 0.18 * leanStrength;
+  const leanX = (random() - 0.5) * (species === 'midnight_01' ? 0.5 : 0.18) * leanStrength;
   const leanZ = (random() - 0.5) * 0.16 * leanStrength;
   const canopy = makeClusters(seed, growth.height, growth.day, leanX, leanZ);
+  if (growth.day >= 3) {
+    const width = species === 'oak_01' ? 1.18 : species === 'cherry_01' ? 1.12 : species === 'jacaranda_01' ? 1.2 : species === 'glacial_pine_01' ? 0.48 : species === 'aurora_01' ? 0.88 : 1;
+    for (const [index, cluster] of canopy.entries()) {
+      const y = species === 'glacial_pine_01' ? growth.height * (0.96 - index * 0.038) : cluster.center[1];
+      cluster.center = [cluster.center[0] * width, y, cluster.center[2] * width];
+      cluster.radius *= species === 'oak_01' ? 1.12 : species === 'glacial_pine_01' ? 0.72 + index * 0.06 : species === 'cherry_01' ? 1.04 : 1;
+    }
+  }
   const trunk = makeTrunk(growth.height, leanX, leanZ, growth.progress, canopy[0]!);
 
   return {

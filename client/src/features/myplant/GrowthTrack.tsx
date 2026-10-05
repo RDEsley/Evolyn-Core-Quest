@@ -1,3 +1,5 @@
+import './garden-collection.css';
+import { useEffect, useRef } from 'react';
 import { Check, Gift, LockKeyhole } from 'lucide-react';
 import { isPlantGrowthGiftMilestone, type PlantGrowthReward } from '@shared/myplant';
 import { GameLeafIcon, GoldenLeafIcon } from '@/components/ui/CurrencyIcon';
@@ -18,13 +20,24 @@ interface Props {
 }
 
 export function GrowthTrack({ growthDay, plantAgeLabel, rewards, claimingDay, onClaim, onOpenGift }: Props) {
+  const trackRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const track = trackRef.current;
+    if (!track) return;
+    let visible = true;
+    const sync = () => { track.dataset.motion = visible && document.visibilityState !== 'hidden' ? 'active' : 'paused'; };
+    const observer = typeof IntersectionObserver === 'undefined' ? null : new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; sync(); });
+    observer?.observe(track);
+    document.addEventListener('visibilitychange', sync); sync();
+    return () => { observer?.disconnect(); document.removeEventListener('visibilitychange', sync); };
+  }, []);
   const reduceMotion = useReducedMotion();
   const hasAvailableGiftMilestone = rewards.some((reward) =>
     isPlantGrowthGiftMilestone(reward.day) && (reward.status === 'claimable' || reward.status === 'gift_pending'),
   );
   const giftAnimation = useLottieAsset(GIFT_LOTTIE_URL, !reduceMotion && hasAvailableGiftMilestone);
   return (
-    <section className="myplant-panel myplant-growth-panel" aria-labelledby="growth-track-title">
+    <section ref={trackRef} className="myplant-panel myplant-growth-panel" aria-labelledby="growth-track-title">
       <header>
         <div><span>Jornada de crescimento</span><h2 id="growth-track-title">30 dias de cuidado</h2></div>
         <div className="myplant-growth-panel__progress">

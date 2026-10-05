@@ -1,3 +1,4 @@
+import { GIFT_GROUND_POSITIONS } from './gift-ground-layout';
 import { describe, expect, it } from 'vitest';
 import { buildPassiveLeaves } from './pending-leaf-layout';
 
@@ -49,7 +50,7 @@ describe('buildPassiveLeaves', () => {
       expect(Math.abs(x)).toBeLessThan(1.59);
       expect(Math.abs(z)).toBeLessThan(0.88);
       expect(Math.hypot(x, z)).toBeGreaterThan(0.33);
-      expect(Math.hypot(x - 1.08, z - 0.68)).toBeGreaterThan(0.34);
+      for (const point of GIFT_GROUND_POSITIONS) expect(Math.hypot(x - point[0], z - point[2])).toBeGreaterThanOrEqual(0.30);
     }
     if (count >= 20) {
       const xs = visuals.map(({ position }) => position[0]);

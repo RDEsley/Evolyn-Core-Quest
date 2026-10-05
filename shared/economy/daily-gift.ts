@@ -36,6 +36,7 @@ export const DAILY_GIFT_BANDS: ReadonlyArray<{ type: DailyGiftRewardType; endBp:
 ];
 
 export interface DailyGiftRewardPayload {
+  bonus_rewards?: import('../myplant-catalog.js').GardenBonusReward[];
   type: DailyGiftRewardType;
   xp?: number;
   leaves?: number;

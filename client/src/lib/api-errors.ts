@@ -3,6 +3,7 @@ export type ApiErrorCode = 'NETWORK' | 'TIMEOUT' | 'HTTP' | 'UNKNOWN';
 export class ApiError extends Error {
   readonly code: ApiErrorCode;
   readonly status?: number;
+  domainCode?: string;
 
   constructor(message: string, code: ApiErrorCode, status?: number) {
     super(message);

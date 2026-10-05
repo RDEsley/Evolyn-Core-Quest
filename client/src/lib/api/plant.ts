@@ -11,6 +11,7 @@ import type {
   PlantWaterResult,
   PlantBoostState,
 } from '@shared/myplant';
+import type { GardenCatalogSnapshot } from '@shared/myplant-catalog';
 import { PLANT_WATER_DOSE_ML } from '@shared/myplant';
 import { fetchJson } from './client';
 import {
@@ -25,6 +26,19 @@ export async function getMyPlantHome(): Promise<PlantHomeSnapshot> {
 
 export function getMyPlantCollection(): Promise<PlantCollectionSnapshot> {
   return fetchJson('/plant/collection');
+}
+
+export type PlantActiveTarget = { plant_id: string; active_revision: number };
+export const activePlantTarget = (snapshot: PlantHomeSnapshot): PlantActiveTarget | undefined =>
+  snapshot.active_revision === undefined ? undefined : { plant_id: snapshot.plant_id, active_revision: snapshot.active_revision };
+export const getMyPlantCatalog = () => fetchJson<GardenCatalogSnapshot>('/plant/catalog');
+export const getMyPlantJourney = (id: string) => fetchJson<{ plant_id: string; display_name?: string; growth_day: number; rewards: PlantHomeSnapshot['rewards']; pending_gifts: PlantHomeSnapshot['pending_gifts'] }>(`/plant/${encodeURIComponent(id)}/journey`);
+export const activateMyPlantSpecies = (id: string, revision: number, key: string) => fetchJson<{ snapshot: PlantHomeSnapshot }>(`/plant/${encodeURIComponent(id)}/activate`, { method: 'POST', body: JSON.stringify({ active_revision: revision, idempotency_key: key }) }).then(plantChanged);
+export const purchaseMyPlantItem = (id: string, species: boolean, key: string) => fetchJson<{ user: IUserDocument }>(`/plant/${species ? 'species' : 'cosmetics'}/${encodeURIComponent(id)}/purchase`, { method: 'POST', body: JSON.stringify({ idempotency_key: key }) });
+
+function plantChanged<T>(result: T): T {
+  window.dispatchEvent(new Event('evolyn:myplant-reminders-updated'));
+  return result;
 }
 
 export function renameMyPlant(plantId: string, name: string): Promise<{ name: string }> {
@@ -65,7 +79,7 @@ export function updateMyPlantSettings(patch: Partial<Omit<PlantSettings, 'custom
   return fetchJson('/plant/settings', { method: 'PATCH', body: JSON.stringify(patch) });
 }
 
-export function claimMyPlantGrowthReward(day: number, idempotencyKey: string): Promise<
+export function claimMyPlantGrowthReward(day: number, idempotencyKey: string, plantId?: string): Promise<
   PlantRewardClaimResult & {
     user: IUserDocument;
     wallet_events: Array<{
@@ -86,7 +100,7 @@ export function claimMyPlantGrowthReward(day: number, idempotencyKey: string): P
     }>;
   }>('/plant/reward/claim', {
     method: 'POST',
-    body: JSON.stringify({ day, idempotency_key: idempotencyKey }),
+    body: JSON.stringify({ day, plant_id: plantId, idempotency_key: idempotencyKey }),
   }).then(normalizePlantSnapshotResult);
 }
 
@@ -118,14 +132,15 @@ export function claimMyPlantGift(giftId: string, idempotencyKey: string): Promis
 export function waterMyPlant(
   idempotencyKey: string,
   amountMl = PLANT_WATER_DOSE_ML,
+  target?: PlantActiveTarget,
 ): Promise<PlantWaterResult> {
   return fetchJson<PlantWaterResult>('/plant/water', {
     method: 'POST',
-    body: JSON.stringify({ amount_ml: amountMl, idempotency_key: idempotencyKey }),
-  }).then(normalizeOptionalPlantSnapshotResult);
+    body: JSON.stringify({ amount_ml: amountMl, idempotency_key: idempotencyKey, ...target }),
+  }).then(normalizeOptionalPlantSnapshotResult).then(plantChanged);
 }
 
-export function claimMyPlantPassive(idempotencyKey: string): Promise<
+export function claimMyPlantPassive(idempotencyKey: string, target?: PlantActiveTarget): Promise<
   PlantPassiveClaimResult & {
     user: IUserDocument;
     golden_leaves: number;
@@ -148,11 +163,11 @@ export function claimMyPlantPassive(idempotencyKey: string): Promise<
     }>;
   }>('/plant/passive/claim', {
     method: 'POST',
-    body: JSON.stringify({ idempotency_key: idempotencyKey }),
+    body: JSON.stringify({ idempotency_key: idempotencyKey, ...target }),
   }).then(normalizePlantSnapshotResult);
 }
 
-export function harvestMyPlantLeaves(leafIds: string[], idempotencyKey: string): Promise<
+export function harvestMyPlantLeaves(leafIds: string[], idempotencyKey: string, target?: PlantActiveTarget): Promise<
   PlantPassiveHarvestResult & {
     user: IUserDocument;
     wallet_event: Array<{
@@ -173,15 +188,15 @@ export function harvestMyPlantLeaves(leafIds: string[], idempotencyKey: string):
     }>;
   }>('/plant/passive/harvest', {
     method: 'POST',
-    body: JSON.stringify({ leaf_ids: leafIds, idempotency_key: idempotencyKey }),
+    body: JSON.stringify({ leaf_ids: leafIds, idempotency_key: idempotencyKey, ...target }),
   }).then(normalizePlantSnapshotResult);
 }
 
-export function activateMyPlantBoost(action: 'free' | 'butterfly', idempotencyKey: string): Promise<Pick<PlantBoostState, 'active' | 'boost_until' | 'multiplier' | 'free_used_today' | 'rewarded_ads_used' | 'rewarded_ads_remaining' | 'butterfly_available' | 'butterfly_next_check_at'> & {
+export function activateMyPlantBoost(action: 'free' | 'butterfly', idempotencyKey: string, target?: PlantActiveTarget): Promise<Pick<PlantBoostState, 'active' | 'boost_until' | 'multiplier' | 'free_used_today' | 'rewarded_ads_used' | 'rewarded_ads_remaining' | 'butterfly_available' | 'butterfly_next_check_at'> & {
   status: 'activated' | 'already_active' | 'free_already_used' | 'butterfly_unavailable' | 'already_applied';
 }> {
   return fetchJson(`/plant/boost/${action}`, {
     method: 'POST',
-    body: JSON.stringify({ idempotency_key: idempotencyKey }),
+    body: JSON.stringify({ idempotency_key: idempotencyKey, ...target }),
   });
 }

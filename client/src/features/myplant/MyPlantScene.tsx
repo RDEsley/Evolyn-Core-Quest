@@ -1,3 +1,4 @@
+import type { GardenSpeciesKey } from '@shared/myplant-catalog';
 import { Suspense, useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { lazyWithRecovery } from '@/lib/lazy-with-recovery';
 import { observeInertAncestors } from '@/lib/observe-inert-ancestors';
@@ -9,6 +10,7 @@ import { RakeIcon } from './RakeIcon';
 const MyPlantWorld = lazyWithRecovery<MyPlantWorldProps>('MyPlantWorld', () => import('./tree3d/MyPlantWorld').then((module) => ({ default: module.MyPlantWorld })));
 
 interface Props {
+  species?: GardenSpeciesKey;
   stage: PlantStage;
   growthDay?: number;
   seed?: string;
@@ -44,6 +46,7 @@ interface Props {
 }
 
 export function MyPlantScene({
+  species = 'sprout_01',
   stage,
   growthDay,
   seed,
@@ -158,6 +161,7 @@ export function MyPlantScene({
     >
       <Suspense fallback={null}>
         <MyPlantWorld
+          species={species}
           stage={stage}
           growthDay={growthDay}
           seed={seed}

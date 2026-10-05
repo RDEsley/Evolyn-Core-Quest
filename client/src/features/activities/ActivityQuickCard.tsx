@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Archive, Check, Info } from 'lucide-react';
-import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'framer-motion';
+import { animate, motion, useDragControls, useMotionValue, useReducedMotion, useTransform } from 'framer-motion';
 import { ACHIEVEMENT_ICON_COMPONENTS } from '@/components/gamification/achievement-icons';
 import { actionHaptic } from '@/lib/platform/native-runtime';
 import { playClick } from '@/lib/sounds';
 import { markActivitySwipeHintDone, shouldPlayActivitySwipeHint } from '@/lib/activity-swipe-hint';
 import type { AchievementIcon } from '@/types';
-import type { ActivityOccurrence } from '@shared/activities';
+import { occurrenceListKey, type ActivityOccurrence } from '@shared/activities';
+import { activitySwipeAction, activitySwipeThreshold } from './activity-swipe';
 import { captureXpOrigin, type XpEarnedOriginRect } from '@/lib/xp-orbs';
 import {
   acquireActivityCompletionLock,
@@ -76,13 +77,27 @@ export function ActivityQuickCard({
   const lockTimerRef = useRef<number | null>(null);
   const heldLock = useRef(false);
   const sawBusyForComplete = useRef(false);
-  const occurrenceKey = `${occurrence.activity_id}:${occurrence.occurrence_key}`;
+  const occurrenceKey = occurrenceListKey(occurrence);
+  const dragControls = useDragControls();
+  const gesture = useRef<{ event: PointerEvent; x: number; y: number; intent: 'x' | 'y' | null } | null>(null);
 
   const x = useMotionValue(0);
-  const completeOpacity = useTransform(x, [0, 56, 110], [0, 0.55, 1]);
-  const completeShift = useTransform(x, [0, 56, 110], [10, 4, 0]);
-  const archiveOpacity = useTransform(x, [0, -56, -110], [0, 0.55, 1]);
-  const archiveShift = useTransform(x, [0, -56, -110], [-10, -4, 0]);
+  const threshold = useMotionValue(80);
+  const completeOpacity = useTransform(() => Math.min(1, Math.max(0, x.get() / threshold.get())));
+  const archiveOpacity = useTransform(() => Math.min(1, Math.max(0, -x.get() / threshold.get())));
+  const completeShift = useTransform(completeOpacity, [0, 1], [10, 0]);
+  const archiveShift = useTransform(archiveOpacity, [0, 1], [-10, 0]);
+  const [swipeReady, setSwipeReady] = useState(false);
+
+  useEffect(() => {
+    const element = containerRef.current;
+    if (!element) return;
+    const measure = () => threshold.set(activitySwipeThreshold(element.offsetWidth || 320));
+    measure();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    observer?.observe(element);
+    return () => observer?.disconnect();
+  }, [threshold]);
 
   const blocked = Boolean(completionLocked || interactionLocked);
   const canSwipe = !done && !busy && !exiting && !blocked && phase === 'idle';
@@ -257,7 +272,7 @@ export function ActivityQuickCard({
           >
             <motion.span style={{ x: completeShift }} className="activity-quick-card__reveal-inner">
               <Check size={20} strokeWidth={3} />
-              <span>Concluir</span>
+              <span>{swipeReady ? 'Solte para concluir' : 'Concluir'}</span>
             </motion.span>
           </motion.div>
           <motion.div
@@ -277,25 +292,48 @@ export function ActivityQuickCard({
         className="activity-quick-card__surface"
         style={{ x }}
         drag={canSwipe ? 'x' : false}
-        dragDirectionLock
+        dragControls={dragControls}
+        dragListener={false}
         dragConstraints={{ left: -140, right: 140 }}
         dragElastic={0.22}
-        onPointerDown={() => {
+        onPointerDown={(event) => {
           userInterrupted.current = true;
+          if (canSwipe && event.isPrimary !== false) gesture.current = {
+            event: event.nativeEvent, x: event.clientX, y: event.clientY, intent: null,
+          };
+        }}
+        onPointerMove={(event) => {
+          const current = gesture.current;
+          if (!canSwipe || !current || current.intent) return;
+          const dx = Math.abs(event.clientX - current.x);
+          const dy = Math.abs(event.clientY - current.y);
+          if (Math.max(dx, dy) < 10) return;
+          if (dx >= dy * 1.25) {
+            current.intent = 'x';
+            dragControls.start(current.event);
+          } else if (dy > dx) current.intent = 'y';
+        }}
+        onPointerCancel={() => {
+          gesture.current = null;
+          setSwipeReady(false);
+          void animate(x, 0, { type: 'spring', stiffness: 480, damping: 34 });
         }}
         onDragStart={() => {
           userInterrupted.current = true;
           suppressDetails(occurrenceKey);
         }}
-        onDragEnd={(_event, info) => {
+        onDrag={(_event, info) => setSwipeReady(info.offset.x >= threshold.get())}
+        onDragEnd={(event, info) => {
+          gesture.current = null;
+          setSwipeReady(false);
           const width = containerRef.current?.offsetWidth ?? 320;
-          const completeOk = info.offset.x > width * 0.38 || (info.velocity.x > 520 && info.offset.x > width * 0.18);
-          const archiveOk = info.offset.x < -width * 0.38 || (info.velocity.x < -520 && info.offset.x < -width * 0.18);
-          if (completeOk) {
+          const action = activitySwipeAction({ width, x: info.offset.x, y: info.offset.y,
+            velocity: info.velocity.x, cancelled: event.type === 'pointercancel' });
+          if (action === 'complete') {
             commitComplete(checkRef.current ?? containerRef.current);
             return;
           }
-          if (archiveOk) {
+          if (action === 'archive') {
             commitArchive();
             return;
           }

@@ -52,6 +52,7 @@ export interface MegaPlantPack {
 }
 
 export interface LevelRewardDefinition {
+  bonus_rewards?: import('../myplant-catalog.js').GardenBonusReward[];
   level: number;
   trackVersion: typeof LEVEL_REWARD_TRACK_VERSION;
   /** Free nos ímpares, anúncio nos pares; identificadores e receipts V1 preservados. */

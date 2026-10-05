@@ -144,9 +144,11 @@ export function MyPlantButterflyActor({
 }
 
 export function MyPlantGiftActor({
-  onScreenPositionChange,
+  giftId, position, onScreenPositionChange,
 }: {
-  onScreenPositionChange?: (point: { x: number; y: number } | null) => void;
+  giftId: string;
+  position: readonly [number, number, number];
+  onScreenPositionChange?: (giftId: string, point: { x: number; y: number } | null) => void;
 }) {
   const groupRef = useRef<Group>(null);
   const projected = useMemo(() => new Vector3(), []);
@@ -155,8 +157,8 @@ export function MyPlantGiftActor({
 
   useEffect(() => () => {
     lastPosition.current = null;
-    onScreenPositionChange?.(null);
-  }, [onScreenPositionChange]);
+    onScreenPositionChange?.(giftId, null);
+  }, [giftId, onScreenPositionChange]);
 
   useFrame(({ camera, size }) => {
     const group = groupRef.current;
@@ -167,19 +169,19 @@ export function MyPlantGiftActor({
     if (!position) {
       if (lastPosition.current) {
         lastPosition.current = null;
-        onScreenPositionChange?.(null);
+        onScreenPositionChange?.(giftId, null);
       }
       return;
     }
     const previous = lastPosition.current;
     if (!previous || Math.abs(position.x - previous.x) > 1.5 || Math.abs(position.y - previous.y) > 1.5) {
       lastPosition.current = position;
-      onScreenPositionChange?.(position);
+      onScreenPositionChange?.(giftId, position);
     }
   });
 
   return (
-    <group ref={groupRef} position={[1.08, 0.24, 0.68]} rotation={[0, -0.22, 0]}>
+    <group ref={groupRef} position={position} rotation={[0, -0.22, 0]}>
       <mesh position={[0, 0.16, 0]} castShadow>
         <boxGeometry args={[0.32, 0.28, 0.29]} />
         <meshStandardMaterial color="#f4d982" flatShading roughness={0.76} />

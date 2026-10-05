@@ -13,17 +13,19 @@ const mocks = vi.hoisted(() => ({
   water: vi.fn(),
   claimReward: vi.fn(),
   claimGift: vi.fn(),
+  updateSettings: vi.fn(),
   applyUser: vi.fn(),
   userId: 'synthetic-qa',
   userRole: 'member' as 'member' | 'admin',
 }));
 
-vi.mock('@/lib/api/plant', () => ({
+vi.mock('@/lib/api/plant', async importOriginal => ({
+  ...await importOriginal<typeof import('@/lib/api/plant')>(),
   claimMyPlantGrowthReward: mocks.claimReward,
   claimMyPlantGift: mocks.claimGift,
   getMyPlantHome: mocks.getHome,
   harvestMyPlantLeaves: vi.fn(),
-  updateMyPlantSettings: vi.fn(),
+  updateMyPlantSettings: mocks.updateSettings,
   activateMyPlantBoost: vi.fn(),
   waterMyPlant: mocks.water,
 }));
@@ -39,7 +41,7 @@ vi.mock('@shared/utils/idempotency', () => ({
 vi.mock('@/features/myplant/MyPlantGarden', async () => {
   const { useEffect } = await import('react');
   return { MyPlantGarden: (props: {
-    snapshot: { today: { water_ml: number }; pending_gifts: Array<{ id: string }> };
+    snapshot: { today: { water_ml: number; goal_ml: number }; pending_gifts: Array<{ id: string }> };
     feedbacks: Array<{ id: string; text: string }>;
     isAdmin: boolean;
     onAdminPreviewModeChange: (active: boolean) => void;
@@ -53,6 +55,7 @@ vi.mock('@/features/myplant/MyPlantGarden', async () => {
     return (
     <section>
       <output data-testid="water-ml">{props.snapshot.today.water_ml}</output>
+      <output data-testid="water-goal">{props.snapshot.today.goal_ml}</output>
       <output data-testid="feedbacks">{props.feedbacks.map((item) => item.text).join('|')}</output>
       <button type="button" onClick={() => void props.onWater(500)}>Regar 500 ml QA</button>
       {props.snapshot.pending_gifts[0] ? (
@@ -84,7 +87,7 @@ vi.mock('@/features/myplant/GrowthTrack', () => ({
   ),
 }));
 vi.mock('@/features/myplant/MyPlantReminderPanel', () => ({
-  MyPlantReminderPanel: ({ id }: { id?: string }) => <section id={id} data-testid="hydration-panel" />,
+  MyPlantReminderPanel: ({ id, onChange }: { id?: string; onChange: (patch: { daily_water_goal_ml: number }) => void }) => <section id={id} data-testid="hydration-panel"><button onClick={() => onChange({ daily_water_goal_ml: 1000 })}>Meta 1000 QA</button></section>,
 }));
 vi.mock('@/features/myplant/MyPlantMusicContext', () => ({
   useMyPlantMusicContext: () => ({ muted: true, available: false, blocked: false, toggle: vi.fn() }),
@@ -178,6 +181,19 @@ describe('MyPlantPage watering notification', () => {
     mocks.userRole = 'member';
     localStorage.clear();
   });
+  it('keeps the bound goal after changing hydration settings mid-day', async () => {
+    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: vi.fn() });
+    const snapshot = makeSnapshot(500);
+    mocks.getHome.mockResolvedValue(snapshot);
+    mocks.updateSettings.mockResolvedValue({ ...snapshot.settings, daily_water_goal_ml: 1000 });
+    render(<MemoryRouter><MyPlantPage /></MemoryRouter>);
+    await screen.findByTestId('water-goal');
+    fireEvent.click(await screen.findByRole('button', { name: /Hidratação/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Meta 1000 QA' }));
+    await waitFor(() => expect(mocks.updateSettings).toHaveBeenCalledWith({ daily_water_goal_ml: 1000 }));
+    fireEvent.click(screen.getByRole('button', { name: 'Cuidar' }));
+    expect(screen.getByTestId('water-goal')).toHaveTextContent('2000');
+  });
 
   it('keeps the route loader visible while the server refresh is pending instead of showing cached game state', () => {
     localStorage.setItem(getMyPlantSnapshotCacheKey('synthetic-qa'), JSON.stringify(makeSnapshot(750)));
@@ -187,6 +203,20 @@ describe('MyPlantPage watering notification', () => {
 
     expect(screen.getByText('Carregando')).toBeInTheDocument();
     expect(screen.queryByTestId('water-ml')).not.toBeInTheDocument();
+  });
+  it('does not apply a delayed growth receipt to a different account', async () => {
+    const claimable: PlantGrowthReward = { day: 1, leaves: 8, golden_leaves: 0, status: 'claimable' };
+    const first = makeSnapshot(500, [], [claimable]);
+    mocks.getHome.mockResolvedValue(first);
+    let resolve!: (value: unknown) => void;
+    mocks.claimReward.mockReturnValue(new Promise(done => { resolve = done; }));
+    const page = render(<MemoryRouter><MyPlantPage /></MemoryRouter>);
+    fireEvent.click(await screen.findByRole('button', { name: 'Claim growth day 1' }));
+    mocks.userId = 'other-account'; mocks.getHome.mockResolvedValue(makeSnapshot(0));
+    page.rerender(<MemoryRouter><MyPlantPage /></MemoryRouter>);
+    await act(async () => { resolve({ status: 'claimed', snapshot: first, user: { id: 'synthetic-qa' }, reward: claimable, wallet_events: [] }); });
+    expect(mocks.applyUser).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.getByTestId('water-ml')).toHaveTextContent('0'));
   });
 
   it('uses a compatible cached snapshot only after the server refresh fails', async () => {
@@ -258,7 +288,7 @@ describe('MyPlantPage watering notification', () => {
     render(<MemoryRouter><MyPlantPage /></MemoryRouter>);
     expect(leafFlights).not.toHaveBeenCalled();
     fireEvent.click(await screen.findByRole('button', { name: 'Claim growth day 9' }));
-    await waitFor(() => expect(mocks.claimReward).toHaveBeenCalledWith(9, expect.any(String)));
+    await waitFor(() => expect(mocks.claimReward).toHaveBeenCalledWith(9, expect.any(String), 'plant-qa'));
 
     expect(leafFlights).toHaveBeenCalledOnce();
     expect((leafFlights.mock.calls[0]?.[0] as CustomEvent).detail).toMatchObject({ amount: 23, tone: 'leaf' });
@@ -287,7 +317,7 @@ describe('MyPlantPage watering notification', () => {
 
     render(<MemoryRouter><MyPlantPage /></MemoryRouter>);
     fireEvent.click(await screen.findByRole('button', { name: 'Claim growth day 11' }));
-    await waitFor(() => expect(mocks.claimReward).toHaveBeenCalledWith(11, expect.any(String)));
+    await waitFor(() => expect(mocks.claimReward).toHaveBeenCalledWith(11, expect.any(String), 'plant-qa'));
 
     expect(leafFlights).not.toHaveBeenCalled();
     expect(walletUpdates).not.toHaveBeenCalled();
@@ -380,6 +410,7 @@ describe('MyPlantPage watering notification', () => {
     expect(mocks.water).toHaveBeenCalledWith(
       '00000000-0000-4000-8000-000000000001',
       250,
+      undefined,
     );
     expect(screen.getByTestId('feedbacks')).toHaveTextContent('+250 ml');
     expect(screen.getByTestId('feedbacks')).not.toHaveTextContent('Não foi possível confirmar a rega');
@@ -403,7 +434,7 @@ describe('MyPlantPage watering notification', () => {
     fireEvent.click(waterButton);
 
     await waitFor(() => expect(screen.getByTestId('water-ml')).toHaveTextContent('500'));
-    expect(mocks.water).toHaveBeenCalledExactlyOnceWith(expect.any(String), 500);
+    expect(mocks.water).toHaveBeenCalledExactlyOnceWith(expect.any(String), 500, undefined);
     expect(screen.getByTestId('feedbacks')).toHaveTextContent(/^\+500 ml$/);
   });
 

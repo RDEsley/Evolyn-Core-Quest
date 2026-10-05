@@ -161,6 +161,7 @@ export function MyPlantReminderPanel({
         </fieldset>
         : null}
 
+        <p className="myplant-settings__hint">Depois da primeira rega, alterações da meta valem a partir do próximo dia.</p>
         <output className="myplant-settings__status" aria-live="polite">{saving ? 'Salvando…' : 'Alterações salvas automaticamente'}</output>
       </div>
     </section>

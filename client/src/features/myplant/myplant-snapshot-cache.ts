@@ -1,6 +1,6 @@
 import type { PlantHomeSnapshot } from '@shared/myplant';
 
-export const MYPLANT_SNAPSHOT_CACHE_VERSION = 3;
+export const MYPLANT_SNAPSHOT_CACHE_VERSION = 4;
 
 export function getMyPlantSnapshotCacheKey(userId: string | null | undefined): string {
   return `evolyn:myplant:snapshot:v${MYPLANT_SNAPSHOT_CACHE_VERSION}:${userId ?? 'anonymous'}`;

@@ -1,3 +1,5 @@
+import { GARDEN_ITEM_BY_ID, GARDEN_RARITY_LABELS } from '@shared/myplant-catalog';
+import { GardenItemPreview } from './GardenItemPreview';
 import { useEffect, useState } from 'react';
 import { Gift, PackageOpen, Snowflake, X, Zap } from 'lucide-react';
 import type { PlantGiftKind, PlantGiftReward } from '@shared/myplant';
@@ -21,6 +23,7 @@ function getRewardLabel(reward: PlantGiftReward): string {
 }
 
 function getRewardIcon(reward: PlantGiftReward, size: number) {
+  if ((reward.type === 'plant_species' || reward.type === 'plant_cosmetic') && GARDEN_ITEM_BY_ID[reward.item_id]) return <GardenItemPreview item={GARDEN_ITEM_BY_ID[reward.item_id]} size={size} />;
   if (reward.type === 'leaves') return <GameLeafIcon size={size} aria-hidden />;
   if (reward.type === 'golden_leaves') return <GoldenLeafIcon size={size} aria-hidden />;
   if (reward.type === 'xp') return <Zap size={size} aria-hidden />;
@@ -37,6 +40,8 @@ function GiftRewardCard({ reward }: { reward: PlantGiftReward }) {
       <i>{getRewardIcon(reward, 34)}</i>
       <strong>{quantity}</strong>
       <small>{label}</small>
+      {'rarity' in reward && reward.rarity ? <small>{GARDEN_RARITY_LABELS[reward.rarity]}</small> : null}
+      {reward.type === 'leaves' && reward.compensated ? <small>Compensação</small> : null}
     </span>
   );
 }

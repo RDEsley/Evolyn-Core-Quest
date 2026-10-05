@@ -1,3 +1,4 @@
+import { GIFT_GROUND_POSITIONS } from './gift-ground-layout';
 import type { PlantPendingLeaf } from '@shared/myplant';
 import type { TreePoint } from './tree3d/tree3d.types';
 
@@ -41,7 +42,7 @@ export function buildPassiveLeaves(seed: string, pendingLeaves: PlantPendingLeaf
       const candidate = { x: Math.cos(angle) * radius, z: Math.sin(angle) * radius * 0.53 };
       if (Math.abs(candidate.x) > 1.58 || Math.abs(candidate.z) > 0.87) continue;
       if (Math.hypot(candidate.x, candidate.z) < 0.34) continue;
-      if (Math.hypot(candidate.x - 1.08, candidate.z - 0.68) < 0.35) continue;
+      if (GIFT_GROUND_POSITIONS.some(point => Math.hypot(candidate.x - point[0], candidate.z - point[2]) < 0.30)) continue;
       const clearance = placed.reduce((nearest, point) => Math.min(nearest, Math.hypot(candidate.x - point.x, candidate.z - point.z)), Infinity);
       if (clearance > bestClearance) {
         chosen = candidate;

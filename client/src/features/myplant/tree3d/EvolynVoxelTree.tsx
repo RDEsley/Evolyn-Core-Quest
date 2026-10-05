@@ -8,14 +8,14 @@ import type { MyPlantWorldProps, TreeBranchSegment, TreePalette } from './tree3d
 
 const NO_BRANCHES: readonly TreeBranchSegment[] = [];
 
-interface Props extends Pick<MyPlantWorldProps, 'stage' | 'growthDay' | 'seed' | 'reaction' | 'waterProgress' | 'animated'> {
+interface Props extends Pick<MyPlantWorldProps, 'species' | 'stage' | 'growthDay' | 'seed' | 'reaction' | 'waterProgress' | 'animated'> {
   palette: TreePalette;
   quality: 'low' | 'medium' | 'high';
 }
 
-export function EvolynVoxelTree({ stage, growthDay, seed = 'evolyn', reaction, waterProgress, animated, palette, quality }: Props) {
+export function EvolynVoxelTree({ species = 'sprout_01', stage, growthDay, seed = 'evolyn', reaction, waterProgress, animated, palette, quality }: Props) {
   const canopyRef = useRef<Group>(null);
-  const model = useMemo(() => generatePlantTree(seed, growthDay, stage), [growthDay, seed, stage]);
+  const model = useMemo(() => generatePlantTree(seed, growthDay, stage, species), [growthDay, seed, stage, species]);
   const sprouting = model.growth.day < 3;
   const stemColors = useMemo(() => sprouting ? [palette.leaves[1]] : palette.bark, [palette.bark, palette.leaves, sprouting]);
   const pivot = model.growth.height * 0.62;
@@ -60,7 +60,7 @@ export function EvolynVoxelTree({ stage, growthDay, seed = 'evolyn', reaction, w
         <group scale={palette.canopyVariant === 'broad' ? [1.08, 0.94, 1.08] : [1, 1, 1]}>
           <group position={[0, -pivot, 0]}>
             <VoxelTrunk trunk={NO_BRANCHES} branches={model.branches} colors={palette.bark} />
-            <VoxelCanopy leaves={model.leaves} clusters={model.canopy} colors={palette.leaves} quality={quality} sprouting={sprouting} />
+            <VoxelCanopy leaves={model.leaves} clusters={model.canopy} colors={palette.leaves} quality={quality} sprouting={sprouting} pine={species === 'glacial_pine_01'} blossoms={species === 'cherry_01' || species === 'jacaranda_01'} />
           </group>
         </group>
       </group>

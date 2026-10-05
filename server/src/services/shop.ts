@@ -128,6 +128,7 @@ function ownsMythicItem(ctx: UnlockContext): boolean {
 function isAutoUnlockEligible(item: CosmeticDefinition, ctx: UnlockContext): boolean {
   const { tipo, nivel_min, conquista_id, streak_dias } = item.unlock;
   if (tipo === 'gratis') return true;
+  if (item.id === 'myplant_leaves_autumn' && ctx.level >= 5) return true;
   if (tipo === 'nivel' && nivel_min != null && ctx.level >= nivel_min) return true;
   if (tipo === 'conquista' && conquista_id && ctx.conquistas.has(conquista_id)) return true;
   if (tipo === 'streak' && streak_dias != null && ctx.streakMaior >= streak_dias) return true;
