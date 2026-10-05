@@ -1145,6 +1145,8 @@
 }
 
 .floating-reward-amount--xp { color: #0f766e; }
+.xp-orb-layer__amount { position: fixed; pointer-events: none; }
+.xp-orb-layer__amount .floating-reward-amount { top: 0; left: 0; font-size: 1.25rem; white-space: nowrap; text-shadow: 0 2px 10px rgb(255 255 255 / 85%); }
 .floating-reward-amount--leaves { color: #15803d; }
 .floating-reward-amount--golden { color: #b45309; }
 .floating-reward-amount--generic { color: #14532d; }

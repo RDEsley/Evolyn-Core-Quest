@@ -50,6 +50,7 @@ import { MyPlantShareCard } from '@/features/myplant/MyPlantShareCard';
 import { GrowthTrack } from '@/features/myplant/GrowthTrack';
 import { MyPlantGiftOpening, type MyPlantGiftReceipt } from '@/features/myplant/MyPlantGiftOpening';
 import { MyPlantReminderPanel } from '@/features/myplant/MyPlantReminderPanel';
+import { MyPlantProductionCard } from '@/features/myplant/MyPlantProductionCard';
 import { LottieView } from '@/components/ui/LottieView';
 import { useLottieAsset } from '@/hooks/useLottieAsset';
 import { EMPTY_MYPLANT_QA_PREVIEW, type MyPlantQaPreview } from '@/features/myplant/myplant-qa-preview';
@@ -891,6 +892,7 @@ export function MyPlantPage() {
                 <strong>{nextRewardLabel}</strong>
               </div>
             </section>
+            <MyPlantProductionCard snapshot={snapshot} boostActive={boostActive} />
             <section className="myplant-care-summary" aria-labelledby="myplant-care-summary-title">
               <div className="myplant-care-summary__heading">
                 <h2 id="myplant-care-summary-title">Histórico desta árvore</h2>

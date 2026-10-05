@@ -1,7 +1,8 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
-import { Color, InstancedMesh, Object3D } from 'three';
+import { Color, InstancedMesh, Object3D, type Group } from 'three';
 import { useFrame } from '@react-three/fiber';
 import type { TreePalette } from './tree3d.types';
+import { GardenGlow, type GardenGlowPoint } from './GardenGlow';
 
 function seededValue(seed: string, index: number) {
   let value = 2166136261;
@@ -9,54 +10,59 @@ function seededValue(seed: string, index: number) {
     value = Math.imul(value ^ seed.charCodeAt(cursor), 16777619);
   }
   value = Math.imul(value ^ index, 16777619);
-  return (value >>> 0) / 4294967296;
+  value = Math.imul(value ^ (value >>> 16), 0x85ebca6b);
+  value = Math.imul(value ^ (value >>> 13), 0xc2b2ae35);
+  return ((value ^ (value >>> 16)) >>> 0) / 4294967296;
 }
 
-export function AmbientTreeParticles({ seed, height, accent, animated }: {
+export function GardenFireflies({ seed, height, animated }: {
   seed: string;
   height: number;
-  accent: string;
   animated: boolean;
 }) {
-  const meshRef = useRef<InstancedMesh>(null);
-  const instance = useMemo(() => new Object3D(), []);
-  const particles = useMemo(() => Array.from({ length: 5 }, (_, index) => ({
-    angle: seededValue(seed, index) * Math.PI * 2,
-    radius: 0.7 + seededValue(seed, index + 9) * 0.6,
-    speed: 0.18 + seededValue(seed, index + 19) * 0.16,
-    size: 0.035 + seededValue(seed, index + 29) * 0.035,
-    phase: seededValue(seed, index + 39) * Math.PI * 2,
-  })), [seed]);
+  const particles = useMemo(() => Array.from({ length: 6 }, (_, index): GardenGlowPoint => {
+    const angle = seededValue(seed, index) * Math.PI * 2;
+    const radius = 0.6 + seededValue(seed, index + 9) * 0.8;
+    return {
+      id: `firefly-${index}`,
+      position: [Math.cos(angle) * radius, 0.5 + Math.max(0.7, height * 0.7) * seededValue(seed, index + 19), Math.sin(angle) * radius * 0.65],
+      size: 0.19 + seededValue(seed, index + 29) * 0.09,
+      phase: seededValue(seed, index + 39) * Math.PI * 2,
+    };
+  }), [height, seed]);
+  return <GardenGlow points={particles} animated={animated} floating />;
+}
 
-  useLayoutEffect(() => {
-    if (!meshRef.current) return;
-    particles.forEach((_, index) => {
-      meshRef.current?.setColorAt(index, new Color(index % 2 === 0 ? accent : '#e7f6b9'));
-    });
-    if (meshRef.current.instanceColor) meshRef.current.instanceColor.needsUpdate = true;
-  }, [accent, animated, particles]);
-
+/** Duas silhuetas distantes; o voo tem intervalos para não disputar atenção com a árvore. */
+export function GardenBirds({ seed, height, animated, sunset }: {
+  seed: string; height: number; animated: boolean; sunset: boolean;
+}) {
+  const groupRef = useRef<Group>(null);
+  const wingsRef = useRef<Group>(null);
+  const phase = useMemo(() => seededValue(seed, 83) * 26, [seed]);
   useFrame(({ clock }) => {
-    const mesh = meshRef.current;
-    if (!mesh) return;
-    particles.forEach((particle, index) => {
-      const angle = particle.angle + clock.elapsedTime * particle.speed;
-      const y = height * (0.46 + ((clock.elapsedTime * particle.speed * 0.16 + particle.phase) % 1) * 0.44);
-      instance.position.set(Math.cos(angle) * particle.radius, y, Math.sin(angle) * particle.radius * 0.68);
-      const visibility = animated ? 1 : 0;
-      instance.scale.setScalar(particle.size * visibility);
-      instance.updateMatrix();
-      mesh.setMatrixAt(index, instance.matrix);
-    });
-    mesh.instanceMatrix.needsUpdate = true;
+    const group = groupRef.current;
+    if (!group) return;
+    const cycle = animated ? (clock.elapsedTime + phase) % 32 : 7;
+    group.visible = cycle < 14;
+    group.position.set(-2.6 + cycle * 0.38, Math.max(1.55, height * 0.85) + Math.sin(cycle * 0.35) * 0.16, -2.5);
+    if (wingsRef.current) wingsRef.current.scale.y = animated ? 0.65 + Math.sin(cycle * 4.8) * 0.25 : 0.75;
   });
-
-  if (!animated) return null;
   return (
-    <instancedMesh ref={meshRef} args={[undefined, undefined, particles.length]} frustumCulled={false}>
-      <boxGeometry args={[1, 1, 1]} />
-      <meshBasicMaterial color="#ffffff" />
-    </instancedMesh>
+    <group ref={groupRef}>
+      <group ref={wingsRef}>
+        {[0, 1].map((index) => (
+          <group key={index} position={[index * -0.34, index * 0.13, index * -0.12]} scale={index ? 0.8 : 1}>
+            {[-1, 1].map((side) => (
+              <mesh key={side} position={[side * 0.075, 0.038, 0]} rotation={[0, 0, side * 0.48]} scale={[0.09, 0.018, 0.025]}>
+                <sphereGeometry args={[1, 8, 4]} />
+                <meshBasicMaterial color={sunset ? '#795f58' : '#577974'} />
+              </mesh>
+            ))}
+          </group>
+        ))}
+      </group>
+    </group>
   );
 }
 

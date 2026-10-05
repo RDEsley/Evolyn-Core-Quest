@@ -8,6 +8,7 @@ import { isBeeActorVisible, stepBeeRevealProgress } from '../bee-boost';
 import { projectNdcToScreen } from './screen-projection';
 import { findLeavesTouchedBySweep } from '../rake-collision';
 import { buildPassiveLeaves } from '../pending-leaf-layout';
+import { GardenGlow, type GardenGlowPoint } from './GardenGlow';
 
 function stableHash(seed: string) {
   let value = 2166136261;
@@ -216,6 +217,7 @@ export function PassiveLeafVoxels({
   leaves: pendingLeaves,
   busy,
   rakeActive,
+  animated,
   palette,
   onCollect,
   onRakeFinished,
@@ -228,6 +230,7 @@ export function PassiveLeafVoxels({
   leaves: PlantPendingLeaf[];
   busy: boolean;
   rakeActive: boolean;
+  animated: boolean;
   palette: TreePalette;
   onCollect?: (leafIds: string[], origins: LeafFlightSpawn[]) => void;
   onRakeFinished?: () => void;
@@ -241,8 +244,14 @@ export function PassiveLeafVoxels({
   const pointerIdRef = useRef<number | null>(null);
   const lastPointerRef = useRef<{ x: number; y: number } | null>(null);
   const leaves = useMemo(() => buildPassiveLeaves(seed, pendingLeaves), [pendingLeaves, seed]);
+  const goldenGlows = useMemo(() => leaves.filter((leaf) => leaf.tone === 'golden').map((leaf, index): GardenGlowPoint => ({
+    id: leaf.id,
+    position: [leaf.position[0], leaf.position[1] + 0.035, leaf.position[2]],
+    size: leaf.size * 4.6,
+    phase: index * 2.4,
+  })), [leaves]);
   const indexById = useMemo(() => new Map(leaves.map((leaf, index) => [leaf.id, index])), [leaves]);
-  const { camera, gl } = useThree();
+  const { camera, gl, invalidate } = useThree();
 
   useLayoutEffect(() => {
     const mesh = meshRef.current;
@@ -315,10 +324,13 @@ export function PassiveLeafVoxels({
       mesh.setMatrixAt(index, hidden.matrix);
       changed = true;
     }
-    if (changed) mesh.instanceMatrix.needsUpdate = true;
+    if (changed) {
+      mesh.instanceMatrix.needsUpdate = true;
+      invalidate();
+    }
     if (changed) onSelectionChange?.(selectedIdsRef.current.size);
     if (freshIds.length > 0) onRakeTouch?.(originsForIds(freshIds));
-  }, [indexById, leaves, onRakeTouch, onSelectionChange, originsForIds]);
+  }, [indexById, invalidate, leaves, onRakeTouch, onSelectionChange, originsForIds]);
 
   const updateRakePath = useCallback((point: { x: number; y: number }) => {
     const previous = lastPointerRef.current ?? point;
@@ -391,6 +403,7 @@ export function PassiveLeafVoxels({
         <boxGeometry args={[1, 1, 1]} />
         <meshStandardMaterial color="#ffffff" flatShading roughness={0.72} />
       </instancedMesh>
+      <GardenGlow points={goldenGlows} animated={animated} hiddenIds={selectedIdsRef} />
       {rakeActive && !busy ? (
         <mesh
           position={[0, 0.34, 0]}

@@ -43,7 +43,6 @@ export function ActivityQuickCard({
   onArchive,
   onDetails,
   onHintConsumed,
-  xpLabel,
   metaPointsLabel,
   completionLocked,
   interactionLocked,
@@ -52,7 +51,6 @@ export function ActivityQuickCard({
   busy?: boolean;
   /** Primeiro card elegível pode receber a micro-dica. */
   playHint?: boolean;
-  xpLabel?: string | null;
   metaPointsLabel?: string | null;
   /** Não pode iniciar nova conclusão (lock global curto). */
   completionLocked?: boolean;
@@ -145,7 +143,7 @@ export function ActivityQuickCard({
     setPhase('checked');
     markActivitySwipeHintDone();
     void actionHaptic();
-    const origin = captureXpOrigin(originEl ?? checkRef.current ?? containerRef.current);
+    const origin = captureXpOrigin(containerRef.current ?? originEl ?? checkRef.current);
     // Mutation no mesmo turno da interação — coreografia NÃO atrasa a request.
     onComplete(origin);
     void animate(x, [x.get(), 96, 0], {
@@ -233,6 +231,7 @@ export function ActivityQuickCard({
 
   return (
     <motion.article
+      data-activity-id={occurrence.activity_id}
       ref={containerRef}
       layout="position"
       transition={{
@@ -327,10 +326,9 @@ export function ActivityQuickCard({
               <strong>{occurrence.name}</strong>
               {showStrike ? <span className="activity-quick-card__strike" aria-hidden /> : null}
             </span>
-            {xpLabel || metaPointsLabel ? (
-              <span className="activity-quick-card__rewards" aria-label={`Recompensa ${[xpLabel, metaPointsLabel].filter(Boolean).join(' e ')}`}>
-                {xpLabel ? <span className="activity-quick-card__xp">{xpLabel}</span> : null}
-                {metaPointsLabel ? <span className="activity-quick-card__points">{metaPointsLabel}</span> : null}
+            {metaPointsLabel ? (
+              <span className="activity-quick-card__rewards" aria-label={`Pontos da Meta: ${metaPointsLabel}`}>
+                <span className="activity-quick-card__points">{metaPointsLabel}</span>
               </span>
             ) : null}
           </span>

@@ -12,7 +12,6 @@ import {
 } from '@shared/activities';
 import {
   formatActivityMetaPointsLabel,
-  formatActivityXpLabel,
 } from '@shared/economy/activity-xp-label';
 import { getTodaySaoPaulo } from '@shared/utils/timezone';
 import { showGameToast } from '@/lib/game-toast';
@@ -230,7 +229,6 @@ export function TodayTab({
               busy={data.isBusy(item.activity_id)}
               completionLocked={completionLocked}
               interactionLocked={Boolean(completionLocked && lockOwnerKey !== cardKey)}
-              xpLabel={formatActivityXpLabel(item.activity_id, todayLogs, activityXpToday, item.status)}
               metaPointsLabel={formatActivityMetaPointsLabel(item.activity_id, todayLogs, activityPointsToday, item.status)}
               playHint={!hintSlotUsed && firstHintKey === cardKey}
               onHintConsumed={() => setHintSlotUsed(true)}

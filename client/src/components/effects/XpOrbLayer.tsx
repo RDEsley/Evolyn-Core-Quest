@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import {
@@ -16,6 +16,7 @@ import {
 } from '@/lib/xp-orbs';
 import { emitDailyActivityMetaUpdated } from '@/lib/daily-activity-meta-events';
 import { resolveXpBarTargetEl } from '@/lib/xp-bar-target-registry';
+import { FloatingRewardAmount } from './FloatingRewardAmount';
 
 /** Teto de bolinhas por leva — ganhos grandes escalam valor por bolinha. */
 const MAX_ORBS = 14;
@@ -38,6 +39,22 @@ interface OrbSpec {
 }
 
 let seq = 0;
+
+interface XpAmountSpec { id: string; amount: number; x: number; y: number }
+
+function XpAmountPopup({ item, reduceMotion, onExpire }: {
+  item: XpAmountSpec; reduceMotion: boolean; onExpire: (id: string) => void;
+}) {
+  useEffect(() => {
+    const timer = window.setTimeout(() => onExpire(item.id), reduceMotion ? 1_400 : 2_400);
+    return () => window.clearTimeout(timer);
+  }, [item.id, onExpire, reduceMotion]);
+  return (
+    <span className="xp-orb-layer__amount" style={{ left: item.x, top: item.y }}>
+      <FloatingRewardAmount amount={item.amount} rewardType="xp" suffix=" XP" reduceMotion={reduceMotion} />
+    </span>
+  );
+}
 
 function resolveTargetPoint(): { x: number; y: number } {
   const registered = resolveXpBarTargetEl();
@@ -81,13 +98,25 @@ function settleActivityMetaOrb(detail: ActivityMetaOrbDetail): void {
  */
 export function XpOrbLayer() {
   const [orbs, setOrbs] = useState<OrbSpec[]>([]);
+  const [amounts, setAmounts] = useState<XpAmountSpec[]>([]);
   const reduceMotion = Boolean(useReducedMotion());
+  const expireAmount = useCallback((id: string) => setAmounts((current) => current.filter((item) => item.id !== id)), []);
 
   useEffect(() => {
     const onXpEarned = (event: Event) => {
       const detail = (event as CustomEvent<XpEarnedDetail>).detail;
       const amount = detail?.amount ?? 0;
       if (amount <= 0) return;
+      if (detail.showAmount && detail.originRect) {
+        seq += 1;
+        const rect = detail.originRect;
+        const item = {
+          id: `xp-amount-${seq}`, amount,
+          x: Math.max(60, Math.min(window.innerWidth - 60, rect.left + rect.width / 2)),
+          y: Math.max(84, Math.min(window.innerHeight - 48, rect.top - 8)),
+        };
+        setAmounts((current) => [...current, item].slice(-4));
+      }
       if (reduceMotion) {
         window.dispatchEvent(new CustomEvent(XP_ORB_LANDED_EVENT, { detail: { amount } }));
         return;
@@ -198,10 +227,11 @@ export function XpOrbLayer() {
     setOrbs((prev) => prev.filter((item) => item.id !== orb.id));
   };
 
-  if (orbs.length === 0) return null;
+  if (orbs.length === 0 && amounts.length === 0) return null;
 
   return createPortal(
     <div className="xp-orb-layer" aria-hidden>
+      {amounts.map((item) => <XpAmountPopup key={item.id} item={item} reduceMotion={reduceMotion} onExpire={expireAmount} />)}
       <AnimatePresence>
         {orbs.map((orb) => (
           <motion.span

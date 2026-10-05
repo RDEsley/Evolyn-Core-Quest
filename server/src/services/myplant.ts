@@ -14,6 +14,7 @@ import {
   type PlantGiftClaimResult,
   type PlantGrowthReward,
   type PlantHomeSnapshot,
+  type PlantProductionStats,
   type PlantPendingGift,
   type PlantPhraseSlotCatalog,
   type PlantPassiveClaimResult,
@@ -90,14 +91,23 @@ function normalizeSettings(raw: Partial<PlantSettings> | null | undefined): Plan
   };
 }
 
+export function normalizePlantProduction(raw: { name?: unknown; passive_leaves_per_day?: unknown } | null | undefined): PlantProductionStats | undefined {
+  if (raw?.passive_leaves_per_day == null || raw.passive_leaves_per_day === '') return undefined;
+  const rate = Number(raw?.passive_leaves_per_day);
+  const name = typeof raw?.name === 'string' ? raw.name.trim() : '';
+  if (!name || !Number.isFinite(rate) || rate < 0) return undefined;
+  return { species_name: name, base_leaves_per_day: rate };
+}
+
 function normalizeSnapshot(
   raw: RawPlantSnapshot,
-  extras: { displayName?: string; settings?: Partial<PlantSettings>; rewards?: PlantGrowthReward[]; pendingGifts?: PlantPendingGift[]; collected?: PlantHomeSnapshot['collected'] } = {},
+  extras: { displayName?: string; production?: PlantProductionStats; settings?: Partial<PlantSettings>; rewards?: PlantGrowthReward[]; pendingGifts?: PlantPendingGift[]; collected?: PlantHomeSnapshot['collected'] } = {},
 ): PlantHomeSnapshot {
   const growthDay = Math.max(0, Math.min(30, Number(raw.growth_day) || 0));
   return {
     ...raw,
     growth_day: growthDay,
+    production: extras.production,
     total_water_ml: Number(raw.total_water_ml) || 0,
     stage: resolvePlantStage(Number(raw.growth_day)),
     today: {
@@ -148,7 +158,7 @@ export async function getMyPlantHome(userId: string): Promise<PlantHomeSnapshot>
   if (error) throw error;
   const raw = data as RawPlantSnapshot;
   const [plantResult, settingsResult, rewardsResult, claimsResult, giftsResult, legacyClaimsResult, harvestsResult, claimedGiftsResult] = await Promise.all([
-    db.from('user_plants').select('display_name').eq('id', raw.plant_id).eq('user_id', userId).maybeSingle(),
+    db.from('user_plants').select('display_name, plant_species(name, passive_leaves_per_day)').eq('id', raw.plant_id).eq('user_id', userId).maybeSingle(),
     db.from('user_plant_settings').select('*').eq('user_id', userId).maybeSingle(),
     db.from('plant_growth_rewards').select('reward_day, leaves, golden_leaves').order('reward_day'),
     db.from('plant_growth_reward_claims').select('reward_day, reward_snapshot').eq('user_plant_id', raw.plant_id),
@@ -162,6 +172,7 @@ export async function getMyPlantHome(userId: string): Promise<PlantHomeSnapshot>
     if (result.error) throw result.error;
   }
   const plant = plantResult.data;
+  const species = Array.isArray(plant?.plant_species) ? plant.plant_species[0] : plant?.plant_species;
   const settings = settingsResult.data;
   const rewardRows = rewardsResult.data;
   const claims = claimsResult.data;
@@ -195,6 +206,7 @@ export async function getMyPlantHome(userId: string): Promise<PlantHomeSnapshot>
   };
   return normalizeSnapshot(raw, {
     displayName: typeof plant?.display_name === 'string' ? plant.display_name : undefined,
+    production: normalizePlantProduction(species),
     settings: (settings as Partial<PlantSettings> | null) ?? undefined,
     rewards,
     pendingGifts,

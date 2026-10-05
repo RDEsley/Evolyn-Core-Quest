@@ -1,6 +1,7 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import { Color, InstancedMesh, Object3D } from 'three';
 import type { TreeCanopyCluster, TreeLeafVoxel } from './tree3d.types';
+import { createSeedlingLeafShape, SEEDLING_LEAF_EXTRUSION } from './seedling-leaf';
 
 interface Props {
   leaves: readonly TreeLeafVoxel[];
@@ -12,6 +13,7 @@ interface Props {
 
 export function VoxelCanopy({ leaves, clusters, colors, quality, sprouting = false }: Props) {
   const meshRef = useRef<InstancedMesh>(null);
+  const seedlingLeafShape = useMemo(() => createSeedlingLeafShape(), []);
   const visibleLeaves = useMemo(() => {
     if (sprouting) return [];
     if (quality === 'high') return leaves;
@@ -45,25 +47,25 @@ export function VoxelCanopy({ leaves, clusters, colors, quality, sprouting = fal
           <meshStandardMaterial color={colors[1]} roughness={0.88} />
         </mesh>
       )) : null}
-      {sprouting && clusters[0] ? (
-        <mesh position={clusters[0].center} scale={[clusters[0].radius * 0.62, clusters[0].radius * 0.92, clusters[0].radius * 0.62]}>
-          <sphereGeometry args={[1, 10, 8]} />
-          <meshStandardMaterial color={colors[2]} roughness={0.85} />
-        </mesh>
-      ) : null}
-      {sprouting && clusters[0] ? [-1, 1].map((direction) => {
+      {sprouting && clusters[0] ? [0, Math.PI, Math.PI / 2].map((angle, index) => {
         const cluster = clusters[0]!;
         const radius = cluster.radius;
         return (
-          <mesh
-            key={`seedling-leaf-${direction}`}
-            position={[cluster.center[0] + direction * radius * 0.86, cluster.center[1] - radius * 0.18, cluster.center[2]]}
-            rotation={[0.12, direction * 0.08, direction * 0.23]}
-            scale={[radius * 1.25, radius * 0.5, radius * 0.9]}
+          <group
+            key={`seedling-leaf-${index}`}
+            position={[cluster.center[0], cluster.center[1] - (index === 2 ? 0 : radius * 0.15), cluster.center[2]]}
+            rotation={[0, angle, index === 2 ? 0.55 : 0.2]}
+            scale={radius * (index === 2 ? 1.25 : 1.9)}
           >
-            <sphereGeometry args={[1, 12, 8]} />
-            <meshStandardMaterial color={colors[direction < 0 ? 1 : 2]} roughness={0.84} />
-          </mesh>
+            <mesh rotation={[-Math.PI / 2, 0, 0]} castShadow>
+              <extrudeGeometry args={[seedlingLeafShape, SEEDLING_LEAF_EXTRUSION]} />
+              <meshStandardMaterial color={colors[index === 0 ? 2 : 1]} roughness={0.8} />
+            </mesh>
+            <mesh position={[0.45, 0.025, 0]} rotation={[0, 0, -Math.PI / 2]} scale={[0.008, 0.8, 0.008]}>
+              <cylinderGeometry args={[1, 1, 1, 5]} />
+              <meshStandardMaterial color={colors[3]} roughness={0.85} />
+            </mesh>
+          </group>
         );
       }) : null}
       <instancedMesh ref={meshRef} args={[undefined, undefined, Math.max(1, visibleLeaves.length)]} castShadow>

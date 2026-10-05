@@ -16,6 +16,7 @@ import { getInsights } from '@/lib/api/day';
 import {
   emitXpEarned,
   emitActivityMetaOrb,
+  captureXpOrigin,
   type XpEarnedOriginRect,
 } from '@/lib/xp-orbs';
 import { playCompleteSet } from '@/lib/sounds';
@@ -263,10 +264,13 @@ export function useActivitiesData() {
           void successHaptic();
         }
         if (feedback.emitXpSoundToast) {
+          const card = Array.from(document.querySelectorAll<HTMLElement>('[data-activity-id]'))
+            .find((element) => element.dataset.activityId === activity.id && element.getBoundingClientRect().height > 0);
+          const rewardOrigin = captureXpOrigin(card) ?? options?.origin;
           // XP anima para a barra da conta; pontos seguem para a Meta em evento separado.
-          if (result.xp_ganho > 0) emitXpEarned(result.xp_ganho, options?.origin);
+          if (result.xp_ganho > 0) emitXpEarned(result.xp_ganho, rewardOrigin, 'navbar', { showAmount: true });
           if (result.meta_points_gained > 0) {
-            emitActivityMetaOrb(result.meta_points_gained, options?.origin, {
+            emitActivityMetaOrb(result.meta_points_gained, rewardOrigin, {
               dayKey: result.log.day_key,
               activityPoints: result.activity_points_today,
               target: result.activity_points_target,

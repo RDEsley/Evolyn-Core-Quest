@@ -12,6 +12,7 @@ export interface FloatingRewardAmountProps {
   offsetY?: number;
   className?: string;
   active?: boolean;
+  suffix?: string;
 }
 
 const COUNT_MS = 750;
@@ -59,6 +60,7 @@ export function FloatingRewardAmount({
   offsetY = 0,
   className,
   active = true,
+  suffix = '',
 }: FloatingRewardAmountProps) {
   const safeAmount = Math.max(0, Math.floor(Number(amount) || 0));
   const [started, setStarted] = useState(reduceMotion || delayMs <= 0);
@@ -103,7 +105,7 @@ export function FloatingRewardAmount({
       data-reward-type={rewardType}
       data-reward-amount={safeAmount}
     >
-      +{started ? counted : 0}
+      +{started ? counted : 0}{suffix}
     </span>
   );
 }

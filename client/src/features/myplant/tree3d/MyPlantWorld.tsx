@@ -9,7 +9,7 @@ import { capturePlantWorld } from './capture-plant-world';
 import { trackRendererLookupTexture } from './renderer-texture-scope';
 import { MyPlantTreeFallback } from './MyPlantTreeFallback';
 import type { PlantAppearance, PlantStage } from '@shared/myplant';
-import { AmbientTreeParticles, FloatingLeafVoxels, WateringParticles } from './TreeParticles';
+import { GardenBirds, GardenFireflies, FloatingLeafVoxels, WateringParticles } from './TreeParticles';
 import { VoxelGround } from './VoxelGround';
 import { EVOLYN_GARDEN_SKIES, resolvePlantPalette } from './tree-palette';
 import { resolvePlantTreeGrowth } from './tree-growth-model';
@@ -124,7 +124,7 @@ function WorldScene({ stage, growthDay, seed, theme = 'default', appearance, qua
     }
 
     if (onTreeAnchorChange) {
-      const crownTopRatio = growth.day < 3 ? 1.02 : growth.day >= 27 ? 1.25 : 0.99;
+      const crownTopRatio = growth.day < 3 ? 0.78 : growth.day >= 27 ? 1.1 : 1.02;
       projectedTreeTop.set(0, growth.height * crownTopRatio + 0.19, 0);
       world.localToWorld(projectedTreeTop);
       projectedTreeTop.project(camera);
@@ -224,9 +224,11 @@ function WorldScene({ stage, growthDay, seed, theme = 'default', appearance, qua
           palette={palette}
           quality={quality}
         />
-        <AmbientTreeParticles seed={seed ?? 'evolyn'} height={growth.height} accent={palette.accent} animated={animated} />
+        {night
+          ? <GardenFireflies seed={seed ?? 'evolyn'} height={growth.height} animated={animated} />
+          : <GardenBirds seed={seed ?? 'evolyn'} height={growth.height} animated={animated} sunset={background === 'sunset'} />}
         <FloatingLeafVoxels seed={seed ?? 'evolyn'} palette={palette} height={growth.height} animated={animated && growth.day >= 3} />
-        <MyPlantBeeActor seed={seed ?? 'evolyn'} treeHeight={growth.height} animated={animated} pollenActive={boostActive} />
+        {!night ? <MyPlantBeeActor seed={seed ?? 'evolyn'} treeHeight={growth.height} animated={animated} pollenActive={boostActive} /> : null}
         {butterflyAvailable ? (
           <MyPlantButterflyActor
             seed={seed ?? 'evolyn'}
@@ -241,6 +243,7 @@ function WorldScene({ stage, growthDay, seed, theme = 'default', appearance, qua
           leaves={pendingLeaves}
           busy={passiveBusy}
           rakeActive={rakeActive}
+          animated={animated}
           palette={palette}
           onCollect={onCollectPassive}
           onRakeFinished={onRakeFinished}

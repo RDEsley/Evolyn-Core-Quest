@@ -35,8 +35,8 @@ describe('procedural MyPlant tree', () => {
     expect(mature.canopy).toHaveLength(11);
     expect(mature.branches).toHaveLength(20);
     expect(mature.growth.height).toBeCloseTo(4.55);
-    expect(Math.max(...earlyTree.trunk.map((segment) => segment.to[1]))).toBeCloseTo(earlyTree.growth.height * 0.86);
-    expect(Math.max(...mature.trunk.map((segment) => segment.to[1]))).toBeCloseTo(mature.growth.height * 1.02);
+    expect(earlyTree.trunk.at(-1)!.to).toEqual(earlyTree.canopy[0]!.center);
+    expect(mature.trunk.at(-1)!.to).toEqual(mature.canopy[0]!.center);
   });
 
   it('keeps a finite, non-empty tree model at every supported growth day', () => {
@@ -95,5 +95,41 @@ describe('procedural MyPlant tree', () => {
     expect(EVOLYN_TREE_PALETTES.default.leaves).toHaveLength(4);
     expect(EVOLYN_TREE_PALETTES.default.bark).toHaveLength(3);
     expect(EVOLYN_TREE_PALETTES.summer.grass).toHaveLength(3);
+  });
+
+  it('keeps every branch thinner than its parent trunk and ends it inside foliage', () => {
+    for (let day = 3; day <= 30; day += 1) {
+      const tree = generatePlantTree('branch-proportion', day, 'd0');
+      tree.canopy.slice(1).forEach((crown, index) => {
+        const root = tree.branches[index * 2]!;
+        const tip = tree.branches[index * 2 + 1]!;
+        const parent = tree.trunk.find((segment) => root.from[1] <= segment.to[1])!;
+        expect(root.radius).toBeLessThanOrEqual(parent.radius * 0.4);
+        expect(tip.radius).toBeCloseTo(root.radius * 0.72);
+        expect(tip.from).toEqual(root.to);
+        expect(Math.hypot(...tip.to.map((value, axis) => value - crown.center[axis]))).toBeLessThan(crown.radius * 0.2);
+        expect(root.from[1]).toBeLessThan(tree.trunk.at(-1)!.to[1]);
+        expect(Math.hypot(...tip.to.map((value, axis) => value - root.from[axis]))).toBeLessThan(tree.growth.height * 0.36);
+      });
+    }
+  });
+
+  it('keeps the mature apex overlapping the main crown without an isolated upper pole', () => {
+    for (let index = 0; index < 30; index += 1) {
+      const tree = generatePlantTree(`mature-apex-${index}`, 30, 'd7');
+      const apex = tree.canopy.find((cluster) => cluster.unlockDay === 27)!;
+      const center = tree.canopy[0]!;
+      expect(Math.hypot(...apex.center.map((value, axis) => value - center.center[axis]))).toBeLessThan((apex.radius + center.radius) * 0.82);
+      expect(apex.center[1]).toBeLessThan(tree.growth.height);
+    }
+  });
+
+  it('makes a short seedling stem below broad true leaves', () => {
+    for (let day = 0; day < 3; day += 1) {
+      const tree = generatePlantTree('seedling-proportion', day, 'd0');
+      expect(tree.trunk.at(-1)!.to[1]).toBeCloseTo(tree.growth.height * 0.54);
+      expect(tree.canopy[0]!.radius / tree.growth.height).toBeCloseTo(0.23);
+      expect(tree.branches).toHaveLength(0);
+    }
   });
 });
