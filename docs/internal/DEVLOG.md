@@ -15,6 +15,16 @@ O Git continua sendo a fonte de verdade do histórico detalhado.
 - NOTES passa a representar Meta por Pontos e XP separado; DEVLOG antigo e seis checkpoints marcados históricos. API recebe CSP restrita; SPA somente report-only, boot inline externalizado. Enforcement Web/PWA/Capacitor depende de validação real. **REWARDED ADS PROVIDER + SERVER VERIFICATION** permanece pendente, sem rewards fictícios.
 - Gates: 380 testes cliente + 841 servidor; lint sem erros (5 warnings existentes), build, cap:sync, media/encoding/diff passaram. Navegador integrado indisponível; sem alegação de validação física Android/iOS.
 
+## 2026-10-04
+
+### Árvores, cenário e feedback de atividade
+
+- Muda inicial refeita com caule verde curto e três folhas ovais com nervuras. Galhos agora derivam seu raio do trecho real do tronco, terminam dentro das copas e ficam compactos; copa final integrada elimina o galho superior isolado. Geometria conferida em renderizações isoladas dos oito estágios e testes de encaixe/framing; navegador integrado segue indisponível, sem validação visual no aparelho.
+- Vagalumes usam halos leves à noite; abelha decorativa sai nesse horário e pássaros aparecem com intervalos durante o dia/entardecer. Folhas douradas no chão ganham brilho, ocultado junto da folha ao tocar com o rastelo. Movimentos ficam estáticos com reduced motion.
+- Card Status da árvore fica entre Próximo marco e Histórico. Usa nome/taxa do catálogo real, Boost confirmado e capacidade do chão, com unidades adaptativas para futuras espécies. Broto Evolyn está configurado com 100 folhas geradas/dia, aproximadamente 4,17/h. Nenhuma mudança econômica ou migration.
+- Atividade perde badge fixo de XP, mantendo pontos da Meta. Conclusão confirmada dispara valor real de XP acima do card pelo sistema de feedback existente; falha/zero XP não geram popup. Origem é recapturada após resposta para acompanhar o layout otimista, com fallback à origem inicial.
+- Validações: 388 testes cliente + 835 servidor, lint sem erros (5 avisos existentes), build, mídia/encoding/diff e sincronização Capacitor Android/iOS/Web. Mudanças permanecem locais.
+
 ## 2026-10-02
 
 ### Feedback de rega e loading Evolyn

@@ -128,6 +128,8 @@ export interface PlantHomeSnapshot {
   planted_at: string;
   today: PlantTodayProgress;
   passive: PlantPassiveState;
+  /** Taxa de geração de folhas no jardim, confirmada pelo catálogo da espécie. */
+  production?: PlantProductionStats;
   boost: PlantBoostState;
   display_name: string;
   level: PlantLevel;
@@ -139,6 +141,11 @@ export interface PlantHomeSnapshot {
     golden_leaves: number;
     gifts: number;
   };
+}
+
+export interface PlantProductionStats {
+  species_name: string;
+  base_leaves_per_day: number;
 }
 
 export type PlantLevelLabel =

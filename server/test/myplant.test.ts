@@ -14,7 +14,7 @@ import {
   resolvePlantStage,
 } from '../../shared/myplant.js';
 import { deriveMyPlantReminder, reminderDeepLinkUrl } from '../../shared/reminders.js';
-import { activateMyPlantBoost, getMyPlantHome, normalizePlantName } from '../src/services/myplant.js';
+import { activateMyPlantBoost, getMyPlantHome, normalizePlantName, normalizePlantProduction } from '../src/services/myplant.js';
 
 const { rpc } = vi.hoisted(() => ({ rpc: vi.fn() }));
 vi.mock('../src/db.js', () => ({
@@ -22,7 +22,7 @@ vi.mock('../src/db.js', () => ({
     rpc,
     from: (table: string) => {
       const result = {
-        data: table === 'user_plants' ? { display_name: 'QA Tree' } : table === 'user_plant_settings' ? {} : [],
+        data: table === 'user_plants' ? { display_name: 'QA Tree', plant_species: { name: 'Broto Evolyn', passive_leaves_per_day: '100.000000' } } : table === 'user_plant_settings' ? {} : [],
         error: null,
         count: 0,
       };
@@ -156,6 +156,7 @@ describe('MyPlant boost snapshot contract', () => {
       boost: { active: true, multiplier, boost_until: '2026-10-01T12:15:00Z', free_used_today: true, rewarded_ads_remaining: 3 },
     }, error: null });
     const home = await getMyPlantHome('qa-user');
+    expect(home.production).toEqual({ species_name: 'Broto Evolyn', base_leaves_per_day: 100 });
     expect(home.boost.multiplier).toBe(multiplier);
     expect(home.boost.active).toBe(true);
     expect(home.boost.rewarded_ads_remaining).toBe(3);
@@ -168,6 +169,20 @@ describe('MyPlant boost snapshot contract', () => {
     expect(rpc).toHaveBeenLastCalledWith('activate_myplant_boost_atomic', {
       p_user_id: 'qa-user', p_action: 'free', p_idempotency_key: 'qa-execution',
     });
+  });
+});
+
+describe('MyPlant species production metadata', () => {
+  it('uses catalog rates for future species, including zero production', () => {
+    expect(normalizePlantProduction({ name: '  Future tree  ', passive_leaves_per_day: '172800' }))
+      .toEqual({ species_name: 'Future tree', base_leaves_per_day: 172800 });
+    expect(normalizePlantProduction({ name: 'Dormant', passive_leaves_per_day: 0 }))
+      .toEqual({ species_name: 'Dormant', base_leaves_per_day: 0 });
+  });
+  it.each([null, undefined, {}, { name: 'Tree' }, { name: 'Tree', passive_leaves_per_day: null },
+    { name: 'Tree', passive_leaves_per_day: '' }, { name: 'Tree', passive_leaves_per_day: -1 },
+    { name: 'Tree', passive_leaves_per_day: 'invalid' }, { name: '', passive_leaves_per_day: 100 }])('does not invent a rate for invalid metadata %j', (raw) => {
+    expect(normalizePlantProduction(raw)).toBeUndefined();
   });
 });
 

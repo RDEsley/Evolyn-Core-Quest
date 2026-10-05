@@ -22,6 +22,8 @@ export interface XpEarnedDetail {
   amount: number;
   originRect: XpEarnedOriginRect | null;
   target?: XpOrbTarget;
+  /** Mostra o valor confirmado acima da origem, além do voo até a barra. */
+  showAmount?: boolean;
 }
 
 export interface XpPreviewDetail {
@@ -56,12 +58,15 @@ export function emitXpEarned(
   amount: number,
   origin?: Element | XpEarnedOriginRect | null,
   target: XpOrbTarget = 'navbar',
+  feedback?: { showAmount?: boolean },
 ): void {
   const rounded = Math.round(amount);
-  if (rounded <= 0) return;
+  if (!Number.isFinite(rounded) || rounded <= 0) return;
   const originRect = origin instanceof Element ? captureXpOrigin(origin) : (origin ?? null);
   window.dispatchEvent(
-    new CustomEvent<XpEarnedDetail>(XP_EARNED_EVENT, { detail: { amount: rounded, originRect, target } }),
+    new CustomEvent<XpEarnedDetail>(XP_EARNED_EVENT, {
+      detail: { amount: rounded, originRect, target, ...(feedback?.showAmount ? { showAmount: true } : {}) },
+    }),
   );
 }
 

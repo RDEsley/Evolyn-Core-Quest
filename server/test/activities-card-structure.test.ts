@@ -61,7 +61,8 @@ describe('card structural namespaces', () => {
     expect(source).toMatch(/occurrence\.status === ["']done["']/);
     expect(source).toContain('activity-quick-card__done-mark');
     expect(source).not.toContain('emitXpPreview');
-    expect(source).toContain('activity-quick-card__xp');
+    expect(source).not.toContain('activity-quick-card__xp');
+    expect(source).toContain('activity-quick-card__points');
     expect(source).toContain('acquireActivityCompletionLock');
     expect(source).toMatch(/setExiting\(["']complete["']\)/);
     expect(source).toContain('onComplete(origin)');
