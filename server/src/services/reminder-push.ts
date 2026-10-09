@@ -33,7 +33,7 @@ import {
   PushSubscriptions,
   type PushSubscriptionRow,
 } from '../repositories/push-subscription-repository.js';
-import { getMyPlantHome } from './myplant.js';
+import { getMyPlantReminderState } from './myplant-reminder-state.js';
 
 export { ReminderPushMisconfiguredError } from './reminder-push-config.js';
 
@@ -119,14 +119,18 @@ export async function dispatchDuePersonalReminders(now = new Date()): Promise<{
     if (!derived) {
       try {
         const todayKey = getTodaySaoPaulo();
-        const [activities, nutritionProfile, latestWeight, skippedMealsToday, plant] =
-          await Promise.all([
-            Activities.list(user.id),
-            NutritionProfiles.getOrNull(user.id).catch(() => null),
+        const [activities, nutritionProfile, plant] = await Promise.all([
+          Activities.list(user.id),
+          NutritionProfiles.getOrNull(user.id).catch(() => null),
+          getMyPlantReminderState(user.id, todayKey).catch(() => null),
+        ]);
+        // Sem perfil de nutrição não há lembrete de refeição/peso: evita 2 consultas por minuto.
+        const [latestWeight, skippedMealsToday] = nutritionProfile
+          ? await Promise.all([
             WeightLogs.latest(user.id).catch(() => null),
             NutritionDailyMealStates.listSkippedMealTypes(user.id, todayKey).catch(() => []),
-            getMyPlantHome(user.id).catch(() => null),
-          ]);
+          ])
+          : [null, []];
         derived = [
           ...deriveActivityReminders(activities, []),
           ...deriveNutritionReminders(
@@ -251,9 +255,12 @@ export async function dispatchDuePersonalReminders(now = new Date()): Promise<{
       .catch((error) => console.error('Falha ao auto-desativar lembrete único:', error));
   }
 
-  await PushDeliveryLog.pruneOlderThan(14).catch((error) => {
-    console.error('push_delivery_log prune failed:', error);
-  });
+  // Retenção de 14 dias não precisa de um DELETE por minuto.
+  if (now.getUTCMinutes() === 0) {
+    await PushDeliveryLog.pruneOlderThan(14).catch((error) => {
+      console.error('push_delivery_log prune failed:', error);
+    });
+  }
 
   return { scanned: subscriptions.length, sent, skipped, occurrences };
 }
