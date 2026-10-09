@@ -21,7 +21,7 @@ vi.mock('../src/repositories/nutrition-repository.js', () => ({
   NutritionProfiles: { getOrNull: vi.fn().mockResolvedValue(null) }, WeightLogs: { latest: vi.fn().mockResolvedValue(null) },
   NutritionDailyMealStates: { listSkippedMealTypes: vi.fn().mockResolvedValue([]) },
 }));
-vi.mock('../src/services/myplant.js', () => ({ getMyPlantHome: vi.fn().mockResolvedValue(null) }));
+vi.mock('../src/services/myplant-reminder-state.js', () => ({ getMyPlantReminderState: vi.fn().mockResolvedValue(null) }));
 const { dispatchDuePersonalReminders } = await import('../src/services/reminder-push.js');
 
 describe('personal once push delivery across devices', () => {
