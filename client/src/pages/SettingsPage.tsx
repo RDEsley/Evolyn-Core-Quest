@@ -7,6 +7,7 @@ import {
   ChevronDown,
   Copy,
   Dumbbell,
+  HeartHandshake,
   LogOut,
   PlayCircle,
   ScrollText,
@@ -19,6 +20,7 @@ import { showGameToast } from '@/lib/game-toast';
 import { Modal } from '@/components/ui/Modal';
 import { TermsModal } from '@/components/legal/TermsModal';
 import { PrivacyModal } from '@/components/legal/PrivacyModal';
+import { SupportModal } from '@/components/legal/SupportModal';
 import { AbTrainingProfileWizard } from '@/components/training/AbTrainingProfileWizard';
 import { AboutSection } from '@/components/settings/AboutSection';
 import { RedeemCodeSection } from '@/components/settings/RedeemCodeSection';
@@ -66,6 +68,7 @@ export function SettingsPage() {
   const location = useLocation();
   const [showTerms, setShowTerms] = useState(false);
   const [showPrivacy, setShowPrivacy] = useState(false);
+  const [showSupport, setShowSupport] = useState(false);
   const [showTutorial, setShowTutorial] = useState(false);
   const [confirmLogout, setConfirmLogout] = useState(false);
   const [deleteStep, setDeleteStep] = useState<'closed' | 'confirm-phrase' | 'final'>('closed');
@@ -608,6 +611,12 @@ export function SettingsPage() {
           onClick={() => setShowPrivacy(true)}
           chevron
         />
+        <SettingsRow
+          icon={<HeartHandshake size={16} />}
+          title="Apoiar o Evolyn"
+          onClick={() => setShowSupport(true)}
+          chevron
+        />
       </SettingsSection>
 
       <SettingsSection label="Sobre">
@@ -730,6 +739,7 @@ export function SettingsPage() {
 
       <TermsModal open={showTerms} onClose={() => setShowTerms(false)} />
       <PrivacyModal open={showPrivacy} onClose={() => setShowPrivacy(false)} />
+      <SupportModal open={showSupport} onClose={() => setShowSupport(false)} />
       <TutorialOverlay
         open={showTutorial}
         onClose={handleTutorialClose}
