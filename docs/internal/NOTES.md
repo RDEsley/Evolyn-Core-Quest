@@ -348,3 +348,9 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
 - Presentes usam seis slots aleatórios persistidos por árvore; excesso fica no Inventário. Ao abrir, o mais antigo sem slot ocupa a vaga. Não rerollar gifts antigos nem suas posições em cada render.
 - Coleção usa SVG estático e um Canvas apenas no jardim. `prefers-reduced-motion`, documento oculto, viewport e `inert` pausam a animação de recompensas. Áudios, imagens e animações originais não foram substituídos.
 - PostgreSQL local via PGlite exercita transações reais com funções existentes de economia/pity; não substitui teste concorrente com conexões reais ou validação física Android/iOS.
+
+## Doação
+
+- Doação voluntária por Pix estático em `SupportModal` (Configurações → Apoiar o Evolyn); código gerado no cliente por `lib/pix.ts` com a configuração de `lib/donation.ts`. Nada vai ao servidor: o app não sabe se alguém doou, então não existe contador nem mural de doadores.
+- Doação nunca concede XP, Folhas, itens ou funções (Termos, cláusula 9). Não criar recompensa por doar.
+- Antes de publicar em lojas nativas, ocultar a doação no build nativo: Apple e Google restringem pagamentos fora do sistema de cobrança das lojas.

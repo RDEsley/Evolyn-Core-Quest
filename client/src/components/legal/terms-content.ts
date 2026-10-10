@@ -26,10 +26,13 @@ Ao usar o Evolyn, você concorda em não: (a) tentar burlar, explorar ou atacar 
 8. Gamificação, moedas virtuais e itens
 XP, streaks, Folhas, Folhas douradas, molduras, títulos, banners e demais itens são recursos virtuais do Evolyn. Eles não possuem valor monetário real, não são conversíveis em dinheiro e podem ser ajustados, rebalanceados, substituídos ou removidos conforme a evolução do produto.
 
-9. Dados e privacidade
+9. Doações voluntárias
+O Evolyn pode oferecer a opção de doar qualquer valor por Pix ao desenvolvedor. A doação é voluntária e vai diretamente para o desenvolvedor, pessoa física. Ela não é uma compra: não dá direito a XP, Folhas, Folhas douradas, itens ou qualquer vantagem, e não libera funcionalidades. O pagamento é feito no aplicativo do seu banco; o Evolyn não coleta dados de pagamento nem registra quem doou. Em caso de doação por engano, entre em contato pelos canais oficiais para a devolução.
+
+10. Dados e privacidade
 O Evolyn utiliza dados necessários para oferecer as funcionalidades da conta e do produto. O tratamento de dados deve seguir a legislação aplicável e as práticas descritas nas políticas disponibilizadas pelo serviço. Não envie informações sensíveis desnecessárias por formulários de suporte ou issues públicas.
 
-10. Propriedade intelectual e código-fonte
+11. Propriedade intelectual e código-fonte
 O nome Evolyn, sua identidade visual, logos, ilustrações, documentação própria, design, recursos originais e código-fonte são protegidos por direitos de propriedade intelectual.
 
 A existência de um repositório público não concede autorização geral para copiar, reutilizar, redistribuir, hospedar, comercializar, rebrandear ou criar versões derivadas do Evolyn.
@@ -38,26 +41,26 @@ O repositório pode adotar uma licença source-available que permite acesso, exe
 
 O uso do aplicativo oficial como usuário final continua sujeito a estes Termos de Uso e não depende de uma licença para reutilização do código-fonte.
 
-11. Suspensão e encerramento de conta
+12. Suspensão e encerramento de conta
 Podemos suspender ou encerrar contas que violem estes termos, explorem falhas, tentem acessar recursos sem autorização ou pratiquem comportamento abusivo, respeitada a legislação aplicável.
 
-12. Modificações do serviço
+13. Modificações do serviço
 O Evolyn está em desenvolvimento contínuo. Funcionalidades, regras de gamificação e disponibilidade de recursos podem ser alteradas ou removidas.
 
-13. Isenção de garantias
+14. Isenção de garantias
 O app é fornecido "como está", dentro dos limites permitidos pela legislação aplicável, sem garantia de disponibilidade ininterrupta ou ausência absoluta de erros.
 
-14. Limitação de responsabilidade
+15. Limitação de responsabilidade
 Na máxima extensão permitida pela legislação aplicável, o responsável pelo Evolyn não se responsabiliza por danos indiretos ou decorrentes de uso inadequado do serviço, sem prejuízo de direitos que não possam ser excluídos por lei.
 
-15. Alterações destes termos
+16. Alterações destes termos
 Estes termos podem ser atualizados conforme o Evolyn evolui. Mudanças relevantes poderão ser comunicadas no próprio aplicativo.
 
-16. Lei aplicável
+17. Lei aplicável
 Estes termos são regidos pelas leis brasileiras.
 
-17. Contato
+18. Contato
 Utilize os canais oficiais apresentados no aplicativo ou no repositório oficial do Evolyn.
 
-18. Aceite
+19. Aceite
 Ao marcar "Aceito os termos", você declara ter lido, entendido e concordado com estas condições.`;
