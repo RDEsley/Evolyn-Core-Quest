@@ -36,20 +36,12 @@ export function AppUpdateBanner() {
           className="!w-auto app-update-banner__cta"
         >
           <RefreshCw size={14} aria-hidden className={applying ? 'animate-spin' : undefined} />
-          {applying ? 'Atualizando…' : 'Atualizar agora'}
+          {applying ? 'Atualizando…' : 'Atualizar'}
         </GameButton>
         <button
           type="button"
-          className="app-update-banner__later"
-          disabled={applying}
-          onClick={dismissUpdate}
-        >
-          Depois
-        </button>
-        <button
-          type="button"
           className="app-update-banner__close"
-          aria-label="Dispensar"
+          aria-label="Dispensar aviso de atualização"
           disabled={applying}
           onClick={dismissUpdate}
         >

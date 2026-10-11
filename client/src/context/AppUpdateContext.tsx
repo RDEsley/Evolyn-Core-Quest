@@ -20,8 +20,7 @@ import { isStandaloneDisplay } from '@/lib/platform/display-mode';
 import { showGameToast } from '@/lib/game-toast';
 
 const CHECK_INTERVAL_MS = 45 * 60 * 1000;
-const DISMISS_TTL_MS = 12 * 60 * 60 * 1000;
-const DISMISS_KEY = 'evolyn:update-dismissed';
+const LEGACY_DISMISS_KEY = 'evolyn:update-dismissed';
 const RELOAD_GUARD_KEY = 'evolyn:update-reloading';
 
 type CheckSource = 'boot' | 'foreground' | 'interval' | 'manual';
@@ -31,11 +30,6 @@ export type ManualCheckResult =
   | { status: 'available'; latest: AppReleaseMeta }
   | { status: 'offline' }
   | { status: 'error' };
-
-interface DismissState {
-  version: string;
-  at: number;
-}
 
 interface AppUpdateValue {
   running: AppReleaseMeta;
@@ -52,26 +46,14 @@ interface AppUpdateValue {
 
 const AppUpdateContext = createContext<AppUpdateValue | null>(null);
 
-function readDismiss(): DismissState | null {
-  try {
-    const raw = localStorage.getItem(DISMISS_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as DismissState;
-    if (!parsed?.version || !parsed.at) return null;
-    return parsed;
-  } catch {
-    return null;
-  }
-}
-
-function writeDismiss(version: string) {
-  localStorage.setItem(DISMISS_KEY, JSON.stringify({ version, at: Date.now() }));
-}
+/**
+ * Dispensa só em memória: fechar no X vale até o app ser fechado. Ao abrir de
+ * novo, o aviso volta enquanto houver versão nova.
+ */
+let dismissedVersion: string | null = null;
 
 function isDismissActive(version: string): boolean {
-  const dismissed = readDismiss();
-  if (!dismissed || dismissed.version !== version) return false;
-  return Date.now() - dismissed.at < DISMISS_TTL_MS;
+  return dismissedVersion === version;
 }
 
 function isBusyInteraction(): boolean {
@@ -162,7 +144,7 @@ export function AppUpdateProvider({ children }: { children: ReactNode }) {
   );
 
   const dismissUpdate = useCallback(() => {
-    if (latest) writeDismiss(latest.version);
+    if (latest) dismissedVersion = latest.version;
     setPromptVisible(false);
   }, [latest]);
 
@@ -206,6 +188,11 @@ export function AppUpdateProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     sessionStorage.removeItem(RELOAD_GUARD_KEY);
+    try {
+      localStorage.removeItem(LEGACY_DISMISS_KEY);
+    } catch {
+      // storage indisponível: nada a limpar
+    }
   }, []);
 
   useEffect(() => {
