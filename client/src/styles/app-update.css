@@ -82,17 +82,6 @@
   gap: 0.35rem;
 }
 
-.app-update-banner__later {
-  border: 0;
-  background: transparent;
-  color: #3f6212;
-  font-size: 0.78rem;
-  font-weight: 600;
-  padding: 0.35rem 0.4rem;
-  cursor: pointer;
-}
-
-.app-update-banner__later:disabled,
 .app-update-banner__close:disabled {
   opacity: 0.5;
   cursor: not-allowed;

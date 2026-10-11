@@ -71,7 +71,7 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
   - Stub: `client/src/generated/app-release.stub.ts` + `scripts/ensure-app-release.mjs` para clone limpo / lint.
 - **Comparação**: bundle sabe “eu sou version A / build X”; `/version.json` informa latest. UI se `compareSemver(latest.version, running.version) > 0`.
 - **Checagens**: pós-boot (`evolyn-booted`), `visibilitychange` → visible, intervalo ~45 min. Sem polling por navegação.
-- **Dismiss**: `localStorage` `evolyn:update-dismissed` `{ version, at }` com TTL ~12h; nova release volta a lembrar.
+- **Dismiss**: só o X, em memória (sem storage): vale até fechar o app; ao reabrir, o aviso volta. O banner tem um único botão, "Atualizar".
 - **Atualizar agora**: `registration.update()` + `SKIP_WAITING` no SW (se waiting) → `controllerchange` → um `reload`. Preserva sessão/localStorage. Não auto-reload em Player/rotina/modais/formulários.
 - **Chunk / lazy recovery**: falha conhecida de dynamic import após deploy (build A aberto → chunk de build B 404) → **um** `location.reload` com guard em `sessionStorage` por módulo (`shared/lazy/chunk-recovery.ts` + `lazyWithRecovery`). Segunda falha → `RouteErrorBoundary` (sem loop). **Isto não é banner de versão** e não muda a política Build ≠ Release.
 - **SW**: Web Push (`push` / `notificationclick`) intacto; `message` só ativa `skipWaiting` sob pedido do usuário.
