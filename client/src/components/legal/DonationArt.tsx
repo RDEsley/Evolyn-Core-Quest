@@ -26,3 +26,17 @@ export function JarArt({ className }: { className?: string }) {
     </div>
   );
 }
+
+/**
+ * Coração de agradecimento, para quem recusa o convite. A chama vira coração uma única vez e
+ * ele fica na tela: `donation-heart.json` é o `heart.json` original com o fim (`op`) em 330,
+ * antes do trecho em que o coração some.
+ */
+export function HeartArt({ className }: { className?: string }) {
+  const data = useLottieAsset('/assets/donation-heart.json');
+  return (
+    <div aria-hidden className={className}>
+      <LottieView data={data} loop={false} contain />
+    </div>
+  );
+}
