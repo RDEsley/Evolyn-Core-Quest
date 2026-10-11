@@ -12,7 +12,7 @@ import {
   inviteSeen,
   markInviteSeen,
 } from '@/lib/donation-invite';
-import { JarArt, WaveArt } from './DonationArt';
+import { HeartArt, WaveArt } from './DonationArt';
 import { SupportModal } from './SupportModal';
 
 type Step = 'ask' | 'thanks';
@@ -108,7 +108,7 @@ export function DonationInvite({ showCard }: { showCard: boolean }) {
       >
         {step === 'thanks' ? (
           <div className="text-center text-stone-700">
-            <JarArt className="mx-auto size-36" />
+            <HeartArt className="mx-auto size-36" />
             <h2 id="donation-invite-title" className="mt-2 text-xl font-extrabold text-stone-900">
               Tudo bem, obrigado mesmo assim!
             </h2>
