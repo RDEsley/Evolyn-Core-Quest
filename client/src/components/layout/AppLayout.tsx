@@ -17,6 +17,7 @@ import { ResumeWorkoutPrompt } from '@/components/player/ResumeWorkoutPrompt';
 import { PageEntranceProvider } from '@/context/PageEntranceContext';
 import { PRIMARY_NAV_ITEMS } from '@/lib/primary-nav';
 import { PrimaryBottomNav } from '@/components/layout/PrimaryBottomNav';
+import { DonationInvite } from '@/components/legal/DonationInvite';
 
 function MidnightRefreshListener() {
   const { refresh: refreshApp } = useApp();
@@ -154,6 +155,7 @@ export function AppLayout() {
                 <Outlet />
               </PageEntranceProvider>
             </motion.div>
+            {!showTutorial && <DonationInvite showCard={location.pathname === '/'} />}
           </main>
 
           <PrimaryBottomNav />
