@@ -2,6 +2,8 @@ import { useId, useState } from 'react';
 import { Copy } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { DONATION, donationCode, formatDonation, parseDonation } from '@/lib/donation';
+import { settleInvite } from '@/lib/donation-invite';
+import { JarArt, WaveArt } from './DonationArt';
 import { PixQrCode } from './PixQrCode';
 
 interface Props { open: boolean; onClose: () => void }
@@ -17,6 +19,7 @@ export function SupportModal({ open, onClose }: Props) {
   const [choice, setChoice] = useState<Choice>('bank');
   const [custom, setCustom] = useState('');
   const [copied, setCopied] = useState<'idle' | 'done' | 'failed'>('idle');
+  const [thanked, setThanked] = useState(false);
 
   const amount = choice === 'custom' ? parseDonation(custom) : choice === 'bank' ? null : choice;
   const refused = choice === 'custom' && custom !== '' && amount === null;
@@ -31,6 +34,8 @@ export function SupportModal({ open, onClose }: Props) {
     try {
       await navigator.clipboard.writeText(code);
       setCopied('done');
+      setThanked(true);
+      settleInvite();
     } catch {
       // Sem permissão de área de transferência o código continua visível para copiar à mão.
       setCopied('failed');
@@ -40,6 +45,7 @@ export function SupportModal({ open, onClose }: Props) {
   return (
     <Modal open={open} onClose={onClose} labelledBy="support-title">
       <div className="max-h-[66vh] overflow-y-auto pr-2 text-stone-700">
+        {open && <JarArt className="mx-auto size-32" />}
         <h2 id="support-title" className="text-xl font-extrabold text-stone-900">
           Apoiar o Evolyn
         </h2>
@@ -127,6 +133,17 @@ export function SupportModal({ open, onClose }: Props) {
           <p aria-live="polite" className="text-center text-xs text-red-700">
             {copied === 'failed' ? 'Não deu para copiar. Selecione o código acima e copie.' : ''}
           </p>
+
+          {thanked && (
+            <div role="status" className="flex items-center gap-3 rounded-xl bg-emerald-50 p-3 text-emerald-900">
+              <WaveArt className="h-[4.6rem] w-[5.25rem] shrink-0" />
+              <p>
+                <strong>Muito obrigado!</strong> Agora é só colar o código no Pix do seu banco. O
+                Evolyn não fica sabendo se o pagamento foi feito, então o agradecimento já fica
+                aqui: sua ajuda faz diferença de verdade.
+              </p>
+            </div>
+          )}
 
           <ol className="list-decimal space-y-1 pl-5 text-stone-600">
             <li>No app do seu banco, abra o Pix e escolha “Ler QR Code” ou “Pix Copia e Cola”.</li>
