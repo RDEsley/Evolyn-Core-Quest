@@ -353,4 +353,5 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
 
 - Doação voluntária por Pix estático em `SupportModal` (Configurações → Apoiar o Evolyn); código gerado no cliente por `lib/pix.ts` com a configuração de `lib/donation.ts`. Nada vai ao servidor: o app não sabe se alguém doou, então não existe contador nem mural de doadores.
 - Doação nunca concede XP, Folhas, itens ou funções (Termos, cláusula 9). Não criar recompensa por doar.
+- Convite de doação (`DonationInvite`, montado no `AppLayout`): cartão dispensável no fim do Início a partir da 3ª abertura e janela em duas etapas que abre sozinha uma única vez, a partir da 5ª. Contagem e escolhas ficam só em `localStorage` (`lib/donation-invite.ts`). Não abre por cima de tutorial ou celebração e não aparece no build nativo.
 - Antes de publicar em lojas nativas, ocultar a doação no build nativo: Apple e Google restringem pagamentos fora do sistema de cobrança das lojas.
