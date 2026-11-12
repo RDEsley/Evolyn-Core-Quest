@@ -217,7 +217,7 @@ export function Modal({
     // `game-app` no overlay: o portal renderiza fora da árvore do app, e sem
     // essa classe os tokens --game-* não resolvem dentro do modal.
     <div
-      className={`game-app game-modal-overlay ${overlayClassName}`.trim()}
+      className={`game-app ev game-modal-overlay ${overlayClassName}`.trim()}
       role="presentation"
       onClick={disableDismiss ? undefined : onClose}
     >

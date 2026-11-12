@@ -35,7 +35,7 @@ body:has(> .app-surface-layer--cover-navigation) .game-app :is(.top-navbar, nav,
 .app-surface-scrim {
   position: absolute;
   inset: 0;
-  background: rgb(20 39 31 / 24%);
+  background: var(--ev-scrim, rgb(10 8 30 / 50%));
   pointer-events: auto;
 }
 
@@ -45,8 +45,8 @@ body:has(> .app-surface-layer--cover-navigation) .game-app :is(.top-navbar, nav,
   overflow-x: clip;
   overflow-y: auto;
   overscroll-behavior: contain;
-  background: #f8fbf9;
-  color: #26382f;
+  background: var(--ev-bg);
+  color: var(--ev-ink);
   pointer-events: auto;
   -webkit-overflow-scrolling: touch;
 }
@@ -373,15 +373,15 @@ body:has(> .app-surface-layer--cover-navigation) .game-app :is(.top-navbar, nav,
   height: 2.75rem;
   place-items: center;
   margin: .65rem 1rem -3.25rem auto;
-  border: 1px solid #c8ded0;
+  border: 1px solid var(--ev-line);
   border-radius: 50%;
-  color: #175941;
-  background: #e9f5ec;
+  color: color-mix(in srgb, #175941 45%, white);
+  background: var(--ev-surface-2);
   box-shadow: 0 4px 12px rgb(26 66 48 / 12%);
   cursor: pointer;
 }
 
-.app-surface__close:hover { background: #d9efdf; }
+.app-surface__close:hover { background: color-mix(in srgb, #d9efdf 16%, var(--ev-surface-1)); }
 .app-surface__close:active { transform: scale(.95); }
 .app-surface__close:focus-visible { outline: 3px solid #70c895; outline-offset: 2px; }
 
@@ -421,9 +421,9 @@ body:has(> .app-surface-layer--cover-navigation) .game-app :is(.top-navbar, nav,
   height: auto;
   max-height: calc(100% - 1rem);
   min-height: 0;
-  border: 1px solid #d7e6dd;
+  border: 1px solid var(--ev-line);
   border-radius: 1.3rem;
-  background: #f8fbf9;
+  background: var(--ev-surface-1);
   box-shadow: 0 20px 64px rgb(16 46 33 / 22%);
   transform: translate(-50%, -50%);
 }
