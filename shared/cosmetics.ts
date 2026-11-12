@@ -1,5 +1,4 @@
 import type { CosmeticDefinition } from './types/index.js';
-import { GARDEN_COSMETIC_DEFINITIONS } from './myplant-catalog.js';
 
 /**
  * Catálogo único de cosméticos (molduras de loja, títulos, sons, efeitos, banners).
@@ -16,7 +15,6 @@ import { GARDEN_COSMETIC_DEFINITIONS } from './myplant-catalog.js';
 export const REMOVED_COSMETIC_IDS = ['borda_bronze', 'borda_ouro'] as const;
 
 export const COSMETICS: CosmeticDefinition[] = [
-  ...GARDEN_COSMETIC_DEFINITIONS,
   {
     id: 'borda_basica',
     kind: 'moldura_loja',
@@ -117,7 +115,7 @@ export const COSMETICS: CosmeticDefinition[] = [
     descricao: 'Compre na loja com Folhas.',
     icon: 'golden-leaf',
     raridade: 'lendario',
-    unlock: { tipo: 'moedas', preco_moedas: 85 },
+    unlock: { tipo: 'moedas', preco_moedas: 5000 },
   },
   {
     id: 'titulo_atleta',
@@ -400,7 +398,7 @@ export const COSMETICS: CosmeticDefinition[] = [
     descricao: 'Chuva colorida na vitória.',
     icon: 'star',
     raridade: 'raro',
-    unlock: { tipo: 'moedas', preco_moedas: 50 },
+    unlock: { tipo: 'moedas', preco_moedas: 1200 },
   },
   {
     id: 'efeito_raios',
@@ -409,7 +407,7 @@ export const COSMETICS: CosmeticDefinition[] = [
     descricao: 'Explosão elétrica de energia.',
     icon: 'zap',
     raridade: 'epico',
-    unlock: { tipo: 'moedas', preco_moedas: 70 },
+    unlock: { tipo: 'moedas', preco_moedas: 2500 },
   },
   {
     id: 'efeito_fogo',
@@ -427,7 +425,7 @@ export const COSMETICS: CosmeticDefinition[] = [
     descricao: 'Chuva de pixels aquáticos no perfil.',
     icon: 'droplet',
     raridade: 'raro',
-    unlock: { tipo: 'moedas', preco_moedas: 85 },
+    unlock: { tipo: 'moedas', preco_moedas: 1500 },
   },
   {
     id: 'efeito_glitch',
@@ -436,7 +434,7 @@ export const COSMETICS: CosmeticDefinition[] = [
     descricao: 'Glitch pixelado de alta raridade.',
     icon: 'sparkles',
     raridade: 'lendario',
-    unlock: { tipo: 'moedas', preco_moedas: 180 },
+    unlock: { tipo: 'moedas', preco_moedas: 6000 },
   },
 
   {
@@ -613,66 +611,6 @@ export const COSMETICS: CosmeticDefinition[] = [
     raridade: 'epico',
     unlock: { tipo: 'codigo' },
   },
-  {
-    id: 'myplant_tree_classic',
-    kind: 'plant_skin',
-    myplant_slot: 'tree',
-    nome: 'Madeira Evolyn',
-    descricao: 'Tronco quente com a paleta clássica da árvore.',
-    icon: 'golden-leaf',
-    raridade: 'comum',
-    unlock: { tipo: 'gratis' },
-  },
-  {
-    id: 'myplant_tree_ancient',
-    kind: 'plant_skin',
-    myplant_slot: 'tree',
-    nome: 'Carvalho antigo',
-    descricao: 'Madeira profunda para uma árvore de presença serena.',
-    icon: 'golden-leaf',
-    raridade: 'raro',
-    unlock: { tipo: 'conquista', conquista_id: 'streak_14' },
-  },
-  {
-    id: 'myplant_ground_meadow',
-    kind: 'plant_skin',
-    myplant_slot: 'ground',
-    nome: 'Prado tranquilo',
-    descricao: 'Grama viva sobre terra clara e pedras suaves.',
-    icon: 'sun',
-    raridade: 'comum',
-    unlock: { tipo: 'gratis' },
-  },
-  {
-    id: 'myplant_ground_bloom',
-    kind: 'plant_skin',
-    myplant_slot: 'ground',
-    nome: 'Jardim florido',
-    descricao: 'Pequenos pontos de cor entre a grama do terreno.',
-    icon: 'sun',
-    raridade: 'raro',
-    unlock: { tipo: 'conquista', conquista_id: 'streak_7' },
-  },
-  {
-    id: 'myplant_leaves_verdant',
-    kind: 'plant_skin',
-    myplant_slot: 'leaves',
-    nome: 'Verde fresco',
-    descricao: 'Folhagem verde e luminosa da MyPlant.',
-    icon: 'golden-leaf',
-    raridade: 'comum',
-    unlock: { tipo: 'gratis' },
-  },
-  {
-    id: 'myplant_leaves_autumn',
-    kind: 'plant_skin',
-    myplant_slot: 'leaves',
-    nome: 'Outono dourado',
-    descricao: 'Folhas em tons de âmbar e cobre.',
-    icon: 'golden-leaf',
-    raridade: 'epico',
-    unlock: { tipo: 'level_track', nivel_min: 5 },
-  },
 ];
 
 export const COSMETIC_BY_ID: Record<string, CosmeticDefinition> = Object.fromEntries(
@@ -680,7 +618,3 @@ export const COSMETIC_BY_ID: Record<string, CosmeticDefinition> = Object.fromEnt
 );
 
 export const DEFAULT_BORDA_ID = 'borda_basica';
-
-export const MYPLANT_SKIN_COSMETICS = COSMETICS.filter(
-  (item) => item.kind === 'plant_skin' && item.myplant_slot,
-);
