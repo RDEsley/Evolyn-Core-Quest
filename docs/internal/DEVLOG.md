@@ -4,6 +4,95 @@ Memória curta de desenvolvimento para continuidade entre agentes e sessões.
 
 O Git continua sendo a fonte de verdade do histórico detalhado.
 
+## 2026-11-12 — Reconstrução 1.0: pendências da Fase 10
+
+- Splash Android/iOS no fundo `#2D3166` (`scripts/update-brand-assets.ps1 -SplashOnly`); status bar com texto claro.
+- Amigos: convite por QR (abre `/perfil/<id>`; `PixQrCode` ganhou `label`) e **Incentivar 👏** no perfil público de um amigo (`POST /api/social/cheer`, 1 por amigo por dia via notificação `tipo='incentivo'`).
+- Perfil público refeito no tema: Adicionar / Aceitar pedido / Pendente / Amigos, semanas, nível, tempo de treino, conquistas e recordes. Curtidas e visualizações saíram da tela (API mantida). Público ganhou `semanas_atual` e `tag`.
+- Refeição sem internet: `logMealBatch` (lib/api/nutrition.ts) manda o lote com chave de idempotência e, se a rede falhar, guarda na fila offline (`kind: nutrition.batch`); a página atualiza e um aviso confirma quando chega.
+- Gates: lint sem erros, 279 testes do cliente, 628 do servidor, build, encoding e `cap:sync` verdes.
+## 2026-11-12 — Reconstrução 1.0: preparação do lançamento
+
+- Conquistas `streak_*` medem semanas seguidas (ids mantidos; quem já tinha continua com elas): 2, 3, 4, 8, 12, 26, 52, 78 e 104 semanas. `atividades_25/100` contam blocos da rotina concluídos + atividades antigas; `freeze_streak_10x` conta Folgas usadas.
+- Folga à venda em Configurações › Sequência: 1.500 Folhas, estoque máximo 2 (`purchase_folga_atomic`, `POST /api/rewards/folga`, `shared/economy/folga.ts`).
+- Loja reprecificada: título Lenda 5.000; efeitos Confete 1.200, Água 1.500, Raios 2.500, Glitch 6.000. Quem já tem continua com o item.
+- `/admin` no tema e com aba **Códigos** (criar, listar, pausar), validação em `server/src/utils/reward-code-input.ts`.
+- Conversões de lançamento preparadas em `20261113090000_launch_conversions.sql` (Frozen→Folga 7:1 até 2, sobra a 25 Folhas; reembolso de banners e sons pagos; recibo em `launch_conversions`). **Só cria funções; nada roda sozinho.**
+- Termos (cláusulas 2 e 8) e Privacidade (rotina, amigos, cópia offline, onde ficam os dados, direitos, data) atualizados para a 1.0.
+- Marca: manifest, `theme-color`, descrições e cores nativas (Capacitor e status bar) em `#2d3166`; `cap:sync` feito.
+- README e `docs/GUIA-DO-USUARIO.md` reescritos para a 1.0.
+- Gates: lint sem erros, 276 testes do cliente, 628 do servidor, build e encoding verdes. Sem conferência visual do `/admin` (Docker parado).
+## 2026-11-12 — Reconstrução 1.0: Alimentação, entrada e onboarding
+
+- Alimentação no tema: os tokens `--nutrition-*` apontam para `--ev-*`, e as cores fixas das regras `nutrition*` (nutrition.css, home-polish.css) foram convertidas por `scripts/theme-codemod.py`. Casca nova (`styles/ev-nutrition.css`, abas `ev-seg`).
+- Folhas (`AppSurface`) e janelas (`Modal`) agora ficam dentro de `.ev` com fundo escuro; `ev-bridge.css` traduz botões `game-btn`, campos e utilitários Tailwind de telas antigas dentro de `.ev`.
+- Boas-vindas/entrar/criar conta com o Broto e cores do tema (`styles/ev-auth.css`); assistentes de treino e de alimentação convertidos pelo mesmo codemod.
+- Onboarding novo (`pages/OnboardingPage.tsx`, `styles/ev-onboarding.css`): boas-vindas → "Monte sua rotina" (modelos Trabalho 9–18, Estudante, Home office, Em branco em `shared/routine/templates.ts`, blocos criados uma vez via `PUT /routine/blocks/:id`) → avisos.
+- Gates: lint sem erros, 276 testes do cliente, 623 do servidor, build e encoding verdes; conferido por capturas.
+
+## 2026-11-12 — Reconstrução 1.0: Perfil, Amigos, Configurações e tutorial
+
+- Tutorial refeito (`components/tutorial/`, `styles/ev-tutorial.css`): 8 passos sobre Rotina, Avisos, Treino, Alimentação, colheita/metas, sequência semanal e amigos; cada passo tem cor da área, ícone e o Broto.
+- Perfil (`pages/ProfilePage.tsx`, `styles/ev-profile.css`): cartão de identidade (avatar, #tag, nível, semanas, amigos, conquistas) e abas Resumo · Amigos · Conquistas. Saíram banner, curtidas, visualizações, aba Corpo e simulador de definição (`trash/profile-legacy/`).
+- Amigos (`features/profile/FriendsPanel.tsx`): busca por nome ou `#TAG` (servidor: `searchByName` com `#`), pedidos (quem segue você → Aceitar/Recusar), amigos ordenados por semanas seguidas, enviados e convite. Entradas sociais trazem `semanas_atual` e `tag`.
+- Configurações (`styles/ev-settings.css`): visual novo, "Como funciona" no lugar de Regras de XP (sem limites), "Seus dados" (corpo) veio do Perfil, Sobre sem Build e empilhado em telas ≤ 360 px.
+- Avisos locais da caixa de entrada: saíram os de Frozen/sequência diária; fica só "Hoje é dia de treino" nos dias do plano. O item `frozen_streak` aparece como "Folga".
+- Gates: lint sem erros, 276 testes do cliente, 621 do servidor, build e encoding verdes; conferido por capturas.
+
+## 2026-11-12 — Reconstrução 1.0: Treino e Player
+
+- Player (`pages/PlayerPage.tsx` + `styles/ev-player.css`): grade fixa de `100dvh`, sem rolagem em 320×568, 360×640, 390×844, 768×1024 e paisagem 844×390. Lógica e modais intactos; `game-player-actions` ficou só como gancho dos testes.
+- Treino: aba Hoje com cartão "Treino de hoje" (`features/training/TodayWorkoutCard.tsx`: ciclos, meta, foco, Começar/Retomar, Trocar, Criar). A barra fixa de iniciar só aparece em Treinos/Biblioteca (salvar). Estilos novos em `styles/ev-training.css` sobre as classes antigas do builder; `MuscleBarChart` e `CoreJourneySection` nos tokens.
+- Assistente do plano de core sem o passo de pacote de som (4 passos); volumes ficam em Configurações.
+- Vitória do treino refeita (`styles/ev-victory.css`): Broto, números que contam, semana com dias ativos da meta semanal e semanas seguidas; sem exibir teto de XP.
+- `ev-core.css`: `data-tone` no próprio elemento `.ev` agora vale (antes só em descendentes).
+- Gates: lint sem erros, 278 testes do cliente, 621 do servidor, build e encoding verdes; conferido por capturas no app local.
+
+## 2026-11-12 — Reconstrução 1.0: Início
+
+- Início refeito como painel (`pages/DashboardPage.tsx`, `styles/ev-home.css`) sobre `GET /api/home` (semana, colheita, metas, missões numa chamada, com cache offline). Presente das metas reaproveita `DailyGiftOverlay` (origem `goal:*`). Missões liquidadas pelo servidor comemoram uma vez na tela.
+- Peças antigas do Início (hero, momentum, retrospectiva, prompts de avaliação/sugestão, `features/home`) em `trash/home-legacy/`.
+- Gates: lint, 279 testes do cliente, 621 do servidor e build verdes. Sem conferência visual: o Docker Desktop estava pausado manualmente.
+
+## 2026-11-12 — Reconstrução 1.0: economia e progressão
+
+- Migration aditiva `20261112150000_economy_1_0.sql` (colheita, metas do dia, códigos, `claim_quest_reward_v2`, `apply_weekly_streak_protection_atomic`, `evolyn_wallet_grant` sem conversão XP→Folhas). Testada com PGlite; aplicada em produção pelo mantenedor via SQL editor (não aparece no histórico de migrations do Supabase).
+- Colheita diária (`shared/economy/daily-harvest.ts`, sorteio no servidor): 99–250 Folhas, 2% jackpot de 500, douradas 12%/3%/0,1% (+1/+3/+10), acumula 3 dias.
+- Metas do dia: Rotina (3 tarefas ou todas), Treino (dias do plano) e Alimentação (refeições planejadas); cada uma abre um presente com as faixas do Presente Diário.
+- Missões 1.0 (`shared/quests/catalog.ts`): 3 por período sobre rotina/treino/alimentação; o servidor liquida sozinho ao listar (`just_rewarded`). Recompensas: diária 15 XP; semanal 50 XP + 100 Folhas; mensal 150 XP + 300 Folhas + 1 dourada. Atribuições do catálogo antigo são refeitas uma vez no período.
+- Sequência semanal (`shared/streak/weekly.ts`): semana conta com N dias ativos (padrão 3, ajustável em Configurações); Folga (item `frozen_streak`) cobre semanas perdidas só se fechar a ponte inteira. Saiu o consumo diário de Frozen e a oferta de recuperação. Campos `semanas_atual`, `semanas_maior`, `semanas_protegidas`.
+- Nível máximo 100; a partir do 50 cada nível custa 7 500 XP. Cosméticos de trilha acima de 100 destravam no 100.
+- Códigos para todos: tabela `reward_codes` (criar código = inserir linha), rota `POST /api/rewards/codes/redeem` com limite de tentativas, seção nas Configurações.
+- Gates: lint sem erros, 288 testes do cliente e 621 do servidor (testes do catálogo antigo e da curva de 250 níveis foram para o `trash/`).
+
+## 2026-11-12 — Reconstrução 1.0: Rotina e Avisos
+
+- Rotina nova em `/rotina` (Agenda, Semana, Quadro, Avisos) com blocos semanais: tarefa (✓ e XP) ou só aviso, horário ou "qualquer hora", duração, dias ou data única, passos, cor/ícone sugeridos pelo nome (`shared/routine/suggest.ts`).
+- Banco: migration aditiva `20261112120000_routine_blocks.sql` (`routine_blocks`, `routine_block_logs`, `routine_day_bonuses`, `routine_imports`, RPC `complete_routine_block_atomic`). Testada com PGlite (8 casos); aplicada em produção pelo mantenedor via SQL editor (não aparece no histórico de migrations do Supabase).
+- XP da rotina (`shared/economy/xp-rules.ts`, paridade com o SQL): 15 por bloco, +5 no horário, depois de 10 blocos 3 cada, teto oculto 280/dia, dia perfeito +30. Desfazer devolve o XP. Aceita até 7 dias de atraso para sincronização offline.
+- Offline: `offline/outbox.ts` (fila persistida por conta, em ordem, idempotente) e `features/routine/routine-store.ts` (mudança aparece na hora, XP e nível chegam quando o servidor confirma).
+- Avisos: `deriveRoutineBlockReminders` (início com antecedência, fim, lembrar de novo) no agendador nativo e no dispatcher Web Push; avisos de Atividades saíram. Android declara `SCHEDULE_EXACT_ALARM` e só agenda exato com autorização (banner em Avisos). Pesagem só aparece em Avisos quando ativada.
+- Importação única de Atividades/Rotinas antigas para blocos na primeira abertura.
+- Gates: lint sem erros, 288 testes do cliente e 663 do servidor, build e encoding verdes. Conferido no app local com a semana de exemplo (7h30 correr … 21h dormir).
+
+## 2026-11-12 — Reconstrução 1.0: limpeza para o trash
+
+- Para `trash/`: MyPlant inteiro, Caminho da Evolução, códigos de teste e QA Lab, recuperar sequência/igualar recorde (telas e rotas) e a escolha de pacote de sons. Cada pasta tem README com o que foi desligado e como voltar. Nenhuma tabela, função ou dado foi tocado.
+- Removidas as dependências `three`, `@react-three/fiber` e `@types/three`; precache caiu para 197 arquivos (6,6 MB).
+- Cosméticos `level_track` destravam sozinhos ao atingir o nível. `/myplant*` e `/progresso/niveis` redirecionam.
+- Ainda no app, por dependerem de fases seguintes: cálculo da oferta de recuperação em `gamification.ts` (Fase 5) e pacotes no motor de som (Fase 6).
+- Gates: lint sem erros, 304 testes do cliente e 657 do servidor (os demais foram junto com os recursos), build, encoding e mídia verdes.
+
+## 2026-11-11 — Reconstrução 1.0: preparação, base visual e base offline
+
+- Plano aprovado em `REBUILD_PLAN.md`; obra na branch `rebuild/evolyn-1.0`. Recurso retirado vai para `trash/<recurso>/` com `git mv` (regras em `trash/README.md`); `trash/` fica fora do deploy.
+- Tema novo: `styles/tokens.css` (paletas candidatas `crepusculo` e `lavanda` em `<html data-palette>`), `ev-core.css`, `card-art.css`, `ev-shell.css`, `broto.css`. Fontes agora servidas pelo app (`public/fonts`), sem Google Fonts. Peças novas em `components/ui`: `Card`, `Button`, `Chip`, `ProgressRing`, `CountUp`, `Broto`, `BrotoLoader`. Laboratório `/design-lab` só em desenvolvimento.
+- Casca nova: `TopNavbar` (anel de nível, sequência, carteira, caixa de entrada), `PrimaryBottomNav` (Início · Rotina · Treino · Alimentação · Perfil), menu lateral e fundo único. `/rotina` ainda serve a tela antiga de Atividades; `/atividades` redireciona. `ev-bridge.css` adapta cabeçalhos, abas e avisos das telas antigas ao fundo novo e sai quando a última tela for refeita.
+- Carregamento: Broto em CSS no lugar do Lottie; abertura sazonal antiga, dicas e esqueletos foram para `trash/loading-cat/`. `boot-shell.js` voltou a funcionar como painel de recuperação.
+- Offline: `fetchJson` guarda toda leitura autenticada em IndexedDB por conta (`offline/http-cache.ts`) e devolve a última cópia quando a rede falha; `offline/network-status.ts` segue o resultado real das requisições; `AuthContext` só encerra a sessão em 401; `OfflineBanner` sob a barra superior. `sw.js` passou a guardar o app (lista injetada por `scripts/build-sw.mjs` no build; mídia entra no cache no primeiro uso).
+- Gates: lint sem erros (5 avisos antigos), 496 testes do cliente, build com 233 arquivos (7,9 MB) no precache. Servidor intocado nesta etapa.
+- Pendente de aparelho real: instalação do PWA, abertura em modo avião e atualização entre builds com o novo service worker.
+
 ## 2026-10-05 — Coleção MyPlant e swipe
 
 - Sete espécies e 22 visuais novos, compra/gifts com raridades e previews SVG. Idade/progresso próprios; cuidado diário global fixa árvore/meta na primeira rega, troca após 80% e preserva água restante. Produção 100–400/dia, chão 100, Broto antigo com track original.
