@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Activity, ArrowLeft, Flag, FlaskConical, Inbox, Star, Users } from 'lucide-react';
+import { Activity, ArrowLeft, Flag, Inbox, Star, Ticket, Users } from 'lucide-react';
 import { GameButton } from '@/components/ui/GameButton';
 import { useAuth } from '@/hooks/useAuth';
 import { getAdminOverview, type AdminOverviewResponse } from '@/lib/api/admin';
@@ -13,16 +13,16 @@ const AdminInboxTab = lazy(() => import('@/components/admin/AdminInboxTab').then
 const AdminUsersTab = lazy(() => import('@/components/admin/AdminUsersTab').then((module) => ({ default: module.AdminUsersTab })));
 const AdminModerationTab = lazy(() => import('@/components/admin/AdminModerationTab').then((module) => ({ default: module.AdminModerationTab })));
 const AdminRatingsTab = lazy(() => import('@/components/admin/AdminRatingsTab').then((module) => ({ default: module.AdminRatingsTab })));
-const AdminQaTab = lazy(() => import('@/components/admin/AdminQaTab').then((module) => ({ default: module.AdminQaTab })));
+const AdminCodesTab = lazy(() => import('@/components/admin/AdminCodesTab').then((module) => ({ default: module.AdminCodesTab })));
 
-type AdminTabId = 'overview' | 'inbox' | 'users' | 'moderation' | 'ratings' | 'qa';
+type AdminTabId = 'overview' | 'inbox' | 'users' | 'moderation' | 'ratings' | 'codes';
 const TABS: Array<{ id: AdminTabId; label: string; Icon: typeof Activity }> = [
   { id: 'overview', label: 'Visão geral', Icon: Activity },
   { id: 'inbox', label: 'Inbox', Icon: Inbox },
   { id: 'users', label: 'Usuários', Icon: Users },
   { id: 'moderation', label: 'Moderação', Icon: Flag },
   { id: 'ratings', label: 'Avaliações', Icon: Star },
-  { id: 'qa', label: 'QA Lab', Icon: FlaskConical },
+  { id: 'codes', label: 'Códigos', Icon: Ticket },
 ];
 
 /** Control Center administrativo; o servidor continua sendo a autoridade de acesso. */
@@ -105,7 +105,7 @@ export function AdminPage() {
   const lazyFallback = <AdminListSkeleton rows={3} />;
 
   return (
-    <main className="admin-control-center">
+    <main className="ev admin-control-center">
       <header className="admin-control-header">
         <button type="button" className="game-icon-btn" aria-label="Voltar ao perfil" onClick={() => navigate('/perfil')}><ArrowLeft size={18} aria-hidden /></button>
         <div className="admin-control-header__copy">
@@ -151,7 +151,7 @@ export function AdminPage() {
         {panel('users', <Suspense fallback={lazyFallback}><AdminUsersTab /></Suspense>)}
         {panel('moderation', <Suspense fallback={lazyFallback}><AdminModerationTab onPendingDelta={(delta) => adjustOverviewCount('pending_reports', delta)} /></Suspense>)}
         {panel('ratings', <Suspense fallback={lazyFallback}><AdminRatingsTab overview={overview} /></Suspense>)}
-        {panel('qa', <Suspense fallback={lazyFallback}><AdminQaTab /></Suspense>)}
+        {panel('codes', <Suspense fallback={lazyFallback}><AdminCodesTab /></Suspense>)}
       </div>
     </main>
   );
