@@ -1,7 +1,5 @@
 import { getNutritionDay, getNutritionProfile, getWeightLogs } from '@/lib/api/nutrition';
-import { getMyPlantHome } from '@/lib/api/plant';
 import type { MealType, NutritionMealReminder, NutritionWeightReminder } from '@shared/nutrition';
-import type { PlantHomeSnapshot } from '@shared/myplant';
 import { getTodaySaoPaulo } from '@shared/utils/timezone';
 
 export interface ReminderSources {
@@ -10,20 +8,18 @@ export interface ReminderSources {
   weightReminder?: NutritionWeightReminder;
   latestWeightDay: string | null;
   skippedMeals: MealType[];
-  plant: PlantHomeSnapshot | null;
 }
 
-type Source = 'profile' | 'weight' | 'day' | 'plant';
-const sources: Source[] = ['profile', 'weight', 'day', 'plant'];
+type Source = 'profile' | 'weight' | 'day';
+const sources: Source[] = ['profile', 'weight', 'day'];
 const TTL = 60_000;
 const events: Record<string, Source[]> = {
   'evolyn:nutrition-weight-updated': ['weight'],
   'evolyn:nutrition-reminders-updated': ['profile'],
   'evolyn:nutrition-meal-states-updated': ['day'],
-  'evolyn:myplant-reminders-updated': ['plant'],
 };
 const empty: ReminderSources = {
-  hasNutritionProfile: false, mealReminders: [], latestWeightDay: null, skippedMeals: [], plant: null,
+  hasNutritionProfile: false, mealReminders: [], latestWeightDay: null, skippedMeals: [],
 };
 
 // One account in memory, never persisted. Both the scheduler and the editor subscribe.
@@ -46,8 +42,7 @@ export function createReminderSourceStore() {
       return { hasNutritionProfile: Boolean(profile), mealReminders: profile?.preferences.meal_reminders ?? [], weightReminder: profile?.preferences.weight_reminder };
     }
     if (source === 'weight') return { latestWeightDay: (await getWeightLogs(7)).latest?.day_key ?? null };
-    if (source === 'day') return { skippedMeals: (await getNutritionDay(dayKey)).skipped_meals ?? [] };
-    return { plant: await getMyPlantHome() };
+    return { skippedMeals: (await getNutritionDay(dayKey)).skipped_meals ?? [] };
   }
 
   const load = (source: Source): Promise<void> => {
@@ -88,7 +83,7 @@ export function createReminderSourceStore() {
     const today = getTodaySaoPaulo();
     if (today !== dayKey) {
       dayKey = today;
-      invalidate(['day', 'plant']);
+      invalidate(['day']);
     }
     return Promise.all(sources.map(load));
   };

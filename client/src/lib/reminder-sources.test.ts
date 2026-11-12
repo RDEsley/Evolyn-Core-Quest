@@ -2,10 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearReminderSources, getReminderSourceStore } from './reminder-sources';
 
 const api = vi.hoisted(() => ({
-  profile: vi.fn(), weight: vi.fn(), day: vi.fn(), plant: vi.fn(),
+  profile: vi.fn(), weight: vi.fn(), day: vi.fn(),
 }));
 vi.mock('@/lib/api/nutrition', () => ({ getNutritionProfile: api.profile, getWeightLogs: api.weight, getNutritionDay: api.day }));
-vi.mock('@/lib/api/plant', () => ({ getMyPlantHome: api.plant }));
 
 describe('account-scoped reminder sources', () => {
   beforeEach(() => {
@@ -14,7 +13,6 @@ describe('account-scoped reminder sources', () => {
     api.profile.mockReset().mockResolvedValue({ preferences: { meal_reminders: [] } });
     api.weight.mockReset().mockResolvedValue({ latest: null });
     api.day.mockReset().mockResolvedValue({ skipped_meals: [] });
-    api.plant.mockReset().mockResolvedValue(null);
   });
   afterEach(() => { clearReminderSources(); vi.useRealTimers(); });
 
@@ -52,7 +50,6 @@ describe('account-scoped reminder sources', () => {
     expect(api.weight).toHaveBeenCalledTimes(2);
     expect(api.profile).toHaveBeenCalledTimes(1);
     expect(api.day).toHaveBeenCalledTimes(1);
-    expect(api.plant).toHaveBeenCalledTimes(1);
   });
 
   it('discards a pre-mutation response and follows up with a fresh read', async () => {

@@ -327,6 +327,28 @@ function nativeScheduleKey(schedule: unknown): string {
   return value.on ? `on:${JSON.stringify(value.on)}` : '';
 }
 
+/** Android 12+: o usuário autorizou alarmes exatos para o Evolyn? */
+export async function canScheduleExactAlarms(): Promise<boolean> {
+  if (Capacitor.getPlatform() !== 'android') return true;
+  try {
+    const { LocalNotifications } = await import('@capacitor/local-notifications');
+    return (await LocalNotifications.checkExactNotificationSetting()).exact_alarm === 'granted';
+  } catch {
+    return false;
+  }
+}
+
+/** Abre a tela do sistema para autorizar alarmes exatos (Android). */
+export async function requestExactAlarms(): Promise<boolean> {
+  if (Capacitor.getPlatform() !== 'android') return true;
+  try {
+    const { LocalNotifications } = await import('@capacitor/local-notifications');
+    return (await LocalNotifications.changeExactNotificationSetting()).exact_alarm === 'granted';
+  } catch {
+    return false;
+  }
+}
+
 const nativeNotificationScheduler: NotificationScheduler = {
   async permissionState() {
     const { LocalNotifications } = await import('@capacitor/local-notifications');
@@ -374,6 +396,8 @@ const nativeNotificationScheduler: NotificationScheduler = {
       const now = Date.now();
       const unlocked = options?.unlockedSoundPacks ?? [];
       const isAndroid = Capacitor.getPlatform() === 'android';
+      // Alarme exato só quando o usuário já autorizou: senão o plugin abriria os ajustes sozinho.
+      const exactAllowed = isAndroid && (await canScheduleExactAlarms());
       const isIos = Capacitor.getPlatform() === 'ios';
       const planned = filterRoutineRemindersForDelivery(reminders)
         .filter((item) => item.enabled)
@@ -395,6 +419,7 @@ const nativeNotificationScheduler: NotificationScheduler = {
                 id: numericId(reminder.id, descriptor.occurrenceKey),
                 title: reminder.title,
                 body: reminder.message,
+                isExactNotification: exactAllowed,
                 schedule: descriptor.at
                   ? { at: new Date(descriptor.at), ...(isAndroid ? { allowWhileIdle: true } : {}) }
                   : {

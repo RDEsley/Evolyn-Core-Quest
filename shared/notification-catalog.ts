@@ -70,9 +70,9 @@ export interface WebPushNotificationPayload {
 }
 
 export function reminderActionKind(id: string): 'activity' | 'routine' | 'water' | 'meal' | 'training' | 'notice' {
-  if (id.startsWith('activity:')) return 'activity';
+  // Tarefa da Rotina usa as mesmas ações de Atividade: Concluir e Adiar.
+  if (id.startsWith('block:') || id.startsWith('activity:')) return 'activity';
   if (id.startsWith('routine:') || id.startsWith('routine-item:')) return 'routine';
-  if (id.startsWith('system:myplant:')) return 'water';
   if (id.startsWith('nutrition:meal:')) return 'meal';
   if (id.startsWith('system:training:')) return 'training';
   return 'notice';
@@ -104,15 +104,18 @@ function deepLinkForReminderId(id: string): string | undefined {
     }
     return '/alimentacao?acao=registrar';
   }
+  if (id.startsWith('block:') || id.startsWith('block-notice:')) {
+    const blockId = id.split(':')[1];
+    return blockId ? `/rotina?bloco=${blockId}` : '/rotina';
+  }
   if (
     id.startsWith('activity:') ||
     id.startsWith('routine:') ||
     id.startsWith('routine-item:')
   ) {
-    return '/atividades';
+    return '/rotina';
   }
   if (id.startsWith('system:training:')) return '/treino';
-  if (id.startsWith('system:myplant:')) return '/myplant';
   return undefined;
 }
 
