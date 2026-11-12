@@ -1,0 +1,101 @@
+import { CalendarClock, Dumbbell, Flame, Gift, Leaf, Sparkles, UtensilsCrossed, type LucideIcon } from 'lucide-react';
+import type { EvTone } from '@/components/ui/tone';
+import { HARVEST_JACKPOT_LEAVES, HARVEST_KEEP_DAYS, HARVEST_MAX_LEAVES, HARVEST_MIN_LEAVES } from '@shared/economy/daily-harvest';
+import { WORKOUT_DAILY_XP_MAX, WORKOUT_DAILY_XP_MIN } from '@shared/economy/workout-xp';
+import {
+  ROUTINE_BLOCK_XP,
+  ROUTINE_ON_TIME_BONUS_XP,
+  ROUTINE_PERFECT_DAY_MIN_TASKS,
+  ROUTINE_PERFECT_DAY_XP,
+} from '@shared/economy/xp-rules';
+import { MAX_ACCOUNT_LEVEL } from '@shared/types/xp-level';
+
+interface Rule {
+  icon: LucideIcon;
+  tone: EvTone;
+  title: string;
+  lines: string[];
+}
+
+/** "Como funciona": as regras do jogo em linguagem simples. Limites internos não aparecem. */
+export function HowItWorksSection({ weeklyGoal }: { weeklyGoal: number }) {
+  const rules: Rule[] = [
+    {
+      icon: CalendarClock,
+      tone: 'rotina',
+      title: 'Rotina',
+      lines: [
+        `Cada bloco concluído rende ${ROUTINE_BLOCK_XP} XP, mais ${ROUTINE_ON_TIME_BONUS_XP} se você fizer no horário.`,
+        `Concluir todos os blocos do dia (a partir de ${ROUTINE_PERFECT_DAY_MIN_TASKS}) vale um dia perfeito: +${ROUTINE_PERFECT_DAY_XP} XP.`,
+        'Blocos "só aviso" lembram você, mas não entram no progresso.',
+      ],
+    },
+    {
+      icon: Dumbbell,
+      tone: 'treino',
+      title: 'Treino',
+      lines: [
+        `O primeiro treino do dia rende de ${WORKOUT_DAILY_XP_MIN} a ${WORKOUT_DAILY_XP_MAX} XP.`,
+        'Treinos extras ficam no seu histórico e contam para recordes e missões.',
+      ],
+    },
+    {
+      icon: UtensilsCrossed,
+      tone: 'alimentacao',
+      title: 'Alimentação',
+      lines: ['Registrar as refeições do plano cumpre a meta do dia e deixa o dia ativo.'],
+    },
+    {
+      icon: Leaf,
+      tone: 'brand',
+      title: 'Folhas',
+      lines: [
+        `Todo dia tem uma colheita de ${HARVEST_MIN_LEAVES} a ${HARVEST_MAX_LEAVES} Folhas no Início. Às vezes ela vem com ${HARVEST_JACKPOT_LEAVES} ou com Folhas douradas.`,
+        `A colheita espera por você até ${HARVEST_KEEP_DAYS} dias.`,
+        'Use Folhas na loja: molduras, títulos, efeitos e Folgas.',
+      ],
+    },
+    {
+      icon: Gift,
+      tone: 'dourada',
+      title: 'Metas e missões',
+      lines: [
+        'Cada meta do dia cumprida (rotina, treino e alimentação) abre um presente.',
+        'Missões diárias, semanais e mensais se completam e pagam sozinhas.',
+      ],
+    },
+    {
+      icon: Flame,
+      tone: 'treino',
+      title: 'Sequência',
+      lines: [
+        `A semana conta quando você fica ativo em ${weeklyGoal} ${weeklyGoal === 1 ? 'dia' : 'dias'} (sua meta). Dia ativo é qualquer bloco, treino ou refeição registrada.`,
+        'Uma Folga protege uma semana que não deu certo.',
+      ],
+    },
+    {
+      icon: Sparkles,
+      tone: 'xp',
+      title: 'Nível',
+      lines: [`Todo XP fica guardado e sobe seu nível, até o nível ${MAX_ACCOUNT_LEVEL}.`],
+    },
+  ];
+
+  return (
+    <ul className="howto" id="regras-xp">
+      {rules.map(({ icon: Icon, tone, title, lines }) => (
+        <li key={title} className="howto__item" data-tone={tone}>
+          <span className="howto__icon" aria-hidden>
+            <Icon size={18} />
+          </span>
+          <div>
+            <strong className="howto__title">{title}</strong>
+            {lines.map((line) => (
+              <p key={line} className="howto__line">{line}</p>
+            ))}
+          </div>
+        </li>
+      ))}
+    </ul>
+  );
+}
