@@ -1,0 +1,124 @@
+/* Vitória do treino 1.0: uma tela, sem rolagem na maioria dos celulares. */
+
+.victory1 {
+  display: grid;
+  place-items: center;
+  overflow-y: auto;
+  padding: calc(1rem + env(safe-area-inset-top, 0px)) 1rem calc(1rem + env(safe-area-inset-bottom, 0px));
+  color: var(--ev-ink);
+}
+
+.victory1__panel {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(0.7rem, 2.2dvh, 1.1rem);
+  width: min(100%, 26rem);
+}
+
+.victory1__head { display: flex; flex-direction: column; align-items: center; gap: 0.2rem; text-align: center; }
+.victory1__title {
+  margin: 0.3rem 0 0;
+  color: var(--ev-treino-tint);
+  font: 800 clamp(1.6rem, 1.2rem + 2.4vw, 2.1rem) / 1.05 var(--ev-font-display);
+  letter-spacing: 0.02em;
+}
+.victory1__name { margin: 0; color: var(--ev-ink-2); font-size: 1rem; font-weight: 700; }
+.victory1__level { margin-top: 0.4rem; }
+
+.victory1__stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.45rem; }
+.victory1__stats span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  padding: 0.65rem 0.3rem;
+  border: 1px solid var(--ev-line);
+  border-radius: var(--ev-radius-md);
+  background: var(--ev-surface-1);
+  color: var(--ev-ink-2);
+}
+.victory1__stats strong { color: var(--ev-ink); font: 800 1.2rem var(--ev-font-display); }
+.victory1__stats small { font-size: 0.72rem; font-weight: 700; text-align: center; }
+
+.victory1__rewards { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.5rem; }
+.victory1__reward {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.9rem;
+  margin: 0;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: var(--ev-radius-pill);
+  background: var(--tone);
+  box-shadow: 0 4px 0 var(--tone-edge);
+  color: var(--tone-ink);
+  font: 800 1.15rem var(--ev-font-display);
+}
+button.victory1__reward { cursor: pointer; }
+.victory1__breakdown {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.3rem 0.9rem;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  color: var(--ev-ink-2);
+  font-size: 0.82rem;
+  font-weight: 700;
+  list-style: none;
+}
+
+.victory1__week {
+  padding: 0.85rem;
+  border: 1px solid var(--ev-line);
+  border-radius: var(--ev-radius-lg);
+  background: var(--ev-surface-1);
+}
+.victory1__week-head { display: flex; align-items: center; gap: 0.4rem; margin: 0 0 0.6rem; color: var(--ev-ink); font: 800 0.95rem var(--ev-font-display); }
+.victory1__week-head svg { flex: none; color: var(--ev-treino-tint); }
+.victory1__week-head small { color: var(--ev-ink-3); font: 700 0.8rem var(--ev-font-body); }
+.victory1__days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.3rem; }
+.victory1__day { display: flex; flex-direction: column; align-items: center; gap: 0.25rem; color: var(--ev-ink-3); font-size: 0.7rem; font-weight: 800; }
+.victory1__day i {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--ev-bg-deep) 60%, transparent);
+  color: var(--ev-treino-ink);
+}
+.victory1__day i.is-on { background: var(--ev-treino); box-shadow: 0 2px 0 var(--ev-treino-edge); }
+.victory1__day i.is-today { outline: 2px solid var(--ev-ink); outline-offset: 2px; }
+
+.victory1__note { margin: 0; color: var(--ev-ink-2); font-size: 0.85rem; font-weight: 700; text-align: center; }
+
+.victory1__actions { display: flex; flex-direction: column; gap: 0.4rem; }
+.victory1__secondary { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.2rem 1rem; }
+.victory1__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 2.75rem;
+  padding: 0 0.5rem;
+  border: 0;
+  background: none;
+  color: var(--ev-ink-2);
+  font: 800 0.92rem var(--ev-font-display);
+  cursor: pointer;
+}
+
+.victory1__rodada { display: flex; flex-direction: column; gap: 0.6rem; padding: 1.25rem; }
+.victory1__rodada h3, .victory1__rodada p { margin: 0; }
+.victory1__rodada-actions { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.4rem; }
+
+.victory1__panel.is-compact .victory1__head { gap: 0.1rem; }
+
+@media (max-height: 640px) {
+  .victory1__panel { gap: 0.6rem; }
+  .victory1__stats span { padding: 0.45rem 0.25rem; }
+}

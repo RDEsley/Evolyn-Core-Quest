@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, useReducedMotion } from 'framer-motion';
@@ -16,12 +16,9 @@ import {
   Info,
   Leaf,
   LoaderCircle,
-  Lock,
-  Music2,
   SlidersHorizontal,
   Sparkles,
   TimerReset,
-  Volume2,
   X,
 } from 'lucide-react';
 import {
@@ -55,10 +52,9 @@ import type {
   AbTrainingExperience,
   AbTrainingProfileV2,
   IUserDocument,
-  ShopCatalogItem,
 } from '@/types';
 import { useAuth } from '@/hooks/useAuth';
-import { equipShopItem, getShop, purchaseShopItem, updateAbTrainingProfileV2, updateMe } from '@/lib/api';
+import { updateAbTrainingProfileV2 } from '@/lib/api';
 import {
   actionHaptic,
   errorHaptic,
@@ -67,21 +63,10 @@ import {
 } from '@/lib/platform/native-runtime';
 import { Modal } from '@/components/ui/Modal';
 import { GameButton } from '@/components/ui/GameButton';
-import { PurchaseConfirmDialog } from '@/components/shop/PurchaseConfirmDialog';
-import { GameLeafIcon } from '@/components/ui/CurrencyIcon';
 import { showGameToast } from '@/lib/game-toast';
-import { getErrorMessage } from '@/lib/api-errors';
-import { formatWalletAmount } from '@/lib/format-wallet-amount';
-import { emitWalletChanged } from '@/lib/wallet-events';
 import { LottieView } from '@/components/ui/LottieView';
 import { useLottieAsset } from '@/hooks/useLottieAsset';
 import { BrandMark } from '@/components/brand/BrandMark';
-import { getSfxPack, playPurchase, previewSfxPack, restoreSfxPack, setSfxPack, setSoundSettings } from '@/lib/sounds';
-import {
-  buildAudioPreferenciasPatch,
-  resolveAudioVolumes,
-  type AudioVolumesPatch,
-} from '@shared/settings/audio-persist';
 import {
   reminderPermissionHint,
   useEnsureReminderPermission,
@@ -130,7 +115,7 @@ interface Props {
   onReady?: () => void;
 }
 
-type NumberedStep = 0 | 1 | 2 | 3 | 4;
+type NumberedStep = 0 | 1 | 2 | 3;
 
 interface WizardDraft {
   mode: 'preset' | 'custom' | null;
@@ -151,11 +136,10 @@ const INTENSITY_ICONS = { leve: Activity, moderado: Gauge, evolyn: Flame } as co
 const TITLES = [
   'Escolha sua intensidade',
   'Monte sua semana',
-  'Escolha o som do sistema',
   'Escolha seu descanso',
   'Seu plano está pronto',
 ];
-const TOTAL_STEPS = 5;
+const TOTAL_STEPS = 4;
 const REST_OPTIONS = [20, 30, 45, 60] as const;
 const STEP_LEAVES = Array.from({ length: 18 }, (_, index) => ({
   id: index,
@@ -202,14 +186,13 @@ function draftFromProfile(user: IUserDocument | null): WizardDraft {
   };
 }
 
-function validationMessage(step: NumberedStep, draft: WizardDraft, soundId: string | null): string | null {
+function validationMessage(step: NumberedStep, draft: WizardDraft): string | null {
   if (step === 0 && !draft.mode) return 'Escolha uma intensidade para continuar.';
   if (step === 0 && draft.mode === 'preset' && !draft.intensity) {
     return 'Escolha uma intensidade para continuar.';
   }
   if (step === 1 && draft.training_days.length < 2) return 'Escolha pelo menos dois dias.';
-  if (step === 2 && !soundId) return 'Escolha um som para continuar.';
-  if (step === 3 && draft.rest_seconds == null) return 'Escolha o descanso entre séries.';
+  if (step === 2 && draft.rest_seconds == null) return 'Escolha o descanso entre séries.';
   return null;
 }
 
@@ -257,29 +240,11 @@ export function AbTrainingProfileWizard({
     capability === 'opt_out' ? 'opt_out' : permission,
     canDeliverReminders,
   );
-  const originalPack = useRef(getSfxPack());
-  /** Seleção local é autoridade no step 2 — não sobrescrever após clique intencional. */
-  const soundTouchedRef = useRef(false);
-  const selectedSoundRef = useRef<string | null>(
-    firstVisit ? null : (user?.cosmeticos?.som_equipado ?? 'som_classico'),
-  );
-  const volumesPersistTimer = useRef<number | null>(null);
   const [phase, setPhase] = useState<'intro' | 'steps'>(firstVisit ? 'intro' : 'steps');
   const [step, setStep] = useState<NumberedStep>(0);
   const [saving, setSaving] = useState(false);
   const [draft, setDraft] = useState<WizardDraft>(() =>
     firstVisit ? emptyDraft() : draftFromProfile(user),
-  );
-  const [soundOptions, setSoundOptions] = useState<ShopCatalogItem[] | null>(null);
-  const [soundBalance, setSoundBalance] = useState<number | null>(null);
-  const [purchaseSound, setPurchaseSound] = useState<ShopCatalogItem | null>(null);
-  const [buyingSound, setBuyingSound] = useState(false);
-  const soundPurchaseInFlight = useRef(false);
-  const [selectedSoundId, setSelectedSoundId] = useState<string | null>(
-    firstVisit ? null : (user?.cosmeticos?.som_equipado ?? 'som_classico'),
-  );
-  const [audioVolumes, setAudioVolumes] = useState<AudioVolumesPatch>(() =>
-    resolveAudioVolumes(user?.preferencias),
   );
   const [shakeNonce, setShakeNonce] = useState(0);
   const [hint, setHint] = useState<string | null>(null);
@@ -291,7 +256,7 @@ export function AbTrainingProfileWizard({
   const finalStep = step === TOTAL_STEPS - 1;
   const showIntro = open && phase === 'intro';
   const confetti = useLottieAsset('/assets/Confetti.json', open && finalStep);
-  const lesgo = useLottieAsset('/assets/lesgo.json', open && (finalStep || step === 3));
+  const lesgo = useLottieAsset('/assets/lesgo.json', open && (finalStep || step === 2));
   const ritmoIntro = useLottieAsset('/assets/monte-seu-ritmo.json', showIntro);
   const customScreen = draft.mode === 'custom' && step === 0;
   const evolynMaxAll =
@@ -302,8 +267,6 @@ export function AbTrainingProfileWizard({
 
   useEffect(() => {
     if (!open) return;
-    soundTouchedRef.current = false;
-    originalPack.current = user?.cosmeticos?.som_equipado ?? 'som_classico';
     const base = firstVisit ? emptyDraft() : draftFromProfile(user);
     if (entryScreen === 'custom') {
       setDraft({
@@ -322,111 +285,10 @@ export function AbTrainingProfileWizard({
       setPhase(firstVisit ? 'intro' : 'steps');
       setStep(0);
     }
-    if (!soundTouchedRef.current) {
-      const initialSound = firstVisit ? null : (user?.cosmeticos?.som_equipado ?? 'som_classico');
-      setSelectedSoundId(initialSound);
-      selectedSoundRef.current = initialSound;
-    }
-    setAudioVolumes(resolveAudioVolumes(user?.preferencias));
     setHint(null);
     setLeafBurst(0);
-    setPurchaseSound(null);
-    let cancelled = false;
-    getShop()
-      .then((shop) => {
-        if (!cancelled) {
-          setSoundOptions(shop.sons);
-          setSoundBalance(shop.abdoria);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setSoundOptions([]);
-      });
-    return () => {
-      cancelled = true;
-      if (volumesPersistTimer.current != null) {
-        window.clearTimeout(volumesPersistTimer.current);
-        volumesPersistTimer.current = null;
-      }
-      restoreSfxPack(originalPack.current);
-    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, entryScreen]);
-
-  const reassertWizardPack = () => {
-    const pack = selectedSoundRef.current;
-    if (soundTouchedRef.current && pack) setSfxPack(pack);
-  };
-
-  const applyLocalVolumes = (next: AudioVolumesPatch) => {
-    setAudioVolumes(next);
-    setSoundSettings(user?.preferencias?.som_habilitado ?? true, next.sfx_volume, {
-      click: next.click_volume,
-      music: next.music_volume,
-      notification: next.notification_volume,
-    });
-    if (volumesPersistTimer.current != null) window.clearTimeout(volumesPersistTimer.current);
-    volumesPersistTimer.current = window.setTimeout(() => {
-      volumesPersistTimer.current = null;
-      void updateMe({
-        preferencias: buildAudioPreferenciasPatch(
-          user?.preferencias?.som_habilitado ?? true,
-          next,
-        ),
-      })
-        .then((updated) => {
-          applyUser(updated);
-          reassertWizardPack();
-        })
-        .catch(() => {
-          /* best-effort — UI already reflects local volumes */
-        });
-    }, 280);
-  };
-
-  const selectSoundPack = (item: ShopCatalogItem) => {
-    if (!item.desbloqueada) {
-      showGameToast(item.unlock_label, { variant: 'info' });
-      return;
-    }
-    soundTouchedRef.current = true;
-    selectedSoundRef.current = item.id;
-    void selectionHaptic();
-    setSelectedSoundId(item.id);
-    setSfxPack(item.id);
-    setHint(null);
-    void previewSfxPack(item.id);
-  };
-
-  const buySoundPack = async () => {
-    const item = purchaseSound;
-    if (!item || !item.pode_comprar || soundPurchaseInFlight.current) return;
-    soundPurchaseInFlight.current = true;
-    setBuyingSound(true);
-    try {
-      const result = await purchaseShopItem(item.id);
-      applyUser(result.user);
-      if (result.wallet_event) emitWalletChanged(result.wallet_event);
-      playPurchase();
-      const unlocked = { ...item, desbloqueada: true, pode_comprar: false };
-      setSoundOptions((current) => current?.map((entry) => entry.id === item.id ? unlocked : entry) ?? [unlocked]);
-      setPurchaseSound(null);
-      selectSoundPack(unlocked);
-      showGameToast(`${item.nome} desbloqueado.`, { variant: 'success' });
-      try {
-        const shop = await getShop();
-        setSoundOptions(shop.sons);
-        setSoundBalance(shop.abdoria);
-      } catch {
-        // The confirmed purchase remains available if the catalog refresh fails.
-      }
-    } catch (error) {
-      showGameToast(getErrorMessage(error, 'Não foi possível desbloquear o pacote.'), { variant: 'error' });
-    } finally {
-      soundPurchaseInFlight.current = false;
-      setBuyingSound(false);
-    }
-  };
 
   const profilePreview = toProfile(draft, user?.ab_training_profile_v2 ?? null);
   const choose = (update: Partial<WizardDraft>) => {
@@ -461,27 +323,13 @@ export function AbTrainingProfileWizard({
     setDraft((current) => ({ ...current, ...update }));
   };
 
-  const sortedSounds = useMemo(() => {
-    const items = soundOptions ?? [];
-    const equipped = user?.cosmeticos?.som_equipado;
-    return [...items].sort((a, b) => {
-      const rank = (item: ShopCatalogItem) => {
-        if (equipped && item.id === equipped) return 0;
-        if (item.desbloqueada) return 1;
-        return 2;
-      };
-      return rank(a) - rank(b);
-    });
-  }, [soundOptions, user?.cosmeticos?.som_equipado]);
-
   const close = () => {
-    if (saving || soundPurchaseInFlight.current) return;
-    restoreSfxPack(originalPack.current);
+    if (saving) return;
     onClose?.();
   };
 
   const goForward = () => {
-    const message = validationMessage(step, draft, selectedSoundId);
+    const message = validationMessage(step, draft);
     if (message) {
       setHint(message);
       setShakeNonce((value) => value + 1);
@@ -497,13 +345,7 @@ export function AbTrainingProfileWizard({
     setSaving(true);
     try {
       const profile = toProfile(draft, user?.ab_training_profile_v2 ?? null);
-      let updated = await updateAbTrainingProfileV2(profile);
-      if (selectedSoundId && selectedSoundId !== originalPack.current) {
-        const soundResult = await equipShopItem('som', selectedSoundId);
-        updated = soundResult.user;
-      }
-      if (selectedSoundId) setSfxPack(selectedSoundId);
-      originalPack.current = selectedSoundId ?? originalPack.current;
+      const updated = await updateAbTrainingProfileV2(profile);
       applyUser(updated);
       await successHaptic();
       showGameToast('Plano de core atualizado.', { variant: 'success' });
@@ -516,7 +358,6 @@ export function AbTrainingProfileWizard({
     }
   };
 
-  const selectedSound = sortedSounds.find((item) => item.id === selectedSoundId) ?? null;
   const celebration =
     open && finalStep && !reduceMotion && confetti != null
       ? createPortal(
@@ -559,7 +400,7 @@ export function AbTrainingProfileWizard({
         labelledBy="ab-plan-title"
         overlayClassName={`ab-plan-wizard-overlay${firstVisit ? ' ab-plan-wizard-overlay--setup' : ''}`}
         panelClassName="ab-plan-wizard"
-        disableDismiss={saving || buyingSound}
+        disableDismiss={saving}
         lockScroll={Boolean(firstVisit)}
         trapFocus={false}
         autoFocus={false}
@@ -579,7 +420,7 @@ export function AbTrainingProfileWizard({
             <h2 id="ab-plan-title">Monte seu ritmo</h2>
             <p className="ab-plan-intro__tag">Um plano que cresce com você.</p>
             <p>
-              Você escolhe intensidade, dias, sons e descanso. Depois o Evolyn usa isso para montar
+              Você escolhe intensidade, dias e descanso. Depois o Evolyn usa isso para montar
               seus treinos — sem enrolação.
             </p>
             <GameButton
@@ -876,98 +717,6 @@ export function AbTrainingProfileWizard({
               )}
 
               {step === 2 && (
-                <div className="ab-plan-sound-step" role="radiogroup" aria-label="Som do sistema">
-                  <p className="ab-plan-helper">
-                    Um toque seleciona e toca a prévia. O pacote fica ativo em todo o app.
-                  </p>
-
-                  <div className="ab-plan-sound-volumes" aria-label="Volumes">
-                    <p className="ab-plan-sound-volumes__title">
-                      <SlidersHorizontal size={14} aria-hidden /> Volumes
-                    </p>
-                    {(
-                      [
-                        { key: 'click_volume' as const, label: 'Som de toque' },
-                        { key: 'sfx_volume' as const, label: 'Som geral' },
-                        { key: 'music_volume' as const, label: 'Música de fundo' },
-                        {
-                          key: 'notification_volume' as const,
-                          label: 'Notificação (app aberto)',
-                        },
-                      ] as const
-                    ).map((row) => (
-                      <label key={row.key} className="ab-plan-sound-volume">
-                        <span>
-                          <strong>{row.label}</strong>
-                          <output>{Math.round(audioVolumes[row.key] * 100)}%</output>
-                        </span>
-                        <input
-                          type="range"
-                          min={0}
-                          max={1}
-                          step={0.05}
-                          value={audioVolumes[row.key]}
-                          onChange={(event) =>
-                            applyLocalVolumes({
-                              ...audioVolumes,
-                              [row.key]: Number(event.target.value),
-                            })
-                          }
-                        />
-                      </label>
-                    ))}
-                  </div>
-
-                  {soundOptions === null ? (
-                    <div className="ab-plan-sound-loading" role="status">
-                      <LoaderCircle className="animate-spin" size={20} aria-hidden /> Carregando sons…
-                    </div>
-                  ) : (
-                    <div className="ab-plan-sound-options">
-                      {sortedSounds.map((item) => {
-                        const selected = selectedSoundId === item.id;
-                        return (
-                          <div key={item.id} className="ab-plan-sound-item">
-                            <button
-                              type="button"
-                              role="radio"
-                              aria-checked={selected}
-                              aria-disabled={!item.desbloqueada}
-                              className={`ab-plan-sound-option${selected ? ' is-selected' : ''}${!item.desbloqueada ? ' is-locked' : ''}`}
-                              onClick={() => selectSoundPack(item)}
-                            >
-                              <span className="ab-plan-sound-option__icon">
-                                {item.desbloqueada ? <Music2 size={16} aria-hidden /> : <Lock size={14} aria-hidden />}
-                              </span>
-                              <span className="ab-plan-sound-option__copy">
-                                <strong>{item.nome}</strong>
-                                <small>{item.desbloqueada ? item.descricao : item.unlock_label}</small>
-                              </span>
-                              <span className="ab-plan-sound-option__status">
-                                {selected ? <Check size={14} aria-hidden /> : <Volume2 size={14} aria-hidden />}
-                              </span>
-                            </button>
-                            {!item.desbloqueada && item.pode_comprar && item.unlock.tipo === 'moedas' ? (
-                              <GameButton
-                                variant="secondary"
-                                className="ab-plan-sound-item__buy"
-                                disabled={buyingSound}
-                                aria-label={`Comprar ${item.nome} por ${formatWalletAmount(item.unlock.preco_moedas ?? 0)} Folhas`}
-                                onClick={() => setPurchaseSound(item)}
-                              >
-                                <GameLeafIcon size={16} aria-hidden />
-                                {formatWalletAmount(item.unlock.preco_moedas ?? 0)}
-                              </GameButton>
-                            ) : null}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {step === 3 && (
                 <div className="ab-plan-rest-step">
                   <p className="ab-plan-helper">
                     Defina o seu descanso entre as séries aqui.
@@ -1061,7 +810,7 @@ export function AbTrainingProfileWizard({
                 </div>
               )}
 
-              {step === 4 && (
+              {step === 3 && (
                 <motion.div
                   className="ab-plan-summary"
                   initial={reduceMotion ? false : { opacity: 0, y: 10 }}
@@ -1084,11 +833,6 @@ export function AbTrainingProfileWizard({
                           ? 'Personalizada'
                           : AB_INTENSITY_LABELS[draft.intensity ?? 'moderado']}
                       </strong>
-                    </span>
-                    <span>
-                      <Music2 size={16} />
-                      <small>Som</small>
-                      <strong>{selectedSound?.nome ?? 'Clássico'}</strong>
                     </span>
                     <span>
                       <Activity size={16} />
@@ -1163,19 +907,6 @@ export function AbTrainingProfileWizard({
           </>
         )}
       </Modal>
-      <PurchaseConfirmDialog
-        open={purchaseSound != null}
-        details={purchaseSound ? {
-          itemName: purchaseSound.nome,
-          itemDescription: 'Desbloqueia este pacote de sons para todo o app.',
-          priceLabel: `${formatWalletAmount(purchaseSound.unlock.preco_moedas ?? 0)} Folhas`,
-          balanceHint: soundBalance == null ? undefined : `Seu saldo: ${formatWalletAmount(soundBalance)} Folhas`,
-        } : null}
-        busy={buyingSound}
-        confirmLabel="Desbloquear"
-        onConfirm={() => void buySoundPack()}
-        onCancel={() => { if (!buyingSound) setPurchaseSound(null); }}
-      />
       <Modal
         open={fieldTip != null}
         onClose={() => setFieldTip(null)}

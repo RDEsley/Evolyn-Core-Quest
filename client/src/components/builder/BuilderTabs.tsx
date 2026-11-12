@@ -15,12 +15,12 @@ export function BuilderTabs({ active, onChange }: Props) {
       label="Modo do treino"
       value={active}
       onChange={(id) => onChange(id as BuilderTab)}
-      className="flex gap-2"
-      buttonClassName="game-tab flex min-w-0 flex-1 items-center justify-center gap-1 px-2 text-xs sm:text-sm"
+      className="ev-seg"
+      buttonClassName="ev-seg__item"
       items={[
-        { id: 'train', label: <><CalendarDays size={18} aria-hidden />Hoje</> },
-        { id: 'customize', label: <><Bookmark size={18} aria-hidden />Treinos</> },
-        { id: 'library', label: <><BookOpen size={18} aria-hidden />Biblioteca</> },
+        { id: 'train', label: <><CalendarDays size={16} aria-hidden />Hoje</> },
+        { id: 'customize', label: <><Bookmark size={16} aria-hidden />Treinos</> },
+        { id: 'library', label: <><BookOpen size={16} aria-hidden />Biblioteca</> },
       ]}
     />
   );
