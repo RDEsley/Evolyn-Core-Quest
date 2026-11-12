@@ -1,3 +1,60 @@
+/* Service worker do Evolyn: app disponível offline + Web Push.
+   A lista de arquivos e o build são injetados no build (scripts/build-sw.mjs).
+   Em desenvolvimento a lista fica vazia e nada é guardado. */
+const PRECACHE = self.__EVOLYN_PRECACHE__ || [];
+const BUILD = self.__EVOLYN_BUILD__ || 'dev';
+const SHELL_CACHE = `evolyn-shell-${BUILD}`;
+const MEDIA_CACHE = 'evolyn-media-v1';
+const MEDIA_PREFIXES = ['/media/', '/assets/', '/fonts/', '/brand/'];
+
+self.addEventListener('install', (event) => {
+  if (PRECACHE.length === 0) return;
+  // Sem skipWaiting: o build novo só assume quando o app fecha ou o usuário toca em Atualizar.
+  event.waitUntil(caches.open(SHELL_CACHE).then((cache) => cache.addAll(PRECACHE)));
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys().then((names) =>
+      Promise.all(
+        names
+          .filter((name) => name.startsWith('evolyn-shell-') && name !== SHELL_CACHE)
+          .map((name) => caches.delete(name)),
+      ),
+    ),
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  if (PRECACHE.length === 0) return;
+  const request = event.request;
+  if (request.method !== 'GET') return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+  // Dados e versão sempre vêm da rede; o cache de dados é feito pelo próprio app.
+  if (url.pathname.startsWith('/api/') || url.pathname === '/version.json' || url.pathname === '/sw.js') return;
+
+  if (request.mode === 'navigate') {
+    event.respondWith(
+      caches.match('/index.html', { cacheName: SHELL_CACHE }).then((cached) => cached || fetch(request)),
+    );
+    return;
+  }
+
+  event.respondWith(
+    caches.match(request, { ignoreSearch: true }).then((cached) => {
+      if (cached) return cached;
+      return fetch(request).then((response) => {
+        if (response.ok && MEDIA_PREFIXES.some((prefix) => url.pathname.startsWith(prefix))) {
+          const copy = response.clone();
+          caches.open(MEDIA_CACHE).then((cache) => cache.put(request, copy));
+        }
+        return response;
+      });
+    }),
+  );
+});
+
 /** Ativação sob demanda — só quando o app pede SKIP_WAITING (Atualizar agora). */
 self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'SKIP_WAITING') {
