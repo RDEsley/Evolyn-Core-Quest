@@ -1,6 +1,8 @@
 param(
   [Parameter(Mandatory = $true)]
-  [string]$SourceDirectory
+  [string]$SourceDirectory,
+  # Só refaz as splash screens (Android e iOS), sem tocar em ícones e favicons.
+  [switch]$SplashOnly
 )
 
 $ErrorActionPreference = 'Stop'
@@ -57,6 +59,9 @@ function New-BrandImage {
 
   $background = if ($Kind -eq 'background') {
     [System.Drawing.ColorTranslator]::FromHtml('#1A8A4A')
+  } elseif ($Kind -eq 'splash') {
+    # Fundo escuro do tema 1.0 (--ev-bg-deep), igual ao manifest e ao Capacitor.
+    [System.Drawing.ColorTranslator]::FromHtml('#2D3166')
   } else {
     [System.Drawing.ColorTranslator]::FromHtml('#F4FAF7')
   }
@@ -96,6 +101,7 @@ function New-BrandImage {
 $sourceImage = [System.Drawing.Image]::FromFile($officialSource)
 $appIconImage = [System.Drawing.Image]::FromFile($appIconSource)
 try {
+  if (-not $SplashOnly) {
   New-BrandImage $appIconImage (Join-Path $brandDirectory 'icon-maskable-192.png') 192 192 'app' -Opaque
   New-BrandImage $appIconImage (Join-Path $brandDirectory 'icon-maskable-512.png') 512 512 'app' -Opaque
   Copy-Item -LiteralPath (Join-Path $brandDirectory 'icon-maskable-192.png') `
@@ -130,6 +136,7 @@ try {
   New-BrandImage $appIconImage `
     (Join-Path $projectRoot 'ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png') `
     1024 1024 'app' -Opaque
+  }
 
   # Splash: símbolo transparente (logo-oficial), não a composição quadrada do launcher.
   Get-ChildItem (Join-Path $projectRoot 'android/app/src/main/res') -Filter 'splash.png' -File -Recurse | ForEach-Object {

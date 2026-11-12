@@ -18,9 +18,10 @@ export async function initializeNativeRuntime(): Promise<() => void> {
     import('@capacitor/app'),
     import('@capacitor/status-bar'),
   ]);
+  // Style.Dark = texto claro, para o fundo escuro do tema.
   await StatusBar.setStyle({ style: Style.Dark });
   if (Capacitor.getPlatform() === 'android')
-    await StatusBar.setBackgroundColor({ color: '#f4faf7' });
+    await StatusBar.setBackgroundColor({ color: '#2d3166' });
   const stateListener = await App.addListener('appStateChange', ({ isActive }) =>
     window.dispatchEvent(new CustomEvent('evolyn:app-state', { detail: { isActive } })),
   );
