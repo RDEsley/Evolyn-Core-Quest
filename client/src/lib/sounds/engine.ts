@@ -59,8 +59,12 @@ export function getNotificationVolume() {
   return notificationVolume;
 }
 
-export function setSfxPack(pack: string) {
-  sfxPack = PACKS[pack] ? pack : 'som_classico';
+/** 1.0: o app tem um pacote de sons único; a escolha de pacote saiu (ver trash/sound-packs). */
+export const STANDARD_SFX_PACK = 'som_classico';
+
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- assinatura mantida para chamadas antigas.
+export function setSfxPack(_pack?: string) {
+  sfxPack = STANDARD_SFX_PACK;
   intendedPack = sfxPack;
 }
 
@@ -501,6 +505,25 @@ export function playBeep(freq = 520, duration = 0.05) {
 
 export function playCompleteSet() {
   playStep(getPack().complete, 'triangle');
+}
+
+let comboCount = 0;
+let comboAt = 0;
+const COMBO_WINDOW_MS = 90_000;
+
+/** ✓ da rotina: cada conclusão seguida (até 90 s) sobe meio tom, como uma sequência. */
+export function playRoutineCheck() {
+  const now = Date.now();
+  comboCount = now - comboAt < COMBO_WINDOW_MS ? Math.min(comboCount + 1, 7) : 0;
+  comboAt = now;
+  const base = 523.25 * 2 ** (comboCount * 2 / 12);
+  playSequence(
+    [
+      { freq: base, dur: 0.09, gain: 0.07, harmonic: 2, gap: 70 },
+      { freq: base * 1.5, dur: 0.16, gain: 0.08, harmonic: 2 },
+    ],
+    'triangle',
+  );
 }
 
 export function playRestStart() {

@@ -30,7 +30,7 @@ export const EVOLYN_EVENT_SOUNDS = {
     gain: 0.88,
   },
   plantWatering: {
-    path: '/media/sounds/events/water-sound-regar-planta.mp3',
+    path: null,
     channel: 'sfx' as const,
     /** Mais baixo para conviver com música ambiente do MyPlant. */
     gain: 0.52,

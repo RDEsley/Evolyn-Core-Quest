@@ -5,14 +5,8 @@ import { xpLevelFromTotal } from '../types/index.js';
 import { workoutDayKey } from '../../../shared/streak/protection.js';
 import { computeStreakFromDayKeys } from '../../../shared/active-day.js';
 import { ActiveDays } from '../repositories/active-days-repository.js';
-import {
-  STREAK_RECOVERY_UNLOCK_LOSSES,
-  buildStreakRecoveryOffer,
-  applyStreakRecoveryAnchor,
-  type StreakRecoveryOffer,
-} from '../../../shared/streak/recovery.js';
+import { computeWeeklyStreak, normalizeWeeklyGoal } from '../../../shared/streak/weekly.js';
 import { isActivityHistoryRow, splitHistorySessions } from '../../../shared/activities/index.js';
-import { Notifications } from '../repositories/notification-repository.js';
 import { User, type UserRecord } from '../domain/User.js';
 import type { UserMutable } from '../repositories/user-repository.js';
 import { WorkoutHistory } from '../domain/WorkoutHistory.js';
@@ -160,6 +154,17 @@ export function resetXpDiarioIfNeeded(user: UserRecord): boolean {
   return false;
 }
 
+/** Quantos blocos-tarefa da rotina a pessoa já concluiu (conquistas "blocos da rotina"). */
+async function countDoneRoutineLogs(userId: string): Promise<number> {
+  const { count, error } = await getSupabase()
+    .from('routine_block_logs')
+    .select('block_id', { count: 'exact', head: true })
+    .eq('user_id', userId)
+    .eq('status', 'done');
+  if (error) throw error;
+  return count ?? 0;
+}
+
 function evaluateAchievementsFromHistories(
   user: UserRecord,
   histories: HistorySummary[],
@@ -183,10 +188,12 @@ function evaluateAchievementsFromHistories(
   const totalMinutes = Math.floor(
     workouts.reduce((sum, h) => sum + (h.duracao_total_segundos ?? 0), 0) / 60,
   );
-  const streak = {
-    atual: user.gamificacao.streak_atual,
-    maior: user.gamificacao.streak_maior,
+  // Sequência 1.0 é semanal: as conquistas streak_* (ids mantidos) medem semanas seguidas.
+  const weeks = {
+    atual: Number(user.gamificacao.semanas_atual ?? 0),
+    maior: Number(user.gamificacao.semanas_maior ?? 0),
   };
+  const reachedWeeks = (n: number) => weeks.atual >= n || weeks.maior >= n;
   const level = xpLevelFromTotal(user.gamificacao.nivel_xp);
 
   const weeklyHistories = workouts.filter((h) => new Date(h.concluido_em) >= since);
@@ -208,11 +215,11 @@ function evaluateAchievementsFromHistories(
   const unlocked = new Set(user.gamificacao.conquistas);
 
   if (totalWorkouts > 0) unlocked.add('primeiro_treino');
-  if (streak.atual >= 2 || streak.maior >= 2) unlocked.add('streak_2');
-  if (streak.atual >= 3 || streak.maior >= 3) unlocked.add('streak_3');
+  if (reachedWeeks(2)) unlocked.add('streak_2');
+  if (reachedWeeks(3)) unlocked.add('streak_3');
   if (totalWorkouts >= 5) unlocked.add('treinos_5');
   if (totalMinutes >= 60) unlocked.add('minutos_60');
-  if (streak.atual >= 7 || streak.maior >= 7) unlocked.add('streak_7');
+  if (reachedWeeks(4)) unlocked.add('streak_7');
   if (totalExercises >= 50) unlocked.add('exercicios_50');
   if (level >= 3) unlocked.add('nivel_3');
   if (summary.some((h) => getHourSaoPaulo(new Date(h.concluido_em)) < 8))
@@ -221,8 +228,8 @@ function evaluateAchievementsFromHistories(
     unlocked.add('night_owl');
   if (hasWeekendWarrior(summary)) unlocked.add('fim_de_semana');
   if (ciclosSemana.has('A') && ciclosSemana.has('B')) unlocked.add('ciclo_ab');
-  if (streak.atual >= 14 || streak.maior >= 14) unlocked.add('streak_14');
-  if (streak.atual >= 30 || streak.maior >= 30) unlocked.add('streak_30');
+  if (reachedWeeks(8)) unlocked.add('streak_14');
+  if (reachedWeeks(12)) unlocked.add('streak_30');
   if (totalExercises >= 100) unlocked.add('exercicios_100');
 
   const allMusclesTrained = (
@@ -234,19 +241,21 @@ function evaluateAchievementsFromHistories(
   if (['A', 'B', 'C'].every((c) => ciclosSemana.has(c))) unlocked.add('ciclo_completo');
   if (totalMinutes >= 500) unlocked.add('minutos_500');
   if (totalWorkouts >= 25) unlocked.add('treinos_25');
-  if (streak.atual >= 60 || streak.maior >= 60) unlocked.add('streak_60');
-  if (streak.atual >= 100 || streak.maior >= 100) unlocked.add('streak_100');
+  if (reachedWeeks(26)) unlocked.add('streak_60');
+  if (reachedWeeks(52)) unlocked.add('streak_100');
   if (totalExercises >= 500) unlocked.add('exercicios_500');
   if (level >= 10) unlocked.add('nivel_10');
   if (totalWorkouts >= 100) unlocked.add('treinos_100');
   const perfectWeeks = countPerfectWeeks(summary);
   if (perfectWeeks >= 1) unlocked.add('semana_perfeita');
-  if (streak.atual >= 365 || streak.maior >= 365) unlocked.add('streak_365');
+  if (reachedWeeks(104)) unlocked.add('streak_365');
   if (user.gamificacao.nivel_xp >= 5000) unlocked.add('xp_mestre');
 
   // —— Novas (Rodada 10) ——
-  if (streak.atual >= 160 || streak.maior >= 160) unlocked.add('streak_160');
-  if ((user.gamificacao.streak_congelamentos?.length ?? 0) >= 10) unlocked.add('freeze_streak_10x');
+  if (reachedWeeks(78)) unlocked.add('streak_160');
+  const folgasUsadas =
+    (user.gamificacao.streak_congelamentos?.length ?? 0) + (user.gamificacao.semanas_protegidas?.length ?? 0);
+  if (folgasUsadas >= 10) unlocked.add('freeze_streak_10x');
   if (level >= 15) unlocked.add('nivel_15');
   if (level >= 20) unlocked.add('nivel_20');
   if (user.gamificacao.nivel_xp >= 10_000) unlocked.add('xp_10000');
@@ -314,18 +323,6 @@ export async function syncUserGamification(userId: string): Promise<UserMutable 
   if (!user) return null;
 
   resetXpDiarioIfNeeded(user);
-  const { data: freezeData, error: freezeError } = await getSupabase().rpc(
-    'apply_streak_freeze_protection_atomic',
-    { p_user_id: userId, p_today: getTodaySaoPaulo() },
-  );
-  if (freezeError) throw freezeError;
-  const freezeResult = freezeData as { previous_streak?: number } | null;
-  const previousStreak = Math.max(
-    0,
-    Number(freezeResult?.previous_streak ?? user.gamificacao.streak_atual),
-  );
-  user = (await User.findById(userId)) ?? user;
-  resetXpDiarioIfNeeded(user);
 
   const histories = (await WorkoutHistory.find(
     { usuario_id: userId },
@@ -341,15 +338,31 @@ export async function syncUserGamification(userId: string): Promise<UserMutable 
 
   const frozenDates = user.gamificacao.streak_congelamentos ?? [];
   const streakAfterFreeze = computeStreakFromDayKeys(dayKeys, frozenDates);
-  const recovered = applyStreakRecoveryAnchor(
-    user.gamificacao.streak_recovery_anchor,
-    [...dayKeys, ...frozenDates],
-    getTodaySaoPaulo(),
-  );
-  if (!recovered.active) user.gamificacao.streak_recovery_anchor = null;
-  const persistedStreak = recovered.active
-    ? Math.max(streakAfterFreeze.atual, recovered.streak)
-    : streakAfterFreeze.atual;
+  const persistedStreak = streakAfterFreeze.atual;
+
+  // Sequência semanal (1.0): a semana conta com N dias ativos; Folga cobre semana perdida.
+  const weeklyGoal = normalizeWeeklyGoal(user.preferencias?.meta_semanal_dias);
+  const folgas = (user.inventario?.itens ?? [])
+    .filter((item) => item.item_id === 'frozen_streak' || item.item_id === 'energy_drink')
+    .reduce((sum, item) => sum + Math.max(0, item.quantidade ?? 0), 0);
+  let protectedWeeks: string[] = Array.isArray(user.gamificacao.semanas_protegidas)
+    ? user.gamificacao.semanas_protegidas
+    : [];
+  let weekly = computeWeeklyStreak(dayKeys, getTodaySaoPaulo(), weeklyGoal, protectedWeeks, folgas);
+  if (weekly.bridgeWeeks.length > 0) {
+    const { data: protection, error: protectionError } = await getSupabase().rpc(
+      'apply_weekly_streak_protection_atomic',
+      { p_user_id: userId, p_week_keys: weekly.bridgeWeeks },
+    );
+    if (protectionError) throw protectionError;
+    const result = protection as { status?: string; protected?: string[] } | null;
+    if (result?.status === 'protected' && Array.isArray(result.protected)) {
+      protectedWeeks = result.protected;
+      weekly = computeWeeklyStreak(dayKeys, getTodaySaoPaulo(), weeklyGoal, protectedWeeks, 0);
+      user = (await User.findById(userId)) ?? user;
+      resetXpDiarioIfNeeded(user);
+    }
+  }
 
   user.gamificacao.total_minutos = Math.floor(totalSeconds / 60);
   user.gamificacao.streak_atual = persistedStreak;
@@ -359,8 +372,11 @@ export async function syncUserGamification(userId: string): Promise<UserMutable 
     persistedStreak,
   );
   const conquistasAntes = new Set(user.gamificacao.conquistas);
-  const [atividadesTotal, nutritionStats] = await Promise.all([
+  user.gamificacao.semanas_atual = weekly.current;
+  user.gamificacao.semanas_maior = Math.max(Number(user.gamificacao.semanas_maior ?? 0), weekly.best);
+  const [atividadesLegado, blocosConcluidos, nutritionStats] = await Promise.all([
     ActivityLogs.count(userId),
+    countDoneRoutineLogs(userId).catch(() => 0),
     FoodLogs.nutritionStats(userId).catch(() => ({
       totalLogs: 0,
       distinctDays: 0,
@@ -371,7 +387,7 @@ export async function syncUserGamification(userId: string): Promise<UserMutable 
   user.gamificacao.conquistas = evaluateAchievementsFromHistories(
     user,
     histories,
-    atividadesTotal,
+    atividadesLegado + blocosConcluidos,
     nutritionStats,
   );
   // Ordem de desbloqueio (mais recente por último) — só pra saber "quais são
@@ -386,15 +402,13 @@ export async function syncUserGamification(userId: string): Promise<UserMutable 
     user.gamificacao.conquistas_ordem = [...ordemAnterior, ...novasConquistas];
   }
 
-  const newRecoveryOffer = updateStreakRecoveryState(user, previousStreak, persistedStreak);
-
   const gamificationPatch = {
     streak_atual: user.gamificacao.streak_atual,
     streak_maior: user.gamificacao.streak_maior,
-    streak_perdas_total: user.gamificacao.streak_perdas_total,
-    streak_recovery_offer: user.gamificacao.streak_recovery_offer,
-    streak_recoveries: user.gamificacao.streak_recoveries,
-    streak_recovery_anchor: user.gamificacao.streak_recovery_anchor,
+    // Oferta de recuperação saiu na 1.0: limpa a pendente para não aparecer em telas antigas.
+    streak_recovery_offer: null,
+    semanas_atual: weekly.current,
+    semanas_maior: Math.max(Number(user.gamificacao.semanas_maior ?? 0), weekly.best),
     total_minutos: user.gamificacao.total_minutos,
     conquistas: user.gamificacao.conquistas,
     conquistas_ordem: user.gamificacao.conquistas_ordem,
@@ -414,63 +428,8 @@ export async function syncUserGamification(userId: string): Promise<UserMutable 
   user.xp_diario = persisted.xp_diario;
   user.inventario = persisted.inventario;
 
-  // Frozen Streak: feedback visual na Home (não cria mais item na Caixa de Entrada).
-  if (newRecoveryOffer) {
-    await notifyStreakRecoveryAvailable(userId, newRecoveryOffer);
-  }
 
   return user;
-}
-
-/**
- * Detecta perda REAL de streak (não coberta por Frozen Streak) e mantém o
- * sistema de "Recuperar Streak" em dia: expira a oferta ativa se o jogador já
- * reconstruiu a sequência sozinho até o mesmo tamanho, e cria uma oferta nova
- * se a conta já perdeu o streak `STREAK_RECOVERY_UNLOCK_LOSSES` vezes na vida
- * dela (contando a perda de agora). Retorna a oferta recém-criada (pra
- * disparar notificação) ou null se nada novo aconteceu.
- */
-function updateStreakRecoveryState(
-  user: UserRecord,
-  previousStreak: number,
-  newStreak: number,
-): StreakRecoveryOffer | null {
-  const existingOffer = user.gamificacao.streak_recovery_offer ?? null;
-  if (existingOffer && newStreak >= existingOffer.dias_perdidos) {
-    user.gamificacao.streak_recovery_offer = null;
-  }
-
-  // Sem perda real agora (streak continua, ou já estava zerado antes).
-  if (previousStreak <= 0 || newStreak !== 0) return null;
-
-  user.gamificacao.streak_perdas_total = (user.gamificacao.streak_perdas_total ?? 0) + 1;
-  if (user.gamificacao.streak_perdas_total < STREAK_RECOVERY_UNLOCK_LOSSES) return null;
-
-  const offer = buildStreakRecoveryOffer(previousStreak, getTodaySaoPaulo());
-  if (
-    (user.gamificacao.streak_recoveries ?? []).some(
-      (receipt) => receipt.perdido_em === offer.perdido_em,
-    )
-  ) {
-    return null;
-  }
-  user.gamificacao.streak_recovery_offer = offer;
-  return offer;
-}
-
-async function notifyStreakRecoveryAvailable(
-  userId: string,
-  offer: StreakRecoveryOffer,
-): Promise<void> {
-  await Notifications.createMany([
-    {
-      user_id: userId,
-      tipo: 'streak_recovery_available',
-      titulo: 'Recupere sua sequência!',
-      corpo: `Você perdeu uma sequência de ${offer.dias_perdidos} dia(s) — recupere por ${offer.custo_coins} Folhas antes que expire.`,
-      payload: { dias_perdidos: offer.dias_perdidos, custo_coins: offer.custo_coins },
-    },
-  ]);
 }
 
 /** "Treinou hoje" = treino de verdade, não Atividades — uma sozinha nunca

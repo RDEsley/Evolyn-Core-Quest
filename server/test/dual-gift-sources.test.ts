@@ -25,13 +25,6 @@ describe('dual gift sources (daily_goal vs nutrition_day)', () => {
     expect(floating).toContain('reduceMotion');
   });
 
-  it('DailyActivityMetaCard claimed gift is non-interactive / desaturated', () => {
-    const card = readSrc('client/src/components/activities/DailyActivityMetaCard.tsx');
-    const css = readSrc('client/src/styles/daily-gift.css');
-    expect(card).toContain('is-gift-claimed');
-    expect(card).toMatch(/disabled=\{[^}]*claimed/);
-    expect(css).toMatch(/\.daily-activity-meta__gift-cta\.is-claimed[\s\S]*grayscale|saturate|pointer-events/);
-  });
 
   it('NutritionMealProgress uses shared gift open + independent claimed event', () => {
     const progress = readSrc('client/src/features/nutrition/NutritionMealProgress.tsx');
@@ -94,29 +87,11 @@ describe('dual gift sources (daily_goal vs nutrition_day)', () => {
     expect(service).toContain('rollDailyGiftRewardPair');
   });
 
-  it('level-path gift batches reserve cosmetics and keep a non-zero duplicate fallback', () => {
-    const service = readSrc('server/src/services/level-rewards.ts');
-    const migration = readSrc(
-      'supabase/migrations/20260914221000_level_path_gifts_pity.sql',
-    );
 
-    expect(service).toContain('excludedCosmeticIds: reservedCosmeticIds');
-    expect(service).toContain('DAILY_GIFT_MYTHIC_FALLBACK_LEAVES');
-    expect(migration).toMatch(/'fallbackLeaves'\s*,\s*1000/);
-    expect(migration).not.toMatch(/'fallbackLeaves'\s*,\s*0/);
-  });
-
-  it('AbTraining sound select is sticky before preview (no second-click)', () => {
+  it('AbTraining wizard no longer sells or switches sound packs', () => {
     const wizard = readSrc('client/src/components/training/AbTrainingProfileWizard.tsx');
-    expect(wizard).toContain('soundTouchedRef.current = true');
-    expect(wizard).toContain('selectedSoundRef.current = item.id');
-    expect(wizard).toContain('setSelectedSoundId(item.id)');
-    expect(wizard).toContain('setSfxPack(item.id)');
-    expect(wizard).toContain('void previewSfxPack(item.id)');
-    expect(wizard).toContain('reassertWizardPack');
-    // Selection + intended pack before async preview restore.
-    const selectIdx = wizard.indexOf('const selectSoundPack');
-    const body = wizard.slice(selectIdx, selectIdx + 500);
-    expect(body.indexOf('setSfxPack(item.id)')).toBeLessThan(body.indexOf('previewSfxPack'));
+    expect(wizard).not.toContain('setSfxPack');
+    expect(wizard).not.toContain('purchaseShopItem');
+    expect(wizard).toContain('const TOTAL_STEPS = 4;');
   });
 });

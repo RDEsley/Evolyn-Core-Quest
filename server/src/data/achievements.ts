@@ -16,16 +16,16 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
   },
   {
     id: 'streak_2',
-    titulo: 'De volta amanhã',
+    titulo: 'De volta na semana',
     icon: 'heart',
-    descricao: 'Tenha 2 dias ativos seguidos',
+    descricao: 'Complete 2 semanas seguidas na sua meta',
     dificuldade: 'facil',
   },
   {
     id: 'streak_3',
     titulo: 'Aquecendo',
     icon: 'flame',
-    descricao: 'Mantenha 3 dias ativos de streak',
+    descricao: 'Complete 3 semanas seguidas na sua meta',
     dificuldade: 'facil',
   },
   {
@@ -46,9 +46,9 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
   // —— Médias ——
   {
     id: 'streak_7',
-    titulo: 'Semana de fogo',
+    titulo: 'Mês de fogo',
     icon: 'flame',
-    descricao: 'Mantenha 7 dias ativos de streak',
+    descricao: 'Complete 4 semanas seguidas na sua meta',
     dificuldade: 'media',
   },
   {
@@ -97,22 +97,22 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
     id: 'atividades_25',
     titulo: 'Hábito saudável',
     icon: 'sparkles',
-    descricao: 'Complete 25 Atividades no total',
+    descricao: 'Conclua 25 blocos da rotina',
     dificuldade: 'media',
   },
   // —— Difíceis ——
   {
     id: 'streak_14',
-    titulo: 'Quinzena firme',
+    titulo: 'Dois meses firmes',
     icon: 'calendar',
-    descricao: 'Mantenha 14 dias ativos de streak',
+    descricao: 'Complete 8 semanas seguidas na sua meta',
     dificuldade: 'dificil',
   },
   {
     id: 'streak_30',
     titulo: 'Imparável',
     icon: 'crown',
-    descricao: 'Mantenha 30 dias ativos de streak',
+    descricao: 'Complete 12 semanas seguidas na sua meta',
     dificuldade: 'dificil',
   },
   {
@@ -180,9 +180,9 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
   },
   {
     id: 'freeze_streak_10x',
-    titulo: 'Mestre do gelo',
+    titulo: 'Mestre das folgas',
     icon: 'snowflake',
-    descricao: 'Use 10 Frozen Streak ao longo da jornada',
+    descricao: 'Use 10 Folgas ao longo da jornada',
     dificuldade: 'dificil',
   },
   {
@@ -217,16 +217,16 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
   // —— Lendárias (quase impossíveis) ——
   {
     id: 'streak_60',
-    titulo: 'Dois meses de ferro',
+    titulo: 'Meio ano de ferro',
     icon: 'shield',
-    descricao: 'Mantenha 60 dias ativos de streak',
+    descricao: 'Complete 26 semanas seguidas na sua meta',
     dificuldade: 'lendaria',
   },
   {
     id: 'streak_100',
-    titulo: 'Centena de dias',
+    titulo: 'Um ano inteiro',
     icon: 'crown',
-    descricao: 'Mantenha 100 dias ativos de streak',
+    descricao: 'Complete 52 semanas seguidas na sua meta',
     dificuldade: 'lendaria',
   },
   {
@@ -259,9 +259,9 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
   },
   {
     id: 'streak_365',
-    titulo: 'Ano imparável',
+    titulo: 'Dois anos imparáveis',
     icon: 'golden-leaf',
-    descricao: 'Mantenha 365 dias ativos de streak',
+    descricao: 'Complete 104 semanas seguidas na sua meta',
     dificuldade: 'lendaria',
   },
   {
@@ -275,7 +275,7 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
     id: 'streak_160',
     titulo: 'Guerreiro inabalável',
     icon: 'shield',
-    descricao: 'Mantenha 160 dias ativos de streak',
+    descricao: 'Complete 78 semanas seguidas na sua meta',
     dificuldade: 'lendaria',
   },
   {
@@ -310,7 +310,7 @@ export const ACHIEVEMENTS: AchievementDefinition[] = [
     id: 'atividades_100',
     titulo: 'Vida equilibrada',
     icon: 'sparkles',
-    descricao: 'Complete 100 Atividades no total',
+    descricao: 'Conclua 100 blocos da rotina',
     dificuldade: 'lendaria',
   },
   {

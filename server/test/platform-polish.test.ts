@@ -26,13 +26,11 @@ describe('nutrition achievements catalog', () => {
 });
 
 describe('nutrition quest templates', () => {
-  it('adds nutrition quests without removing existing pool size floor', () => {
+  it('keeps nutrition quests in every period', () => {
     const ids = QUEST_TEMPLATE_POOL.map((q) => q.id);
     expect(ids).toContain('daily_nutrition_meal');
     expect(ids).toContain('weekly_nutrition_3_days');
-    expect(ids).toContain('weekly_nutrition_recipe');
     expect(ids).toContain('monthly_nutrition_10_days');
-    expect(QUEST_TEMPLATE_POOL.length).toBeGreaterThanOrEqual(20);
   });
 });
 

@@ -1,8 +1,21 @@
 import { MAX_ACCOUNT_LEVEL } from '../types/xp-level.js';
-import {
-  resolveLevelCheckpointTier,
-  type LevelCheckpointTier,
-} from './level-reward-types.js';
+
+export type LevelCheckpointTier =
+  | 'standard'
+  | 'minor'
+  | 'checkpoint'
+  | 'major'
+  | 'prestige'
+  | 'final';
+
+export function resolveLevelCheckpointTier(level: number): LevelCheckpointTier {
+  if (level === MAX_ACCOUNT_LEVEL) return 'final';
+  if (level % 50 === 0) return 'prestige';
+  if (level % 25 === 0) return 'major';
+  if (level % 10 === 0) return 'checkpoint';
+  if (level % 5 === 0) return 'minor';
+  return 'standard';
+}
 
 export type LevelCelebrationRange =
   | 'sprout'

@@ -25,9 +25,12 @@ import {
 } from '../../../shared/activities/index.js';
 import { buildDeterministicInsights } from '../../../shared/activities/insights.js';
 import { periodFromHour } from '../../../shared/activities/schedule.js';
-import { selectQuestsForUser, type QuestContext } from '../../../shared/quests/catalog.js';
+import { type QuestContext } from '../../../shared/quests/catalog.js';
+import { listRoutineBlocks, listRoutineLogs } from './routine.js';
+import { dayProgress } from '../../../shared/routine/index.js';
+import { isPerfectDay } from '../../../shared/economy/xp-rules.js';
+import { normalizeWeeklyGoal } from '../../../shared/streak/weekly.js';
 import { FoodLogs, NutritionProfiles } from '../repositories/nutrition-repository.js';
-import { readMyPlantQuestProgress } from './quest-myplant-progress.js';
 import {
   ACTIVITY_META_POINTS_TARGET,
   ACTIVITY_NOTE_DAILY_XP_CAP,
@@ -43,56 +46,6 @@ function pickFeaturedQuest(quests: QuestStatus[]): QuestStatus | null {
     .filter((q) => !q.claimed && q.progress < q.goal)
     .sort((a, b) => b.progress / b.goal - a.progress / a.goal)[0];
   return closest ?? null;
-}
-
-function emptyCategories(): Set<string> {
-  return new Set();
-}
-
-function baseQuestContext(partial: Partial<QuestContext>): QuestContext {
-  return {
-    activitiesCompletedToday: 0,
-    activitiesCompletedThisWeek: 0,
-    activitiesCompletedThisMonth: 0,
-    routinesCompletedToday: 0,
-    routinesCompletedThisWeek: 0,
-    routinesCompletedThisMonth: 0,
-    scheduledActivityCompletedToday: 0,
-    scheduledRoutineCompletedToday: 0,
-    morningComplete: false,
-    afternoonComplete: false,
-    eveningComplete: false,
-    trainedToday: false,
-    activeToday: false,
-    trainingDayToday: false,
-    weeklyTrainingDays: 0,
-    activeDaysThisWeek: 0,
-    activeDaysThisMonth: 0,
-    workoutsThisWeek: 0,
-    workoutsThisMonth: 0,
-    hasRoutines: false,
-    hasRoutineScheduledToday: false,
-    hasActivities: false,
-    hasScheduledActivityToday: false,
-    categoriesToday: emptyCategories(),
-    categoriesUsed: emptyCategories(),
-    menteCompletedToday: 0,
-    corpoCompletedToday: 0,
-    vidaCompletedToday: 0,
-    distinctCategoriesThisWeek: 0,
-    daysRemainingInMonth: 30,
-    dayOfMonth: 1,
-    streakAtual: 0,
-    nutritionSetup: false,
-    mealsLoggedToday: 0,
-    nutritionDaysThisWeek: 0,
-    nutritionDaysThisMonth: 0,
-    recipesLoggedThisWeek: 0,
-    recipesLoggedThisMonth: 0,
-    hasMyPlant: false,
-    wateredMyPlantToday: false,
-    ...partial,
-  };
 }
 
 export async function getDaySnapshot(userId: string) {
@@ -159,7 +112,6 @@ export async function getDaySnapshot(userId: string) {
 
   const todayLogs = logs.filter((log) => log.day_key === today);
   const occurrences = plannedOccurrencesForDay(activities, today, todayLogs);
-  const doneIds = new Set(todayLogs.map((log) => log.activity_id).filter(Boolean));
 
   // Momentum: per-period progress (also feeds the quest context below).
   const periodBuckets = {
@@ -211,61 +163,8 @@ export async function getDaySnapshot(userId: string) {
 
   const suggestedWorkout = treinoHoje ? null : await getSuggestedWorkout(user);
 
-  // Quest progress is derived from data already fetched above (no extra
-  // queries) so the Day Guide can consider a near-complete quest as a hint.
-  const trainingDays = user.ab_training_profile_v2?.training_days ?? [];
-  const weekday = getSaoPauloWeekday();
-  const categoriesUsed = new Set(
-    activities.map((activity) => activity.category).filter(Boolean) as string[],
-  );
-  const questContextForGuide = baseQuestContext({
-    activitiesCompletedToday: doneIds.size,
-    scheduledActivityCompletedToday: occurrences.filter(
-      (occ) => Boolean(occ.time) && occ.status === 'done',
-    ).length,
-    scheduledRoutineCompletedToday: routineSnapshots.filter(
-      (routine) =>
-        routine.scheduled_today &&
-        routine.items_total > 0 &&
-        routine.items_done >= routine.items_total,
-    ).length,
-    morningComplete:
-      periodBuckets.manha.planned > 0 && periodBuckets.manha.done === periodBuckets.manha.planned,
-    afternoonComplete:
-      periodBuckets.tarde.planned > 0 && periodBuckets.tarde.done === periodBuckets.tarde.planned,
-    eveningComplete:
-      periodBuckets.noite.planned > 0 && periodBuckets.noite.done === periodBuckets.noite.planned,
-    trainedToday: treinoHoje,
-    activeToday: diaAtivo,
-    trainingDayToday: trainingDays.includes(weekday),
-    weeklyTrainingDays: trainingDays.length,
-    activeDaysThisWeek: weekDays.length,
-    workoutsThisWeek: weekWorkouts.length,
-    hasRoutines: runnableRoutines.length > 0,
-    hasRoutineScheduledToday: runnableRoutines.some(
-      (routine) =>
-        routine.schedule.kind !== 'unscheduled' && activityOccursOnDay(routine.schedule, today),
-    ),
-    hasActivities: activities.length > 0,
-    hasScheduledActivityToday: occurrences.some((occ) => Boolean(occ.time)),
-    categoriesUsed,
-    streakAtual: user.gamificacao.streak_atual,
-    dayOfMonth: Number(today.slice(8)),
-    daysRemainingInMonth: (() => {
-      const [y, m] = today.split('-').map(Number);
-      const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
-      return Math.max(0, last - Number(today.slice(8)));
-    })(),
-  });
-  const questProgressForGuide: DayGuideQuestInput[] = selectQuestsForUser(
-    userId,
-    questContextForGuide,
-  ).map((quest) => ({
-    id: quest.id,
-    title: quest.title,
-    progress: quest.progress(questContextForGuide),
-    goal: quest.goal,
-  }));
+  // Missões 1.0 aparecem no painel novo do Início; o guia antigo não as usa mais.
+  const questProgressForGuide: DayGuideQuestInput[] = [];
 
   const guide = buildDayGuide({
     todayKey: today,
@@ -461,193 +360,56 @@ export async function buildQuestContext(userId: string): Promise<QuestContext> {
   const [y, m] = today.split('-').map(Number);
   const lastDayOfMonth = new Date(Date.UTC(y, m, 0)).getUTCDate();
   const dayOfMonth = Number(today.slice(8));
-  const daysRemainingInMonth = Math.max(0, lastDayOfMonth - dayOfMonth);
-
   const weekFromIso = startOfDayKeySaoPaulo(weekStart).toISOString();
   const monthFromIso = startOfDayKeySaoPaulo(monthStart).toISOString();
   const tomorrowIso = startOfDayKeySaoPaulo(addDaysSaoPaulo(today, 1)).toISOString();
 
-  const [user, activities, routines, logs, treinoHoje, weekDays, monthDays, weekWorkouts, monthWorkouts, nutritionProfile, foodLogsMonth, myPlantQuestProgress] =
+  const [user, blocks, routineLogs, trainedToday, monthDays, weekWorkouts, monthWorkouts, nutritionProfile, foodLogsMonth] =
     await Promise.all([
       User.findById(userId),
-      Activities.list(userId),
-      Routines.list(userId),
-      ActivityLogs.list(userId, { from: monthStart, to: today }),
+      listRoutineBlocks(userId),
+      listRoutineLogs(userId, monthStart < addDaysSaoPaulo(today, -6) ? monthStart : addDaysSaoPaulo(today, -6), today),
       hasTrainedToday(userId),
-      ActiveDays.listSince(userId, weekStart),
-      ActiveDays.listSince(userId, monthStart),
-      WorkoutHistory.find({
-        usuario_id: userId,
-        concluido_em: { $gte: weekFromIso, $lt: tomorrowIso },
-        somenteTreino: true,
-      }),
-      WorkoutHistory.find({
-        usuario_id: userId,
-        concluido_em: { $gte: monthFromIso, $lt: tomorrowIso },
-        somenteTreino: true,
-      }),
+      ActiveDays.listSince(userId, monthStart < weekStart ? monthStart : weekStart),
+      WorkoutHistory.find({ usuario_id: userId, concluido_em: { $gte: weekFromIso, $lt: tomorrowIso }, somenteTreino: true }),
+      WorkoutHistory.find({ usuario_id: userId, concluido_em: { $gte: monthFromIso, $lt: tomorrowIso }, somenteTreino: true }),
       NutritionProfiles.getOrNull(userId).catch(() => null),
       FoodLogs.listBetween(userId, monthStart, today).catch(() => []),
-      readMyPlantQuestProgress(userId, today).catch((error) => {
-        console.warn('buildQuestContext MyPlant progress unavailable:', error);
-        return { hasMyPlant: false, wateredToday: false };
-      }),
     ]);
 
-  const todayLogs = logs.filter((log) => log.day_key === today);
-  const weekLogs = logs.filter((log) => log.day_key >= weekStart);
-  const occurrences = plannedOccurrencesForDay(activities, today, todayLogs);
-  const doneLogs = todayLogs.filter((log) => log.activity_id);
-
-  const periodOccurrences = {
-    manha: [] as typeof occurrences,
-    tarde: [] as typeof occurrences,
-    noite: [] as typeof occurrences,
-  };
-  for (const occ of occurrences) {
-    const h = occ.time ? parseInt(occ.time.split(':')[0], 10) : null;
-    const p = h != null ? periodFromHour(h) : null;
-    if (p) periodOccurrences[p].push(occ);
+  const done = routineLogs.filter((log) => log.status === 'done');
+  const todayProgress = dayProgress(blocks, routineLogs, today);
+  let perfectDaysThisMonth = 0;
+  for (let day = monthStart; day <= today; day = addDaysSaoPaulo(day, 1)) {
+    const progress = dayProgress(blocks, routineLogs, day);
+    if (isPerfectDay(progress.tasks, progress.done)) perfectDaysThisMonth += 1;
   }
-
-  const morningComplete =
-    periodOccurrences.manha.length > 0 && periodOccurrences.manha.every((o) => o.status === 'done');
-  const afternoonComplete =
-    periodOccurrences.tarde.length > 0 && periodOccurrences.tarde.every((o) => o.status === 'done');
-  const eveningComplete =
-    periodOccurrences.noite.length > 0 && periodOccurrences.noite.every((o) => o.status === 'done');
-
-  const liveActivityIds = new Set(activities.map((activity) => activity.id));
-
-  const countRoutineCompletions = (dayLogs: typeof logs) => {
-    let count = 0;
-    for (const routine of routines) {
-      const items = routine.items ?? [];
-      // Histórico: conta contra items persistidos (não reescreve progresso só porque
-      // uma Activity foi arquivada depois). Rotinas vazias não contam.
-      if (items.length === 0) continue;
-      if (routineItemsDoneToday({ id: routine.id, items }, dayLogs) >= items.length) {
-        count += 1;
-      }
-    }
-    return count;
-  };
-
-  const routinesCompletedToday = countRoutineCompletions(todayLogs);
-  let routinesCompletedThisWeek = 0;
-  let routinesCompletedThisMonth = 0;
-  const dayKeys = [...new Set(logs.map((log) => log.day_key))];
-  for (const dayKey of dayKeys) {
-    const dayLogs = logs.filter((log) => log.day_key === dayKey);
-    const completed = countRoutineCompletions(dayLogs);
-    if (dayKey >= weekStart) routinesCompletedThisWeek += completed;
-    routinesCompletedThisMonth += completed;
-  }
-
-  const categoriesUsed = new Set(
-    activities.map((activity) => activity.category).filter(Boolean) as string[],
-  );
-  const activityById = new Map(activities.map((activity) => [activity.id, activity]));
-  let menteCompletedToday = 0;
-  let corpoCompletedToday = 0;
-  let vidaCompletedToday = 0;
-  const categoriesThisWeek = new Set<string>();
-  for (const log of doneLogs) {
-    const category = log.activity_id ? activityById.get(log.activity_id)?.category : null;
-    if (category === 'mente') menteCompletedToday += 1;
-    if (category === 'corpo') corpoCompletedToday += 1;
-    if (category === 'vida') vidaCompletedToday += 1;
-  }
-  for (const log of weekLogs) {
-    const category = log.activity_id ? activityById.get(log.activity_id)?.category : null;
-    if (category) categoriesThisWeek.add(category);
-  }
-
   const trainingDays = user?.ab_training_profile_v2?.training_days ?? [];
-  const weekday = getSaoPauloWeekday();
+  const nutritionDays = (from: string) => new Set(foodLogsMonth.filter((log) => log.day_key >= from).map((log) => log.day_key)).size;
 
-  const scheduledActivityIds = new Set(
-    occurrences.filter((occ) => Boolean(occ.time)).map((occ) => occ.activity_id),
-  );
-  const scheduledActivityCompletedToday = doneLogs.filter(
-    (log) => log.activity_id && scheduledActivityIds.has(log.activity_id),
-  ).length;
-
-  const scheduledRoutinesToday = routines.filter(
-    (routine) =>
-      routine.schedule.kind !== 'unscheduled' &&
-      activityOccursOnDay(routine.schedule, today) &&
-      isRoutineFullyRunnable(resolveRoutineHealth(routine, liveActivityIds)),
-  );
-  let scheduledRoutineCompletedToday = 0;
-  for (const routine of scheduledRoutinesToday) {
-    const aliveItems = filterAvailableRoutineItems(routine.items, liveActivityIds);
-    if (aliveItems.length === 0) continue;
-    if (
-      routineItemsDoneToday({ id: routine.id, items: aliveItems }, todayLogs) >= aliveItems.length
-    ) {
-      scheduledRoutineCompletedToday += 1;
-    }
-  }
-
-  const foodToday = foodLogsMonth.filter((log) => log.day_key === today);
-  const foodWeek = foodLogsMonth.filter((log) => log.day_key >= weekStart);
-  const mealsLoggedToday = new Set(foodToday.map((log) => log.meal_type)).size;
-  const nutritionDaysThisWeek = new Set(foodWeek.map((log) => log.day_key)).size;
-  const nutritionDaysThisMonth = new Set(foodLogsMonth.map((log) => log.day_key)).size;
-  const recipeEventsWeek = new Set<string>();
-  const recipeEventsMonth = new Set<string>();
-  for (const log of foodLogsMonth) {
-    const note = log.note ?? '';
-    if (!note.startsWith('recipe:')) continue;
-    const recipeId = note.slice('recipe:'.length).split(/[\s—-]/)[0] ?? '';
-    if (!recipeId) continue;
-    const key = `${log.day_key}|${log.meal_type}|${recipeId}`;
-    recipeEventsMonth.add(key);
-    if (log.day_key >= weekStart) recipeEventsWeek.add(key);
-  }
-
-  return baseQuestContext({
-    activitiesCompletedToday: doneLogs.length,
-    activitiesCompletedThisWeek: weekLogs.filter((log) => log.activity_id).length,
-    activitiesCompletedThisMonth: logs.filter((log) => log.activity_id).length,
-    routinesCompletedToday,
-    routinesCompletedThisWeek,
-    routinesCompletedThisMonth,
-    scheduledActivityCompletedToday,
-    scheduledRoutineCompletedToday,
-    morningComplete,
-    afternoonComplete,
-    eveningComplete,
-    trainedToday: treinoHoje,
-    activeToday: weekDays.some((day) => day.day_key === today),
-    trainingDayToday: trainingDays.includes(weekday),
+  return {
+    routineTasksToday: todayProgress.tasks,
+    routineDoneToday: todayProgress.done,
+    routineOnTimeToday: done.filter((log) => log.day_key === today && log.on_time).length,
+    routineDoneThisWeek: done.filter((log) => log.day_key >= weekStart).length,
+    routineDoneThisMonth: done.filter((log) => log.day_key >= monthStart).length,
+    routineDaysThisWeek: new Set(done.filter((log) => log.day_key >= weekStart).map((log) => log.day_key)).size,
+    perfectDaysThisMonth,
+    hasRoutineTasks: blocks.some((block) => block.kind === 'task'),
+    trainedToday,
+    trainingDayToday: trainingDays.includes(getSaoPauloWeekday()),
     weeklyTrainingDays: trainingDays.length,
-    activeDaysThisWeek: weekDays.length,
-    activeDaysThisMonth: monthDays.length,
     workoutsThisWeek: weekWorkouts.length,
     workoutsThisMonth: monthWorkouts.length,
-    hasRoutines: routines.some((routine) =>
-      isRoutineFullyRunnable(resolveRoutineHealth(routine, liveActivityIds)),
-    ),
-    hasRoutineScheduledToday: scheduledRoutinesToday.length > 0,
-    hasActivities: activities.length > 0,
-    hasScheduledActivityToday: scheduledActivityIds.size > 0,
-    categoriesUsed,
-    menteCompletedToday,
-    corpoCompletedToday,
-    vidaCompletedToday,
-    distinctCategoriesThisWeek: categoriesThisWeek.size,
-    daysRemainingInMonth,
+    activeToday: monthDays.some((day) => day.day_key === today),
+    activeDaysThisWeek: monthDays.filter((day) => day.day_key >= weekStart).length,
+    activeDaysThisMonth: monthDays.filter((day) => day.day_key >= monthStart).length,
+    weeklyGoal: normalizeWeeklyGoal(user?.preferencias?.meta_semanal_dias),
+    daysRemainingInMonth: Math.max(0, lastDayOfMonth - dayOfMonth),
     dayOfMonth,
-    streakAtual: user?.gamificacao?.streak_atual ?? 0,
     nutritionSetup: Boolean(nutritionProfile?.setup_completed_at),
-    mealsLoggedToday,
-    nutritionDaysThisWeek,
-    nutritionDaysThisMonth,
-    recipesLoggedThisWeek: recipeEventsWeek.size,
-    recipesLoggedThisMonth: recipeEventsMonth.size,
-    hasMyPlant: myPlantQuestProgress.hasMyPlant,
-    wateredMyPlantToday: myPlantQuestProgress.wateredToday,
-  });
+    mealsLoggedToday: new Set(foodLogsMonth.filter((log) => log.day_key === today).map((log) => log.meal_type)).size,
+    nutritionDaysThisWeek: nutritionDays(weekStart),
+    nutritionDaysThisMonth: nutritionDays(monthStart),
+  };
 }
