@@ -1,0 +1,135 @@
+/* Tokens do tema Evolyn 1.0.
+   Tudo que é cor, forma ou movimento nas telas novas sai daqui — nunca de valores soltos.
+
+   Há duas paletas candidatas enquanto o mantenedor escolhe no /design-lab:
+   "crepusculo" (padrão) e "lavanda". Depois da escolha, a outra é removida.
+
+   Contraste conferido (WCAG AA): --ev-ink e --ev-ink-2 valem em fundo, superfície 1 e 2;
+   --ev-ink-3 e as cores "-tint" valem em fundo e superfície 1. A superfície 3 é para
+   controles com --ev-ink. */
+
+:root {
+  --ev-font-body: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --ev-font-display: 'Baloo 2', 'Plus Jakarta Sans', system-ui, sans-serif;
+
+  --ev-radius-sm: 0.625rem;
+  --ev-radius-md: 0.875rem;
+  --ev-radius-lg: 1.25rem;
+  --ev-radius-xl: 1.75rem;
+  --ev-radius-pill: 999px;
+
+  --ev-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ev-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ev-dur-1: 120ms;
+  --ev-dur-2: 220ms;
+  --ev-dur-3: 420ms;
+
+  /* Cores de área: preenchimento, borda de relevo e texto sobre o preenchimento.
+     São as mesmas nas duas paletas. */
+  --ev-brand: #5fe391;
+  --ev-brand-edge: #2fae63;
+  --ev-brand-ink: #06301b;
+
+  --ev-rotina: #72ccff;
+  --ev-rotina-edge: #3a9fd9;
+  --ev-rotina-ink: #052a40;
+
+  --ev-treino: #ff8a5c;
+  --ev-treino-edge: #d9603a;
+  --ev-treino-ink: #3d1203;
+
+  --ev-alimentacao: #c4f060;
+  --ev-alimentacao-edge: #8fbf2e;
+  --ev-alimentacao-ink: #1f3303;
+
+  --ev-xp: #ffd84d;
+  --ev-xp-edge: #d9ab1a;
+  --ev-xp-ink: #3d2e00;
+
+  --ev-social: #ff93d2;
+  --ev-social-edge: #d95fa6;
+  --ev-social-ink: #40102c;
+
+  --ev-perigo: #ff6b81;
+  --ev-perigo-edge: #d94460;
+  --ev-perigo-ink: #3d0611;
+
+  --ev-dourada: #ffc24d;
+  --ev-dourada-edge: #d9982a;
+  --ev-dourada-ink: #3d2a00;
+
+  --ev-lilas: #b9a8ff;
+  --ev-lilas-edge: #8f7be6;
+  --ev-lilas-ink: #1c1147;
+}
+
+/* Crepúsculo — fundo azul-violeta médio, texto claro. */
+:root,
+:root[data-palette='crepusculo'] {
+  --ev-bg: #3a3f7d;
+  --ev-bg-deep: #2d3166;
+  --ev-bg-glow-a: rgb(137 116 255 / 0.5);
+  --ev-bg-glow-b: rgb(95 227 145 / 0.16);
+  --ev-bg-glow-c: rgb(255 138 92 / 0.12);
+
+  --ev-surface-1: #474d94;
+  --ev-surface-2: #4e5aa6;
+  --ev-surface-3: #5967b5;
+  --ev-line: rgb(255 255 255 / 0.13);
+  --ev-line-strong: rgb(255 255 255 / 0.26);
+
+  --ev-ink: #ffffff;
+  --ev-ink-2: #dddafa;
+  --ev-ink-3: #cbc7f3;
+
+  --ev-brand-tint: #8ff0b3;
+  --ev-rotina-tint: #a3ddff;
+  --ev-treino-tint: #ffb59a;
+  --ev-alimentacao-tint: #d6f58e;
+  --ev-xp-tint: #ffe27a;
+  --ev-social-tint: #ffb5e0;
+  --ev-perigo-tint: #ffb3be;
+  --ev-dourada-tint: #ffd382;
+  --ev-lilas-tint: #d2c7ff;
+
+  --ev-soft-mix: 20%;
+  --ev-shadow-1: 0 2px 0 rgb(24 26 66 / 0.28), 0 10px 24px rgb(24 26 66 / 0.22);
+  --ev-shadow-2: 0 3px 0 rgb(24 26 66 / 0.32), 0 18px 40px rgb(24 26 66 / 0.3);
+  --ev-scrim: rgb(20 22 58 / 0.62);
+  --ev-theme-color: #2d3166;
+}
+
+/* Lavanda — fundo lilás médio-claro, texto escuro. */
+:root[data-palette='lavanda'] {
+  --ev-bg: #bcb7f1;
+  --ev-bg-deep: #aaa4ea;
+  --ev-bg-glow-a: rgb(255 255 255 / 0.55);
+  --ev-bg-glow-b: rgb(95 227 145 / 0.3);
+  --ev-bg-glow-c: rgb(255 147 210 / 0.26);
+
+  --ev-surface-1: #cfcbf6;
+  --ev-surface-2: #dbd8f9;
+  --ev-surface-3: #e8e6fb;
+  --ev-line: rgb(27 23 70 / 0.14);
+  --ev-line-strong: rgb(27 23 70 / 0.3);
+
+  --ev-ink: #1b1746;
+  --ev-ink-2: #3a3572;
+  --ev-ink-3: #474280;
+
+  --ev-brand-tint: #0b5e33;
+  --ev-rotina-tint: #0a4f7d;
+  --ev-treino-tint: #862a08;
+  --ev-alimentacao-tint: #3a5c07;
+  --ev-xp-tint: #6b4e00;
+  --ev-social-tint: #8a1454;
+  --ev-perigo-tint: #9c1029;
+  --ev-dourada-tint: #6e4900;
+  --ev-lilas-tint: #402ca3;
+
+  --ev-soft-mix: 34%;
+  --ev-shadow-1: 0 2px 0 rgb(60 52 150 / 0.2), 0 10px 24px rgb(60 52 150 / 0.16);
+  --ev-shadow-2: 0 3px 0 rgb(60 52 150 / 0.24), 0 18px 40px rgb(60 52 150 / 0.22);
+  --ev-scrim: rgb(40 34 110 / 0.5);
+  --ev-theme-color: #aaa4ea;
+}
