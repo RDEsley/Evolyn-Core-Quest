@@ -348,19 +348,19 @@ export function NutritionProgress({
             </div>
           ) : null}
         </section>
-        <p className="text-xs text-stone-500">Metas são referência de bem-estar — não substituem orientação profissional.</p>
+        <p className="text-xs nutrition-muted-text">Metas são referência de bem-estar — não substituem orientação profissional.</p>
       </section>
     </div>}
 
     <Modal open={weightOpen} onClose={() => onWeightOpenChange(false)} labelledBy="nutrition-weight-title" autoFocus={false}>
-      <h2 id="nutrition-weight-title" className="text-base font-extrabold text-stone-800">Registrar peso</h2>
+      <h2 id="nutrition-weight-title" className="ev-title-sm">Registrar peso</h2>
       <p className="nutrition-modal-copy">Se já registrou hoje, este valor substitui o anterior e atualiza o horário.</p>
       <label className="nutrition-weight-input"><input className="game-input" inputMode="decimal" value={weightValue} onChange={(event) => setWeightValue(event.target.value)} placeholder="70,0" /><span>kg</span></label>
       <div className="mt-4 flex justify-end gap-2"><GameButton variant="ghost" className="!w-auto px-4" onClick={() => onWeightOpenChange(false)} disabled={saving}>Cancelar</GameButton><GameButton className="!w-auto px-5" onClick={() => void saveWeight()} disabled={saving}>{saving ? 'Salvando…' : 'Salvar'}</GameButton></div>
     </Modal>
 
     <Modal open={reminderOpen} onClose={() => setReminderOpen(false)} labelledBy="nutrition-weight-reminder-title" autoFocus={false}>
-      <h2 id="nutrition-weight-reminder-title" className="text-base font-extrabold text-stone-800">Lembrete de pesagem</h2>
+      <h2 id="nutrition-weight-reminder-title" className="ev-title-sm">Lembrete de pesagem</h2>
       <p className="nutrition-modal-copy">Se você já tiver pesado na janela escolhida, o Evolyn não envia outro aviso.</p>
       <label className="nutrition-field-block mt-3"><span className="nutrition-field-label">Frequência</span><select className="game-input" value={reminder.cadence} onChange={(event) => setReminder((current) => ({ ...current, cadence: event.target.value as NutritionWeightReminder['cadence'] }))}><option value="off">Desligado</option><option value="daily">Diário</option><option value="weekly">Semanal</option><option value="monthly">Mensal</option><option value="custom">Personalizado</option></select></label>
       {reminder.cadence !== 'off' && <label className="nutrition-field-block mt-3"><span className="nutrition-field-label">Horário</span><input className="game-input" type="time" value={reminder.time} onChange={(event) => setReminder((current) => ({ ...current, time: event.target.value }))} /></label>}
