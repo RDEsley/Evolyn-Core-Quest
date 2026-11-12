@@ -24,7 +24,7 @@ describe('Tutorial atual do Evolyn', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Próximo passo' }));
       await screen.findByRole('heading', { name: slide.title });
     }
-    expect(screen.getByText(/Pontos são a Meta de Atividade, separados do XP/)).toBeInTheDocument();
+    expect(screen.getByText(/Adicione amigos pela #tag/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Entendi!' }));
     expect(onClose).toHaveBeenCalledOnce();
     expect(playCompleteSet).toHaveBeenCalledOnce();
@@ -36,7 +36,7 @@ describe('Tutorial atual do Evolyn', () => {
     const onClose = vi.fn();
     const view = render(<TutorialOverlay open onClose={onClose} slides={ONBOARDING_TUTORIAL_SLIDES} />);
     fireEvent.click(screen.getByRole('button', { name: 'Próximo passo' }));
-    await screen.findByRole('heading', { name: 'Treine no seu ritmo' });
+    await screen.findByRole('heading', { name: 'Sua semana em blocos' });
     fireEvent.click(screen.getByRole('button', { name: 'Fechar tutorial' }));
     expect(onClose).toHaveBeenCalledOnce();
     view.rerender(<TutorialOverlay open={false} onClose={onClose} slides={ONBOARDING_TUTORIAL_SLIDES} />);

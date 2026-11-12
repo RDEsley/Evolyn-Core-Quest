@@ -1,0 +1,157 @@
+/* Ponte temporária: telas antigas sobre o fundo novo.
+   Só restiliza peças que ficam direto no fundo da página (cabeçalhos, abas, avisos).
+   Cartões antigos continuam claros até a tela ser refeita. Quando a última tela antiga
+   for refeita (Fase 9), este arquivo sai. */
+
+body {
+  background: var(--ev-bg-deep);
+}
+
+/* Contexto próprio: a camada de fundo (z negativo) fica acima do fundo do body. */
+.game-app {
+  isolation: isolate;
+}
+
+.game-app main {
+  color: var(--ev-ink);
+}
+
+/* Cartões antigos são claros: dentro deles o texto volta a ser escuro. */
+.game-app main :is(.glass-card, .glass-panel, .glass-panel-strong, [class*='card']):not(.ev-card, .ev-card *, .ev *) {
+  color: #17211f;
+}
+
+/* Cabeçalho de página */
+.game-app .game-page-header__eyebrow {
+  color: var(--ev-ink-3);
+  font-family: var(--ev-font-body);
+  font-weight: 800;
+  letter-spacing: 0.09em;
+}
+
+.game-app .game-page-header__title {
+  color: var(--ev-ink);
+  font-family: var(--ev-font-display);
+  font-size: clamp(1.6rem, 1.2rem + 2vw, 2.1rem);
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.game-app .game-page-header__back {
+  border: 1px solid var(--ev-line);
+  border-radius: 50%;
+  background: var(--ev-surface-1);
+  box-shadow: none;
+  color: var(--ev-ink);
+}
+
+/* Abas */
+.game-app .game-tab {
+  min-height: 2.6rem;
+  border: 1px solid var(--ev-line);
+  border-radius: var(--ev-radius-pill);
+  background: color-mix(in srgb, var(--ev-bg-deep) 58%, transparent);
+  box-shadow: none;
+  color: var(--ev-ink-2);
+  font-family: var(--ev-font-display);
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+.game-app .game-tab--active,
+.game-app .game-tab[aria-selected='true'] {
+  border-color: transparent;
+  background: var(--ev-brand);
+  box-shadow: 0 2px 0 var(--ev-brand-edge);
+  color: var(--ev-brand-ink);
+}
+
+/* Avisos rápidos */
+.game-toast {
+  border: 1px solid var(--ev-line-strong) !important;
+  border-radius: var(--ev-radius-md) !important;
+  background: var(--ev-surface-2) !important;
+  box-shadow: var(--ev-shadow-2) !important;
+  color: var(--ev-ink) !important;
+  font-family: var(--ev-font-body);
+}
+
+.game-toast__message { color: var(--ev-ink) !important; }
+.game-toast--success .game-toast__icon { color: var(--ev-brand-tint) !important; }
+.game-toast--error .game-toast__icon { color: var(--ev-perigo-tint) !important; }
+.game-toast--warn .game-toast__icon { color: var(--ev-xp-tint) !important; }
+.game-toast--info .game-toast__icon { color: var(--ev-rotina-tint) !important; }
+.game-toast__action { color: var(--ev-brand-tint) !important; }
+
+/* Botões e campos antigos dentro de telas já refeitas (.ev) e das folhas (AppSurface). */
+:is(.ev, .app-surface) .game-btn {
+  min-height: 2.9rem;
+  border: 0;
+  border-radius: var(--ev-radius-md);
+  background: var(--ev-brand);
+  box-shadow: 0 4px 0 var(--ev-brand-edge);
+  color: var(--ev-brand-ink);
+  font-family: var(--ev-font-display);
+  font-weight: 700;
+}
+:is(.ev, .app-surface) .game-btn:hover:not(:disabled) { transform: none; filter: brightness(1.05); }
+:is(.ev, .app-surface) .game-btn:active:not(:disabled) { transform: translateY(3px); box-shadow: 0 1px 0 var(--ev-brand-edge); }
+:is(.ev, .app-surface) :is(.game-btn--secondary, .game-btn--outline) {
+  background: var(--ev-surface-3);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--ev-bg-deep) 70%, black);
+  color: var(--ev-ink);
+}
+:is(.ev, .app-surface) .game-btn--ghost {
+  border: 1px solid var(--ev-line-strong);
+  background: transparent;
+  box-shadow: none;
+  color: var(--ev-ink);
+}
+:is(.ev, .app-surface) .game-btn--danger { background: var(--ev-perigo); box-shadow: 0 4px 0 var(--ev-perigo-edge); color: var(--ev-perigo-ink); }
+
+:is(.ev, .app-surface) :is(.game-input, select, textarea, input:not([type='checkbox'], [type='radio'], [type='range'], [type='file'], [type='search'], [class*='search'] > input)):not(.ev-raw) {
+  border-color: var(--ev-line-strong);
+  background-color: color-mix(in srgb, var(--ev-bg-deep) 55%, transparent);
+  color: var(--ev-ink);
+  color-scheme: dark;
+}
+:is(.ev, .app-surface) :is(.game-input, textarea, input)::placeholder { color: var(--ev-ink-3); }
+:is(.ev, .app-surface) select option { background: var(--ev-bg-deep); color: var(--ev-ink); }
+
+/* Janelas (Modal) no tema: painel escuro médio. */
+.ev .game-modal,
+.ev .glass-panel-strong {
+  border: 1px solid var(--ev-line);
+  border-radius: var(--ev-radius-xl);
+  background: var(--ev-surface-2);
+  box-shadow: var(--ev-shadow-2);
+  color: var(--ev-ink);
+}
+.ev.game-modal-overlay { background: var(--ev-scrim, rgb(10 8 30 / 55%)); }
+
+/* Utilitários Tailwind de telas antigas dentro do tema. */
+.ev :is(.text-stone-900, .text-stone-800, .text-stone-700, .text-gray-900, .text-slate-900) { color: var(--ev-ink); }
+.ev :is(.text-stone-600, .text-stone-500, .text-gray-600, .text-gray-500) { color: var(--ev-ink-2); }
+.ev :is(.text-stone-400, .text-stone-300) { color: var(--ev-ink-3); }
+.ev :is(.text-emerald-600, .text-emerald-700, .text-emerald-800, .text-emerald-900, .text-teal-700) { color: var(--ev-brand-tint); }
+.ev :is(.text-amber-500, .text-amber-600, .text-amber-700) { color: var(--ev-dourada-tint); }
+.ev :is(.text-red-600, .text-red-700) { color: var(--ev-perigo-tint); }
+.ev :is(.bg-white, .bg-stone-50, .bg-stone-100) { background-color: var(--ev-surface-1); }
+.ev :is(.bg-emerald-50, .bg-emerald-100) { background-color: color-mix(in srgb, var(--ev-brand) 20%, var(--ev-surface-1)); }
+.ev :is(.border-stone-100, .border-stone-200, .border-stone-300) { border-color: var(--ev-line-strong); }
+.ev .bg-emerald-600 { background-color: var(--ev-brand); color: var(--ev-brand-ink); }
+.ev .hover\:bg-emerald-700:hover { background-color: color-mix(in srgb, var(--ev-brand) 88%, black); }
+.ev :is(.hover\:bg-stone-50, .hover\:bg-stone-100):hover { background-color: var(--ev-surface-3); }
+.ev .disabled\:bg-stone-300:disabled { background-color: var(--ev-surface-3); color: var(--ev-ink-3); }
+
+/* Botões de ícone antigos (fechar, voltar) dentro do tema. */
+.ev .game-icon-btn {
+  border: 1px solid var(--ev-line);
+  background: var(--ev-surface-3);
+  box-shadow: none;
+  color: var(--ev-ink);
+}
+.ev :is(legend, h1, h2, h3, h4) { color: inherit; }
+.ev :is(.ab-plan-wizard, .nutrition-wizard) { border-color: var(--ev-line); background: var(--ev-surface-2); color: var(--ev-ink); }
+.ev .ab-plan-experience__options button { color: var(--ev-ink-2); }
+.ev .ab-plan-experience__options button[aria-pressed='true'] { border-color: var(--ev-brand); background: color-mix(in srgb, var(--ev-brand) 18%, var(--ev-surface-1)); box-shadow: 0 0 0 1px var(--ev-brand); color: var(--ev-ink); }

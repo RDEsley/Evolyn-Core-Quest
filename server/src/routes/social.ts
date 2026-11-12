@@ -9,6 +9,7 @@ import { ProfileLikes } from '../repositories/like-repository.js';
 import { ProfileViews } from '../repositories/view-repository.js';
 import { Notifications } from '../repositories/notification-repository.js';
 import { UserReports } from '../repositories/report-repository.js';
+import { startOfDaySaoPaulo } from '../../../shared/utils/timezone.js';
 import {
   LeaderboardPodiumHistory,
   type PodiumCounts,
@@ -57,6 +58,8 @@ function toSocialEntry(
     moldura_count: molduraCountFor(podium, moldura),
     level: xpLevelFromTotal(user.gamificacao.nivel_xp),
     streak_atual: user.gamificacao.streak_atual,
+    semanas_atual: Number(user.gamificacao.semanas_atual ?? 0),
+    tag: user.tag ?? null,
     is_me: user.id === meId,
     seguindo,
     segue_voce: segueVoce,
@@ -139,7 +142,7 @@ socialRouter.get('/followers', async (req: AuthRequest, res) => {
 socialRouter.get('/search', async (req: AuthRequest, res) => {
   try {
     const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
-    if (q.length < 2) {
+    if (q.length < 2 && !q.startsWith('#')) {
       res.json({ items: [] });
       return;
     }
@@ -156,6 +159,41 @@ socialRouter.get('/search', async (req: AuthRequest, res) => {
   } catch (error) {
     console.error('GET /api/social/search error:', error);
     res.status(500).json({ error: 'Erro ao buscar perfis.' });
+  }
+});
+
+/** "Incentivar 👏": um aviso para um amigo, no máximo uma vez por dia (horário de São Paulo). */
+socialRouter.post('/cheer', async (req: AuthRequest, res) => {
+  try {
+    const targetId = typeof req.body?.user_id === 'string' ? req.body.user_id : '';
+    if (!targetId || targetId === req.userId) {
+      res.status(400).json({ error: 'Usuário inválido.' });
+      return;
+    }
+    const relation = await loadRelation(req.userId!);
+    if (!relation.followingIds.has(targetId) || !relation.followerIds.has(targetId)) {
+      res.status(403).json({ error: 'Só dá para incentivar amigos.' });
+      return;
+    }
+    const since = startOfDaySaoPaulo().toISOString();
+    if (await Notifications.hasCheerSince(targetId, req.userId!, since)) {
+      res.status(409).json({ error: 'Você já incentivou hoje. Amanhã tem mais!' });
+      return;
+    }
+    const me = await User.findById(req.userId!, { lean: true });
+    await Notifications.createMany([
+      {
+        user_id: targetId,
+        tipo: 'incentivo',
+        titulo: `${me?.nome ?? 'Um amigo'} mandou um incentivo 👏`,
+        corpo: 'Bora manter a semana!',
+        payload: { from_id: req.userId },
+      },
+    ]);
+    res.json({ ok: true });
+  } catch (error) {
+    console.error('POST /api/social/cheer error:', error);
+    res.status(500).json({ error: 'Não foi possível enviar agora.' });
   }
 });
 

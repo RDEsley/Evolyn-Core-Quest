@@ -19,7 +19,8 @@ Nunca salve neste diretório:
 Antes de alterações relevantes, consulte:
 
 - `docs/internal/NOTES.md` — decisões e riscos atuais;
-- entradas recentes de `docs/internal/DEVLOG.md` — contexto recente útil.
+- entradas recentes de `docs/internal/DEVLOG.md` — contexto recente útil;
+- `docs/internal/REBUILD_PLAN.md` — plano e andamento da reconstrução 1.0 (enquanto a branch `rebuild/evolyn-1.0` existir).
 
 O código continua sendo a fonte principal para entender a implementação atual.
 

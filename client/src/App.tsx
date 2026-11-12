@@ -9,14 +9,12 @@ import { AppBootGate } from '@/components/auth/AppBootGate';
 import { ProtectedRoute, PublicOnlyRoute } from '@/components/auth/ProtectedRoute';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { PageLoader } from '@/components/ui/PageLoader';
-import { SYSTEM_LOADING_STYLE } from '@/config/system-loading';
 import { RouteErrorBoundary } from '@/components/routing/RouteErrorBoundary';
 import { PwaInstallProvider } from '@/context/PwaInstallContext';
 import { AppUpdateProvider } from '@/context/AppUpdateContext';
 import { AppUpdateBanner } from '@/components/updates/AppUpdateBanner';
 import { NotificationPermissionProvider } from '@/context/NotificationPermissionContext';
 import { lazyWithRecovery } from '@/lib/lazy-with-recovery';
-import { MyPlantMusicScope } from '@/features/myplant/MyPlantMusicScope';
 import { ConfirmationDialogProvider } from '@/context/ConfirmationDialogContext';
 import { RANKINGS_ENABLED } from '@shared/feature-flags';
 
@@ -47,54 +45,35 @@ const PublicProfilePage = recoverLazy(
   () => import('@/pages/PublicProfilePage'),
   'PublicProfilePage',
 );
-const FriendsPage = recoverLazy('FriendsPage', () => import('@/pages/FriendsPage'), 'FriendsPage');
 const SettingsPage = recoverLazy('SettingsPage', () => import('@/pages/SettingsPage'), 'SettingsPage');
-const AchievementsPage = recoverLazy(
-  'AchievementsPage',
-  () => import('@/pages/AchievementsPage'),
-  'AchievementsPage',
-);
 const RecordsPage = recoverLazy('RecordsPage', () => import('@/pages/RecordsPage'), 'RecordsPage');
 const PlayerPage = recoverLazy('PlayerPage', () => import('@/pages/PlayerPage'), 'PlayerPage');
-const RoutineRunnerPage = recoverLazy(
-  'RoutineRunnerPage',
-  () => import('@/features/activities/RoutineRunner'),
-  'RoutineRunnerPage',
-);
 const AdminPage = recoverLazy('AdminPage', () => import('@/pages/AdminPage'), 'AdminPage');
-const MyPlantPage = recoverLazy('MyPlantPage', () => import('@/pages/MyPlantPage'), 'MyPlantPage');
-const MyPlantCustomizePage = recoverLazy('MyPlantCustomizePage', () => import('@/pages/MyPlantCustomizePage'), 'MyPlantCustomizePage');
-const MyPlantCollectionPage = recoverLazy('MyPlantCollectionPage', () => import('@/pages/MyPlantCollectionPage'), 'MyPlantCollectionPage');
-const MyPlantInventoryPage = recoverLazy('MyPlantInventoryPage', () => import('@/pages/MyPlantInventoryPage'), 'MyPlantInventoryPage');
-const ActivitiesPage = recoverLazy('ActivitiesPage', () => import('@/pages/ActivitiesPage'), 'ActivitiesPage');
+const RoutinePage = recoverLazy('RoutinePage', () => import('@/pages/RoutinePage'), 'RoutinePage');
 const NutritionPage = recoverLazy('NutritionPage', () => import('@/pages/NutritionPage'), 'NutritionPage');
 const RemindersPage = recoverLazy('RemindersPage', () => import('@/pages/RemindersPage'), 'RemindersPage');
-const LevelPathPage = recoverLazy('LevelPathPage', () => import('@/pages/LevelPathPage'), 'LevelPathPage');
+/** Laboratório de design: fora do bundle de produção. */
+const DesignLabPage = import.meta.env.DEV
+  ? recoverLazy('DesignLabPage', () => import('@/pages/DesignLabPage'), 'DesignLabPage')
+  : null;
 
 function LazyPage({ children }: { children: React.ReactNode }) {
   const [retryKey, setRetryKey] = useState(0);
-  const booted =
-    typeof document !== 'undefined' &&
-    document.documentElement.classList.contains('evolyn-booted');
   return (
     <RouteErrorBoundary key={retryKey} onRetry={() => setRetryKey((value) => value + 1)}>
       <Suspense
-        fallback={
-          booted && SYSTEM_LOADING_STYLE === 'legacy' ? (
-            <div className="route-page-fallback" aria-busy="true" aria-label="Carregando página">
-              <div className="route-page-fallback__bar" />
-              <div className="route-page-fallback__card" />
-              <div className="route-page-fallback__card route-page-fallback__card--short" />
-            </div>
-          ) : (
-            <PageLoader />
-          )
-        }
+        fallback={<PageLoader />}
       >
         {children}
       </Suspense>
     </RouteErrorBoundary>
   );
+}
+
+/** Redireciona preservando query string e hash (links de notificação antigos). */
+function RedirectKeepingQuery({ to }: { to: string }) {
+  const { search, hash, state } = useLocation();
+  return <Navigate to={`${to}${search}${hash}`} state={state} replace />;
 }
 
 /** Cada destino começa no topo, inclusive quando o navegador restaura a posição anterior. */
@@ -129,6 +108,16 @@ export default function App() {
               <AchievementProvider>
                 <AppUpdateBanner />
                 <Routes>
+                  {DesignLabPage ? (
+                    <Route
+                      path="design-lab"
+                      element={
+                        <LazyPage>
+                          <DesignLabPage />
+                        </LazyPage>
+                      }
+                    />
+                  ) : null}
                   <Route element={<PublicOnlyRoute />}>
                     <Route
                       path="welcome"
@@ -166,7 +155,7 @@ export default function App() {
                           </LazyPage>
                         }
                       />
-                      <Route element={<MyPlantMusicScope><AppLayout /></MyPlantMusicScope>}>
+                      <Route element={<AppLayout />}>
                         <Route
                           index
                           element={
@@ -184,13 +173,14 @@ export default function App() {
                           }
                         />
                         <Route
-                          path="atividades"
+                          path="rotina"
                           element={
                             <LazyPage>
-                              <ActivitiesPage />
+                              <RoutinePage />
                             </LazyPage>
                           }
                         />
+                        <Route path="atividades" element={<RedirectKeepingQuery to="/rotina" />} />
                         <Route
                           path="lembretes"
                           element={
@@ -199,17 +189,7 @@ export default function App() {
                             </LazyPage>
                           }
                         />
-                        <Route
-                          path="myplant"
-                          element={
-                            <LazyPage>
-                              <MyPlantPage />
-                            </LazyPage>
-                          }
-                        />
-                        <Route path="myplant/customize" element={<LazyPage><MyPlantCustomizePage /></LazyPage>} />
-                        <Route path="myplant/collection" element={<LazyPage><MyPlantCollectionPage /></LazyPage>} />
-                        <Route path="myplant/inventory" element={<LazyPage><MyPlantInventoryPage /></LazyPage>} />
+                        <Route path="myplant/*" element={<Navigate to="/" replace />} />
                         <Route
                           path="alimentacao"
                           element={
@@ -218,11 +198,7 @@ export default function App() {
                             </LazyPage>
                           }
                         />
-                        <Route path="exploracao" element={<Navigate to="/myplant" replace />} />
-                        <Route
-                          path="exploracao/jornada"
-                          element={<Navigate to="/myplant" replace />}
-                        />
+                        <Route path="exploracao/*" element={<Navigate to="/" replace />} />
                         <Route
                           path="treino"
                           element={
@@ -232,14 +208,7 @@ export default function App() {
                           }
                         />
                         <Route path="construtor" element={<Navigate to="/treino" replace />} />
-                        <Route
-                          path="progresso/niveis"
-                          element={
-                            <LazyPage>
-                              <LevelPathPage />
-                            </LazyPage>
-                          }
-                        />
+                        <Route path="progresso/niveis" element={<Navigate to="/perfil" replace />} />
                         <Route
                           path="ranking"
                           element={RANKINGS_ENABLED ? <LazyPage><LeaderboardPage /></LazyPage> : <Navigate to="/treino" replace />}
@@ -260,14 +229,7 @@ export default function App() {
                             </LazyPage>
                           }
                         />
-                        <Route
-                          path="amigos"
-                          element={
-                            <LazyPage>
-                              <FriendsPage />
-                            </LazyPage>
-                          }
-                        />
+                        <Route path="amigos" element={<Navigate to="/perfil?tab=amigos" replace />} />
                         <Route
                           path="configuracoes"
                           element={
@@ -276,14 +238,7 @@ export default function App() {
                             </LazyPage>
                           }
                         />
-                        <Route
-                          path="conquistas"
-                          element={
-                            <LazyPage>
-                              <AchievementsPage />
-                            </LazyPage>
-                          }
-                        />
+                        <Route path="conquistas" element={<Navigate to="/perfil?tab=conquistas" replace />} />
                         <Route
                           path="recordes"
                           element={
@@ -300,18 +255,8 @@ export default function App() {
                             </LazyPage>
                           }
                         />
-                        <Route
-                          path="rotina/:routineId"
-                          element={
-                            <LazyPage>
-                              <RoutineRunnerPage />
-                            </LazyPage>
-                          }
-                        />
-                        <Route
-                          path="atividades-player"
-                          element={<Navigate to="/atividades" replace />}
-                        />
+                        <Route path="rotina/:routineId" element={<Navigate to="/rotina" replace />} />
+                        <Route path="atividades-player" element={<Navigate to="/rotina" replace />} />
                       </Route>
                       <Route
                         path="player"

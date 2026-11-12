@@ -3,9 +3,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { summarizeMealPlanDay, type MealComposerLine, type MealPlanSuggestion, type NutritionProfile } from '@shared/nutrition';
 import { NutritionRecommendedPlan } from './NutritionRecommendedPlan';
 
-const mocks = vi.hoisted(() => ({ createFoodLogsBatch: vi.fn(), searchFoods: vi.fn() }));
+const mocks = vi.hoisted(() => ({ logMealBatch: vi.fn(), searchFoods: vi.fn() }));
 vi.mock('@/lib/api/nutrition', () => ({
-  createFoodLogsBatch: mocks.createFoodLogsBatch,
+  logMealBatch: mocks.logMealBatch,
   searchFoods: mocks.searchFoods,
   clearMealLogs: vi.fn(),
   pinRecommendedFood: vi.fn(),
@@ -35,7 +35,7 @@ function mount() {
 describe('recommended meal removal and registration', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.createFoodLogsBatch.mockResolvedValue([]);
+    mocks.logMealBatch.mockResolvedValue({ queued: false, logs: [] });
     mocks.searchFoods.mockResolvedValue([]);
   });
 
@@ -45,7 +45,7 @@ describe('recommended meal removal and registration', () => {
     expect(screen.queryByRole('button', { name: /Editar Café da manhã: Aveia/ })).not.toBeInTheDocument();
     expect(screen.getByText('≈ 98 kcal')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Registrar' }));
-    await waitFor(() => expect(mocks.createFoodLogsBatch).toHaveBeenCalledWith(expect.objectContaining({
+    await waitFor(() => expect(mocks.logMealBatch).toHaveBeenCalledWith(expect.objectContaining({
       meal_type: 'breakfast', items: [{ food_id: 'banana', quantity: 1 }],
     })));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -59,13 +59,13 @@ describe('recommended meal removal and registration', () => {
     expect(screen.getByRole('button', { name: 'Registrar' })).toBeDisabled();
     fireEvent.click(screen.getByRole('button', { name: 'Adicionar alimento' }));
     expect(await screen.findByRole('dialog')).toHaveTextContent('0 alimentos');
-    expect(mocks.createFoodLogsBatch).not.toHaveBeenCalled();
+    expect(mocks.logMealBatch).not.toHaveBeenCalled();
   });
 
   it('uses the resolved catalog data for automatic meals without forcing an editor or search', async () => {
     mount();
     fireEvent.click(screen.getByRole('button', { name: 'Registrar' }));
-    await waitFor(() => expect(mocks.createFoodLogsBatch).toHaveBeenCalledWith(expect.objectContaining({
+    await waitFor(() => expect(mocks.logMealBatch).toHaveBeenCalledWith(expect.objectContaining({
       items: [{ food_id: 'banana', quantity: 1 }, { food_id: 'oats', quantity: 1 }],
     })));
     expect(mocks.searchFoods).not.toHaveBeenCalled();

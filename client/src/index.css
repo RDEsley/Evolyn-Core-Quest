@@ -1,5 +1,7 @@
 /* Ponto de entrada do tema — a ordem dos imports é a cascata (não reordenar). */
 @import './styles/base.css';
+@import './styles/fonts.css';
+@import './styles/tokens.css';
 @import './styles/auth.css';
 @import './styles/auth-welcome.css';
 @import './styles/theme.css';
@@ -34,10 +36,13 @@
 @import './styles/home-polish.css';
 @import './styles/nutrition.css';
 @import './styles/daily-gift.css';
-@import './styles/level-path.css';
-@import './styles/evolution-map.css';
 @import './styles/app-surface.css';
 @import './styles/scrollbars.css';
+@import './styles/ev-core.css';
+@import './styles/card-art.css';
+@import './styles/broto.css';
+@import './styles/ev-shell.css';
+@import './styles/ev-bridge.css';
 
 .page-loader {
   box-sizing: border-box;
@@ -94,3 +99,10 @@
   block-size: 1.25rem;
   accent-color: rgb(5 150 105);
 }
+
+.settings-weekly-goal { display: flex; flex-direction: column; gap: 0.6rem; padding: 0.25rem 0.25rem 0.5rem; }
+.settings-weekly-goal__days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.35rem; }
+.settings-weekly-goal__days button { aspect-ratio: 1; max-height: 2.75rem; border: 2px solid rgb(28 25 23 / 0.15); border-radius: 50%; background: #fff; font-weight: 800; color: #1c1917; cursor: pointer; }
+.settings-weekly-goal__days button.is-active { border-color: var(--ev-brand-edge); background: var(--ev-brand); color: var(--ev-brand-ink); }
+.settings-gift { display: flex; align-items: center; gap: 0.5rem; }
+.settings-gift__icon { flex: none; color: #57534e; }

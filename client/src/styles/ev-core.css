@@ -1,0 +1,364 @@
+/* Peças base do tema Evolyn 1.0. Tudo aqui vive dentro de `.ev` e usa só tokens. */
+
+.ev {
+  --tone: var(--ev-brand);
+  --tone-edge: var(--ev-brand-edge);
+  --tone-ink: var(--ev-brand-ink);
+  --tone-tint: var(--ev-brand-tint);
+
+  color: var(--ev-ink);
+  font-family: var(--ev-font-body);
+  font-weight: 500;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Cor da área: define o trio usado por cartões, botões, chips e anéis. */
+.ev[data-tone='brand'], .ev [data-tone='brand'] { --tone: var(--ev-brand); --tone-edge: var(--ev-brand-edge); --tone-ink: var(--ev-brand-ink); --tone-tint: var(--ev-brand-tint); }
+.ev[data-tone='rotina'], .ev [data-tone='rotina'] { --tone: var(--ev-rotina); --tone-edge: var(--ev-rotina-edge); --tone-ink: var(--ev-rotina-ink); --tone-tint: var(--ev-rotina-tint); }
+.ev[data-tone='treino'], .ev [data-tone='treino'] { --tone: var(--ev-treino); --tone-edge: var(--ev-treino-edge); --tone-ink: var(--ev-treino-ink); --tone-tint: var(--ev-treino-tint); }
+.ev[data-tone='alimentacao'], .ev [data-tone='alimentacao'] { --tone: var(--ev-alimentacao); --tone-edge: var(--ev-alimentacao-edge); --tone-ink: var(--ev-alimentacao-ink); --tone-tint: var(--ev-alimentacao-tint); }
+.ev[data-tone='xp'], .ev [data-tone='xp'] { --tone: var(--ev-xp); --tone-edge: var(--ev-xp-edge); --tone-ink: var(--ev-xp-ink); --tone-tint: var(--ev-xp-tint); }
+.ev[data-tone='social'], .ev [data-tone='social'] { --tone: var(--ev-social); --tone-edge: var(--ev-social-edge); --tone-ink: var(--ev-social-ink); --tone-tint: var(--ev-social-tint); }
+.ev[data-tone='perigo'], .ev [data-tone='perigo'] { --tone: var(--ev-perigo); --tone-edge: var(--ev-perigo-edge); --tone-ink: var(--ev-perigo-ink); --tone-tint: var(--ev-perigo-tint); }
+.ev[data-tone='dourada'], .ev [data-tone='dourada'] { --tone: var(--ev-dourada); --tone-edge: var(--ev-dourada-edge); --tone-ink: var(--ev-dourada-ink); --tone-tint: var(--ev-dourada-tint); }
+.ev[data-tone='lilas'], .ev [data-tone='lilas'] { --tone: var(--ev-lilas); --tone-edge: var(--ev-lilas-edge); --tone-ink: var(--ev-lilas-ink); --tone-tint: var(--ev-lilas-tint); }
+
+/* Fundo padrão do app: um só para todos, sem skins. */
+.ev-bg {
+  background:
+    radial-gradient(120% 55% at 8% -8%, var(--ev-bg-glow-a), transparent 62%),
+    radial-gradient(85% 45% at 104% 4%, var(--ev-bg-glow-b), transparent 58%),
+    radial-gradient(95% 55% at 50% 112%, var(--ev-bg-glow-c), transparent 62%),
+    linear-gradient(180deg, var(--ev-bg) 0%, var(--ev-bg-deep) 100%);
+}
+
+/* Tipografia */
+.ev-display,
+.ev h1,
+.ev h2,
+.ev h3 {
+  margin: 0;
+  font-family: var(--ev-font-display);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.005em;
+  color: inherit;
+}
+
+.ev-title-xl { font-size: clamp(1.75rem, 1.3rem + 2vw, 2.25rem); font-weight: 800; }
+.ev-title-lg { font-size: 1.5rem; }
+.ev-title-md { font-size: 1.2rem; }
+.ev-title-sm { font-size: 1.02rem; }
+
+.ev-eyebrow {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--ev-ink-3);
+}
+
+.ev-text-2 { color: var(--ev-ink-2); }
+.ev-text-3 { color: var(--ev-ink-3); }
+.ev-text-tone { color: var(--tone-tint); }
+.ev-num { font-family: var(--ev-font-display); font-weight: 800; font-variant-numeric: tabular-nums; }
+
+.ev :focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--ev-brand) 72%, white);
+  outline-offset: 2px;
+}
+
+/* Cartão */
+.ev-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 1rem;
+  border: 1px solid var(--ev-line);
+  border-radius: var(--ev-radius-lg);
+  background: var(--ev-surface-1);
+  box-shadow: var(--ev-shadow-1);
+  color: var(--ev-ink);
+}
+
+.ev-card--raised {
+  background: var(--ev-surface-2);
+  box-shadow: var(--ev-shadow-2);
+}
+
+.ev-card--tinted {
+  border-color: color-mix(in srgb, var(--tone) 46%, transparent);
+  background: color-mix(in srgb, var(--tone) var(--ev-soft-mix), var(--ev-surface-1));
+}
+
+.ev-card--solid {
+  border-color: transparent;
+  background: linear-gradient(155deg, color-mix(in srgb, var(--tone) 82%, white) 0%, var(--tone) 62%);
+  box-shadow: 0 4px 0 var(--tone-edge), var(--ev-shadow-1);
+  color: var(--tone-ink);
+}
+
+.ev-card--solid .ev-text-2,
+.ev-card--solid .ev-text-3,
+.ev-card--solid .ev-eyebrow {
+  color: color-mix(in srgb, var(--tone-ink) 82%, transparent);
+}
+
+.ev-card--flat { box-shadow: none; }
+.ev-card--pad-lg { padding: 1.25rem; }
+
+/* Botão com relevo: afunda ao tocar. */
+.ev-btn {
+  --btn-bg: var(--tone);
+  --btn-edge: var(--tone-edge);
+  --btn-ink: var(--tone-ink);
+
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 3rem;
+  padding: 0 1.25rem;
+  border: 0;
+  border-radius: var(--ev-radius-md);
+  background: var(--btn-bg);
+  box-shadow: 0 4px 0 var(--btn-edge);
+  color: var(--btn-ink);
+  font-family: var(--ev-font-display);
+  font-size: 1.06rem;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+  transition:
+    transform var(--ev-dur-1) var(--ev-ease-out),
+    box-shadow var(--ev-dur-1) var(--ev-ease-out),
+    filter var(--ev-dur-1) linear;
+}
+
+.ev-btn:hover:not(:disabled) { filter: brightness(1.05); }
+
+.ev-btn:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--btn-edge);
+}
+
+.ev-btn:disabled {
+  opacity: 0.5;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.ev-btn--soft {
+  --btn-bg: var(--ev-surface-3);
+  --btn-edge: color-mix(in srgb, var(--ev-bg-deep) 82%, black);
+  --btn-ink: var(--ev-ink);
+}
+
+.ev-btn--ghost {
+  --btn-bg: transparent;
+  --btn-ink: var(--ev-ink);
+  box-shadow: none;
+  border: 2px solid var(--ev-line-strong);
+}
+
+.ev-btn--ghost:active:not(:disabled) {
+  transform: scale(0.97);
+  box-shadow: none;
+}
+
+.ev-btn--sm { min-height: 2.5rem; padding: 0 0.9rem; border-radius: var(--ev-radius-sm); font-size: 0.94rem; box-shadow: 0 3px 0 var(--btn-edge); }
+.ev-btn--lg { min-height: 3.5rem; padding: 0 1.5rem; border-radius: var(--ev-radius-lg); font-size: 1.2rem; box-shadow: 0 5px 0 var(--btn-edge); }
+.ev-btn--block { display: flex; width: 100%; }
+.ev-btn--icon { width: 3rem; padding: 0; }
+.ev-btn--icon.ev-btn--sm { width: 2.5rem; }
+.ev-btn--round { border-radius: var(--ev-radius-pill); }
+
+/* Chip */
+.ev-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 1.6rem;
+  padding: 0 0.6rem;
+  border-radius: var(--ev-radius-pill);
+  background: color-mix(in srgb, var(--tone) var(--ev-soft-mix), transparent);
+  color: var(--tone-tint);
+  font-size: 0.76rem;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.ev-chip--solid { background: var(--tone); color: var(--tone-ink); }
+.ev-chip--plain { background: var(--ev-surface-3); color: var(--ev-ink); }
+
+/* Selo de ícone */
+.ev-icon-badge {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--ev-radius-md);
+  background: var(--tone);
+  box-shadow: 0 3px 0 var(--tone-edge);
+  color: var(--tone-ink);
+}
+
+.ev-icon-badge--sm { width: 2.25rem; height: 2.25rem; border-radius: var(--ev-radius-sm); }
+.ev-icon-badge--soft {
+  background: color-mix(in srgb, var(--tone) var(--ev-soft-mix), transparent);
+  box-shadow: none;
+  color: var(--tone-tint);
+}
+
+/* Barra de progresso */
+.ev-bar {
+  position: relative;
+  overflow: hidden;
+  height: 0.7rem;
+  border-radius: var(--ev-radius-pill);
+  background: color-mix(in srgb, var(--ev-bg-deep) 70%, transparent);
+  box-shadow: inset 0 0 0 1px var(--ev-line);
+}
+
+.ev-bar__fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  min-width: 0.7rem;
+  border-radius: inherit;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--tone) 78%, white), var(--tone));
+  transition: width var(--ev-dur-3) var(--ev-ease-out);
+}
+
+/* Anel de progresso */
+.ev-ring {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+}
+
+.ev-ring svg { display: block; transform: rotate(-90deg); }
+.ev-ring__track { fill: none; stroke: color-mix(in srgb, var(--ev-bg-deep) 62%, transparent); }
+.ev-ring__value {
+  fill: none;
+  stroke: var(--tone);
+  stroke-linecap: round;
+  transition: stroke-dashoffset var(--ev-dur-3) var(--ev-ease-out);
+}
+.ev-ring__label {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+  text-align: center;
+}
+
+/* Controle segmentado (abas) */
+.ev-seg {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border: 1px solid var(--ev-line);
+  border-radius: var(--ev-radius-pill);
+  background: color-mix(in srgb, var(--ev-bg-deep) 58%, transparent);
+}
+
+.ev-seg__item {
+  flex: 1 1 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-width: 0;
+  min-height: 2.5rem;
+  padding: 0 0.6rem;
+  border: 0;
+  border-radius: var(--ev-radius-pill);
+  background: transparent;
+  color: var(--ev-ink-2);
+  font-family: var(--ev-font-display);
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background var(--ev-dur-2) var(--ev-ease-out), color var(--ev-dur-2) linear;
+}
+
+.ev-seg__item[aria-selected='true'] {
+  background: var(--tone);
+  box-shadow: 0 2px 0 var(--tone-edge);
+  color: var(--tone-ink);
+}
+
+/* Botão de concluir */
+.ev-check {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 2.5px solid var(--ev-line-strong);
+  border-radius: 50%;
+  background: transparent;
+  color: transparent;
+  cursor: pointer;
+  transition:
+    transform var(--ev-dur-2) var(--ev-ease-spring),
+    background var(--ev-dur-2) linear,
+    border-color var(--ev-dur-2) linear;
+}
+
+.ev-check:active { transform: scale(0.9); }
+
+.ev-check[aria-pressed='true'] {
+  border-color: var(--ev-brand);
+  background: var(--ev-brand);
+  box-shadow: 0 3px 0 var(--ev-brand-edge);
+  color: var(--ev-brand-ink);
+}
+
+.ev-check--lg { width: 3.5rem; height: 3.5rem; }
+
+/* Cabeçalho de seção */
+.ev-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0 0 0.6rem;
+}
+
+.ev-link {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--tone-tint);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ev-btn,
+  .ev-check,
+  .ev-bar__fill,
+  .ev-ring__value,
+  .ev-seg__item {
+    transition: none;
+  }
+}

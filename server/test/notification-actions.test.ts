@@ -7,24 +7,6 @@ import {
 } from '../../shared/notification-catalog.js';
 
 describe('ações contextuais de notificação', () => {
-  it('inclui dados idempotentes e o copo configurado para MyPlant', () => {
-    const occurrenceKey = 'system:myplant:care:2026-09-23T12:00';
-    const payload = buildWebPushNotificationPayload({
-      id: 'system:myplant:care',
-      title: 'Água',
-      message: 'Hora do seu copo',
-      icon: 'water',
-      waterAmountMl: 350,
-    }, occurrenceKey);
-    expect(payload.actions).toEqual([{ action: 'water', title: 'Registrar copo' }]);
-    expect(payload.data).toMatchObject({
-      actionKind: 'water',
-      reminderId: 'system:myplant:care',
-      occurrenceKey,
-      waterAmountMl: 350,
-      url: '/myplant',
-    });
-  });
 
   it('diferencia concluir atividade de abrir refeição e treino', () => {
     const activity = buildWebPushNotificationPayload({

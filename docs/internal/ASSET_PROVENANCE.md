@@ -4,6 +4,7 @@ Este inventário é um gate de distribuição, não uma declaração de autoria.
 
 | Família | Local | Situação |
 | --- | --- | --- |
+| Fontes | `client/public/fonts/` | Plus Jakarta Sans, Baloo 2 e Press Start 2P (transição), baixadas do Google Fonts; licença SIL OFL 1.1 |
 | Marca e boot | `client/public/brand/`, `client/public/media/boot/` | fornecidos/aprovados pelo mantenedor do Evolyn |
 | MyPlant: plantas, vasos e cenários | `client/public/media/myplant/` (exceto `music/`) | fornecidos/aprovados pelo mantenedor; preservar os originais |
 | Demonstrações de exercício | `client/public/media/exercises/` | inventário detalhado em `EXERCISE_MEDIA.md` e no manifest |

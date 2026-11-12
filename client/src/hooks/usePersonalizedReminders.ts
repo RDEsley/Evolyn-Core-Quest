@@ -1,11 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { usePreferencesPersist } from '@/hooks/usePreferencesPersist';
 import { notificationScheduler, PERSONAL_REMINDER_DELIVERED_EVENT } from '@/lib/platform/notification-scheduler';
 import {
-  deriveActivityReminders,
+  deriveRoutineBlockReminders,
   deriveNutritionReminders,
-  deriveMyPlantReminder,
   deriveTrainingReminder,
   deriveWeightReminder,
   normalizePersonalizedReminders,
@@ -13,9 +12,9 @@ import {
 } from '@shared/reminders';
 import { listUnlockedReminderPacks } from '@shared/reminder-sounds';
 import { Capacitor } from '@capacitor/core';
-import { listActivities } from '@/lib/api/activities';
+import { useRoutine } from '@/features/routine/routine-store';
+import { latestLogByBlock } from '@shared/routine';
 import { useReminderSources } from '@/hooks/useReminderSources';
-import type { ActivityRecord } from '@shared/activities';
 import { getTodaySaoPaulo } from '@shared/utils/timezone';
 
 export function usePersonalizedReminders() {
@@ -25,53 +24,16 @@ export function usePersonalizedReminders() {
   const unlockedSoundPacks = useMemo(() => listUnlockedReminderPacks(user?.cosmeticos?.desbloqueados), [user?.cosmeticos?.desbloqueados]);
   const userId = user?.id;
   const { snapshot, loading: sourcesLoading, error: sourcesError } = useReminderSources(userId ?? '');
-  const { mealReminders, weightReminder, latestWeightDay, skippedMeals: skippedMealsToday, plant } = snapshot;
+  const { mealReminders, weightReminder, latestWeightDay, skippedMeals: skippedMealsToday } = snapshot;
   const personal = useMemo(
     () => normalizePersonalizedReminders(user?.preferencias?.lembretes_personalizados ?? []),
     [user?.preferencias?.lembretes_personalizados],
   );
-  const [activities, setActivities] = useState<ActivityRecord[]>([]);
-  const [activitiesUserId, setActivitiesUserId] = useState<string>();
+  const routine = useRoutine(userId);
   const personalRef = useRef(personal);
   const confirmDeliveryRef = useRef(confirmReminderDelivery);
   const retryConfirmationsRef = useRef<(() => void) | undefined>(undefined);
   const confirmingRef = useRef(new Set<string>());
-  const loadEpochRef = useRef(0);
-
-  const loadActivities = useCallback(async () => {
-    if (!userId) return;
-    const epoch = ++loadEpochRef.current;
-    try {
-      const next = await listActivities();
-      if (epoch === loadEpochRef.current) {
-        setActivities(next);
-        setActivitiesUserId(userId);
-      }
-    } catch { /* Preserve the last successful activity schedule. */ }
-  }, [userId]);
-
-  useEffect(() => {
-    setActivities([]);
-    setActivitiesUserId(undefined);
-    void loadActivities();
-    const onActivityUpdated = (event: Event) => {
-      const activity = (event as CustomEvent<ActivityRecord>).detail;
-      if (!activity?.id) { void loadActivities(); return; }
-      loadEpochRef.current += 1;
-      setActivities((current) => current.some((item) => item.id === activity.id)
-        ? current.map((item) => item.id === activity.id ? activity : item)
-        : [...current, activity]);
-      void loadActivities();
-    };
-    const onVisible = () => { if (document.visibilityState === 'visible') void loadActivities(); };
-    window.addEventListener('evolyn:activities-updated', onActivityUpdated);
-    document.addEventListener('visibilitychange', onVisible);
-    return () => {
-      loadEpochRef.current += 1;
-      window.removeEventListener('evolyn:activities-updated', onActivityUpdated);
-      document.removeEventListener('visibilitychange', onVisible);
-    };
-  }, [loadActivities]);
 
   // O horário vencido não confirma entrega: o cron ou o SO ainda podem estar atrasados.
   useEffect(() => {
@@ -164,27 +126,32 @@ export function usePersonalizedReminders() {
   const reminders = useMemo(
     () => [
       ...personal,
-      ...deriveActivityReminders(activities, []),
+      ...deriveRoutineBlockReminders(routine.blocks, {
+        doneToday: new Set(
+          [...latestLogByBlock(routine.logs, getTodaySaoPaulo()).values()]
+            .filter((log) => log.status === 'done')
+            .map((log) => log.block_id),
+        ),
+      }),
       ...deriveNutritionReminders(mealReminders, undefined, skippedMealsToday),
       ...deriveWeightReminder(weightReminder, latestWeightDay, getTodaySaoPaulo()),
       ...deriveTrainingReminder(user?.ab_training_profile_v2),
-      ...deriveMyPlantReminder(plant?.settings, plant?.today),
     ],
     [
       personal,
-      activities,
+      routine.blocks,
+      routine.logs,
       mealReminders,
       weightReminder,
       latestWeightDay,
       skippedMealsToday,
       user?.ab_training_profile_v2,
-      plant,
     ],
   );
 
   useEffect(() => {
     if (!userId && !optOut) return;
-    const complete = !sourcesLoading && !sourcesError && activitiesUserId === userId;
+    const complete = !sourcesLoading && !sourcesError && routine.loaded && routine.userId === userId;
     const sync = () =>
       void notificationScheduler.sync(complete ? reminders : personal, {
         optOut,
@@ -214,5 +181,5 @@ export function usePersonalizedReminders() {
       window.removeEventListener('focus', sync);
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [reminders, personal, optOut, unlockedSoundPacks, sourcesLoading, sourcesError, activitiesUserId, userId]);
+  }, [reminders, personal, optOut, unlockedSoundPacks, sourcesLoading, sourcesError, routine.loaded, routine.userId, userId]);
 }

@@ -7,7 +7,6 @@ import { ReminderCenter } from './ReminderCenter';
 vi.mock('@/context/confirmation-dialog-context', () => ({ useConfirmation: () => ({ confirmAction: async () => true }) }));
 import type { ActivityRecord } from '@shared/activities';
 import { MemoryRouter } from 'react-router-dom';
-import type { PlantHomeSnapshot } from '@shared/myplant';
 
 const mocks = vi.hoisted(() => ({
   authUser: null as Record<string, unknown> | null,
@@ -19,9 +18,7 @@ const mocks = vi.hoisted(() => ({
   getNutritionProfile: vi.fn(async () => null),
   getWeightLogs: vi.fn(async () => ({ latest: null })),
   getNutritionDay: vi.fn(async () => ({ skipped_meals: [] })),
-  getMyPlantHome: vi.fn(async (): Promise<PlantHomeSnapshot | null> => null),
   upsertNutritionProfile: vi.fn(),
-  updateMyPlantSettings: vi.fn(),
 }));
 
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: mocks.authUser, applyUser: vi.fn() }) }));
@@ -42,10 +39,6 @@ vi.mock('@/lib/api/nutrition', () => ({
   getWeightLogs: mocks.getWeightLogs,
   getNutritionDay: mocks.getNutritionDay,
   upsertNutritionProfile: mocks.upsertNutritionProfile,
-}));
-vi.mock('@/lib/api/plant', () => ({
-  getMyPlantHome: mocks.getMyPlantHome,
-  updateMyPlantSettings: mocks.updateMyPlantSettings,
 }));
 vi.mock('@/lib/game-toast', () => ({ showGameToast: vi.fn() }));
 
@@ -101,8 +94,6 @@ describe('DerivedNotificationCenter', () => {
     mocks.getWeightLogs.mockResolvedValue({ latest: null });
     mocks.getNutritionDay.mockClear();
     mocks.getNutritionDay.mockResolvedValue({ skipped_meals: [] });
-    mocks.getMyPlantHome.mockClear();
-    mocks.getMyPlantHome.mockResolvedValue(null);
   });
 
   it('keeps an unavailable permission from enabling a source toggle', async () => {
@@ -129,7 +120,6 @@ describe('DerivedNotificationCenter', () => {
   it('keeps reminder source requests cached across parent updates', async () => {
     const view = render(<DerivedNotificationCenter activities={[]} updateActivity={vi.fn(async () => activity)} />);
     await screen.findByRole('heading', { name: 'Notificações do Sistema' });
-    await waitFor(() => expect(mocks.getMyPlantHome).toHaveBeenCalledTimes(1));
 
     view.rerender(<DerivedNotificationCenter activities={[activity]} updateActivity={vi.fn(async () => activity)} />);
 
@@ -137,7 +127,6 @@ describe('DerivedNotificationCenter', () => {
     expect(mocks.getNutritionProfile).toHaveBeenCalledTimes(1);
     expect(mocks.getWeightLogs).toHaveBeenCalledTimes(1);
     expect(mocks.getNutritionDay).toHaveBeenCalledTimes(1);
-    expect(mocks.getMyPlantHome).toHaveBeenCalledTimes(1);
   });
 
   it('updates only the activity notification object when enabling its switch', async () => {
@@ -166,7 +155,7 @@ describe('DerivedNotificationCenter', () => {
   it('saves a weight cadence and time through the nutrition notification source', async () => {
     const profile = {
       preferences: {
-        weight_reminder: { cadence: 'off', time: '08:00', weekdays: [0], day_of_month: 1 },
+        weight_reminder: { cadence: 'daily', time: '08:00', weekdays: [0], day_of_month: 1 },
         meal_reminders: [],
       },
     };
@@ -209,7 +198,7 @@ describe('DerivedNotificationCenter', () => {
   it('keeps system notification cards in the same order when a meal reminder is toggled', async () => {
     const meal = { meal_type: 'breakfast', label: 'Café da manhã', time: '09:00', weekdays: [1, 2, 3, 4, 5], enabled: true };
     const preferences = {
-      weight_reminder: { cadence: 'off', time: '08:00', weekdays: [0], day_of_month: 1 },
+      weight_reminder: { cadence: 'daily', time: '08:00', weekdays: [0], day_of_month: 1 },
       meal_reminders: [meal],
     };
     mocks.getNutritionProfile.mockResolvedValue({ preferences } as never);
@@ -230,33 +219,6 @@ describe('DerivedNotificationCenter', () => {
     expect(order()).toEqual(before);
   });
 
-  it('saves only MyPlant notification fields and leaves hydration goals unchanged', async () => {
-    const plant = {
-      plant_id: 'qa-plant', species: 'sprout_01', pot: 'default', growth_day: 4, stage: 'seedling',
-      total_water_ml: 400, planted_at: '2026-01-01T00:00:00.000Z',
-      today: { day_key: '2026-09-28', water_ml: 400, goal_ml: 2000, percent: 0.2, growth_awarded: false },
-      passive: { accrued_leaves: 0, accrued_golden_leaves: 0, accrued_total: 0, cap: 0, claimable: false, last_generation_at: '2026-09-28T00:00:00.000Z' },
-      boost: { active: false, boost_until: null, multiplier: 1, free_used_today: false, rewarded_ads_used: 0, rewarded_ads_remaining: 0, rewarded_ads_available: false, butterfly_available: false, butterfly_next_check_at: null, golden_bonus_pp: 0 },
-      display_name: 'MyPlant', level: { level: 1, label: 'Nível 1' },
-      settings: { reminders_enabled: true, reminder_start: '08:00', reminder_end: '20:00', reminder_interval_minutes: 120, cup_size_ml: 250, daily_water_goal_ml: 2000, water_goal_mode: 'standard' },
-      rewards: [],
-    } as unknown as PlantHomeSnapshot;
-    mocks.getMyPlantHome.mockResolvedValue(plant);
-    mocks.updateMyPlantSettings.mockResolvedValue(plant.settings);
-    render(<MemoryRouter><DerivedNotificationCenter activities={[]} updateActivity={vi.fn(async () => activity)} /></MemoryRouter>);
-
-    expect(await screen.findByText('Todos os dias · A cada 120 min, 08:00–20:00 (último horário antes do fim)')).toBeInTheDocument();
-    fireEvent.click(await screen.findByRole('button', { name: 'Editar Cuidar da MyPlant' }));
-    fireEvent.change(screen.getByLabelText('Início da janela'), { target: { value: '09:00' } });
-    fireEvent.change(screen.getByLabelText('Intervalo'), { target: { value: '60' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Salvar horário' }));
-
-    await waitFor(() => expect(mocks.updateMyPlantSettings).toHaveBeenCalledWith({
-      reminder_start: '09:00', reminder_end: '20:00', reminder_interval_minutes: 60,
-    }));
-    expect(mocks.updateMyPlantSettings.mock.calls[0][0]).not.toHaveProperty('cup_size_ml');
-    expect(mocks.updateMyPlantSettings.mock.calls[0][0]).not.toHaveProperty('daily_water_goal_ml');
-  });
 
   it('does not ask notification permission again when editing an already-enabled schedule', async () => {
     mocks.authUser = {

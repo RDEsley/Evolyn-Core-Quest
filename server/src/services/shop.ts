@@ -29,6 +29,7 @@ import {
   sortCosmeticCatalogItems,
   spendableXpForShop,
   xpLevelFromTotal,
+  MAX_ACCOUNT_LEVEL,
 } from '../types/index.js';
 import {
   awardMoedaFromXp,
@@ -128,7 +129,9 @@ function ownsMythicItem(ctx: UnlockContext): boolean {
 function isAutoUnlockEligible(item: CosmeticDefinition, ctx: UnlockContext): boolean {
   const { tipo, nivel_min, conquista_id, streak_dias } = item.unlock;
   if (tipo === 'gratis') return true;
-  if (item.id === 'myplant_leaves_autumn' && ctx.level >= 5) return true;
+  // Sem o Caminho da Evolução, itens de trilha destravam sozinhos ao atingir o nível.
+  // Itens pensados para níveis acima do máximo atual destravam no nível máximo.
+  if (tipo === 'level_track' && nivel_min != null && ctx.level >= Math.min(nivel_min, MAX_ACCOUNT_LEVEL)) return true;
   if (tipo === 'nivel' && nivel_min != null && ctx.level >= nivel_min) return true;
   if (tipo === 'conquista' && conquista_id && ctx.conquistas.has(conquista_id)) return true;
   if (tipo === 'streak' && streak_dias != null && ctx.streakMaior >= streak_dias) return true;

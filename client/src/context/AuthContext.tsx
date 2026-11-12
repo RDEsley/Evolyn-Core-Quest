@@ -16,6 +16,34 @@ import { AuthContext } from '@/context/auth-context';
 import { webWorkoutSessionStorage } from '@/lib/workout-session-storage';
 import { clearReminderSources } from '@/lib/reminder-sources';
 import { clearWorkoutDurationSession } from '@/lib/workout-duration';
+import { ApiError } from '@/lib/api-errors';
+import { clearHttpCache, setHttpCacheScope } from '@/offline/http-cache';
+import { clearOutbox } from '@/offline/outbox';
+
+/** Última conta deste aparelho: diz de quem é o cache offline antes de /users/me responder. */
+const LAST_USER_KEY = 'evolyn:last-user-id';
+
+function rememberAccount(userId: string) {
+  setHttpCacheScope(userId);
+  try {
+    localStorage.setItem(LAST_USER_KEY, userId);
+  } catch {
+    /* armazenamento indisponível: só perde o modo offline */
+  }
+}
+
+function forgetAccount() {
+  let userId: string | null = null;
+  try {
+    userId = localStorage.getItem(LAST_USER_KEY);
+    localStorage.removeItem(LAST_USER_KEY);
+  } catch {
+    /* ignore */
+  }
+  setHttpCacheScope(null);
+  void clearHttpCache(userId);
+  void clearOutbox(userId);
+}
 
 function clearAccountScopedClientState() {
   clearReminderSources();
@@ -51,12 +79,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
     try {
+      setHttpCacheScope(localStorage.getItem(LAST_USER_KEY));
+    } catch {
+      setHttpCacheScope(null);
+    }
+    try {
+      // Sem rede, getMe devolve a última cópia salva desta conta (modo offline).
       const me = await getMe();
+      rememberAccount(me.id);
       setUser(me);
       applyPreferences(me);
-    } catch {
-      clearToken();
-      clearAccountScopedClientState();
+    } catch (error) {
+      // Só sessão recusada pelo servidor encerra o login. Falha de rede ou do
+      // servidor mantém o token para a próxima abertura.
+      if (error instanceof ApiError && error.status === 401) {
+        clearToken();
+        clearAccountScopedClientState();
+        forgetAccount();
+      }
       setUser(null);
     }
   }, []);
@@ -89,6 +129,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       })();
       clearToken();
       clearAccountScopedClientState();
+      forgetAccount();
       setUser(null);
     };
     window.addEventListener('abdoria:unauthorized', handler);
@@ -100,6 +141,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     clearAccountScopedClientState();
     setToken(res.token);
     setSavedEmail(email);
+    rememberAccount(res.user.id);
     setUser(res.user);
     applyPreferences(res.user);
   }, []);
@@ -110,6 +152,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     flagJustRegistered();
     setToken(res.token);
     setSavedEmail(email);
+    rememberAccount(res.user.id);
     setUser(res.user);
     applyPreferences(res.user);
   }, []);
@@ -127,6 +170,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } finally {
       if (userId) clearLegacyLocalData(userId);
       clearAccountScopedClientState();
+      forgetAccount();
       clearToken();
       setUser(null);
     }

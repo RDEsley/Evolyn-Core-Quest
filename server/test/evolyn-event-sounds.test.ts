@@ -25,7 +25,7 @@ describe('Evolyn event sound assets', () => {
       .map((item) => item.path)
       .filter((path): path is string => Boolean(path))
       .map((path) => path.replace('/media/sounds/events/', ''));
-    expect(expected).toEqual(['frozen-streak-sound.mp3', 'water-sound-regar-planta.mp3']);
+    expect(expected).toEqual(['frozen-streak-sound.mp3']);
     for (const name of expected) {
       const absolute = resolve(eventsDir, name);
       expect(existsSync(absolute), name).toBe(true);
@@ -94,27 +94,7 @@ describe('Evolyn event sound wiring', () => {
     expect(gift).toContain("preloadEventSounds(['giftOpening', 'levelUp'])");
   });
 
-  it('MyPlant growth uses plant-grown-up only when growth advances', () => {
-    const page = readSrc('client/src/pages/MyPlantPage.tsx');
-    expect(page).toContain('playPlantGrowthSound');
-    expect(page).toContain('result.growth_advanced');
-    expect(page).toContain("preloadEventSounds(['plantWatering', 'plantGrownUp'])");
-    expect(page).toContain('stopPlantGrowthSound');
-  });
 
-  it('MyPlant watering starts and stops the water event sound around the 1.5s hold', () => {
-    const button = readSrc('client/src/features/myplant/WaterHoldButton.tsx');
-    const engine = readSrc('client/src/lib/sounds/engine.ts');
-    const assets = readSrc('client/src/lib/sounds/event-assets.ts');
-    expect(button).toContain('startPlantWateringSound');
-    expect(button).toContain('stopPlantWateringSound');
-    expect(button).toContain('const HOLD_MS = 1_500');
-    expect(button).toContain('onPointerCancel={cancel}');
-    expect(button).toContain('onBlur={cancel}');
-    expect(engine).toContain('wateringUsesEventMp3');
-    expect(engine).toContain("audio.loop = slot === 'plantWater'");
-    expect(assets).toContain(EVOLYN_EVENT_SOUNDS.plantWatering.path);
-  });
 
   it('does not stage unlicensed opening or animated music', () => {
     expect(EVOLYN_EVENT_SOUNDS_STAGED).toEqual([]);

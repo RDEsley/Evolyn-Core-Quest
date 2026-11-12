@@ -74,6 +74,8 @@ export function sanitizePublicProfile(
     descricao: user.descricao ?? null,
     level: xpLevelFromTotal(user.gamificacao.nivel_xp),
     streak_atual: user.gamificacao.streak_atual,
+    semanas_atual: Number(user.gamificacao.semanas_atual ?? 0),
+    tag: user.tag ?? null,
     moldura_loja_equipada: cosmeticos.moldura_loja_equipada,
     moldura_equipada: cosmeticos.moldura_equipada ?? null,
     borda_perfil_fonte: cosmeticos.borda_perfil_fonte,

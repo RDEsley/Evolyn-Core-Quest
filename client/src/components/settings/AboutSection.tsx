@@ -6,7 +6,6 @@ import {
   YoutubeIcon,
 } from '@/components/icons/BrandIcons';
 import { useAppUpdate } from '@/context/AppUpdateContext';
-import { shortBuildId } from '@shared/app-release';
 import { updateCheckButtonLabel } from '@shared/settings/copy';
 import { showGameToast } from '@/lib/game-toast';
 
@@ -60,11 +59,7 @@ export function AboutSection() {
       <div className="settings-about__hero">
         <div>
           <strong className="settings-about__name">Evolyn</strong>
-          <p className="settings-about__meta">
-            Versão {running.version}
-            <span aria-hidden>·</span>
-            Build {shortBuildId(running.build)}
-          </p>
+          <p className="settings-about__meta">Versão {running.version}</p>
         </div>
         <button
           type="button"

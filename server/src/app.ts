@@ -10,6 +10,8 @@ import { leaderboardRouter } from './routes/leaderboard.js';
 import { notificationsRouter } from './routes/notifications.js';
 import { pushRouter } from './routes/push.js';
 import { cronRouter } from './routes/cron.js';
+import { routineRouter } from './routes/routine.js';
+import { homeRouter, rewardsRouter } from './routes/rewards.js';
 import { socialRouter } from './routes/social.js';
 import { presetsRouter } from './routes/presets.js';
 import { usersRouter } from './routes/users.js';
@@ -19,9 +21,7 @@ import { dayRouter, insightsRouter } from './routes/day.js';
 import { questsRouter } from './routes/quests.js';
 import { nutritionRouter } from './routes/nutrition.js';
 import { dailyGiftRouter } from './routes/daily-gift.js';
-import { levelRewardsRouter } from './routes/level-rewards.js';
 import { calendarRouter } from './routes/calendar.js';
-import { plantRouter } from './routes/plant.js';
 
 export function createApp() {
   const app = express();
@@ -117,10 +117,11 @@ export function createApp() {
   app.use('/api/quests', questsRouter);
   app.use('/api/nutrition', nutritionRouter);
   app.use('/api/daily-gift', dailyGiftRouter);
-  app.use('/api/level-rewards', levelRewardsRouter);
   app.use('/api/calendar', calendarRouter);
+  app.use('/api/routine', routineRouter);
+  app.use('/api/rewards', rewardsRouter);
+  app.use('/api/home', homeRouter);
   app.use('/api/social', socialRouter);
-  app.use('/api/plant', plantRouter);
   app.use('/api/admin', adminRouter);
 
   return app;

@@ -43,17 +43,19 @@ A identidade pública oficial é **Evolyn**.
 
 Conceitos atuais incluem:
 
+- Rotina (blocos semanais com avisos; rota `/rotina`)
 - Treino
-- Atividades
-- MyPlant
 - Alimentação
 - XP
-- Streak
+- Sequência de semanas e Folga
+- Colheita diária, metas do dia e missões
 - Conquistas
 - Folhas
 - Folhas douradas
-- Ranking
+- Amigos
 - Perfil e personalização
+
+MyPlant, Atividades, notas rápidas, caminho de nível, skins de fundo e pacotes de som saíram na 1.0 e ficam em `trash/` (fora de build, lint, testes e deploy). Nada de `trash/` volta sem pedido do mantenedor; as tabelas antigas continuam no banco.
 
 Evite reintroduzir na interface ou documentação atual nomenclaturas antigas como Abdoria, Dorias, Coins, Gems, Construtor, RPG ou AFK.
 
@@ -71,7 +73,7 @@ A rota pública da Alimentação é:
 /alimentacao
 ```
 
-Perfil permanece acessível pelo avatar/nome da TopNavbar (`/perfil`), não pelo bottom nav.
+Perfil (`/perfil`) é o último item do bottom nav, com abas Resumo, Amigos e Conquistas (`?tab=`). `/amigos` e `/conquistas` redirecionam para as abas.
 
 ## Branding
 

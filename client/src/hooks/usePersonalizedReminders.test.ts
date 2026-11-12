@@ -6,6 +6,7 @@ import type { PersonalizedReminder } from '@shared/reminders';
 const mocks = vi.hoisted(() => ({
   user: { id: 'qa' } as { id: string; preferencias?: { lembretes_personalizados: PersonalizedReminder[] } },
   list: vi.fn(), sync: vi.fn(), patch: vi.fn(),
+  routine: { userId: 'qa' as string | null, blocks: [] as unknown[], logs: [] as unknown[], loaded: true, loading: false, error: false },
   sources: { loading: false, error: false, snapshot: {
     mealReminders: [], weightReminder: undefined, latestWeightDay: null, skippedMeals: [], plant: null,
   } },
@@ -13,7 +14,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@/hooks/useAuth', () => ({ useAuth: () => ({ user: mocks.user }) }));
 vi.mock('@/hooks/usePreferencesPersist', () => ({ usePreferencesPersist: () => ({ confirmReminderDelivery: mocks.patch }) }));
 vi.mock('@/hooks/useReminderSources', () => ({ useReminderSources: () => mocks.sources }));
-vi.mock('@/lib/api/activities', () => ({ listActivities: mocks.list }));
+vi.mock('@/features/routine/routine-store', () => ({ useRoutine: () => mocks.routine }));
 vi.mock('@/lib/platform/notification-scheduler', () => ({
   notificationScheduler: { sync: mocks.sync },
   PERSONAL_REMINDER_DELIVERED_EVENT: 'evolyn:personal-reminder-delivered',
@@ -29,6 +30,7 @@ describe('personalized reminder source readiness', () => {
     mocks.patch.mockReset().mockResolvedValue(undefined);
     mocks.sources.loading = false;
     mocks.sources.error = false;
+    mocks.routine = { userId: 'qa', blocks: [], logs: [], loaded: true, loading: false, error: false };
   });
   afterEach(() => vi.restoreAllMocks());
 
@@ -106,26 +108,13 @@ describe('personalized reminder source readiness', () => {
     await waitFor(() => expect(mocks.patch).toHaveBeenCalledOnce());
   });
 
-  it('syncs personal reminders while activities load and does not refetch for a new user object with the same id', async () => {
-    let resolve!: (value: []) => void;
-    mocks.list.mockImplementation(() => new Promise((done) => { resolve = done; }));
+  it('agenda só os pessoais enquanto a rotina não carregou e completa quando carrega', async () => {
+    mocks.routine = { userId: null, blocks: [], logs: [], loaded: false, loading: true, error: false };
     const { rerender } = renderHook(() => usePersonalizedReminders());
     expect(mocks.sync).toHaveBeenCalledWith([], expect.objectContaining({ scope: 'personal' }));
-    await act(async () => resolve([]));
-    await waitFor(() => expect(mocks.sync).toHaveBeenLastCalledWith([], expect.objectContaining({ scope: 'complete' })));
-    mocks.user = { id: 'qa' };
+    mocks.routine = { userId: 'qa', blocks: [], logs: [], loaded: true, loading: false, error: false };
     rerender();
-    expect(mocks.list).toHaveBeenCalledOnce();
-  });
-
-  it('uses a personal scope to preserve derived schedules after an initial activity failure', async () => {
-    mocks.list.mockRejectedValue(new Error('offline'));
-    const { unmount } = renderHook(() => usePersonalizedReminders());
-    await act(async () => { await Promise.resolve(); });
-    expect(mocks.sync).toHaveBeenCalledWith([], expect.objectContaining({ scope: 'personal' }));
-    unmount();
-    act(() => document.dispatchEvent(new Event('visibilitychange')));
-    expect(mocks.list).toHaveBeenCalledOnce();
+    await waitFor(() => expect(mocks.sync).toHaveBeenLastCalledWith([], expect.objectContaining({ scope: 'complete' })));
   });
 
   it('keeps personalized notices usable when optional sources fail', async () => {
