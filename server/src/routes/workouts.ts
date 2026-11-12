@@ -32,9 +32,6 @@ import {
   getRecommendationAlerts,
 } from '../services/recommendation.js';
 import { applyWorkoutCompletionProgression } from '../services/workout-completion-progression.js';
-import {
-  STREAK_RECORD_MATCH_COST,
-} from '../../../shared/streak/recovery.js';
 import { getTodaySaoPaulo } from '../utils/timezone.js';
 import { addDaysSaoPaulo } from '../../../shared/utils/timezone.js';
 import { ActiveDays } from '../repositories/active-days-repository.js';
@@ -48,7 +45,6 @@ import {
   diffNewPersonalRecords,
 } from '../../../shared/personal-records.js';
 import { recordValidDailyAction } from '../services/active-day.js';
-import { countUnclaimedLevelRewards } from '../services/level-rewards.js';
 import { getSupabase } from '../db.js';
 
 export const workoutsRouter = Router();
@@ -188,7 +184,6 @@ workoutsRouter.get('/stats', async (req: AuthRequest, res) => {
       totalDurationAgg,
       diasAtivos7,
       diasAtivos30,
-      unclaimedLevelRewards,
     ] = await Promise.all([
       hasTrainedToday(userId),
       hasStreakSecuredToday(userId),
@@ -214,7 +209,6 @@ workoutsRouter.get('/stats', async (req: AuthRequest, res) => {
       ]),
       ActiveDays.countSince(userId, addDaysSaoPaulo(getTodaySaoPaulo(), -6)),
       ActiveDays.countSince(userId, addDaysSaoPaulo(getTodaySaoPaulo(), -29)),
-      countUnclaimedLevelRewards(userId, xpLevelFromTotal(user.gamificacao.nivel_xp)),
     ]);
 
     const muscles = Object.entries(weeklyMuscles);
@@ -260,7 +254,6 @@ workoutsRouter.get('/stats', async (req: AuthRequest, res) => {
       streak_maior: user.gamificacao.streak_maior,
       streak_recovery_offer: user.gamificacao.streak_recovery_offer ?? null,
       nivel_xp: user.gamificacao.nivel_xp,
-      unclaimed_level_rewards: unclaimedLevelRewards,
       xp_hoje: user.xp_diario?.ganho_hoje ?? 0,
       activity_points_today: readActivityMetaPointsToday(user),
       activity_points_target: ACTIVITY_META_POINTS_TARGET,
@@ -303,85 +296,6 @@ workoutsRouter.get('/stats', async (req: AuthRequest, res) => {
   } catch (error) {
     console.error('GET /api/workouts/stats error:', error);
     res.status(500).json({ error: 'Erro ao buscar estatísticas.' });
-  }
-});
-
-/** Usa Folhas para restaurar a sequência da oferta ativa de recuperação de streak
-    (ver shared/streak/recovery.ts) — some da conta ao ser resgatada. */
-workoutsRouter.post('/streak/recover', async (req: AuthRequest, res) => {
-  try {
-    const { data, error } = await getSupabase().rpc('recover_streak_atomic', {
-      p_user_id: req.userId!,
-      p_today: getTodaySaoPaulo(),
-    });
-    if (error?.message.includes('insufficient_leaves')) {
-      res.status(400).json({ error: 'Folhas insuficientes para recuperar a sequência.' });
-      return;
-    }
-    if (error) throw error;
-    const atomic = data as {
-      status: 'recovered' | 'no_offer';
-      streak_atual?: number;
-      spent?: number;
-      balance_after?: number;
-    };
-    if (atomic.status === 'no_offer') {
-      res.status(400).json({ error: 'Nenhuma oferta de recuperação de streak disponível.' });
-      return;
-    }
-    const user = await User.findById(req.userId!);
-    if (!user) throw new Error('Usuário não encontrado após recuperar streak.');
-
-    res.json({
-      user: sanitizeUser(user),
-      streak_atual: atomic.streak_atual ?? user.gamificacao.streak_atual,
-      wallet_event: {
-        currency: 'leaves', delta: -(atomic.spent ?? 0),
-        balanceAfter: atomic.balance_after ?? user.cosmeticos.moedas, source: 'streak_recovery',
-      },
-    });
-  } catch (error) {
-    console.error('POST /api/workouts/streak/recover error:', error);
-    res.status(500).json({ error: 'Erro ao recuperar a sequência.' });
-  }
-});
-
-/** Usa `STREAK_RECORD_MATCH_COST` Folhas para igualar a sequência atual
-    pro recorde pessoal (tile de Streak na Evolução do perfil). */
-workoutsRouter.post('/streak/match-record', async (req: AuthRequest, res) => {
-  try {
-    const { data, error } = await getSupabase().rpc('match_streak_record_atomic', {
-      p_user_id: req.userId!, p_today: getTodaySaoPaulo(),
-    });
-    if (error?.message.includes('insufficient_leaves')) {
-      res.status(400).json({ error: `Folhas insuficientes. São necessárias ${STREAK_RECORD_MATCH_COST} Folhas.` });
-      return;
-    }
-    if (error) throw error;
-    const atomic = data as {
-      status: 'matched' | 'already_at_record';
-      streak_atual?: number;
-      spent?: number;
-      balance_after?: number;
-    };
-    if (atomic.status === 'already_at_record') {
-      res.status(400).json({ error: 'Sua sequência já está no recorde.' });
-      return;
-    }
-    const user = await User.findById(req.userId!);
-    if (!user) throw new Error('Usuário não encontrado após igualar streak.');
-
-    res.json({
-      user: sanitizeUser(user),
-      streak_atual: atomic.streak_atual ?? user.gamificacao.streak_atual,
-      wallet_event: {
-        currency: 'leaves', delta: -(atomic.spent ?? 0),
-        balanceAfter: atomic.balance_after ?? user.cosmeticos.moedas, source: 'streak_recovery',
-      },
-    });
-  } catch (error) {
-    console.error('POST /api/workouts/streak/match-record error:', error);
-    res.status(500).json({ error: 'Erro ao igualar a sequência ao recorde.' });
   }
 });
 

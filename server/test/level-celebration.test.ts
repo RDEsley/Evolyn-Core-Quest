@@ -8,10 +8,7 @@ describe('resolveLevelCelebrationTier', () => {
     [9, 10, 'sprout', 'checkpoint', 3_200],
     [24, 25, 'growing', 'major', 4_000],
     [49, 50, 'flourishing', 'prestige', 4_700],
-    [99, 100, 'canopy', 'prestige', 5_000],
-    [149, 150, 'ancient', 'prestige', 5_500],
-    [199, 200, 'legendary', 'prestige', 6_000],
-    [249, 250, 'maximum', 'final', 7_600],
+    [99, 100, 'maximum', 'final', 7_600],
   ] as const)(
     '%i → %i resolves %s/%s',
     (previous, next, range, checkpoint, durationMs) => {

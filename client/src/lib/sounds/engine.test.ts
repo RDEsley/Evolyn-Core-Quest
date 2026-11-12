@@ -48,7 +48,7 @@ describe('sound pack and leaf cues', () => {
     vi.unstubAllGlobals();
   });
 
-  it('uses the equipped pack, honors click volume, and stays silent when globally muted', () => {
+  it('uses the single standard pack, honors click volume, and stays silent when globally muted', () => {
     setSoundSettings(true, 1, { click: 0.25 });
     playClick();
     expect(started[0]?.frequency).toBe(PACKS.som_classico.click.freq);
@@ -56,7 +56,7 @@ describe('sound pack and leaf cues', () => {
 
     setSfxPack('som_suave');
     playClick();
-    expect(started[2]?.frequency).toBe(PACKS.som_suave.click.freq);
+    expect(started[2]?.frequency).toBe(PACKS.som_classico.click.freq);
 
     const beforeMute = started.length;
     setSoundSettings(false, 1, { click: 1 });

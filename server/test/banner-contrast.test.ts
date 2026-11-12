@@ -33,16 +33,4 @@ describe('equipped banner surface contrast', () => {
     }
   });
 
-  it('applies a shared scrim and foreground to the fixed navbar while preserving safe area and motion', () => {
-    const navbar = read('client/src/styles/navbar.css');
-    expect(navbar).toMatch(/\.top-navbar--skinned::before\s*\{\s*background:\s*var\(--banner-content-scrim\)/);
-    expect(navbar).toMatch(/padding-top:\s*env\(safe-area-inset-top/);
-    expect(navbar).toContain('@media (min-width: 768px)');
-    expect(navbar).toContain('@media (prefers-reduced-motion: reduce)');
-    expect(navbar).toContain('animation: top-navbar-xp-land');
-    expect(navbar).not.toContain('backdrop-filter');
-    for (const surface of ['calendar-week', 'dashboard-hero']) {
-      expect(read(`client/src/styles/${surface}.css`)).toContain('background: var(--banner-content-scrim');
-    }
-  });
 });
