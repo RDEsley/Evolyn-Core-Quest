@@ -37,6 +37,19 @@ export const Notifications = {
     if (error) throw error;
   },
 
+  /** Já existe um incentivo de `fromId` para `userId` desde `sinceIso`? (1 por amigo por dia) */
+  async hasCheerSince(userId: string, fromId: string, sinceIso: string): Promise<boolean> {
+    const { count, error } = await getSupabase()
+      .from('notifications')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', userId)
+      .eq('tipo', 'incentivo')
+      .eq('payload->>from_id', fromId)
+      .gte('criada_em', sinceIso);
+    if (error) throw error;
+    return (count ?? 0) > 0;
+  },
+
   async listForUser(userId: string): Promise<NotificationRow[]> {
     const sb = getSupabase();
     const { data, error } = await sb

@@ -394,14 +394,16 @@ export const User = {
 
   /** Busca por nome (case-insensitive, parcial) — contas reais e onboarded. */
   async searchByName(query: string, excludeId: string, limit = 10): Promise<UserLean[]> {
-    const sanitized = query.replace(/[%_\\]/g, '').trim();
-    if (!sanitized) return [];
+    const trimmed = query.trim();
+    // "#A7K2" busca pela tag exata; o resto busca pelo nome.
+    const byTag = trimmed.startsWith('#');
+    const tag = byTag ? trimmed.slice(1).replace(/[^a-z0-9]/gi, '').toUpperCase() : '';
+    const sanitized = trimmed.replace(/[%_\\]/g, '').trim();
+    if (byTag ? !tag : !sanitized) return [];
 
     const sb = getSupabase();
-    const { data, error } = await sb
-      .from('profiles')
-      .select('*')
-      .ilike('nome', `%${sanitized}%`)
+    const base = sb.from('profiles').select('*');
+    const { data, error } = await (byTag ? base.eq('tag', tag) : base.ilike('nome', `%${sanitized}%`))
       .eq('onboarding_completed', true)
       .eq('is_guest', false)
       .eq('is_demo_npc', false)
