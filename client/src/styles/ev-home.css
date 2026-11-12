@@ -1,0 +1,65 @@
+/* Início 1.0: painel do dia. */
+
+.home-page { display: flex; flex-direction: column; gap: 1.1rem; }
+.home-page p { margin: 0; }
+
+.home-hello { display: flex; align-items: center; gap: 0.8rem; }
+.home-hello__sub { margin-top: 0.15rem !important; font-size: 0.88rem; }
+.home-hello .ev-eyebrow { text-transform: none; letter-spacing: 0.02em; }
+
+.home-now { display: flex; align-items: center; gap: 0.75rem; padding: 1rem 1rem 1.1rem; }
+.home-now__text { display: flex; flex: 1 1 auto; flex-direction: column; gap: 0.3rem; min-width: 0; }
+.home-now__title { display: flex; align-items: center; gap: 0.45rem; }
+.home-now__title span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-now__sub { font-size: 0.86rem; font-weight: 600; }
+.home-now__link { display: inline-flex; align-items: center; gap: 0.15rem; color: inherit; font-size: 0.82rem; font-weight: 800; text-decoration: none; opacity: 0.85; }
+.home-now__check { border-color: color-mix(in srgb, var(--tone-ink) 55%, transparent); background: rgb(255 255 255 / 0.42); color: var(--tone-ink); }
+.home-now__cta { flex: none; }
+
+.home-harvest { display: flex; align-items: center; gap: 0.75rem; }
+.home-harvest__text { flex: 1 1 auto; min-width: 0; }
+.home-harvest__text p { font-size: 0.84rem; }
+
+.home-goals { display: grid; gap: 0.5rem; text-align: center; }
+.home-goal { display: flex; flex-direction: column; align-items: center; gap: 0.3rem; min-width: 0; }
+.home-goal strong { font-size: 0.86rem; }
+.home-goal__count { font-size: 0.78rem; }
+.home-goal__gift { min-height: 2.1rem; padding: 0 0.7rem; font-size: 0.85rem; overflow: hidden; }
+
+.home-week { display: flex; flex-direction: column; gap: 0.75rem; }
+.home-week__days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.25rem; }
+.home-week__hint { font-size: 0.84rem; }
+
+.home-day { display: flex; flex-direction: column; align-items: center; gap: 0.25rem; color: var(--ev-ink-2); font-size: 0.72rem; font-weight: 800; }
+.home-day i { display: grid; place-items: center; width: 2.1rem; height: 2.1rem; border: 2px solid var(--ev-line-strong); border-radius: 50%; font-style: normal; }
+.home-day.is-done i { border-color: var(--ev-brand); background: var(--ev-brand); box-shadow: 0 2px 0 var(--ev-brand-edge); color: var(--ev-brand-ink); animation: home-day-pop 420ms var(--ev-ease-spring); }
+.home-day.is-today { color: var(--ev-ink); }
+.home-day.is-today:not(.is-done) i { border-style: dashed; border-color: var(--ev-brand-tint); }
+
+@keyframes home-day-pop {
+  0% { transform: scale(0.6); }
+  100% { transform: scale(1); }
+}
+
+.home-quests__scopes { display: flex; gap: 0.2rem; padding: 0.2rem; border-radius: var(--ev-radius-pill); background: color-mix(in srgb, var(--ev-bg-deep) 55%, transparent); }
+.home-quests__scopes button { min-height: 1.9rem; padding: 0 0.6rem; border: 0; border-radius: var(--ev-radius-pill); background: none; color: var(--ev-ink-2); font: 700 0.78rem var(--ev-font-body); cursor: pointer; }
+.home-quests__scopes button.is-active { background: var(--ev-xp); color: var(--ev-xp-ink); }
+
+.home-quests { display: flex; flex-direction: column; gap: 0.85rem; }
+.home-quest { display: flex; align-items: center; gap: 0.65rem; }
+.home-quest__body { display: flex; flex: 1 1 auto; flex-direction: column; gap: 0.2rem; min-width: 0; }
+.home-quest__body strong { font-size: 0.9rem; }
+.home-quest__body .ev-text-3 { font-size: 0.76rem; }
+.home-quest__body .ev-bar { margin-top: 0.2rem; height: 0.55rem; }
+.home-quest.is-done { opacity: 0.75; }
+
+.home-shortcuts { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; }
+.home-shortcut { display: flex; flex-direction: column; gap: 0.2rem; min-height: 6.5rem; text-decoration: none; }
+.home-shortcut strong { margin-top: auto; font-family: var(--ev-font-display); font-size: 1.1rem; }
+.home-shortcut span { font-size: 0.78rem; font-weight: 700; opacity: 0.85; }
+
+.home-error { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  .home-day.is-done i { animation: none; }
+}

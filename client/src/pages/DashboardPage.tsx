@@ -1,243 +1,424 @@
-import { useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
-import { Flame, Timer } from 'lucide-react';
-import { LevelXpSection } from '@/components/gamification/LevelXpSection';
-import { DashboardHero } from '@/components/dashboard/DashboardHero';
-import { AchievementsPreview } from '@/components/gamification/AchievementCard';
-import { RatingPrompt } from '@/components/dashboard/RatingPrompt';
-import { SuggestionPrompt } from '@/components/dashboard/SuggestionPrompt';
-import { NotificationOptInPrompt } from '@/components/dashboard/NotificationOptInPrompt';
-import { StreakRecoveryPrompt } from '@/components/dashboard/StreakRecoveryPrompt';
-import { GameButton } from '@/components/ui/GameButton';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { motion, useReducedMotion } from 'framer-motion';
+import { Check, ChevronRight, Dumbbell, Flame, Gift, Leaf, Plus, Trophy, Utensils } from 'lucide-react';
+import { Broto, type BrotoMood } from '@/components/ui/Broto';
+import { Button } from '@/components/ui/Button';
+import { Card } from '@/components/ui/Card';
+import { Chip } from '@/components/ui/Chip';
+import { ProgressRing } from '@/components/ui/ProgressRing';
 import { PageLoader } from '@/components/ui/PageLoader';
-import { StatTile } from '@/components/ui/StatTile';
-import { formatTrainingDuration } from '@/lib/utils';
+import { NotificationOptInPrompt } from '@/components/dashboard/NotificationOptInPrompt';
 import { useApp } from '@/hooks/useApp';
+import { useAuth } from '@/hooks/useAuth';
+import { getHomeSnapshot, type HomeSnapshot } from '@/lib/api/home';
+import { claimHarvest, type DailyGoal, type QuestStatus } from '@/lib/api/rewards';
+import { getErrorMessage } from '@/lib/api-errors';
+import { DAILY_GOAL_CLAIMED_EVENT, requestGiftOpen } from '@/lib/daily-gift-ui';
+import { emitLeafFlight } from '@/lib/leaf-flight';
+import { showGameToast } from '@/lib/game-toast';
+import { captureXpOrigin, emitXpEarned } from '@/lib/xp-orbs';
+import { playLeafCollect, playSuccess, playUnlock } from '@/lib/sounds';
+import { successHaptic } from '@/lib/platform/native-runtime';
+import { BlockIcon } from '@/features/routine/BlockIcon';
+import { nowMinutesSaoPaulo, ROUTINE_CHANGED_EVENT, setRoutineLog, useRoutine } from '@/features/routine/routine-store';
 import {
-  xpProgressFromTotal,
-} from '@/types';
-import { DASHBOARD_LEVEL_XP_SECTION_ID } from '@/lib/dashboard-scroll';
-import { getWeekStartSaoPaulo } from '@shared/utils/timezone';
-import { DaySummary } from '@/features/home/DaySummary';
-import { NextUp } from '@/features/home/NextUp';
-import { InsightCard } from '@/features/home/InsightCard';
-import { WeekStrip } from '@/features/home/WeekStrip';
-import { MomentumBar } from '@/components/dashboard/MomentumBar';
-import { HomeQuestTeaser } from '@/features/home/HomeQuestTeaser';
-import { HomeCaminhoSection } from '@/features/home/HomeCaminhoSection';
-import { WeekRetroCard } from '@/components/dashboard/WeekRetroCard';
-import { HomeInboxNudge } from '@/components/notifications/NotificationsBell';
-import { useMidnightRefresh } from '@/context/MidnightRefreshContext';
+  blockState,
+  blocksForDay,
+  dayProgress,
+  latestLogByBlock,
+  weekdayOfDayKey,
+  type RoutineBlock,
+  type RoutineBlockLog,
+} from '@shared/routine';
+import { getTodaySaoPaulo } from '@shared/utils/timezone';
+import '@/styles/ev-home.css';
 
-const container = { hidden: {}, show: { transition: { staggerChildren: 0.08 } } };
-const item = { hidden: { opacity: 0, y: 16 }, show: { opacity: 1, y: 0 } };
-const WEEK_RETRO_KEY = 'evolyn:week-retro-seen';
+const DAY_LETTERS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
+const GOAL_TONE = { rotina: 'rotina', treino: 'treino', alimentacao: 'alimentacao' } as const;
+const GOAL_ICON = {
+  rotina: <Check size={22} strokeWidth={3} />,
+  treino: <Dumbbell size={20} strokeWidth={2.6} />,
+  alimentacao: <Utensils size={20} strokeWidth={2.6} />,
+};
+const SCOPE_LABEL = { daily: 'Hoje', weekly: 'Semana', monthly: 'Mês' } as const;
+const rise = { hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0 } };
 
-/** Chave de dismiss da retrospectiva = segunda-feira civil em SP. */
-function weekRetroPeriod(dayKey: string): string {
-  const [y, m, d] = dayKey.split('-').map(Number);
-  return getWeekStartSaoPaulo(new Date(Date.UTC(y, m - 1, d, 15, 0, 0)));
+function greeting(): string {
+  const hour = Math.floor(nowMinutesSaoPaulo() / 60);
+  return hour < 5 ? 'Boa noite' : hour < 12 ? 'Bom dia' : hour < 18 ? 'Boa tarde' : 'Boa noite';
 }
 
-export function DashboardPage() {
-  const {
-    stats,
-    loading,
-    refresh,
-    loadRecommendations,
-    daySnapshot,
-    daySnapshotLoading,
-    daySnapshotError,
-    refreshDaySnapshot,
-  } = useApp();
-  const day = daySnapshot;
-  const [retroDismissed, setRetroDismissed] = useState(false);
-
-  useMidnightRefresh(() => {
-    void refresh();
+function formatToday(dayKey: string): string {
+  return new Date(`${dayKey}T12:00:00Z`).toLocaleDateString('pt-BR', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'UTC',
   });
+}
 
+function useHome() {
+  const [home, setHome] = useState<HomeSnapshot | null>(null);
+  const [error, setError] = useState(false);
+  const timer = useRef<number | null>(null);
+  const load = useCallback(async () => {
+    try {
+      setHome(await getHomeSnapshot());
+      setError(false);
+    } catch {
+      setError(true);
+    }
+  }, []);
   useEffect(() => {
-    if (!loading && stats) void loadRecommendations();
-  }, [loading, stats, loadRecommendations]);
-
-  useEffect(() => {
-    const onQuestsChanged = () => {
-      void refreshDaySnapshot();
+    void load();
+    const reloadSoon = () => {
+      if (timer.current) window.clearTimeout(timer.current);
+      timer.current = window.setTimeout(() => void load(), 1200);
     };
-    window.addEventListener('evolyn:quests-changed', onQuestsChanged);
-    return () => window.removeEventListener('evolyn:quests-changed', onQuestsChanged);
-  }, [refreshDaySnapshot]);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void load();
+    };
+    const events = [DAILY_GOAL_CLAIMED_EVENT, ROUTINE_CHANGED_EVENT, 'evolyn:quests-changed'];
+    events.forEach((name) => window.addEventListener(name, reloadSoon));
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      if (timer.current) window.clearTimeout(timer.current);
+      events.forEach((name) => window.removeEventListener(name, reloadSoon));
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [load]);
+  return { home, error, reload: load, setHome };
+}
 
-  if (loading) return <PageLoader />;
+/** Missões que o servidor acabou de liquidar: comemora uma vez. */
+function useQuestCelebration(quests: QuestStatus[] | undefined) {
+  const seen = useRef(new Set<string>());
+  useEffect(() => {
+    const fresh = (quests ?? []).filter((quest) => quest.just_rewarded && !seen.current.has(quest.id));
+    if (!fresh.length) return;
+    fresh.forEach((quest) => seen.current.add(quest.id));
+    playUnlock();
+    const xp = fresh.reduce((sum, quest) => sum + quest.xp, 0);
+    const leaves = fresh.reduce((sum, quest) => sum + quest.leaves, 0);
+    if (xp > 0) emitXpEarned(xp);
+    if (leaves > 0) emitLeafFlight(leaves, 'leaf');
+    showGameToast(fresh.length === 1 ? `Missão concluída: ${fresh[0]!.title}` : `${fresh.length} missões concluídas!`, {
+      variant: 'success',
+    });
+  }, [quests]);
+}
 
-  if (!stats) {
+function NowCard({ blocks, logs, today }: { blocks: RoutineBlock[]; logs: RoutineBlockLog[]; today: string }) {
+  const now = nowMinutesSaoPaulo();
+  const byBlock = latestLogByBlock(logs, today);
+  const items = blocksForDay(blocks, today).map((block) => ({
+    block,
+    state: blockState(block, byBlock.get(block.id), 'today', now),
+  }));
+  const current =
+    items.find((item) => item.state === 'now') ??
+    items.find((item) => item.state === 'next' && item.block.start_time) ??
+    items.find((item) => item.state === 'late' || item.state === 'anytime');
+
+  if (blocks.length === 0) {
     return (
-      <div className="flex flex-col items-center gap-4 py-16 text-center">
-        <p className="text-sm font-bold text-stone-500">
-          Não foi possível carregar sua tela inicial.
-        </p>
-        <GameButton onClick={() => void refresh()}>Tentar novamente</GameButton>
-      </div>
+      <Card tone="rotina" variant="solid" art="grid" className="home-now">
+        <div className="home-now__text">
+          <p className="ev-eyebrow">Comece por aqui</p>
+          <h2 className="ev-title-lg">Monte sua rotina</h2>
+          <p className="home-now__sub">Organize a semana uma vez. O Evolyn avisa na hora certa.</p>
+        </div>
+        <Link to="/rotina" className="ev-btn ev-btn--soft home-now__cta">
+          <Plus size={18} aria-hidden /> Criar
+        </Link>
+      </Card>
     );
   }
+  if (!current) {
+    return (
+      <Card tone="brand" variant="solid" art="confetti" className="home-now">
+        <div className="home-now__text">
+          <p className="ev-eyebrow">Rotina de hoje</p>
+          <h2 className="ev-title-lg">Tudo certo por hoje!</h2>
+          <p className="home-now__sub">Descanse. Amanhã tem mais.</p>
+        </div>
+      </Card>
+    );
+  }
+  const { block, state } = current;
+  const eyebrow =
+    state === 'now' ? 'Agora' : state === 'late' ? 'Ficou para trás' : block.start_time ? `A seguir · ${block.start_time}` : 'Qualquer hora';
+  return (
+    <Card tone={block.tone} variant="solid" art="waves" className="home-now">
+      <div className="home-now__text">
+        <p className="ev-eyebrow">{eyebrow}</p>
+        <h2 className="ev-title-lg home-now__title">
+          <BlockIcon icon={block.icon} size={22} /> <span>{block.title}</span>
+        </h2>
+        <Link to="/rotina" className="home-now__link">
+          Ver rotina <ChevronRight size={14} aria-hidden />
+        </Link>
+      </div>
+      {block.kind === 'task' ? (
+        <button
+          type="button"
+          className="ev-check ev-check--lg home-now__check"
+          aria-pressed={false}
+          aria-label={`Concluir ${block.title}`}
+          onClick={(event) => void setRoutineLog(block, today, 'done', captureXpOrigin(event.currentTarget))}
+        >
+          <Check size={28} strokeWidth={3.2} />
+        </button>
+      ) : null}
+    </Card>
+  );
+}
 
-  const { level, xpInLevel, xpToNext } = xpProgressFromTotal(stats.nivel_xp);
-  const xpParaLevelUp = Math.max(0, xpToNext - xpInLevel);
-  const diaAtivo = day?.dia_ativo_garantido ?? stats.sequencia_garantida_hoje ?? stats.treino_hoje;
-  const showRetro =
-    Boolean(day?.week_retro) &&
-    !retroDismissed &&
-    (typeof localStorage === 'undefined' || !day
-      ? true
-      : localStorage.getItem(WEEK_RETRO_KEY) !== weekRetroPeriod(day.day_key));
+function GoalsCard({ goals }: { goals: DailyGoal[] }) {
+  if (goals.length === 0) return null;
+  const done = goals.filter((goal) => goal.complete).length;
+  return (
+    <section>
+      <div className="ev-section-head">
+        <h2 className="ev-title-md">Metas de hoje</h2>
+        <span className="ev-text-3">
+          {done} de {goals.length}
+        </span>
+      </div>
+      <Card className="home-goals" style={{ gridTemplateColumns: `repeat(${goals.length}, minmax(0, 1fr))` }}>
+        {goals.map((goal) => {
+          const ready = goal.complete && !goal.claimed;
+          return (
+            <div key={goal.id} className="home-goal" data-tone={GOAL_TONE[goal.id]}>
+              <ProgressRing
+                value={goal.target ? goal.progress / goal.target : 0}
+                size={64}
+                stroke={7}
+                tone={GOAL_TONE[goal.id]}
+                label={`${goal.label}: ${goal.progress} de ${goal.target}`}
+              >
+                <span className="ev-text-tone">{goal.claimed ? <Check size={22} strokeWidth={3} /> : GOAL_ICON[goal.id]}</span>
+              </ProgressRing>
+              <strong>{goal.label}</strong>
+              {ready ? (
+                <Button size="sm" tone="xp" className="home-goal__gift ev-shine" onClick={() => requestGiftOpen(`goal:${goal.id}`)}>
+                  <Gift size={15} aria-hidden /> Abrir
+                </Button>
+              ) : (
+                <span className="ev-text-3 home-goal__count">{goal.claimed ? 'Aberto' : `${goal.progress}/${goal.target}`}</span>
+              )}
+            </div>
+          );
+        })}
+      </Card>
+    </section>
+  );
+}
+
+function WeekCard({ week, today }: { week: HomeSnapshot['week']; today: string }) {
+  const active = new Set(week.active);
+  const missing = Math.max(0, week.goal - week.active.length);
+  return (
+    <section>
+      <div className="ev-section-head">
+        <h2 className="ev-title-md">Sua semana</h2>
+        <Chip tone="treino" variant={week.streak > 0 ? 'solid' : 'soft'}>
+          <Flame size={13} strokeWidth={3} aria-hidden /> {week.streak} {week.streak === 1 ? 'semana' : 'semanas'}
+        </Chip>
+      </div>
+      <Card className="home-week">
+        <div className="home-week__days">
+          {week.days.map((day) => (
+            <span key={day} className={`home-day${active.has(day) ? ' is-done' : ''}${day === today ? ' is-today' : ''}`}>
+              <i>{active.has(day) ? <Check size={14} strokeWidth={3.4} /> : null}</i>
+              {DAY_LETTERS[weekdayOfDayKey(day)]}
+            </span>
+          ))}
+        </div>
+        <p className="ev-text-2 home-week__hint">
+          {week.secured
+            ? 'Semana garantida! Cada dia a mais é bônus.'
+            : `${week.active.length} de ${week.goal} dias ativos. ${missing === 1 ? 'Falta 1 dia' : `Faltam ${missing} dias`} para garantir a semana.`}
+        </p>
+      </Card>
+    </section>
+  );
+}
+
+function QuestsCard({ quests }: { quests: QuestStatus[] }) {
+  const [scope, setScope] = useState<QuestStatus['scope']>('daily');
+  const list = quests.filter((quest) => quest.scope === scope);
+  return (
+    <section>
+      <div className="ev-section-head">
+        <h2 className="ev-title-md">Missões</h2>
+        <div className="home-quests__scopes" role="tablist" aria-label="Período das missões">
+          {(['daily', 'weekly', 'monthly'] as const).map((id) => (
+            <button key={id} type="button" role="tab" aria-selected={scope === id} className={scope === id ? 'is-active' : ''} onClick={() => setScope(id)}>
+              {SCOPE_LABEL[id]}
+            </button>
+          ))}
+        </div>
+      </div>
+      <Card className="home-quests" tone="xp">
+        {list.map((quest) => (
+          <div key={quest.id} className={`home-quest${quest.claimed ? ' is-done' : ''}`}>
+            <span className="ev-icon-badge ev-icon-badge--sm ev-icon-badge--soft">
+              {quest.claimed ? <Check size={16} strokeWidth={3} /> : <Trophy size={16} strokeWidth={2.6} />}
+            </span>
+            <div className="home-quest__body">
+              <strong>{quest.title}</strong>
+              <span className="ev-text-3">{quest.description}</span>
+              <div className="ev-bar">
+                <span className="ev-bar__fill" style={{ width: `${Math.max(4, (quest.progress / quest.goal) * 100)}%` }} />
+              </div>
+            </div>
+            <Chip tone="xp" variant={quest.claimed ? 'solid' : 'soft'}>
+              {quest.claimed ? 'Feito' : `+${quest.xp} XP`}
+            </Chip>
+          </div>
+        ))}
+      </Card>
+    </section>
+  );
+}
+
+/** Início: o painel do dia (rotina, colheita, metas, semana, missões e atalhos). */
+export function DashboardPage() {
+  const { user } = useAuth();
+  const { applyUser } = useApp();
+  const routine = useRoutine(user?.id);
+  const { home, error, reload, setHome } = useHome();
+  const reduceMotion = useReducedMotion();
+  const [harvesting, setHarvesting] = useState(false);
+  const today = getTodaySaoPaulo();
+  useQuestCelebration(home?.quests);
+
+  const progress = useMemo(() => dayProgress(routine.blocks, routine.logs, today), [routine.blocks, routine.logs, today]);
+  const mood: BrotoMood =
+    progress.tasks > 0 && progress.done >= progress.tasks ? 'party' : nowMinutesSaoPaulo() >= 22 * 60 ? 'sleepy' : 'happy';
+  const firstName = user?.nome?.split(' ')[0] ?? '';
+  const left = progress.tasks - progress.done;
+
+  const harvest = async (origin: HTMLElement) => {
+    if (harvesting) return;
+    setHarvesting(true);
+    try {
+      const result = await claimHarvest();
+      applyUser(result.user);
+      playLeafCollect('leaf');
+      void successHaptic();
+      emitLeafFlight(result.leaves, 'leaf', origin);
+      if (result.jackpot) playSuccess();
+      showGameToast(result.jackpot ? `JACKPOT! +${result.leaves} Folhas!` : `+${result.leaves} Folhas colhidas`, { variant: 'success' });
+      if (result.golden > 0) {
+        window.setTimeout(() => {
+          playLeafCollect('golden');
+          emitLeafFlight(result.golden, 'golden', origin);
+          showGameToast(`E vieram ${result.golden} ${result.golden === 1 ? 'Folha dourada' : 'Folhas douradas'} junto!`, {
+            variant: 'success',
+          });
+        }, 1400);
+      }
+      setHome((current) => (current ? { ...current, harvest: { pending_days: 0, ready: false } } : current));
+    } catch (err) {
+      showGameToast(getErrorMessage(err, 'Não foi possível colher agora.'), { variant: 'error' });
+    } finally {
+      setHarvesting(false);
+    }
+  };
+
+  if (!home && !error) return <PageLoader />;
 
   return (
     <motion.div
-      variants={container}
+      className="ev home-page"
       initial="hidden"
       animate="show"
-      className="relative flex flex-col gap-5"
+      variants={{ hidden: {}, show: { transition: { staggerChildren: reduceMotion ? 0 : 0.06 } } }}
     >
-      <StreakRecoveryPrompt />
-      <RatingPrompt />
-      <SuggestionPrompt />
-      {stats.streak_atual < 3 && <NotificationOptInPrompt />}
-
-      <motion.div variants={item}>
-        <DashboardHero
-          level={level}
-          xpInLevel={xpInLevel}
-          xpToNext={xpToNext}
-          xpParaLevelUp={xpParaLevelUp}
-        />
-      </motion.div>
-
-      <HomeInboxNudge />
-
-      {daySnapshotError && day && (
-        <div className="day-snapshot-stale" role="status">
-          <span>Exibindo o último resumo salvo.</span>
-          <button type="button" onClick={() => void refreshDaySnapshot()} disabled={daySnapshotLoading}>
-            {daySnapshotLoading ? 'Atualizando…' : 'Tentar novamente'}
-          </button>
+      <motion.header variants={rise} className="home-hello">
+        <Broto mood={mood} size={64} />
+        <div>
+          <p className="ev-eyebrow">{formatToday(today)}</p>
+          <h1 className="ev-title-lg">
+            {greeting()}
+            {firstName ? `, ${firstName}` : ''}
+          </h1>
+          <p className="ev-text-2 home-hello__sub">
+            {progress.tasks === 0
+              ? 'Hoje está livre na rotina.'
+              : left <= 0
+                ? 'Rotina de hoje completa!'
+                : `${left} ${left === 1 ? 'bloco falta' : 'blocos faltam'} para fechar o dia.`}
+          </p>
         </div>
-      )}
+      </motion.header>
 
-      <motion.div variants={item}>
-        <DaySummary
-          diaAtivo={Boolean(diaAtivo)}
-          streak={stats.streak_atual}
-          xpHoje={stats.xp_hoje}
-          day={day}
-        />
+      <NotificationOptInPrompt />
+
+      <motion.div variants={rise}>
+        <NowCard blocks={routine.blocks} logs={routine.logs} today={today} />
       </motion.div>
 
-      {day?.momentum && (
-        <motion.div variants={item}>
-          <MomentumBar
-            currentPeriod={day.momentum.current_period}
-            periods={day.momentum.periods}
-            dayKey={day.day_key}
-          />
+      {home?.harvest.ready ? (
+        <motion.div variants={rise}>
+          <Card tone="brand" variant="tinted" art="leaves" shine className="home-harvest">
+            <span className="ev-icon-badge" aria-hidden>
+              <Leaf size={22} strokeWidth={2.6} />
+            </span>
+            <div className="home-harvest__text">
+              <h2 className="ev-title-sm">Colheita do dia</h2>
+              <p className="ev-text-2">
+                {home.harvest.pending_days > 1
+                  ? `${home.harvest.pending_days} colheitas guardadas esperando você.`
+                  : 'Suas Folhas estão prontas.'}
+              </p>
+            </div>
+            <Button size="sm" tone="brand" disabled={harvesting} onClick={(event) => void harvest(event.currentTarget)}>
+              {harvesting ? 'Colhendo…' : 'Colher'}
+            </Button>
+          </Card>
         </motion.div>
-      )}
+      ) : null}
 
-      {showRetro && day?.week_retro && (
-        <motion.div variants={item}>
-          <WeekRetroCard
-            retro={day.week_retro}
-            onDismiss={() => {
-              try {
-                localStorage.setItem(WEEK_RETRO_KEY, weekRetroPeriod(day.day_key));
-              } catch {
-                /* ignore */
-              }
-              setRetroDismissed(true);
-            }}
-          />
-        </motion.div>
-      )}
+      {error && !home ? (
+        <Card className="home-error" role="alert">
+          <p>Não foi possível carregar o painel.</p>
+          <Button size="sm" variant="soft" onClick={() => void reload()}>
+            Tentar de novo
+          </Button>
+        </Card>
+      ) : null}
 
-      <motion.div variants={item}>
-        <HomeQuestTeaser
-          featured={day?.featured_quest}
-          ready={Boolean(day) || !daySnapshotLoading}
-          unavailable={daySnapshotError && !day}
-        />
-      </motion.div>
+      {home ? (
+        <>
+          <motion.div variants={rise}>
+            <GoalsCard goals={home.goals} />
+          </motion.div>
+          <motion.div variants={rise}>
+            <WeekCard week={home.week} today={today} />
+          </motion.div>
+          <motion.div variants={rise}>
+            <QuestsCard quests={home.quests} />
+          </motion.div>
+        </>
+      ) : null}
 
-      <motion.div variants={item}>
-        <NextUp
-          items={day?.next_up ?? []}
-          giftReady={Boolean(day?.daily_gift_ready)}
-          ready={Boolean(day) || !daySnapshotLoading}
-          unavailable={daySnapshotError && !day}
-          onRetry={() => void refreshDaySnapshot()}
-        />
-      </motion.div>
-
-      {day?.week && (
-        <motion.div variants={item}>
-          <WeekStrip week={day.week} />
-        </motion.div>
-      )}
-
-      <motion.div variants={item} className="dashboard-quick-stats grid grid-cols-2 gap-3">
-        <StatTile
-          tone="streak"
-          ambient={diaAtivo ? 'streak' : undefined}
-          className={diaAtivo ? 'game-stat--streak-lit' : 'game-stat--streak-dormant'}
-          icon={
-            <Flame
-              className={diaAtivo ? 'text-orange-500 game-stat__flame--lit' : 'game-stat__flame--dormant'}
-              size={22}
-            />
-          }
-          title="Streak Evolyn"
-          value={stats.streak_atual}
-          hint={`Recorde ${stats.streak_maior}`}
-        />
-        <StatTile
-          tone="xp"
-          ambient="tempo"
-          icon={<Timer className="text-sky-600" size={22} />}
-          title="Essa semana"
-          value={
-            (stats.segundos_semana ?? 0) > 0
-              ? formatTrainingDuration(stats.segundos_semana ?? 0)
-              : '0 min'
-          }
-          hint={(stats.segundos_semana ?? 0) > 0 ? 'Tempo de treino' : 'Nenhum treino ainda'}
-        />
-      </motion.div>
-
-      <motion.div variants={item}>
-        <HomeCaminhoSection />
-      </motion.div>
-
-      <motion.div variants={item}>
-        <InsightCard insight={day?.insight ?? null} />
-      </motion.div>
-
-      <motion.div variants={item}>
-        <LevelXpSection
-          id={DASHBOARD_LEVEL_XP_SECTION_ID}
-          stats={stats}
-          level={level}
-          xpInLevel={xpInLevel}
-          xpToNext={xpToNext}
-          xpParaLevelUp={xpParaLevelUp}
-          hideHero
-        />
-      </motion.div>
-
-      <motion.div variants={item}>
-        <AchievementsPreview
-          conquistas={stats.conquistas}
-          unlockedCount={stats.conquistas.filter((c) => c.desbloqueada).length}
-          total={stats.conquistas.length}
-        />
+      <motion.div variants={rise} className="home-shortcuts">
+        <Link to="/treino" className="ev-card ev-card--solid ev-art ev-art--topo home-shortcut" data-tone="treino">
+          <Dumbbell size={24} strokeWidth={2.4} aria-hidden />
+          <strong>Treino</strong>
+          <span>
+            {(user?.ab_training_profile_v2?.training_days ?? []).includes(weekdayOfDayKey(today)) ? 'Hoje é dia de treino' : 'Treinar agora'}
+          </span>
+        </Link>
+        <Link to="/alimentacao" className="ev-card ev-card--solid ev-art ev-art--dots home-shortcut" data-tone="alimentacao">
+          <Utensils size={24} strokeWidth={2.4} aria-hidden />
+          <strong>Alimentação</strong>
+          <span>Registrar refeição</span>
+        </Link>
       </motion.div>
     </motion.div>
   );
