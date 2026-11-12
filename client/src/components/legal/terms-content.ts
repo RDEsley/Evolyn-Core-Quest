@@ -6,7 +6,7 @@ Bem-vindo ao Evolyn! Estes termos regulam o uso do aplicativo Evolyn ("app", "n�
 Ao marcar "Aceito os termos" ou continuar usando o app após uma atualização destes termos, você confirma que leu, entendeu e concorda em ficar vinculado a eles.
 
 2. Natureza do aplicativo
-O Evolyn é uma ferramenta de evolução pessoal que combina treinos, atividades, organização e gamificação por meio de recursos como XP, streaks, conquistas, Folhas e personalização. Recursos relacionados a treino têm finalidade educacional e de acompanhamento e não substituem orientação médica, nutricional ou de educação física profissional.
+O Evolyn é uma ferramenta de evolução pessoal que combina rotina semanal com avisos, treinos, alimentação, amigos e gamificação por meio de recursos como XP, sequência de semanas, conquistas, Folhas e personalização. Recursos relacionados a treino têm finalidade educacional e de acompanhamento e não substituem orientação médica, nutricional ou de educação física profissional.
 
 3. Elegibilidade e idade mínima
 O uso do Evolyn é recomendado para maiores de 13 anos. Usuários entre 13 e 18 anos devem utilizar recursos de treino com autorização e acompanhamento apropriados de um responsável legal.
@@ -24,7 +24,7 @@ Você deve fornecer informações verdadeiras no cadastro e é responsável por 
 Ao usar o Evolyn, você concorda em não: (a) tentar burlar, explorar ou atacar o sistema; (b) acessar dados ou contas sem autorização; (c) enviar conteúdo ilegal, ofensivo ou que viole direitos de terceiros; (d) assediar ou se passar por outros usuários; (e) usar o app para finalidade ilegal.
 
 8. Gamificação, moedas virtuais e itens
-XP, streaks, Folhas, Folhas douradas, molduras, títulos, banners e demais itens são recursos virtuais do Evolyn. Eles não possuem valor monetário real, não são conversíveis em dinheiro e podem ser ajustados, rebalanceados, substituídos ou removidos conforme a evolução do produto.
+XP, sequência, Folhas, Folhas douradas, Folgas, molduras, títulos e demais itens são recursos virtuais do Evolyn. Eles não possuem valor monetário real, não são conversíveis em dinheiro e podem ser ajustados, rebalanceados, substituídos ou removidos conforme a evolução do produto. Colheitas, presentes e outras recompensas sorteadas são definidos pelo servidor ao acaso, não podem ser comprados e não garantem um resultado específico.
 
 9. Doações voluntárias
 O Evolyn pode oferecer a opção de doar qualquer valor por Pix ao desenvolvedor. A doação é voluntária e vai diretamente para o desenvolvedor, pessoa física. Ela não é uma compra: não dá direito a XP, Folhas, Folhas douradas, itens ou qualquer vantagem, e não libera funcionalidades. O pagamento é feito no aplicativo do seu banco; o Evolyn não coleta dados de pagamento nem registra quem doou. Em caso de doação por engano, entre em contato pelos canais oficiais para a devolução.
