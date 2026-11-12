@@ -6,10 +6,10 @@ import type {
   RoutineRecord,
 } from './activities/types.js';
 import type { AbTrainingProfileV2 } from './types/index.js';
+import { minutesToTime, timeToMinutes, type RoutineBlock } from './routine/types.js';
 import { normalizeWeightReminder, type NutritionWeightReminder } from './nutrition/index.js';
 import { normalizeTrainingReminder } from './ab-training-profile.js';
 import { normalizeActivitySchedule } from './activities/schedule.js';
-import { isPlantDailyWaterComplete, type PlantSettings, type PlantTodayProgress } from './myplant.js';
 import { isRoutineFullyRunnable, resolveRoutineHealth } from './activities/routine-health.js';
 import {
   DEFAULT_REMINDER_SOUND,
@@ -487,7 +487,7 @@ export function buildOnceScheduleAt(
 
 /** Lembrete pessoal (não derivado de atividade/rotina/alimentação). */
 export function isPersonalReminderId(id: string): boolean {
-  return !/^(activity|routine|routine-item|routine-followup|nutrition|system):/.test(id);
+  return !/^(activity|routine|routine-item|routine-followup|nutrition|system|block|block-notice):/.test(id);
 }
 
 /**
@@ -675,11 +675,12 @@ export function isDerivedActivityReminderId(id: string): boolean {
   );
 }
 
-export type ReminderSourceKind = 'personal' | 'activity' | 'routine' | 'nutrition' | 'system';
+export type ReminderSourceKind = 'personal' | 'activity' | 'routine' | 'block' | 'nutrition' | 'system';
 
 /** Classifica a origem de um lembrete pelo id (derivado ou pessoal). */
 export function normalizeReminderSource(id: string): ReminderSourceKind {
   if (id.startsWith('nutrition:')) return 'nutrition';
+  if (id.startsWith('block:') || id.startsWith('block-notice:')) return 'block';
   if (id.startsWith('activity:') || id.startsWith('routine-item:')) return 'activity';
   if (id.startsWith('routine:')) return 'routine';
   if (id.startsWith('system:')) return 'system';
@@ -698,48 +699,15 @@ export function reminderDeepLinkUrl(reminderId: string): string | undefined {
     }
     return '/alimentacao?acao=registrar';
   }
+  if (source === 'block') {
+    const blockId = routineBlockIdFromReminderId(reminderId);
+    return blockId ? `/rotina?bloco=${blockId}` : '/rotina';
+  }
   if (source === 'activity' || source === 'routine') {
-    return '/atividades';
+    return '/rotina';
   }
   if (reminderId.startsWith('system:training:')) return '/treino';
-  if (reminderId.startsWith('system:myplant:')) return '/myplant';
   return undefined;
-}
-
-export function deriveMyPlantReminder(
-  settings: PlantSettings | null | undefined,
-  today: PlantTodayProgress | null | undefined,
-  nowIso = new Date().toISOString(),
-): PersonalizedReminder[] {
-  // Lembretes seguem a meta de hidratação (100%), não o limiar de crescimento (~80%).
-  if (!settings?.reminders_enabled || !today || isPlantDailyWaterComplete(today)) return [];
-  const toMinutes = (clock: string) => {
-    const [hour, minute] = clock.split(':').map(Number);
-    return hour * 60 + minute;
-  };
-  const start = toMinutes(settings.reminder_start);
-  const end = toMinutes(settings.reminder_end);
-  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return [];
-  const times: string[] = [];
-  for (let minute = start; minute <= end; minute += settings.reminder_interval_minutes) {
-    times.push(`${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`);
-  }
-  return [{
-    version: PERSONAL_NOTIFICATION_VERSION,
-    id: 'system:myplant:care',
-    title: 'Seu MyPlant está com sede',
-    message: `Faltam ${Math.max(0, today.goal_ml - today.water_ml)} ml para o cuidado de hoje.`,
-    icon: 'water',
-    color: 'sky',
-    sound: DEFAULT_REMINDER_SOUND,
-    ...(Number.isInteger(settings.cup_size_ml) && settings.cup_size_ml > 0
-      ? { waterAmountMl: settings.cup_size_ml }
-      : {}),
-    schedule: { kind: 'recurring', times, weekdays: [...ALL_WEEKDAYS] },
-    enabled: true,
-    createdAt: nowIso,
-    updatedAt: nowIso,
-  }];
 }
 
 function startOfWeekKey(dateKey: string): string {
@@ -766,6 +734,79 @@ function monthlyReminderAt(dayOfMonth: number, time: string, fromIso: string): s
     day = Math.min(dayOfMonth, new Date(Date.UTC(year, month, 0)).getUTCDate());
   }
   return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}T${time}:00-03:00`;
+}
+
+/** Prefixos dos avisos dos blocos: tarefa tem "Concluir"; bloco só de aviso não. */
+export const ROUTINE_TASK_REMINDER_PREFIX = 'block:';
+export const ROUTINE_NOTICE_REMINDER_PREFIX = 'block-notice:';
+
+/** Id do bloco dono de um aviso derivado, ou null. */
+export function routineBlockIdFromReminderId(id: string): string | null {
+  const prefix = id.startsWith(ROUTINE_TASK_REMINDER_PREFIX)
+    ? ROUTINE_TASK_REMINDER_PREFIX
+    : id.startsWith(ROUTINE_NOTICE_REMINDER_PREFIX)
+      ? ROUTINE_NOTICE_REMINDER_PREFIX
+      : null;
+  if (!prefix) return null;
+  return id.slice(prefix.length).split(':')[0] || null;
+}
+
+const START_LINES = ['Hora de começar.', 'Bora, é agora.', 'Seu bloco começou.', 'Chegou a hora.'];
+
+function pickLine(seed: string, lines: readonly string[]): string {
+  let hash = 0;
+  for (const char of seed) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
+  return lines[hash % lines.length]!;
+}
+
+/**
+ * Avisos dos blocos da Rotina. Não materializar em preferências: o agendador e o
+ * dispatcher derivam na hora. `doneToday` (ids) suprime o "lembrar de novo" de hoje.
+ */
+export function deriveRoutineBlockReminders(
+  blocks: ReadonlyArray<Pick<RoutineBlock, 'id' | 'title' | 'kind' | 'start_time' | 'duration_min' | 'weekdays' | 'once_date' | 'reminder' | 'archived_at'>>,
+  options: { doneToday?: ReadonlySet<string>; nowIso?: string } = {},
+): PersonalizedReminder[] {
+  const nowIso = options.nowIso ?? new Date().toISOString();
+  const result: PersonalizedReminder[] = [];
+  for (const block of blocks) {
+    if (block.archived_at || !block.start_time || !block.reminder?.enabled) continue;
+    const prefix = block.kind === 'task' ? ROUTINE_TASK_REMINDER_PREFIX : ROUTINE_NOTICE_REMINDER_PREFIX;
+    const startMin = timeToMinutes(block.start_time);
+    const endMin = startMin + block.duration_min;
+    const scheduleAt = (minutes: number): PersonalNotificationSchedule | null => {
+      // Horário que passa da meia-noite não vira aviso (evita cair no dia errado).
+      if (minutes < 0 || minutes >= 1440) return null;
+      const time = minutesToTime(minutes);
+      if (block.once_date) return { kind: 'once', at: `${block.once_date}T${time}:00-03:00` };
+      if (block.weekdays.length === 0) return null;
+      return { kind: 'recurring', times: [time], weekdays: [...block.weekdays] };
+    };
+    const push = (suffix: string, minutes: number, message: string, title = block.title) => {
+      const schedule = scheduleAt(minutes);
+      if (!schedule) return;
+      result.push({
+        version: PERSONAL_NOTIFICATION_VERSION,
+        id: `${prefix}${block.id}:${suffix}`,
+        title,
+        message,
+        icon: 'calendar',
+        color: 'sky',
+        sound: DEFAULT_REMINDER_SOUND,
+        schedule,
+        enabled: true,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+      });
+    };
+    const offset = block.reminder.offset_min;
+    push('start', startMin - offset, offset > 0 ? `Começa em ${offset} min (${block.start_time}).` : pickLine(block.id, START_LINES));
+    if (block.reminder.at_end) push('end', endMin, `${block.title} terminou.`, `Fim: ${block.title}`);
+    if (block.kind === 'task' && block.reminder.follow_up && !options.doneToday?.has(block.id)) {
+      push('follow', endMin + 15, 'Ainda dá tempo de concluir.');
+    }
+  }
+  return result;
 }
 
 /** Lembrete de pesagem derivado do perfil nutricional, sem tabela/scheduler paralelo. */

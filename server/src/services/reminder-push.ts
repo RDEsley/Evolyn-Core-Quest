@@ -1,9 +1,8 @@
 import webpush from 'web-push';
 import { buildWebPushNotificationPayload } from '../../../shared/notification-catalog.js';
 import {
-  deriveActivityReminders,
+  deriveRoutineBlockReminders,
   deriveNutritionReminders,
-  deriveMyPlantReminder,
   deriveTrainingReminder,
   deriveWeightReminder,
   filterRoutineRemindersForDelivery,
@@ -15,8 +14,9 @@ import {
   type PersonalizedReminder,
 } from '../../../shared/reminders.js';
 import { getTodaySaoPaulo } from '../../../shared/utils/timezone.js';
+import { loadRoutineReminderState } from './routine.js';
 import { getSupabase } from '../db.js';
-import { Activities, ActivityLogs } from '../repositories/activities-repository.js';
+import { ActivityLogs } from '../repositories/activities-repository.js';
 import {
   NutritionDailyMealStates,
   NutritionProfiles,
@@ -33,7 +33,6 @@ import {
   PushSubscriptions,
   type PushSubscriptionRow,
 } from '../repositories/push-subscription-repository.js';
-import { getMyPlantReminderState } from './myplant-reminder-state.js';
 
 export { ReminderPushMisconfiguredError } from './reminder-push-config.js';
 
@@ -119,10 +118,9 @@ export async function dispatchDuePersonalReminders(now = new Date()): Promise<{
     if (!derived) {
       try {
         const todayKey = getTodaySaoPaulo();
-        const [activities, nutritionProfile, plant] = await Promise.all([
-          Activities.list(user.id),
+        const [routine, nutritionProfile] = await Promise.all([
+          loadRoutineReminderState(user.id, todayKey),
           NutritionProfiles.getOrNull(user.id).catch(() => null),
-          getMyPlantReminderState(user.id, todayKey).catch(() => null),
         ]);
         // Sem perfil de nutrição não há lembrete de refeição/peso: evita 2 consultas por minuto.
         const [latestWeight, skippedMealsToday] = nutritionProfile
@@ -132,7 +130,7 @@ export async function dispatchDuePersonalReminders(now = new Date()): Promise<{
           ])
           : [null, []];
         derived = [
-          ...deriveActivityReminders(activities, []),
+          ...deriveRoutineBlockReminders(routine.blocks, { doneToday: routine.doneToday, nowIso: now.toISOString() }),
           ...deriveNutritionReminders(
             nutritionProfile?.preferences?.meal_reminders,
             now.toISOString(),
@@ -145,10 +143,9 @@ export async function dispatchDuePersonalReminders(now = new Date()): Promise<{
             now.toISOString(),
           ),
           ...deriveTrainingReminder(user.ab_training_profile_v2),
-          ...deriveMyPlantReminder(plant?.settings, plant?.today, now.toISOString()),
         ];
       } catch (error) {
-        console.error('Falha ao derivar lembretes de atividade:', error);
+        console.error('Falha ao derivar lembretes da rotina:', error);
         derived = [];
       }
       derivedCache.set(user.id, derived);
