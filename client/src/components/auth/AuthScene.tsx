@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import { AuthSheet } from '@/components/auth/AuthSheet';
-import { BrandMark } from '@/components/brand/BrandMark';
+import { Broto } from '@/components/ui/Broto';
+import '@/styles/ev-auth.css';
 import { LoginSheet } from '@/components/auth/LoginSheet';
 import { RegisterSheet } from '@/components/auth/RegisterSheet';
 import { TermsModal } from '@/components/legal/TermsModal';
@@ -57,7 +58,7 @@ export function AuthScene() {
   };
 
   return (
-    <main className="auth-welcome">
+    <main className="ev ev-bg auth-welcome">
       <div className="auth-welcome__ambient" aria-hidden>
         <span className="auth-welcome__blob auth-welcome__blob--a" />
         <span className="auth-welcome__blob auth-welcome__blob--b" />
@@ -75,7 +76,7 @@ export function AuthScene() {
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: reduceMotion ? 0.12 : 0.55, ease: [0.22, 1, 0.36, 1] }}
           >
-            <BrandMark size={168} alt="Evolyn" variant="full" className="auth-welcome__logo" />
+            <Broto mood="happy" size={150} className="auth-welcome__logo" />
           </motion.div>
           <motion.div
             className="auth-welcome__copy"
@@ -89,7 +90,7 @@ export function AuthScene() {
           >
             <p className="auth-welcome__brand">Evolyn</p>
             <h1 className="auth-welcome__title">Plantando a sua evolução.</h1>
-            <p className="auth-welcome__lead">Pequenos passos que crescem com você.</p>
+            <p className="auth-welcome__lead">Sua rotina, seu treino e sua alimentação num só lugar, com avisos na hora certa.</p>
           </motion.div>
         </div>
 

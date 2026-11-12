@@ -1086,12 +1086,11 @@ body {
 /* Wizard + builder intensity cards — distinct atmospheres + selection motion. */
 .ab-plan-option--leve,
 .builder-level-switch--leve {
-  color: #1d4ed8;
+  color: color-mix(in srgb, #1d4ed8 45%, white);
   border-color: rgba(147, 197, 253, 0.3);
-  background:
-    radial-gradient(ellipse 75% 60% at 10% 8%, rgb(186 230 253 / 70%), transparent 58%),
-    radial-gradient(ellipse 55% 48% at 92% 100%, rgb(224 242 254 / 75%), transparent 55%),
-    linear-gradient(165deg, #f7fbff 0%, #e0effe 46%, #f3f8ff 100%);
+  background: radial-gradient(ellipse 75% 60% at 10% 8%, color-mix(in srgb, color-mix(in srgb, rgb(186 230 253 / 70%) 16%, var(--ev-surface-1)) 70%, transparent), transparent 58%),
+    radial-gradient(ellipse 55% 48% at 92% 100%, color-mix(in srgb, color-mix(in srgb, rgb(224 242 254 / 75%) 16%, var(--ev-surface-1)) 75%, transparent), transparent 55%),
+    linear-gradient(165deg, var(--ev-surface-1) 0%, color-mix(in srgb, #e0effe 16%, var(--ev-surface-1)) 46%, var(--ev-surface-1) 100%);
 }
 
 .ab-plan-option--leve::before,
@@ -1101,36 +1100,32 @@ body {
   inset: 0;
   pointer-events: none;
   border-radius: inherit;
-  background:
-    radial-gradient(ellipse 48% 32% at 18% 22%, rgb(255 255 255 / 85%), transparent 72%),
-    radial-gradient(ellipse 36% 24% at 72% 18%, rgb(255 255 255 / 60%), transparent 74%),
-    radial-gradient(ellipse 28% 20% at 48% 78%, rgb(191 219 254 / 35%), transparent 70%);
+  background: radial-gradient(ellipse 48% 32% at 18% 22%, color-mix(in srgb, var(--ev-surface-1) 85%, transparent), transparent 72%),
+    radial-gradient(ellipse 36% 24% at 72% 18%, color-mix(in srgb, var(--ev-surface-1) 60%, transparent), transparent 74%),
+    radial-gradient(ellipse 28% 20% at 48% 78%, color-mix(in srgb, color-mix(in srgb, rgb(191 219 254 / 35%) 16%, var(--ev-surface-1)) 35%, transparent), transparent 70%);
   opacity: 0.95;
   animation: intensity-breeze 5.5s ease-in-out infinite;
 }
 
 .ab-plan-option--leve.is-selected,
 .builder-level-switch--leve.is-active {
-  color: #1e40af;
+  color: color-mix(in srgb, #1e40af 45%, white);
   border-color: rgba(96, 165, 250, 0.48);
-  background:
-    radial-gradient(ellipse 75% 60% at 10% 8%, rgb(147 197 253 / 55%), transparent 58%),
-    radial-gradient(ellipse 55% 48% at 92% 100%, rgb(186 230 253 / 60%), transparent 55%),
-    linear-gradient(165deg, #eff6ff 0%, #dbeafe 52%, #f0f7ff 100%);
-  box-shadow:
-    0 12px 28px rgba(37, 99, 235, 0.16),
+  background: radial-gradient(ellipse 75% 60% at 10% 8%, rgb(147 197 253 / 55%), transparent 58%),
+    radial-gradient(ellipse 55% 48% at 92% 100%, color-mix(in srgb, color-mix(in srgb, rgb(186 230 253 / 60%) 16%, var(--ev-surface-1)) 60%, transparent), transparent 55%),
+    linear-gradient(165deg, color-mix(in srgb, #eff6ff 16%, var(--ev-surface-1)) 0%, color-mix(in srgb, #dbeafe 16%, var(--ev-surface-1)) 52%, var(--ev-surface-2) 100%);
+  box-shadow: 0 12px 28px rgba(37, 99, 235, 0.16),
     0 0 0 1px rgba(147, 197, 253, 0.4);
   animation: intensity-select-pop 0.32s ease-out;
 }
 
 .ab-plan-option--moderado,
 .builder-level-switch--moderado {
-  color: #166534;
-  border-color: rgba(134, 239, 172, 0.32);
-  background:
-    radial-gradient(ellipse 58% 52% at 12% 14%, rgb(187 247 208 / 58%), transparent 60%),
-    radial-gradient(ellipse 46% 40% at 90% 88%, rgb(220 252 231 / 70%), transparent 58%),
-    linear-gradient(158deg, #f6fdf9 0%, #e4f8ec 48%, #f3fcf7 100%);
+  color: color-mix(in srgb, #166534 45%, white);
+  border-color: color-mix(in srgb, rgba(134, 239, 172, 0.32) 40%, transparent);
+  background: radial-gradient(ellipse 58% 52% at 12% 14%, color-mix(in srgb, color-mix(in srgb, rgb(187 247 208 / 58%) 16%, var(--ev-surface-1)) 58%, transparent), transparent 60%),
+    radial-gradient(ellipse 46% 40% at 90% 88%, color-mix(in srgb, color-mix(in srgb, rgb(220 252 231 / 70%) 16%, var(--ev-surface-1)) 70%, transparent), transparent 58%),
+    linear-gradient(158deg, var(--ev-surface-1) 0%, color-mix(in srgb, #e4f8ec 16%, var(--ev-surface-1)) 48%, var(--ev-surface-1) 100%);
 }
 
 .ab-plan-option--moderado::before,
@@ -1140,36 +1135,32 @@ body {
   inset: 0;
   pointer-events: none;
   border-radius: inherit;
-  background:
-    radial-gradient(circle at 82% 22%, rgb(74 222 128 / 20%), transparent 16%),
+  background: radial-gradient(circle at 82% 22%, rgb(74 222 128 / 20%), transparent 16%),
     radial-gradient(circle at 64% 64%, rgb(34 197 94 / 14%), transparent 13%),
     radial-gradient(circle at 24% 76%, rgb(22 163 74 / 12%), transparent 11%),
-    radial-gradient(circle at 44% 28%, rgb(134 239 172 / 14%), transparent 10%);
+    radial-gradient(circle at 44% 28%, color-mix(in srgb, color-mix(in srgb, rgb(134 239 172 / 14%) 16%, var(--ev-surface-1)) 14%, transparent), transparent 10%);
   animation: intensity-leaves 6.2s ease-in-out infinite;
 }
 
 .ab-plan-option--moderado.is-selected,
 .builder-level-switch--moderado.is-active {
-  color: #14532d;
+  color: color-mix(in srgb, #14532d 45%, white);
   border-color: rgba(74, 222, 128, 0.42);
-  background:
-    radial-gradient(ellipse 58% 52% at 12% 14%, rgb(134 239 172 / 48%), transparent 60%),
-    radial-gradient(ellipse 46% 40% at 90% 88%, rgb(167 243 208 / 58%), transparent 58%),
-    linear-gradient(158deg, #ecfdf5 0%, #d1fae5 52%, #f0fdf4 100%);
-  box-shadow:
-    0 12px 28px rgba(5, 150, 105, 0.16),
+  background: radial-gradient(ellipse 58% 52% at 12% 14%, color-mix(in srgb, color-mix(in srgb, rgb(134 239 172 / 48%) 16%, var(--ev-surface-1)) 48%, transparent), transparent 60%),
+    radial-gradient(ellipse 46% 40% at 90% 88%, color-mix(in srgb, color-mix(in srgb, rgb(167 243 208 / 58%) 16%, var(--ev-surface-1)) 58%, transparent), transparent 58%),
+    linear-gradient(158deg, color-mix(in srgb, #ecfdf5 16%, var(--ev-surface-1)) 0%, color-mix(in srgb, #d1fae5 16%, var(--ev-surface-1)) 52%, var(--ev-surface-1) 100%);
+  box-shadow: 0 12px 28px rgba(5, 150, 105, 0.16),
     0 0 0 1px rgba(110, 231, 183, 0.38);
   animation: intensity-select-pop 0.32s ease-out;
 }
 
 .ab-plan-option--evolyn,
 .builder-level-switch--evolyn {
-  color: #9f1239;
+  color: color-mix(in srgb, #9f1239 45%, white);
   border-color: rgba(251, 113, 133, 0.3);
-  background:
-    radial-gradient(ellipse 62% 54% at 14% 12%, rgb(254 202 202 / 55%), transparent 58%),
-    radial-gradient(ellipse 50% 44% at 90% 90%, rgb(254 215 170 / 48%), transparent 55%),
-    linear-gradient(152deg, #fff7f5 0%, #ffe4e6 46%, #fff4e8 100%);
+  background: radial-gradient(ellipse 62% 54% at 14% 12%, color-mix(in srgb, color-mix(in srgb, rgb(254 202 202 / 55%) 16%, var(--ev-surface-1)) 55%, transparent), transparent 58%),
+    radial-gradient(ellipse 50% 44% at 90% 90%, color-mix(in srgb, color-mix(in srgb, rgb(254 215 170 / 48%) 16%, var(--ev-surface-1)) 48%, transparent), transparent 55%),
+    linear-gradient(152deg, var(--ev-surface-1) 0%, color-mix(in srgb, #ffe4e6 16%, var(--ev-surface-1)) 46%, color-mix(in srgb, #fff4e8 16%, var(--ev-surface-1)) 100%);
 }
 
 .ab-plan-option--evolyn::before,
@@ -1179,8 +1170,7 @@ body {
   inset: 0;
   pointer-events: none;
   border-radius: inherit;
-  background:
-    radial-gradient(ellipse 30% 46% at 78% 80%, rgb(249 115 22 / 28%), transparent 70%),
+  background: radial-gradient(ellipse 30% 46% at 78% 80%, rgb(249 115 22 / 28%), transparent 70%),
     radial-gradient(ellipse 20% 34% at 60% 68%, rgb(244 63 94 / 22%), transparent 68%),
     radial-gradient(ellipse 16% 28% at 86% 58%, rgb(251 146 60 / 24%), transparent 70%);
   animation: intensity-coral 4.8s ease-in-out infinite;
@@ -1190,12 +1180,10 @@ body {
 .builder-level-switch--evolyn.is-active {
   color: #fff7ed;
   border-color: rgba(251, 146, 60, 0.45);
-  background:
-    radial-gradient(ellipse 62% 54% at 14% 12%, rgb(251 113 133 / 32%), transparent 58%),
+  background: radial-gradient(ellipse 62% 54% at 14% 12%, rgb(251 113 133 / 32%), transparent 58%),
     radial-gradient(ellipse 50% 44% at 90% 90%, rgb(251 146 60 / 36%), transparent 55%),
     linear-gradient(152deg, #9f1239 0%, #be123c 46%, #9a3412 100%);
-  box-shadow:
-    0 12px 30px rgba(185, 28, 28, 0.24),
+  box-shadow: 0 12px 30px rgba(185, 28, 28, 0.24),
     0 0 0 1px rgba(251, 146, 60, 0.32);
   animation: intensity-select-pop 0.32s ease-out;
 }
@@ -1206,12 +1194,11 @@ body {
 
 .ab-plan-option--custom,
 .builder-level-switch--custom {
-  color: #5b21b6;
+  color: color-mix(in srgb, #5b21b6 45%, white);
   border-color: rgba(196, 181, 253, 0.34);
-  background:
-    radial-gradient(ellipse 58% 50% at 14% 14%, rgb(221 214 254 / 55%), transparent 58%),
-    radial-gradient(ellipse 46% 40% at 88% 86%, rgb(237 233 254 / 65%), transparent 55%),
-    linear-gradient(158deg, #faf7ff 0%, #ebe4fe 48%, #f5f3ff 100%);
+  background: radial-gradient(ellipse 58% 50% at 14% 14%, color-mix(in srgb, color-mix(in srgb, rgb(221 214 254 / 55%) 16%, var(--ev-surface-1)) 55%, transparent), transparent 58%),
+    radial-gradient(ellipse 46% 40% at 88% 86%, color-mix(in srgb, color-mix(in srgb, rgb(237 233 254 / 65%) 16%, var(--ev-surface-1)) 65%, transparent), transparent 55%),
+    linear-gradient(158deg, var(--ev-surface-1) 0%, color-mix(in srgb, #ebe4fe 16%, var(--ev-surface-1)) 48%, var(--ev-surface-2) 100%);
 }
 
 .ab-plan-option--custom::before,
@@ -1221,8 +1208,7 @@ body {
   inset: 0;
   pointer-events: none;
   border-radius: inherit;
-  background:
-    repeating-linear-gradient(
+  background: repeating-linear-gradient(
       -28deg,
       transparent 0 9px,
       rgb(139 92 246 / 8%) 9px 10px
@@ -1235,14 +1221,12 @@ body {
 
 .ab-plan-option--custom.is-selected,
 .builder-level-switch--custom.is-active {
-  color: #4c1d95;
+  color: color-mix(in srgb, #4c1d95 45%, white);
   border-color: rgba(167, 139, 250, 0.48);
-  background:
-    radial-gradient(ellipse 58% 50% at 14% 14%, rgb(196 181 253 / 48%), transparent 58%),
-    radial-gradient(ellipse 46% 40% at 88% 86%, rgb(221 214 254 / 58%), transparent 55%),
-    linear-gradient(158deg, #f5f3ff 0%, #ddd6fe 52%, #faf5ff 100%);
-  box-shadow:
-    0 12px 28px rgba(109, 40, 217, 0.16),
+  background: radial-gradient(ellipse 58% 50% at 14% 14%, rgb(196 181 253 / 48%), transparent 58%),
+    radial-gradient(ellipse 46% 40% at 88% 86%, color-mix(in srgb, color-mix(in srgb, rgb(221 214 254 / 58%) 16%, var(--ev-surface-1)) 58%, transparent), transparent 55%),
+    linear-gradient(158deg, var(--ev-surface-2) 0%, color-mix(in srgb, #ddd6fe 16%, var(--ev-surface-1)) 52%, var(--ev-surface-2) 100%);
+  box-shadow: 0 12px 28px rgba(109, 40, 217, 0.16),
     0 0 0 1px rgba(196, 181, 253, 0.42);
   animation: intensity-select-pop 0.32s ease-out;
 }
