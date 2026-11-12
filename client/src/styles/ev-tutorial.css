@@ -1,0 +1,98 @@
+/* Tutorial 1.0: cartão com topo na cor da área, ícone grande e o Broto. */
+
+.tutorial1__panel {
+  width: min(100%, 24rem);
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  border-radius: var(--ev-radius-xl);
+}
+
+.tutorial1 {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--ev-line);
+  border-radius: var(--ev-radius-xl);
+  background: var(--ev-surface-2);
+  box-shadow: var(--ev-shadow-2);
+  color: var(--ev-ink);
+}
+
+.tutorial1__hero {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  height: clamp(9.5rem, 26dvh, 12rem);
+  background: linear-gradient(155deg, color-mix(in srgb, var(--tone) 80%, white) 0%, var(--tone) 70%);
+  color: var(--tone-ink);
+  transition: background var(--ev-dur-3) var(--ev-ease-out);
+  --ev-art-fade: linear-gradient(#000, #000);
+  --ev-art-opacity: 0.18;
+}
+
+.tutorial1__art { position: relative; display: grid; place-items: center; }
+
+.tutorial1__icon {
+  display: grid;
+  place-items: center;
+  width: 5.5rem;
+  height: 5.5rem;
+  border-radius: 1.6rem;
+  background: #fff;
+  box-shadow: 0 6px 0 var(--tone-edge);
+  color: var(--tone-edge);
+  transform: rotate(-4deg);
+}
+
+.tutorial1__broto { position: absolute; right: -2.6rem; bottom: -1.4rem; }
+
+.tutorial1__close {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.6rem;
+  display: inline-grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.25);
+  color: var(--tone-ink);
+  cursor: pointer;
+}
+
+.tutorial1__body { padding: 1.1rem 1.25rem 1rem; }
+.tutorial1__title { margin: 0; font: 800 1.35rem / 1.15 var(--ev-font-display); }
+.tutorial1__text { margin: 0.5rem 0 0; color: var(--ev-ink-2); font-size: 0.95rem; line-height: 1.5; }
+
+.tutorial1__dots { display: flex; justify-content: center; gap: 0.35rem; margin-top: 1.1rem; }
+.tutorial1__dots span {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: var(--ev-radius-pill);
+  background: var(--ev-surface-3);
+  transition: width var(--ev-dur-2) var(--ev-ease-out), background var(--ev-dur-2) linear;
+}
+.tutorial1__dots span.is-done { background: color-mix(in srgb, var(--tone) 55%, transparent); }
+.tutorial1__dots span.is-on { width: 1.3rem; background: var(--tone); }
+
+.tutorial1__nav { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-top: 0.9rem; }
+.tutorial1__count { color: var(--ev-ink-3); font-size: 0.8rem; font-weight: 800; }
+
+.tutorial1__arrow {
+  display: inline-grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border: 1px solid var(--ev-line);
+  border-radius: 50%;
+  background: var(--ev-surface-1);
+  color: var(--ev-ink);
+  cursor: pointer;
+}
+.tutorial1__arrow:disabled { opacity: 0.3; cursor: default; }
+.tutorial1__arrow--next { border-color: transparent; background: var(--tone); box-shadow: 0 3px 0 var(--tone-edge); color: var(--tone-ink); }
+
+@media (prefers-reduced-motion: reduce) {
+  .tutorial1__hero, .tutorial1__dots span { transition: none; }
+}

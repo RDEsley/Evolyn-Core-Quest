@@ -23,14 +23,17 @@ import { PrivacyModal } from '@/components/legal/PrivacyModal';
 import { SupportModal } from '@/components/legal/SupportModal';
 import { AbTrainingProfileWizard } from '@/components/training/AbTrainingProfileWizard';
 import { AboutSection } from '@/components/settings/AboutSection';
-import { RedeemCodeSection } from '@/components/settings/RedeemCodeSection';
 import { GoogleCalendarSection } from '@/components/settings/GoogleCalendarSection';
-import { SoundPackSection } from '@/components/settings/SoundPackSection';
 import { SettingsRow, SettingsSwitch } from '@/components/settings/SettingsRow';
 import { SettingsSection } from '@/components/settings/SettingsSection';
+import { RewardCodeSection } from '@/components/settings/RewardCodeSection';
+import { HowItWorksSection } from '@/components/settings/HowItWorksSection';
+import { BodyDataSection } from '@/components/settings/BodyDataSection';
+import { FolgaRow } from '@/components/settings/FolgaRow';
+import '@/styles/ev-settings.css';
+import { normalizeWeeklyGoal } from '@shared/streak/weekly';
 import { ONBOARDING_TUTORIAL_SLIDES } from '@/components/tutorial/onboarding-tutorial-slides';
 import { TutorialOverlay } from '@/components/tutorial/TutorialOverlay';
-import { GamePageHeader } from '@/components/ui/GamePageHeader';
 import { GameButton } from '@/components/ui/GameButton';
 import { useAuth } from '@/hooks/useAuth';
 import { useNotificationPermissionOptional } from '@/context/NotificationPermissionContext';
@@ -42,8 +45,6 @@ import { notificationScheduler } from '@/lib/platform/notification-scheduler';
 import { ensureWebPushSubscription, removeWebPushSubscription } from '@/lib/platform/web-push';
 import { Capacitor } from '@capacitor/core';
 import { AB_INTENSITY_LABELS } from '@shared/ab-training-profile';
-import { WORKOUT_DAILY_XP_MIN, WORKOUT_DAILY_XP_MAX } from '@shared/economy/workout-xp';
-import { ACTIVITY_XP_FULL_HIGH, ACTIVITY_XP_MINIMUM_HIGH, ACTIVITY_XP_AFTER_HIGH_TIER, QUICK_NOTE_XP, ACTIVITY_META_POINTS_PER_ACTIVITY, QUICK_NOTE_META_POINTS, ACTIVITY_META_POINTS_TARGET } from '@shared/economy/activity-xp';
 import {
   buildAudioPreferenciasPatch,
   createCoalescingAudioPersister,
@@ -55,12 +56,6 @@ import {
   notificationDeniedGuidance,
   notificationStatusLabel,
 } from '@shared/settings/copy';
-import {
-  MOEDA_XP_STEP,
-  CURRENCY_NAME,
-  formatFrozenStreakDescription,
-  FROZEN_STREAK_LABEL,
-} from '@/types';
 
 export function SettingsPage() {
   const { user, logout, refreshUser, applyUser } = useAuth();
@@ -363,8 +358,10 @@ export function SettingsPage() {
     notifPermission === 'granted' || notifPermission === 'prompt' || notifAtivas;
 
   return (
-    <div className="settings-page flex flex-col gap-4">
-      <GamePageHeader title="Configurações" />
+    <div className="ev settings-page settings1">
+      <header className="settings1__head">
+        <h1 className="ev-title-xl">Configurações</h1>
+      </header>
 
       <SettingsSection label="Conta">
         <SettingsRow
@@ -416,6 +413,44 @@ export function SettingsPage() {
         ) : null}
       </SettingsSection>
 
+      <SettingsSection label="Sequência" id="sequencia">
+        <div className="settings-weekly-goal">
+          <p className="settings-section__copy">
+            A semana entra na sua sequência quando você tem esta quantidade de dias ativos (rotina, treino ou alimentação).
+          </p>
+          <div className="settings-weekly-goal__days" role="radiogroup" aria-label="Dias ativos por semana">
+            {[1, 2, 3, 4, 5, 6, 7].map((days) => {
+              const current = normalizeWeeklyGoal(user?.preferencias?.meta_semanal_dias);
+              return (
+                <button
+                  key={days}
+                  type="button"
+                  role="radio"
+                  aria-checked={current === days}
+                  className={current === days ? 'is-active' : ''}
+                  onClick={() => {
+                    if (current === days) return;
+                    void updateMe({ preferencias: { meta_semanal_dias: days } })
+                      .then((next) => {
+                        applyUser(next);
+                        showGameToast(`Meta: ${days} ${days === 1 ? 'dia' : 'dias'} por semana.`, { variant: 'success' });
+                      })
+                      .catch((error) => showGameToast(getErrorMessage(error, 'Não foi possível salvar.'), { variant: 'error' }));
+                  }}
+                >
+                  {days}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+        <FolgaRow />
+      </SettingsSection>
+
+      <SettingsSection label="Códigos">
+        <RewardCodeSection />
+      </SettingsSection>
+
       <SettingsSection label="Integrações" id="integracoes">
         <GoogleCalendarSection />
       </SettingsSection>
@@ -439,6 +474,10 @@ export function SettingsPage() {
         />
       </SettingsSection>
 
+      <SettingsSection label="Seus dados" id="dados">
+        <BodyDataSection />
+      </SettingsSection>
+
       <SettingsSection label="Áudio">
         <div className="settings-audio-block">
           <header className="settings-audio-card__header">
@@ -448,7 +487,7 @@ export function SettingsPage() {
             <div>
               <h3 className="settings-section__title !mb-0">Sons</h3>
               <p className="settings-section__copy !mt-0.5">
-                Pacote e volumes independentes para toque, SFX, música e alertas.
+                Volumes independentes para toque, efeitos, música e alertas.
               </p>
             </div>
           </header>
@@ -485,7 +524,7 @@ export function SettingsPage() {
                   {
                     key: 'music_volume' as const,
                     label: 'Música de fundo',
-                    hint: 'MyPlant e ambientes',
+                    hint: 'Treino e ambientes',
                   },
                   {
                     key: 'notification_volume' as const,
@@ -521,22 +560,15 @@ export function SettingsPage() {
             </div>
           </div>
 
-          <div className="settings-audio-pack-card">
-            <SoundPackSection />
-          </div>
         </div>
       </SettingsSection>
 
-      {user?.role === 'admin' && (
-        <SettingsSection label="Códigos de teste · Somente ADM">
-          <RedeemCodeSection />
-        </SettingsSection>
-      )}
 
       <SettingsSection label="Experiência">
         <SettingsRow
           icon={<Zap size={16} />}
-          title="Regras de XP"
+          title="Como funciona"
+          description="XP, Folhas, metas e sequência"
           onClick={() => setShowXpRules((value) => !value)}
           aria-expanded={showXpRules}
           trailing={
@@ -550,46 +582,13 @@ export function SettingsPage() {
         <AnimatePresence initial={false}>
           {showXpRules && (
             <motion.div
-              id="regras-xp"
               initial={{ height: 0, opacity: 0 }}
               animate={{ height: 'auto', opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
               transition={{ duration: 0.22, ease: 'easeOut' }}
               className="overflow-hidden"
             >
-              <div className="game-xp-rules settings-xp-rules text-sm font-medium leading-relaxed text-stone-600">
-                <p className="mb-2 font-semibold text-stone-700">Treino diário</p>
-                <ul className="mb-3 list-disc space-y-1 pl-5">
-                  <li>
-                    O primeiro treino válido do dia rende <strong>{WORKOUT_DAILY_XP_MIN}–{WORKOUT_DAILY_XP_MAX} XP</strong>, com recompensa confirmada pelo servidor.
-                  </li>
-                  <li>
-                    Repetir o treino no mesmo dia mantém o registro, sem repetir o XP diário.
-                  </li>
-                  <li>
-                    O XP permanece acumulado no nível. O contador de hoje reinicia à meia-noite de São Paulo.
-                  </li>
-                </ul>
-                <p className="mb-2 font-semibold text-stone-700">Atividades</p>
-                <ul className="mb-3 list-disc space-y-1 pl-5">
-                  <li>As primeiras 5 atividades distintas do dia dão +{ACTIVITY_XP_FULL_HIGH} XP (ou +{ACTIVITY_XP_MINIMUM_HIGH} XP na versão mínima); depois, cada nova atividade dá +{ACTIVITY_XP_AFTER_HIGH_TIER} XP.</li>
-                  <li>Cada atividade distinta também soma +{ACTIVITY_META_POINTS_PER_ACTIVITY} pontos à Meta. Notas Rápidas somam +{QUICK_NOTE_XP} XP e +{QUICK_NOTE_META_POINTS} pontos na primeira conclusão do dia.</li>
-                  <li>Reabrir e concluir o mesmo item no dia não repete a recompensa. A Meta libera o Presente Diário com {ACTIVITY_META_POINTS_TARGET} pontos e é separada do XP.</li>
-                  <li>Rotina completa: <strong>+10 XP</strong> uma vez por dia, por rotina.</li>
-                  <li>Uma ação válida de treino, atividade, rotina, alimentação ou hidratação garante o Dia Ativo e sustenta a sequência.</li>
-                </ul>
-                <p className="mb-2 font-semibold text-stone-700">{FROZEN_STREAK_LABEL}</p>
-                <ul className="mb-3 list-disc space-y-1 pl-5">
-                  <li>{formatFrozenStreakDescription()}</li>
-                </ul>
-                <p className="mb-2 font-semibold text-stone-700">{CURRENCY_NAME}</p>
-                <ul className="list-disc space-y-1 pl-5">
-                  <li>
-                    <strong>1 {CURRENCY_NAME}</strong> a cada <strong>{MOEDA_XP_STEP} XP</strong>{' '}
-                    totais ganhos (conversão automática).
-                  </li>
-                </ul>
-              </div>
+              <HowItWorksSection weeklyGoal={normalizeWeeklyGoal(user?.preferencias?.meta_semanal_dias)} />
             </motion.div>
           )}
         </AnimatePresence>

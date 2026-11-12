@@ -1,12 +1,19 @@
 import { useEffect, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { ChevronLeft, ChevronRight, X, type LucideIcon } from 'lucide-react';
-import { GameButton } from '@/components/ui/GameButton';
+import { Broto, type BrotoMood } from '@/components/ui/Broto';
+import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
+import type { EvTone } from '@/components/ui/tone';
 import { playClick, playCompleteSet } from '@/lib/sounds';
+import '@/styles/ev-tutorial.css';
 
 export interface TutorialSlide {
-  icon: LucideIcon;
+  /** Ícone da área. Sem ícone, o Broto aparece no lugar. */
+  icon?: LucideIcon;
+  /** Humor do Broto ao lado do ícone (ou sozinho). */
+  broto?: BrotoMood;
+  tone?: EvTone;
   title: string;
   body: string;
 }
@@ -30,6 +37,7 @@ export function TutorialOverlay({
   dismissible = true,
 }: Props) {
   const [step, setStep] = useState(0);
+  const [direction, setDirection] = useState(1);
   const reduceMotion = useReducedMotion();
 
   useEffect(() => {
@@ -38,8 +46,9 @@ export function TutorialOverlay({
 
   if (!open) return null;
 
-  const Slide = slides[step];
-  const Icon = Slide.icon;
+  const slide = slides[step];
+  const Icon = slide.icon;
+  const tone = slide.tone ?? 'brand';
   const isLast = step === slides.length - 1;
 
   const next = () => {
@@ -49,88 +58,118 @@ export function TutorialOverlay({
       return;
     }
     playClick();
+    setDirection(1);
     setStep((s) => s + 1);
   };
 
   const prev = () => {
     if (step === 0) return;
     playClick();
+    setDirection(-1);
     setStep((s) => s - 1);
   };
 
   return (
-    <Modal open={open} onClose={onClose} disableDismiss={!dismissible} variant="bare" overlayClassName="!z-[100]" panelClassName="w-full max-w-md max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-3xl" labelledBy={`tutorial-title-${step}`} describedBy={`tutorial-body-${step}`}>
+    <Modal
+      open={open}
+      onClose={onClose}
+      disableDismiss={!dismissible}
+      variant="bare"
+      overlayClassName="!z-[100]"
+      panelClassName="tutorial1__panel"
+      labelledBy={`tutorial-title-${step}`}
+      describedBy={`tutorial-body-${step}`}
+    >
       <motion.div
-        initial={reduceMotion ? false : { scale: 0.9 }}
-        animate={{ scale: 1 }}
-        className="glass-panel-strong relative w-full max-w-md rounded-3xl p-6"
+        initial={reduceMotion ? false : { scale: 0.92, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={reduceMotion ? { duration: 0 } : { type: 'spring', bounce: 0.3, duration: 0.4 }}
+        className="ev tutorial1"
+        data-tone={tone}
       >
+        <div className="tutorial1__hero ev-art ev-art--rays" aria-hidden>
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={step}
+              className="tutorial1__art"
+              initial={reduceMotion ? false : { scale: 0.6, rotate: -8 * direction, opacity: 0 }}
+              animate={{ scale: 1, rotate: 0, opacity: 1 }}
+              exit={reduceMotion ? { opacity: 0 } : { scale: 0.6, opacity: 0 }}
+              transition={reduceMotion ? { duration: 0 } : { type: 'spring', bounce: 0.45, duration: 0.45 }}
+            >
+              {Icon ? (
+                <span className="tutorial1__icon">
+                  <Icon size={44} strokeWidth={2.2} />
+                </span>
+              ) : null}
+              {slide.broto || !Icon ? (
+                <Broto mood={slide.broto ?? 'happy'} size={Icon ? 64 : 104} className={Icon ? 'tutorial1__broto' : undefined} />
+              ) : null}
+            </motion.div>
+          </AnimatePresence>
+        </div>
+
         {dismissible && (
           <button
             type="button"
             onClick={() => { playClick(); onClose(); }}
             aria-label="Fechar tutorial"
-            className="absolute right-3 top-3 inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-stone-400 hover:bg-stone-100 hover:text-stone-600"
+            className="tutorial1__close"
           >
-            <X size={24} />
+            <X size={22} />
           </button>
         )}
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={step}
-            initial={reduceMotion ? false : { opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, x: -20 }}
-          >
-            <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-600">
-              <Icon size={28} />
-            </div>
-            <h3 id={`tutorial-title-${step}`} className="text-xl font-extrabold text-stone-900">
-              {Slide.title}
-            </h3>
-            <p id={`tutorial-body-${step}`} className="mt-2 text-sm leading-relaxed text-stone-600">
-              {Slide.body}
-            </p>
-          </motion.div>
-        </AnimatePresence>
 
-        <div className="mt-5 flex items-center justify-center gap-1.5">
-          {slides.map((_, i) => (
-            <span
-              key={i}
-              className={`h-1.5 rounded-full transition-all ${
-                i === step ? 'w-5 bg-emerald-500' : 'w-1.5 bg-stone-200'
-              }`}
-              aria-hidden
-            />
-          ))}
-        </div>
+        <div className="tutorial1__body">
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={step}
+              initial={reduceMotion ? false : { opacity: 0, x: 24 * direction }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={reduceMotion ? { opacity: 0 } : { opacity: 0, x: -24 * direction }}
+              transition={{ duration: reduceMotion ? 0 : 0.18 }}
+            >
+              <h3 id={`tutorial-title-${step}`} className="tutorial1__title">
+                {slide.title}
+              </h3>
+              <p id={`tutorial-body-${step}`} className="tutorial1__text">
+                {slide.body}
+              </p>
+            </motion.div>
+          </AnimatePresence>
 
-        <div className="mt-5 flex items-center justify-between">
-          <button
-            type="button"
-            disabled={step === 0}
-            onClick={prev}
-            aria-label="Passo anterior"
-            className="inline-flex h-11 w-11 items-center justify-center rounded-full cursor-pointer text-stone-500 disabled:opacity-30"
-          >
-            <ChevronLeft size={24} />
-          </button>
-          <span className="text-xs font-bold text-stone-400">
-            {step + 1}/{slides.length}
-          </span>
-          {isLast ? (
-            <GameButton onClick={next}>{ctaLabel}</GameButton>
-          ) : (
+          <div className="tutorial1__dots" aria-hidden>
+            {slides.map((_, i) => (
+              <span key={i} className={i === step ? 'is-on' : i < step ? 'is-done' : ''} />
+            ))}
+          </div>
+
+          <div className="tutorial1__nav">
             <button
               type="button"
-              onClick={next}
-              aria-label="Próximo passo"
-              className="inline-flex h-11 w-11 items-center justify-center rounded-full cursor-pointer text-stone-500 hover:text-stone-700"
+              disabled={step === 0}
+              onClick={prev}
+              aria-label="Passo anterior"
+              className="tutorial1__arrow"
             >
-              <ChevronRight size={24} />
+              <ChevronLeft size={24} />
             </button>
-          )}
+            <span className="tutorial1__count">
+              {step + 1}/{slides.length}
+            </span>
+            {isLast ? (
+              <Button tone={tone} onClick={next}>{ctaLabel}</Button>
+            ) : (
+              <button
+                type="button"
+                onClick={next}
+                aria-label="Próximo passo"
+                className="tutorial1__arrow tutorial1__arrow--next"
+              >
+                <ChevronRight size={24} />
+              </button>
+            )}
+          </div>
         </div>
       </motion.div>
     </Modal>

@@ -72,11 +72,12 @@ function useNotificationsInbox() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [localDismissTick, setLocalDismissTick] = useState(0);
 
-  const frozenAutoUse = user?.preferencias?.frozen_streak_auto_usar ?? true;
+  const trainingDays = user?.ab_training_profile_v2?.training_days;
   const localNotices = useMemo(
-    () => buildLocalNotices(stats, { frozenAutoUse, secondsLeft }),
+    () => buildLocalNotices(stats, { trainingDays }),
+    // `secondsLeft` vira o dia; `localDismissTick` relê o que foi dispensado.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [frozenAutoUse, localDismissTick, secondsLeft, stats],
+    [trainingDays, localDismissTick, secondsLeft, stats],
   );
   const allItems = useMemo(() => [...localNotices, ...items], [localNotices, items]);
   const urgentLocalCount = localNotices.filter((notice) => notice.lida_em === null).length;
