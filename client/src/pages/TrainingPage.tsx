@@ -5,8 +5,6 @@ import {
   GraduationCap,
   Music2,
   Plus,
-  Shuffle,
-  SlidersHorizontal,
 } from 'lucide-react';
 import { arrayMove } from '@dnd-kit/sortable';
 import type { DragEndEvent } from '@dnd-kit/core';
@@ -14,9 +12,7 @@ import { MAX_REP_SCHEMES } from '@/components/builder/RepSchemeCarousel';
 import { BuilderTabs, type BuilderTab } from '@/components/builder/BuilderTabs';
 import { useStickyTab } from '@/hooks/useStickyTab';
 import { BuilderStickyBar } from '@/components/builder/BuilderStickyBar';
-import { BuilderSkeleton } from '@/components/builder/BuilderSkeleton';
 import { PageLoader } from '@/components/ui/PageLoader';
-import { SYSTEM_LOADING_STYLE } from '@/config/system-loading';
 import { TrainPresetSection } from '@/components/builder/TrainPresetSection';
 import { WorkoutQueueList } from '@/components/builder/WorkoutQueueList';
 import { isValidWorkoutVariation } from '@/components/builder/workout-swap';
@@ -29,10 +25,9 @@ import {
 } from '@shared/ab-training-profile';
 import { isPlanIntensityOptionActive } from '@shared/ab-training-active-option';
 import { isEligibleAbdominalExercise } from '@shared/abdominal-training-catalog';
-import '@/components/training/training-polish.css';
+import { TodayWorkoutCard } from '@/features/training/TodayWorkoutCard';
+import '@/styles/ev-training.css';
 import type { AbTrainingIntensity } from '@shared/types';
-import { GameButton } from '@/components/ui/GameButton';
-import { GamePageHeader } from '@/components/ui/GamePageHeader';
 import { showGameToast } from '@/lib/game-toast';
 import { useApp } from '@/hooks/useApp';
 import { useAuth } from '@/hooks/useAuth';
@@ -1108,13 +1103,18 @@ export function TrainingPage() {
     loading;
 
   if (holdInitialSkeleton) {
-    return SYSTEM_LOADING_STYLE === 'legacy' ? <BuilderSkeleton /> : <PageLoader />;
+    return <PageLoader />;
   }
 
+  const heroTitle =
+    selectedPreset?.nome ?? selectedSavedWorkout?.nome ?? selectedPlanWorkout?.nome ?? displayedWorkout?.nome ?? null;
+  const queueLoading = activeQueue.length === 0 && (!recommendSettled || !presetsSettled || !exercisesSettled);
+
   return (
-    <div className="builder-page flex flex-col gap-5">
-      <GamePageHeader eyebrow="Sua sessão recomendada" title="Treino">
-      </GamePageHeader>
+    <div className="ev training1" data-tone="treino">
+      <header className="training1__head">
+        <h1 className="ev-title-xl">Treino</h1>
+      </header>
 
       <BuilderTabs active={activeTab} onChange={handleTabChange} />
 
@@ -1123,76 +1123,62 @@ export function TrainingPage() {
           id="builder-panel-train"
           role="tabpanel"
           aria-labelledby="builder-tab-train"
-          className="flex flex-col gap-5"
+          className="training1__panel"
         >
-          <TrainPresetSection
-            cicloTreinos={cicloTreinos}
-            rodadaDone={rodadaDone}
-            suggestedWorkout={displayedWorkout}
-            suggestedPresetId={displayedWorkout?.preset_id ?? suggestedPresetId}
-            selectedPresetId={selectedPresetId}
-            selectedPreset={selectedPreset}
+          <TodayWorkoutCard
+            title={heroTitle}
+            exerciseCount={activeQueue.length}
+            estimatedMinutes={estimatedMinutes}
+            restSeconds={globalDescanso}
+            focus={sessionFocusMuscles.slice(0, 3).map((muscle) => MUSCULO_TAG_LABELS[muscle])}
             plan={
-              planoTreino && activePlanWorkout
-                ? {
-                    dias: planoTreino.dias,
-                    completados: planoTreino.dias_completados_rodada,
-                    selecionadoIndice: selectedPlanWorkout?.plano_dia_indice ?? null,
-                    sugeridoIndice: suggestedWorkout?.plano_dia_indice ?? null,
-                    onSelectDia: (indice) => void handleSelectDia(indice),
-                  }
-                : null
+              <TrainPresetSection
+                cicloTreinos={cicloTreinos}
+                rodadaDone={rodadaDone}
+                suggestedWorkout={displayedWorkout}
+                suggestedPresetId={displayedWorkout?.preset_id ?? suggestedPresetId}
+                selectedPresetId={selectedPresetId}
+                selectedPreset={selectedPreset}
+                plan={
+                  planoTreino && activePlanWorkout
+                    ? {
+                        dias: planoTreino.dias,
+                        completados: planoTreino.dias_completados_rodada,
+                        selecionadoIndice: selectedPlanWorkout?.plano_dia_indice ?? null,
+                        sugeridoIndice: suggestedWorkout?.plano_dia_indice ?? null,
+                        onSelectDia: (indice) => void handleSelectDia(indice),
+                      }
+                    : null
+                }
+                onSelectCiclo={handleSelectCiclo}
+                onSelectPreset={selectPreset}
+              />
             }
-            onSelectCiclo={handleSelectCiclo}
-            onSelectPreset={selectPreset}
+            status={
+              queueLoading ? (
+                <p className="today-workout__status" role="status" aria-live="polite">
+                  Preparando sua sessão recomendada…
+                </p>
+              ) : activeQueue.length === 0 ? (
+                <div className="today-workout__status" role="status">
+                  <p>Não conseguimos montar seu treino agora.</p>
+                  <button type="button" className="today-workout__link" onClick={retryRecommendation}>
+                    Tentar novamente
+                  </button>
+                </div>
+              ) : null
+            }
+            canSwap={activeQueue.length > 0 && Boolean(selectedPreset || selectedSavedWorkout || selectedPlanWorkout)}
+            swapping={swappingWorkout}
+            resumeAvailable={Boolean(resumableSnapshot)}
+            onStart={proceedToWorkout}
+            onResume={() => navigate('/player', { state: { resumingWorkout: true } })}
+            onSwap={() => void handleSwapWorkout()}
+            onCreate={beginCustomWorkout}
           />
 
-          <div className={`builder-recommendation-actions${activeQueue.length > 0 && (selectedPreset || selectedSavedWorkout || selectedPlanWorkout) ? '' : ' builder-recommendation-actions--single'}`}>
-            <GameButton variant="secondary" className="builder-recommendation-actions__button" onClick={beginCustomWorkout}>
-              <SlidersHorizontal size={17} aria-hidden />
-              <span>Criar treino</span>
-            </GameButton>
-            {activeQueue.length > 0 && (selectedPreset || selectedSavedWorkout || selectedPlanWorkout) ? (
-              <GameButton
-                variant="ghost"
-                className="builder-recommendation-actions__button"
-                disabled={swappingWorkout}
-                aria-busy={swappingWorkout}
-                onClick={() => void handleSwapWorkout()}
-              >
-                <Shuffle size={17} aria-hidden />
-                <span>{swappingWorkout ? 'Trocando…' : 'Trocar treino'}</span>
-              </GameButton>
-            ) : null}
-          </div>
-
-          <section id="builder-queue-preview">
-            {activeQueue.length === 0 &&
-            (!recommendSettled || !presetsSettled || !exercisesSettled) ? (
-              <div className="builder-recommend-empty" role="status" aria-live="polite">
-                <p className="builder-recommend-empty__title">Preparando sua sessão recomendada…</p>
-                <p className="builder-recommend-empty__copy">
-                  Você pode continuar quando os exercícios estiverem prontos.
-                </p>
-              </div>
-            ) : activeQueue.length === 0 ? (
-              <div className="builder-recommend-empty" role="status">
-                <p className="builder-recommend-empty__title">
-                  Não conseguimos montar seu treino agora.
-                </p>
-                <p className="builder-recommend-empty__copy">
-                  Tente de novo ou monte a fila do seu jeito.
-                </p>
-                <div className="builder-recommend-empty__actions">
-                  <GameButton className="min-h-[2.9rem] flex-1 basis-0" onClick={retryRecommendation}>
-                    Tentar novamente
-                  </GameButton>
-                  <GameButton variant="secondary" className="min-h-[2.9rem] flex-1 basis-0" onClick={beginCustomWorkout}>
-                    Criar treino
-                  </GameButton>
-                </div>
-              </div>
-            ) : (
+          {activeQueue.length > 0 ? (
+            <section id="builder-queue-preview">
               <WorkoutQueueList
                 queue={activeQueue}
                 sortableIds={sortableIds}
@@ -1201,10 +1187,10 @@ export function TrainingPage() {
                 onDragEnd={handleDragEnd}
                 onConfigureExercise={setConfigExerciseIndex}
               />
-            )}
-          </section>
+            </section>
+          ) : null}
 
-          <details className="builder-advanced glass-card glass-card--treino">
+          <details className="builder-advanced ev-card">
             <summary className="builder-advanced__summary">
               <span className="builder-advanced__icon" aria-hidden>
                 <GraduationCap size={18} />
@@ -1268,37 +1254,17 @@ export function TrainingPage() {
             </div>
           </details>
 
-          <Suspense fallback={<p className="text-sm text-stone-500">Carregando sua jornada…</p>}>
+          <Suspense fallback={<p className="ev-text-2">Carregando sua jornada…</p>}>
             <CoreJourneySection workoutDates={history.map((entry) => entry.concluido_em)} />
           </Suspense>
 
-          {activeQueue.length > 0 ? (
-            <section className="builder-session-focus glass-card p-4" aria-labelledby="builder-session-focus-title">
-              <h2 id="builder-session-focus-title" className="game-section-title !mb-1">Foco da sessão</h2>
-              <p className="mb-3 text-xs font-semibold text-stone-500">O que este treino trabalha agora.</p>
-              {sessionFocusMuscles.length > 0 ? (
-                <p className="builder-session-focus__primary">
-                  {sessionFocusMuscles.slice(0, 3).map((muscle) => MUSCULO_TAG_LABELS[muscle]).join(' · ')}
-                </p>
-              ) : null}
-              <div className="builder-session-focus__meta">
-                <span>{activeQueue.length} exercícios</span>
-                <span>{estimatedMinutes == null ? 'Duração em cálculo' : `~${estimatedMinutes} min`}</span>
-                <span>Descanso de {globalDescanso}s</span>
-              </div>
-              <div className="builder-session-focus__tags">
-                <span>Core · {activeQueue.some((item) => exerciseMap.get(item.slug)?.equipamento) ? 'Com equipamento' : 'Sem equipamento especial'}</span>
-              </div>
-            </section>
-          ) : null}
-
           {stats ? (
-            <section className="glass-card p-4" aria-labelledby="core-balance-title">
-              <h2 id="core-balance-title" className="game-section-title !mb-1">Equilíbrio do core</h2>
+            <section className="ev-card training1__card" aria-labelledby="core-balance-title">
+              <h2 id="core-balance-title" className="ev-title-sm">Equilíbrio do core</h2>
               {hasCoreBalance ? (
-                <p className="mb-3 text-xs font-semibold text-stone-500">Como seus treinos distribuíram os estímulos nesta semana.</p>
+                <p className="ev-text-2 training1__sub">Como seus treinos distribuíram os estímulos nesta semana.</p>
               ) : null}
-              <Suspense fallback={<p className="text-sm text-stone-500">Carregando equilíbrio…</p>}>
+              <Suspense fallback={<p className="ev-text-2">Carregando equilíbrio…</p>}>
                 <MuscleBarChart muscles={stats.musculos_semana} />
               </Suspense>
             </section>
@@ -1312,22 +1278,22 @@ export function TrainingPage() {
           id="builder-panel-customize"
           role="tabpanel"
           aria-labelledby="builder-tab-customize"
-          className="flex flex-col gap-5"
+          className="training1__panel"
         >
-          <div className="glass-card p-4">
-            <h3 className="game-section-title !mb-1">Criar treino</h3>
-            <p className="text-xs font-semibold text-stone-500">
+          <div className="ev-card training1__card">
+            <h3 className="ev-title-sm">Criar treino</h3>
+            <p className="ev-text-2 training1__sub">
               Monte sua fila personalizada: busque exercícios, reordene e ajuste séries/repetições.
             </p>
             <label
               htmlFor="custom-workout-name"
-              className="mt-4 block text-xs font-extrabold uppercase tracking-wide text-stone-500"
+              className="ev-eyebrow training1__label"
             >
               Nome do treino
             </label>
             <input
               id="custom-workout-name"
-              className="game-input mt-2 w-full"
+              className="training1__input"
               value={builderWorkoutName}
               onChange={(e) => setBuilderWorkoutName(e.target.value)}
               placeholder="Ex.: Treino em casa"
@@ -1336,10 +1302,10 @@ export function TrainingPage() {
             />
           </div>
 
-          <section className="glass-card p-4" aria-labelledby="saved-workouts-title">
+          <section className="ev-card training1__card" aria-labelledby="saved-workouts-title">
             <div className="training-saved-workouts__head">
               <div>
-                <h3 id="saved-workouts-title" className="game-section-title !mb-1">Treinos salvos</h3>
+                <h3 id="saved-workouts-title" className="ev-title-sm">Treinos salvos</h3>
                 <p>{savedWorkouts.length} de {savedWorkoutSlots} slots ocupados · máximo de 3</p>
               </div>
               {savedWorkouts.length > 0 && savedWorkouts.length < 3 ? (
@@ -1354,7 +1320,7 @@ export function TrainingPage() {
               ) : null}
             </div>
             {savedWorkouts.length === 0 ? (
-              <p className="text-xs font-semibold text-stone-500">
+              <p className="ev-text-2 training1__sub">
                 Seus treinos personalizados aparecem aqui depois de salvar.
               </p>
             ) : (
@@ -1364,7 +1330,7 @@ export function TrainingPage() {
                     type="button"
                     key={entry.id}
                     aria-pressed={selectedBuilderWorkoutId === entry.id}
-                    className={`game-tab flex w-full items-center justify-between text-left${selectedBuilderWorkoutId === entry.id ? ' game-tab--active' : ''}`}
+                    className={`training1__saved${selectedBuilderWorkoutId === entry.id ? ' is-active' : ''}`}
                     onClick={() => {
                       playClick();
                       setSelectedBuilderWorkoutId(entry.id);
@@ -1381,11 +1347,11 @@ export function TrainingPage() {
               </div>
             )}
             {savedWorkouts.length >= 3 ? (
-              <p className="mt-3 text-xs font-semibold text-stone-500">Os 3 treinos estão preenchidos. Selecione um para editar.</p>
+              <p className="ev-text-2 training1__sub">Os 3 treinos estão preenchidos. Selecione um para editar.</p>
             ) : null}
           </section>
 
-          <Suspense fallback={<p className="text-sm text-stone-500">Carregando biblioteca…</p>}>
+          <Suspense fallback={<p className="ev-text-2">Carregando biblioteca…</p>}>
             <ExercisePicker exercises={exercises} loading={exercisesLoading} onAdd={addExercise} />
           </Suspense>
 
@@ -1414,7 +1380,7 @@ export function TrainingPage() {
       /></Suspense>}
       {activeTab === 'library' && (
         <div id="builder-panel-library" role="tabpanel" aria-labelledby="builder-tab-library">
-          <Suspense fallback={<p className="text-sm text-stone-500">Carregando biblioteca…</p>}>
+          <Suspense fallback={<p className="ev-text-2">Carregando biblioteca…</p>}>
             <LibraryTab
               onAddToWorkout={addExercise}
               selectedQueue={builderQueue}
@@ -1505,19 +1471,17 @@ export function TrainingPage() {
         musicVolume={authUser?.preferencias?.music_volume ?? authUser?.preferencias?.sfx_volume ?? 0.7}
       /></Suspense>}
 
-      <BuilderStickyBar
-        exerciseCount={activeQueue.length}
-        estimatedMinutes={estimatedMinutes}
-        disabled={activeTab === 'train'
-          ? activeQueue.length === 0
-          : !canSaveWorkout || (!selectedBuilderWorkout && !hasFreeSavedWorkoutSlot)}
-        onStart={proceedToWorkout}
-        mode={activeTab === 'train' ? 'start' : 'save'}
-        onSave={() => setShowSaveWorkout(true)}
-        saveLabel={selectedBuilderWorkout ? 'Atualizar treino salvo' : 'Salvar treino'}
-        resumeAvailable={activeTab === 'train' && Boolean(resumableSnapshot)}
-        onResume={() => navigate('/player', { state: { resumingWorkout: true } })}
-      />
+      {activeTab !== 'train' ? (
+        <BuilderStickyBar
+          exerciseCount={activeQueue.length}
+          estimatedMinutes={estimatedMinutes}
+          disabled={!canSaveWorkout || (!selectedBuilderWorkout && !hasFreeSavedWorkoutSlot)}
+          onStart={proceedToWorkout}
+          mode="save"
+          onSave={() => setShowSaveWorkout(true)}
+          saveLabel={selectedBuilderWorkout ? 'Atualizar treino salvo' : 'Salvar treino'}
+        />
+      ) : null}
     </div>
   );
 }

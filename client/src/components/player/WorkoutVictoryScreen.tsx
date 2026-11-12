@@ -8,12 +8,10 @@ import {
   Layers3,
   ListChecks,
   MessageSquare,
-  Snowflake,
   TrendingUp,
   Zap,
 } from 'lucide-react';
 import { CompletionCelebration } from '@/components/effects/CompletionCelebration';
-import { AnimatedBackground } from '@/components/ui/AnimatedBackground';
 import { GameButton } from '@/components/ui/GameButton';
 import { Modal } from '@/components/ui/Modal';
 import { MiniErrorBoundary } from '@/components/ui/MiniErrorBoundary';
@@ -27,6 +25,11 @@ import { addDaysSaoPaulo, getWeekStartSaoPaulo } from '@shared/utils/timezone';
 import { CURRENCY_NAME, type LevelUpCelebration as LevelUpData } from '@/types';
 import type { XpBreakdown } from '@/types';
 import { GameLeafIcon } from '@/components/ui/CurrencyIcon';
+import { Broto } from '@/components/ui/Broto';
+import { Button } from '@/components/ui/Button';
+import { CountUp } from '@/components/ui/CountUp';
+import { normalizeWeeklyGoal } from '@shared/streak/weekly';
+import '@/styles/ev-victory.css';
 
 const DAY_LABELS = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D'];
 const CONFETTI_LOTTIE_URL = '/assets/Confetti.json';
@@ -64,7 +67,6 @@ interface Props {
   /** Atividades encadeadas depois do treino que também entraram nesse resumo. */
   atividadesConcluidas?: number;
   xpBreakdown: XpBreakdown | null;
-  streakCelebration: number | null;
   levelUpCelebration: LevelUpData | null;
   equippedEffectId: string;
   saving: boolean;
@@ -104,7 +106,6 @@ export function WorkoutVictoryScreen({
   abdoriaGained,
   atividadesConcluidas,
   xpBreakdown,
-  streakCelebration,
   levelUpCelebration,
   equippedEffectId,
   saving,
@@ -119,7 +120,7 @@ export function WorkoutVictoryScreen({
   firstWorkoutToday = true,
   onFeedback,
 }: Props) {
-  const { history, stats, user, daySnapshot } = useApp();
+  const { history, user, daySnapshot } = useApp();
   const reduceMotion = Boolean(useReducedMotion());
   const [showBreakdown, setShowBreakdown] = useState(false);
   const [showFeedback, setShowFeedback] = useState(false);
@@ -134,16 +135,13 @@ export function WorkoutVictoryScreen({
   const week = useMemo(() => {
     const todayKey = toLocalDateKey(new Date());
     const monday = getWeekStartSaoPaulo();
-    const frozen = new Set(user?.gamificacao?.streak_congelamentos ?? []);
 
     if (daySnapshot?.week?.length) {
       return daySnapshot.week.map((day, i) => ({
         key: day.day_key,
         label: DAY_LABELS[i] ?? DAY_LABELS[0],
         trained: day.active || (saved && day.day_key === todayKey),
-        frozen: !day.active && day.frozen,
         isToday: day.day_key === todayKey,
-        isFuture: day.day_key > todayKey,
       }));
     }
 
@@ -152,18 +150,14 @@ export function WorkoutVictoryScreen({
     if (saved) trained.add(todayKey);
     return Array.from({ length: 7 }, (_, i) => {
       const key = addDaysSaoPaulo(monday, i);
-      return {
-        key,
-        label: DAY_LABELS[i],
-        trained: trained.has(key),
-        frozen: !trained.has(key) && frozen.has(key),
-        isToday: key === todayKey,
-        isFuture: key > todayKey,
-      };
+      return { key, label: DAY_LABELS[i], trained: trained.has(key), isToday: key === todayKey };
     });
-  }, [daySnapshot, history, saved, user?.gamificacao?.streak_congelamentos]);
+  }, [daySnapshot, history, saved]);
 
-  const streakShown = streakCelebration ?? stats?.streak_atual ?? 0;
+  const weeklyGoal = normalizeWeeklyGoal(user?.preferencias?.meta_semanal_dias);
+  const activeDays = week.filter((day) => day.trained).length;
+  const weekSecured = activeDays >= weeklyGoal;
+  const weeksShown = user?.gamificacao?.semanas_atual ?? 0;
 
   const saveFeedback = async (
     effort: 'easy' | 'adequate' | 'difficult' | null,
@@ -180,205 +174,166 @@ export function WorkoutVictoryScreen({
     }
   };
 
+  const celebrate = saved && firstWorkoutToday;
+
   return (
-    <div className="game-app game-victory-screen fixed inset-0 z-50">
-      <AnimatedBackground variant="app" />
-      {saved && firstWorkoutToday && <CompletionCelebration effectId={equippedEffectId} />}
-      {saved && firstWorkoutToday && (
+    <div className="ev ev-bg game-app victory1 fixed inset-0 z-50" data-tone="treino">
+      {celebrate && <CompletionCelebration effectId={equippedEffectId} />}
+      {celebrate && (
         <MiniErrorBoundary>
           <VictoryConfetti />
         </MiniErrorBoundary>
       )}
       <motion.div
-        initial={reduceMotion ? false : { scale: 0.8, opacity: 0 }}
+        initial={reduceMotion ? false : { scale: 0.9, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
-        transition={{ duration: reduceMotion ? 0 : 0.2 }}
-        className={`game-victory game-victory--summary relative z-10${compact ? ' game-victory--compact' : ''}`}
+        transition={reduceMotion ? { duration: 0 } : { type: 'spring', bounce: 0.35, duration: 0.45 }}
+        className={`victory1__panel game-victory--summary${compact ? ' is-compact' : ''}`}
       >
-        <header className="game-victory__header">
-          <h2 className="game-victory__title">TREINO CONCLUÍDO!</h2>
-          <p className="game-victory__workout-name">{workoutName}</p>
+        <header className="victory1__head">
+          <Broto mood={saved ? 'party' : 'happy'} size={compact ? 72 : 104} />
+          <h2 className="victory1__title">TREINO CONCLUÍDO!</h2>
+          <p className="victory1__name">{workoutName}</p>
           {levelUpCelebration && (
-            <p className="game-victory__level" role="status">
-              <TrendingUp size={16} aria-hidden /> Subiu para o nível {levelUpCelebration.level_novo}!
+            <p className="ev-chip ev-chip--solid victory1__level" data-tone="xp" role="status">
+              <TrendingUp size={15} aria-hidden /> Subiu para o nível {levelUpCelebration.level_novo}!
             </p>
           )}
         </header>
 
-        <div className="game-victory__body">
-          {saved && durationSeconds != null && exerciseCount != null && setCount != null && (
-            <div className="game-victory__session-stats" aria-label="Resumo do treino">
-              <span>
-                <Clock3 size={15} aria-hidden />
-                <strong>{formatTime(durationSeconds)}</strong>
-                <small>tempo</small>
-              </span>
-              <span>
-                <Dumbbell size={15} aria-hidden />
-                <strong>{performedExerciseCount ?? exerciseCount}</strong>
-                <small>
-                  exercícios{exerciseCount != null && performedExerciseCount != null &&
-                  performedExerciseCount !== exerciseCount
-                    ? ` de ${exerciseCount}`
-                    : ''}
-                </small>
-              </span>
-              <span>
-                <Layers3 size={15} aria-hidden />
-                <strong>{performedSetCount ?? setCount}</strong>
-                <small>
-                  séries{setCount != null && performedSetCount != null && performedSetCount !== setCount
-                    ? ` de ${setCount}`
-                    : ''}
-                </small>
-              </span>
-            </div>
-          )}
+        {saved && durationSeconds != null && exerciseCount != null && setCount != null && (
+          <div className="victory1__stats" aria-label="Resumo do treino">
+            <span>
+              <Clock3 size={16} aria-hidden />
+              <strong>{formatTime(durationSeconds)}</strong>
+              <small>tempo</small>
+            </span>
+            <span>
+              <Dumbbell size={16} aria-hidden />
+              <strong>{performedExerciseCount ?? exerciseCount}</strong>
+              <small>
+                exercícios{performedExerciseCount != null && performedExerciseCount !== exerciseCount ? ` de ${exerciseCount}` : ''}
+              </small>
+            </span>
+            <span>
+              <Layers3 size={16} aria-hidden />
+              <strong>{performedSetCount ?? setCount}</strong>
+              <small>
+                séries{performedSetCount != null && performedSetCount !== setCount ? ` de ${setCount}` : ''}
+              </small>
+            </span>
+          </div>
+        )}
 
-          {saved && firstWorkoutToday && (
-            <div className="game-victory-week">
-              <p className="game-victory-week__streak">
-                <Flame size={14} aria-hidden />
-                {streakShown} dia{streakShown === 1 ? '' : 's'} de sequência
+        {celebrate && (xpGained > 0 || abdoriaGained > 0 || !!atividadesConcluidas) && (
+          <div className="victory1__rewards">
+            {xpGained > 0 ? (
+              <button
+                type="button"
+                className="victory1__reward"
+                data-tone="xp"
+                onClick={() => setShowBreakdown((v) => !v)}
+                aria-expanded={xpBreakdown ? showBreakdown : undefined}
+                aria-controls={xpBreakdown ? 'victory-xp-breakdown' : undefined}
+              >
+                <Zap size={18} aria-hidden />
+                <span>+<CountUp value={xpGained} /> XP</span>
+              </button>
+            ) : null}
+            {abdoriaGained > 0 && (
+              <p className="victory1__reward" data-tone="brand">
+                <GameLeafIcon size={18} aria-hidden />
+                <span>+<CountUp value={abdoriaGained} /> {CURRENCY_NAME}</span>
               </p>
-              <div className="game-victory-week__days">
-                {week.map((day, i) => (
-                  <div key={day.key} className="game-victory-week__col">
-                    <span className="game-victory-week__label" aria-hidden>
-                      {day.label}
-                    </span>
-                    <motion.span
-                      className={`game-victory-week__cell${
-                        day.trained
-                          ? ' game-victory-week__cell--fire'
-                          : day.frozen
-                            ? ' game-victory-week__cell--frozen'
-                            : day.isFuture
-                              ? ' game-victory-week__cell--future'
-                              : ''
-                      }${day.isToday ? ' game-victory-week__cell--today' : ''}`}
-                      initial={day.isToday && !reduceMotion ? { scale: 0 } : false}
-                      animate={{ scale: 1 }}
-                      transition={reduceMotion ? { duration: 0 } : { type: 'spring', bounce: 0.6, delay: 0.3 + i * 0.04 }}
-                      aria-label={
-                        day.trained
-                          ? 'Dia treinado'
-                          : day.frozen
-                            ? 'Dia congelado por Frozen Streak'
-                            : 'Sem treino'
-                      }
-                    >
-                      {day.trained ? (
-                        <Flame size={15} aria-hidden />
-                      ) : day.frozen ? (
-                        <Snowflake size={14} aria-hidden />
-                      ) : null}
-                    </motion.span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {saved && firstWorkoutToday && (xpGained > 0 || abdoriaGained > 0 || atividadesConcluidas) && (
-            <div className="game-victory__rewards">
-              <div className="game-victory__xp-wrap">
-                <button
-                  type="button"
-                  className="game-victory__xp game-victory__xp--interactive"
-                  onClick={() => setShowBreakdown((v) => !v)}
-                  aria-expanded={xpBreakdown ? showBreakdown : undefined}
-                  aria-describedby={xpBreakdown ? 'victory-xp-breakdown' : undefined}
-                >
-                  <Zap size={14} aria-hidden /> +{xpGained} XP
-                </button>
-                {xpBreakdown && (
-                  <ul
-                    id="victory-xp-breakdown"
-                    role="tooltip"
-                    className={`game-victory__breakdown${showBreakdown ? ' game-victory__breakdown--visible' : ''}`}
-                  >
-                    {xpBreakdown.exercicios > 0 && <li>Exercícios +{xpBreakdown.exercicios}</li>}
-                    {xpBreakdown.exercicios === 0 && xpBreakdown.total_diario === 0 && (
-                      <li className="game-victory__breakdown-cap">
-                        Mín. 3 exercícios para XP diário
-                      </li>
-                    )}
-                    {xpBreakdown.streak > 0 && <li>Streak +{xpBreakdown.streak}</li>}
-                    {xpBreakdown.conquistas > 0 && <li>Conquistas +{xpBreakdown.conquistas}</li>}
-                    {xpBreakdown.total_bruto > xpBreakdown.aplicado && (
-                      <li className="game-victory__breakdown-cap">
-                        Máx. diário · +{xpBreakdown.aplicado}/{xpBreakdown.total_bruto} XP
-                      </li>
-                    )}
-                  </ul>
+            )}
+            {!!atividadesConcluidas && atividadesConcluidas > 0 && (
+              <p className="victory1__reward" data-tone="rotina">
+                <ListChecks size={16} aria-hidden /> +{atividadesConcluidas} na rotina
+              </p>
+            )}
+            {xpBreakdown && showBreakdown ? (
+              <ul id="victory-xp-breakdown" className="victory1__breakdown">
+                {xpBreakdown.exercicios > 0 && <li>Exercícios +{xpBreakdown.exercicios}</li>}
+                {xpBreakdown.exercicios === 0 && xpBreakdown.total_diario === 0 && (
+                  <li>Faça pelo menos 3 exercícios para ganhar XP</li>
                 )}
-              </div>
-              {abdoriaGained > 0 && (
-                <p className="game-victory__folhas">
-                  <GameLeafIcon size={16} aria-hidden /> +{abdoriaGained} {CURRENCY_NAME}
-                </p>
-              )}
-              {!!atividadesConcluidas && atividadesConcluidas > 0 && (
-                <p className="game-victory__atividades">
-                  <ListChecks size={13} aria-hidden /> +{atividadesConcluidas} atividade
-                  {atividadesConcluidas === 1 ? '' : 's'} concluída
-                  {atividadesConcluidas === 1 ? '' : 's'}
-                </p>
-              )}
-            </div>
-          )}
+                {xpBreakdown.streak > 0 && <li>Sequência +{xpBreakdown.streak}</li>}
+                {xpBreakdown.conquistas > 0 && <li>Conquistas +{xpBreakdown.conquistas}</li>}
+              </ul>
+            ) : null}
+          </div>
+        )}
 
-          {compact && (
-            <p className="game-victory__extra-note">
-              Treino extra do dia · progresso pessoal registrado
+        {celebrate && (
+          <section className="victory1__week" aria-label="Sua semana">
+            <p className="victory1__week-head">
+              <Flame size={16} aria-hidden />
+              <span>
+                {weekSecured ? 'Semana garantida!' : `${activeDays} de ${weeklyGoal} dias ativos nesta semana`}
+                {weeksShown > 0 ? <small> · {weeksShown} {weeksShown === 1 ? 'semana' : 'semanas'} seguidas</small> : null}
+              </span>
             </p>
-          )}
+            <div className="victory1__days">
+              {week.map((day, i) => (
+                <div key={day.key} className="victory1__day">
+                  <span aria-hidden>{day.label}</span>
+                  <motion.i
+                    className={`${day.trained ? 'is-on' : ''}${day.isToday ? ' is-today' : ''}`}
+                    initial={day.isToday && !reduceMotion ? { scale: 0 } : false}
+                    animate={{ scale: 1 }}
+                    transition={reduceMotion ? { duration: 0 } : { type: 'spring', bounce: 0.6, delay: 0.3 + i * 0.04 }}
+                    aria-label={day.trained ? 'Dia ativo' : 'Sem atividade'}
+                  >
+                    {day.trained ? <Flame size={14} aria-hidden /> : null}
+                  </motion.i>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
 
-          {saved && footnote && <p className="game-victory__footnote">{footnote}</p>}
-        </div>
+        {compact && <p className="victory1__note">Treino extra do dia · progresso registrado</p>}
+        {saved && footnote && <p className="victory1__note">{footnote}</p>}
 
-        <footer className={`game-victory__actions${saved && firstWorkoutToday ? ' game-victory__actions--first' : ''}`}>
+        <footer className="victory1__actions">
           {!saved ? (
-            <GameButton onClick={onFinish} size="lg" className="game-victory__finish" disabled={saving}>
+            <Button size="lg" tone="treino" block onClick={onFinish} disabled={saving}>
               {saving ? 'Salvando...' : 'Concluir treino'}
-            </GameButton>
+            </Button>
           ) : (
             <>
-              {onFeedback && (
-                <GameButton
-                  variant="secondary"
-                  onClick={() => setShowFeedback(true)}
-                  className="game-victory__feedback-button"
-                  aria-label="Avaliar esforço e dor do treino (opcional)"
-                >
-                  <MessageSquare size={16} aria-hidden /> {feedbackSaved ? 'Avaliação salva' : 'Avaliar treino'}
-                </GameButton>
-              )}
-              {firstWorkoutToday && (
-                <ShareCardTrigger
-                  className="game-victory__share-button"
-                  user={user}
-                  data={{
-                    kind: 'workout',
-                    workoutName,
-                    dateLabel: todayLabel(),
-                    xpGained,
-                    leavesGained: abdoriaGained,
-                    durationLabel: durationSeconds != null ? formatTime(durationSeconds) : undefined,
-                    exerciseCount: exerciseCount ?? undefined,
-                    setCount: setCount ?? undefined,
-                    streakAtual: streakShown || undefined,
-                  }}
-                />
-              )}
-              <GameButton
-                onClick={onContinue}
-                size="lg"
-                className="game-victory__continue-button"
-              >
-                Continuar <ChevronRight size={18} />
-              </GameButton>
+              <Button size="lg" tone="brand" block onClick={onContinue}>
+                Continuar <ChevronRight size={20} aria-hidden />
+              </Button>
+              <div className="victory1__secondary">
+                {onFeedback && (
+                  <button
+                    type="button"
+                    className="victory1__link"
+                    onClick={() => setShowFeedback(true)}
+                    aria-label="Avaliar esforço e dor do treino (opcional)"
+                  >
+                    <MessageSquare size={16} aria-hidden /> {feedbackSaved ? 'Avaliação salva' : 'Avaliar treino'}
+                  </button>
+                )}
+                {firstWorkoutToday && (
+                  <ShareCardTrigger
+                    className="victory1__link"
+                    user={user}
+                    data={{
+                      kind: 'workout',
+                      workoutName,
+                      dateLabel: todayLabel(),
+                      xpGained,
+                      leavesGained: abdoriaGained,
+                      durationLabel: durationSeconds != null ? formatTime(durationSeconds) : undefined,
+                      exerciseCount: exerciseCount ?? undefined,
+                      setCount: setCount ?? undefined,
+                      streakAtual: weeksShown || undefined,
+                    }}
+                  />
+                )}
+              </div>
             </>
           )}
         </footer>
@@ -455,21 +410,21 @@ export function WorkoutVictoryScreen({
           initial={reduceMotion ? false : { scale: 0.9, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           transition={{ duration: reduceMotion ? 0 : 0.2 }}
-          className="game-victory !p-6"
+          className="ev ev-card ev-card--raised victory1__rodada"
         >
-          <h3 id="rodada-completa-title" className="game-victory__title !text-base">
+          <h3 id="rodada-completa-title" className="ev-title-md">
             Rodada completa!
           </h3>
-          <p className="mt-2 text-sm font-bold text-stone-600">
+          <p className="ev-text-2">
             Você completou todos os ciclos ativos. Quer um novo set de treinos?
           </p>
-          <div className="mt-5 flex flex-col gap-2">
-            <GameButton onClick={onRodadaKeep} disabled={rodadaBusy}>
+          <div className="victory1__rodada-actions">
+            <Button tone="brand" block onClick={onRodadaKeep} disabled={rodadaBusy}>
               Manter
-            </GameButton>
-            <GameButton variant="secondary" onClick={onRodadaSwap} disabled={rodadaBusy}>
+            </Button>
+            <Button variant="soft" block onClick={onRodadaSwap} disabled={rodadaBusy}>
               {rodadaBusy ? 'Trocando…' : 'Trocar treinos'}
-            </GameButton>
+            </Button>
           </div>
         </motion.div>
       </Modal>

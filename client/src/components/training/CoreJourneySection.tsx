@@ -32,7 +32,8 @@ export function CoreJourneySection({ workoutDates, includeToday = false }: Props
 
   return (
     <section
-      className={`core-journey glass-card glass-card--treino${done ? ' is-complete' : ''}`}
+      className={`core-journey ev-card ev-card--tinted ev-art ev-art--topo${done ? ' is-complete' : ''}`}
+      data-tone="treino"
       aria-label="Jornada de Core"
     >
       <div className="core-journey__ambient" aria-hidden>
