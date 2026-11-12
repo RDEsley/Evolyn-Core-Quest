@@ -1,51 +1,5 @@
 import { fetchJson } from './client';
 import type { AppRatingEntry, Banimento, ReportMotivo, ReportStatus, UserRole } from '@/types';
-import type { IUserDocument, LevelUpCelebration, StreakCelebration } from '@/types';
-
-export type AdminTestCode =
-  | 'levelup'
-  | 'streak'
-  | 'frozen'
-  | 'reset'
-  | 'evolucao'
-  | 'meta'
-  | 'missao'
-  | 'folhas'
-  | 'dourada';
-
-export interface AdminTestCodeResponse {
-  code: AdminTestCode;
-  execution_id: string;
-  replayed: boolean;
-  user: IUserDocument;
-  level_up: LevelUpCelebration | null;
-  streak_celebration: StreakCelebration | null;
-  frozen_celebration: { preserved_streak: number; frozen_days: string[] } | null;
-  wallet_event: {
-    currency: 'leaves' | 'golden_leaves';
-    delta: number;
-    balanceAfter: number;
-    source: 'admin_test';
-  } | null;
-  activity_points_today?: number;
-  activity_points_target?: number;
-  activity_xp_today?: number;
-  activity_xp_cap?: number;
-  daily_gift_ready?: boolean;
-  mission_preview_id?: string | null;
-  evolution_preview?: boolean;
-  day_reset?: string;
-}
-
-export function executeAdminTestCode(
-  code: string,
-  executionId: string,
-): Promise<AdminTestCodeResponse> {
-  return fetchJson('/admin/test-code', {
-    method: 'POST',
-    body: JSON.stringify({ code, execution_id: executionId }),
-  });
-}
 
 export interface AdminUserEntry {
   id: string;
@@ -225,4 +179,41 @@ export function patchAdminSupport(
     method: 'PATCH',
     body: JSON.stringify({ status }),
   });
+}
+
+export interface AdminRewardCode {
+  code: string;
+  leaves: number;
+  golden: number;
+  xp: number;
+  frozen: number;
+  max_uses: number | null;
+  uses: number;
+  expires_at: string | null;
+  active: boolean;
+  note: string | null;
+  created_at: string;
+}
+
+export interface AdminRewardCodeInput {
+  code: string;
+  leaves?: number;
+  golden?: number;
+  xp?: number;
+  frozen?: number;
+  max_uses?: number | null;
+  expires_at?: string | null;
+  note?: string;
+}
+
+export function getAdminRewardCodes(): Promise<{ codes: AdminRewardCode[] }> {
+  return fetchJson('/admin/reward-codes');
+}
+
+export function createAdminRewardCode(input: AdminRewardCodeInput): Promise<{ code: AdminRewardCode }> {
+  return fetchJson('/admin/reward-codes', { method: 'POST', body: JSON.stringify(input) });
+}
+
+export function setAdminRewardCodeActive(code: string, active: boolean): Promise<{ code: AdminRewardCode }> {
+  return fetchJson(`/admin/reward-codes/${encodeURIComponent(code)}`, { method: 'PATCH', body: JSON.stringify({ active }) });
 }
