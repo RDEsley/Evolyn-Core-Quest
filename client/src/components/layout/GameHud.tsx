@@ -1,14 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useReducedMotion } from 'framer-motion';
-import { UserAvatar } from '@/components/profile/UserAvatar';
 import { TopNavbar } from '@/components/layout/TopNavbar';
 import { useApp } from '@/hooks/useApp';
 import { useAuth } from '@/hooks/useAuth';
 import { useWalletLandingTweens } from '@/hooks/useWalletLandingTweens';
-import { AnimatedTitleText } from '@/components/ui/AnimatedTitleText';
-import { resolveEquippedTitle } from '@/lib/cosmetic-title';
-import { resolveIdentityBorder } from '@/lib/identity-border';
+import { NotificationsBell } from '@/components/notifications/NotificationsBell';
 import { resolveCosmeticos, xpProgressFromTotal } from '@/types';
 import {
   XP_EARNED_EVENT,
@@ -17,7 +14,7 @@ import {
   type XpOrbLandedDetail,
 } from '@/lib/xp-orbs';
 
-export function GameHud() {
+export function GameHud({ below }: { below?: React.ReactNode } = {}) {
   const navigate = useNavigate();
   const { stats, user: appUser } = useApp();
   const { user: authUser } = useAuth();
@@ -76,42 +73,26 @@ export function GameHud() {
 
   const xpTotal = (stats?.nivel_xp ?? user?.gamificacao.nivel_xp ?? 0) + xpDisplayOffset;
   const { level, xpInLevel, xpToNext, isMaxLevel } = xpProgressFromTotal(xpTotal);
-  const firstName = user?.nome?.split(' ')[0] ?? 'Atleta';
-  const identityBorder = resolveIdentityBorder(cosmeticos);
-  const resolvedTitle = resolveEquippedTitle(cosmeticos.titulo_equipado);
 
   return (
     <TopNavbar
-      bannerId={cosmeticos.banner_equipado}
-      userName={firstName}
-      userLevel={level}
-      userXp={xpInLevel}
-      xpMax={xpToNext}
+      level={level}
+      xpInLevel={xpInLevel}
+      xpToNext={xpToNext}
       isMaxLevel={isMaxLevel}
-      unclaimedLevelRewards={stats?.unclaimed_level_rewards ?? 0}
-      doriasAmount={wallet.leavesDisplayed}
-      gemsAmount={wallet.goldenDisplayed}
-      avatar={
-        <UserAvatar
-          nome={firstName}
-          avatarUrl={user?.avatar_url}
-          moldura={identityBorder.moldura}
-          borderLoja={identityBorder.borderLoja}
-          size="sm"
-          className="top-navbar__identity-avatar"
-        />
-      }
-      userTitle={<AnimatedTitleText title={resolvedTitle} className="top-navbar__title truncate" />}
-      coinsEarnedPulse={wallet.leavesPulse}
-      gemsEarnedPulse={wallet.goldenPulse}
+      streak={user?.gamificacao.semanas_atual ?? 0}
+      streakUnit="sem"
+      leaves={wallet.leavesDisplayed}
+      golden={wallet.goldenDisplayed}
+      leavesPulse={wallet.leavesPulse}
+      goldenPulse={wallet.goldenPulse}
       xpLandPulse={xpLandPulse}
-      onProfileClick={() => {
-        // Sem scroll-restoration global no app: sem isso, o Perfil montava
-        // na MESMA posição de rolagem da página anterior, em vez de abrir
-        // do topo (o esperado ao entrar numa página nova pelo avatar/nome).
+      onLevelClick={() => {
         window.scrollTo(0, 0);
         navigate('/perfil');
       }}
+      actions={<NotificationsBell />}
+      below={below}
     />
   );
 }
