@@ -173,27 +173,3 @@ describe('quest selection', () => {
   });
 });
 
-describe('MyPlant quest progress', () => {
-  it('offers one daily care action only for an existing plant and recorded watering', () => {
-    const quest = QUEST_TEMPLATE_POOL.find((entry) => entry.id === 'daily_myplant_care')!;
-    expect(quest.eligible?.(ctx({ hasMyPlant: false }))).toBe(false);
-    expect(quest.eligible?.(ctx({ hasMyPlant: true }))).toBe(true);
-    expect(quest.progress(ctx({ wateredMyPlantToday: false }))).toBe(0);
-    expect(quest.progress(ctx({ wateredMyPlantToday: true }))).toBe(1);
-    expect(quest.xp).toBe(10);
-  });
-
-  it('uses the existing three daily slots and 30 XP budget deterministically', () => {
-    const now = new Date('2026-09-04T15:00:00-03:00');
-    const context = ctx({ hasMyPlant: true });
-    const selected = selectQuestsForUser('myplant-daily-user', context, now)
-      .filter((entry) => entry.scope === 'daily');
-    const repeated = selectQuestsForUser('myplant-daily-user', context, now)
-      .filter((entry) => entry.scope === 'daily');
-
-    expect(selected.map((entry) => entry.id)).toEqual(repeated.map((entry) => entry.id));
-    expect(selected).toHaveLength(QUEST_DAILY_COUNT);
-    expect(selected.reduce((total, entry) => total + entry.xp, 0)).toBe(QUEST_DAILY_XP_BUDGET);
-    expect(selected.some((entry) => entry.id === 'daily_myplant_care')).toBe(true);
-  });
-});
