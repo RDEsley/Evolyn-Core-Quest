@@ -12,6 +12,9 @@ export interface SocialUserEntry {
   moldura_count: number | null;
   level: number;
   streak_atual: number;
+  /** Semanas seguidas com a meta de dias ativos (1.0). */
+  semanas_atual?: number;
+  tag?: string | null;
   is_me: boolean;
   /** Você segue essa pessoa. */
   seguindo: boolean;
@@ -86,4 +89,9 @@ export function getMySocial(): Promise<{
   visualizacoes_recebidas: number;
 }> {
   return fetchJson('/social/me');
+}
+
+/** Incentivar 👏 um amigo (1 vez por dia). */
+export function cheerFriend(userId: string): Promise<{ ok: boolean }> {
+  return fetchJson('/social/cheer', { method: 'POST', body: JSON.stringify({ user_id: userId }) });
 }

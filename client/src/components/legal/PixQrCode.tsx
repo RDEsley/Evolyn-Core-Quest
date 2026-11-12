@@ -2,8 +2,8 @@ import qrcode from 'qrcode-generator';
 
 const QUIET_ZONE = 4;
 
-/** QR Code em SVG, sempre preto no branco para o leitor do banco reconhecer. */
-export function PixQrCode({ value }: { value: string }) {
+/** QR Code em SVG, sempre preto no branco para qualquer leitor reconhecer (Pix, convite). */
+export function PixQrCode({ value, label = 'QR Code do Pix' }: { value: string; label?: string }) {
   const qr = qrcode(0, 'M');
   qr.addData(value);
   qr.make();
@@ -19,7 +19,7 @@ export function PixQrCode({ value }: { value: string }) {
   return (
     <svg
       role="img"
-      aria-label="QR Code do Pix"
+      aria-label={label}
       viewBox={`0 0 ${total} ${total}`}
       shapeRendering="crispEdges"
       className="mx-auto h-auto w-full max-w-[220px] rounded-xl border border-stone-200 bg-white"

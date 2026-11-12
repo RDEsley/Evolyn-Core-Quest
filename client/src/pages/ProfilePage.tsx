@@ -1,306 +1,166 @@
 import { useEffect, useState } from 'react';
-import { useStickyTab } from '@/hooks/useStickyTab';
 import { Link } from 'react-router-dom';
+import { motion, useReducedMotion } from 'framer-motion';
 import {
-  Activity,
-  Cake,
-  Dumbbell,
+  CalendarCheck,
+  Copy,
   Download,
+  Dumbbell,
+  Flame,
   MessageSquareWarning,
   MoreHorizontal,
   Pencil,
-  Ruler,
-  Save,
   Settings,
   Share2,
   ShieldCheck,
-  Target,
-  Weight,
+  Timer,
+  Trophy,
+  Users,
 } from 'lucide-react';
-import { BannerPickerModal } from '@/components/profile/BannerPickerModal';
 import { SupportModal } from '@/components/profile/SupportModal';
 import { UserAvatar } from '@/components/profile/UserAvatar';
-import { DefinitionSimulator } from '@/components/profile/DefinitionSimulator';
 import { ProfileEditModal } from '@/components/profile/ProfileEditModal';
 import { PersonalRecordsPanel } from '@/components/profile/PersonalRecordsPanel';
 import { EvolutionSparkline } from '@/components/profile/EvolutionSparkline';
-import { ProfileProgressPanel } from '@/components/profile/ProfileProgressPanel';
-import { NotificationsBell } from '@/components/notifications/NotificationsBell';
-import { GameButton } from '@/components/ui/GameButton';
-import { GamePageHeader } from '@/components/ui/GamePageHeader';
+import { AchievementCard } from '@/components/gamification/AchievementCard';
+import { AnimatedTitleText } from '@/components/ui/AnimatedTitleText';
+import { Card } from '@/components/ui/Card';
 import { PageLoader } from '@/components/ui/PageLoader';
-import { showGameToast } from '@/lib/game-toast';
+import { FriendsPanel } from '@/features/profile/FriendsPanel';
 import { useApp } from '@/hooks/useApp';
-import { useCopy } from '@/hooks/useCopy';
 import { useAuth } from '@/hooks/useAuth';
+import { usePageTab } from '@/hooks/usePageTab';
+import { usePwaInstall } from '@/hooks/usePwaInstall';
 import { getAdminReportsPendingCount, updateMe } from '@/lib/api';
 import { getMySocial } from '@/lib/api/social';
-import { playTabSwitch } from '@/lib/sounds';
-import { AnimatedTitleText } from '@/components/ui/AnimatedTitleText';
+import { sortAchievements } from '@/lib/achievements';
 import { resolveEquippedTitle } from '@/lib/cosmetic-title';
+import { showGameToast } from '@/lib/game-toast';
 import { resolveIdentityBorder } from '@/lib/identity-border';
-import { resolveBannerAppearance } from '@/lib/banner-appearance';
 import { shareContent } from '@/lib/platform/share';
-import { usePwaInstall } from '@/hooks/usePwaInstall';
-import {
-  digitsOnly,
-  formatAlturaMask,
-  imcFaixa,
-  sanitizeDecimalInput,
-  validateBodyMetrics,
-} from '@/lib/utils';
-import {
-  calcImc,
-  NIVEL_LABELS,
-  OBJETIVO_HINTS,
-  OBJETIVO_LABELS,
-  resolveCosmeticos,
-  xpProgressFromTotal,
-  type NivelUsuario,
-  type Objetivo,
-} from '@/types';
+import { playTabSwitch } from '@/lib/sounds';
+import { formatTrainingDuration } from '@/lib/utils';
+import { MAX_ACCOUNT_LEVEL, resolveCosmeticos, xpProgressFromTotal } from '@/types';
+import '@/styles/ev-profile.css';
 
-const PROFILE_TABS = ['evolucao', 'corpo'] as const;
+const PROFILE_TABS = ['resumo', 'amigos', 'conquistas'] as const;
 type Tab = (typeof PROFILE_TABS)[number];
+const TAB_ALIASES = { evolucao: 'resumo', corpo: 'resumo', seguidores: 'amigos', seguindo: 'amigos' } as const;
+const TAB_LABELS: Record<Tab, string> = { resumo: 'Resumo', amigos: 'Amigos', conquistas: 'Conquistas' };
 
 export function ProfilePage() {
   const { user: appUser, stats, refresh, loading: appLoading } = useApp();
   const { user, applyUser } = useAuth();
-  const copy = useCopy();
+  const reduceMotion = Boolean(useReducedMotion());
   const { install: installPwa, installed: pwaInstalled } = usePwaInstall();
   const profile = user ?? appUser;
-  const [tab, setTab] = useStickyTab<Tab>('evolyn:profile-tab', PROFILE_TABS, 'evolucao');
-  const [saving, setSaving] = useState(false);
-  const [showBannerPicker, setShowBannerPicker] = useState(false);
+  const [tab, setTab] = usePageTab<Tab>(PROFILE_TABS, 'resumo', TAB_ALIASES);
   const [showEdit, setShowEdit] = useState(false);
   const [showSupport, setShowSupport] = useState(false);
   const [showMoreActions, setShowMoreActions] = useState(false);
-  const [social, setSocial] = useState<{
-    followers: number;
-    following: number;
-    amigos: number;
-    likes_recebidos: number;
-    visualizacoes_recebidas: number;
-  } | null>(null);
+  const [friendsCount, setFriendsCount] = useState<number | null>(null);
   const [pendingReports, setPendingReports] = useState(0);
-
-  // Rascunho dos Dados: pré-preenchido com o que já veio do Onboarding
-  // (profile.idade/peso_kg/altura_cm) e sincronizado se a conta mudar em
-  // segundo plano (ex.: outro dispositivo). Máscaras iguais às do Onboarding
-  // — altura em "1.75 m" e peso com 1 casa decimal ("72.5 kg").
-  const [idadeDraft, setIdadeDraft] = useState(String(profile?.idade ?? ''));
-  const [pesoDraft, setPesoDraft] = useState(String(profile?.peso_kg ?? ''));
-  const [alturaDraft, setAlturaDraft] = useState(
-    profile?.altura_cm != null ? String(profile.altura_cm) : '',
-  );
-  const [nivelDraft, setNivelDraft] = useState<NivelUsuario>(profile?.nivel ?? 'iniciante');
-  const [objetivoDraft, setObjetivoDraft] = useState<Objetivo>(profile?.objetivo ?? 'definicao');
-  const [dadosHydratedFor, setDadosHydratedFor] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!profile || dadosHydratedFor === profile.id) return;
-    setIdadeDraft(String(profile.idade ?? ''));
-    setPesoDraft(String(profile.peso_kg ?? ''));
-    setAlturaDraft(profile.altura_cm != null ? String(profile.altura_cm) : '');
-    setNivelDraft(profile.nivel);
-    setObjetivoDraft(profile.objetivo);
-    setDadosHydratedFor(profile.id);
-  }, [profile, dadosHydratedFor]);
 
   useEffect(() => {
     let cancelled = false;
     getMySocial()
-      .then((data) => {
-        if (!cancelled) setSocial(data);
-      })
-      .catch(() => {
-        /* contadores sociais são opcionais */
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+      .then((data) => { if (!cancelled) setFriendsCount(data.amigos); })
+      .catch(() => { /* contador é opcional */ });
+    return () => { cancelled = true; };
+  }, [tab]);
 
   useEffect(() => {
     if (user?.role !== 'admin') return undefined;
     let cancelled = false;
     getAdminReportsPendingCount()
-      .then((data) => {
-        if (!cancelled) setPendingReports(data.count);
-      })
-      .catch(() => {
-        /* badge é só um indicativo — falha silenciosa */
-      });
-    return () => {
-      cancelled = true;
-    };
+      .then((data) => { if (!cancelled) setPendingReports(data.count); })
+      .catch(() => { /* badge é só um indicativo */ });
+    return () => { cancelled = true; };
   }, [user?.role]);
 
-  if (!profile || appLoading) {
-    return <PageLoader />;
-  }
+  if (!profile || appLoading) return <PageLoader />;
+
+  const progress = xpProgressFromTotal(profile.gamificacao.nivel_xp);
+  const weeks = profile.gamificacao.semanas_atual ?? 0;
+  const bestWeeks = Math.max(weeks, profile.gamificacao.semanas_maior ?? 0);
+  const cosmeticos = resolveCosmeticos(profile.cosmeticos, profile.gamificacao.nivel_xp);
+  const identityBorder = resolveIdentityBorder(cosmeticos);
+  const resolvedTitle = resolveEquippedTitle(cosmeticos.titulo_equipado);
+  const unseenCosmeticCount = profile.preferencias?.unseen_cosmetic_ids?.length ?? 0;
+  const achievements = stats ? sortAchievements(stats.conquistas) : [];
+  const unlocked = achievements.filter((a) => a.desbloqueada).length;
+  const levelPct = progress.isMaxLevel ? 100 : Math.round((progress.xpInLevel / Math.max(1, progress.xpToNext)) * 100);
 
   const shareProfile = async () => {
     const url = `${window.location.origin}/perfil/${profile.id}`;
-    const text = `Vem ver meu perfil no Evolyn — nível ${xpProgressFromTotal(profile.gamificacao.nivel_xp).level}, bora treinar junto!`;
+    const text = `Vem evoluir comigo no Evolyn! Estou no nível ${progress.level}${profile.tag ? `. Me adiciona: #${profile.tag}` : ''}.`;
     const result = await shareContent({ title: 'Evolyn', text, url });
     if (result === 'copied') showGameToast('Link do perfil copiado!', { variant: 'success' });
+  };
+
+  const copyTag = async () => {
+    if (!profile.tag) return;
+    try {
+      await navigator.clipboard.writeText(`#${profile.tag}`);
+      showGameToast('Tag copiada!', { variant: 'success' });
+    } catch {
+      showGameToast(`Sua tag é #${profile.tag}`, { variant: 'info' });
+    }
   };
 
   const handleInstallApp = async () => {
     setShowMoreActions(false);
     const result = await installPwa();
-    if (result === 'accepted') {
-      showGameToast('Instalação do Evolyn iniciada.', { variant: 'success' });
-    } else if (result === 'dismissed') {
-      showGameToast('Instalação cancelada. Você pode tentar novamente quando quiser.', {
-        variant: 'info',
-      });
-    } else if (result === 'already-installed') {
-      showGameToast('O Evolyn já está instalado neste dispositivo.', { variant: 'success' });
-    } else if (result === 'ios-instructions') {
-      showGameToast('No Safari, toque em Compartilhar e depois em Adicionar à Tela de Início.', {
-        variant: 'info',
-      });
-    } else {
-      showGameToast(
-        'Abra o menu do navegador e escolha Instalar aplicativo ou Adicionar à tela inicial.',
-        {
-          variant: 'info',
-        },
-      );
-    }
+    const messages: Record<string, [string, 'success' | 'info']> = {
+      accepted: ['Instalação do Evolyn iniciada.', 'success'],
+      dismissed: ['Instalação cancelada. Você pode tentar de novo quando quiser.', 'info'],
+      'already-installed': ['O Evolyn já está instalado neste dispositivo.', 'success'],
+      'ios-instructions': ['No Safari, toque em Compartilhar e depois em Adicionar à Tela de Início.', 'info'],
+    };
+    const [text, variant] = messages[result] ?? ['Abra o menu do navegador e escolha Instalar aplicativo.', 'info'];
+    showGameToast(text, { variant });
   };
-
-  const cosmeticos = resolveCosmeticos(profile.cosmeticos, profile.gamificacao.nivel_xp);
-  const identityBorder = resolveIdentityBorder(cosmeticos);
-  const resolvedTitle = resolveEquippedTitle(cosmeticos.titulo_equipado);
-  const banner = resolveBannerAppearance(cosmeticos.banner_equipado);
-  const heroShellClass =
-    banner.isDefault
-      ? 'game-profile-hero-shell game-profile-hero-shell--default'
-      : `game-profile-hero-shell game-profile-hero-shell--${banner.tone === 'light' ? 'skinned-light' : 'skinned'} ${banner.className}`;
-  const xpLevel = xpProgressFromTotal(profile.gamificacao.nivel_xp).level;
-  const unseenCosmeticCount = profile.preferencias?.unseen_cosmetic_ids?.length ?? 0;
 
   const openProfileEdit = () => {
     setShowEdit(true);
-    const unseen = profile.preferencias?.unseen_cosmetic_ids ?? [];
-    if (unseen.length === 0) return;
+    if ((profile.preferencias?.unseen_cosmetic_ids ?? []).length === 0) return;
     void updateMe({ preferencias: { unseen_cosmetic_ids: [] } })
-      .then((next) => {
-        applyUser(next);
-      })
-      .catch(() => {
-        /* badge some na próxima sync */
-      });
+      .then((next) => applyUser(next))
+      .catch(() => { /* badge some na próxima sincronização */ });
   };
-
-  const handleRefresh = async () => {
-    await refresh();
-  };
-
-  const dadosValidation = validateBodyMetrics(idadeDraft, pesoDraft, alturaDraft);
-  const dadosImc =
-    dadosValidation.peso_kg && dadosValidation.altura_cm
-      ? calcImc(dadosValidation.peso_kg, dadosValidation.altura_cm)
-      : null;
-
-  const handleSave = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (dadosValidation.error) {
-      showGameToast(dadosValidation.error, { variant: 'error' });
-      return;
-    }
-    setSaving(true);
-    try {
-      await updateMe({
-        idade: dadosValidation.idade ?? undefined,
-        peso_kg: dadosValidation.peso_kg ?? undefined,
-        altura_cm: dadosValidation.altura_cm ?? undefined,
-        imc: dadosImc ?? undefined,
-        nivel: nivelDraft,
-        ...(profile?.ab_training_profile_v2 ? {} : { objetivo: objetivoDraft }),
-      });
-      await refresh();
-      showGameToast('Dados atualizados!', { variant: 'success' });
-    } catch (err) {
-      showGameToast(err instanceof Error ? err.message : 'Não foi possível salvar seus dados.', {
-        variant: 'error',
-      });
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const tabs: { id: Tab; label: string }[] = [
-    { id: 'evolucao', label: 'Evolução' },
-    { id: 'corpo', label: 'Corpo' },
-  ];
 
   return (
-    <div className="profile-page flex flex-col gap-5">
-      <header className="profile-page__header flex items-start justify-between gap-3">
-        <GamePageHeader eyebrow={copy('perfil_eyebrow')} title="Perfil" />
-        <div
-          className="profile-page__toolbar relative flex shrink-0 gap-2"
-          aria-label="Ações do perfil"
-        >
-          <NotificationsBell />
-          <button
-            type="button"
-            className="game-icon-btn"
-            aria-label="Compartilhar perfil"
-            onClick={() => void shareProfile()}
-          >
-            <Share2 size={20} aria-hidden />
+    <div className="ev profile1">
+      <header className="profile1__head">
+        <h1 className="ev-title-xl">Perfil</h1>
+        <div className="profile1__tools" aria-label="Ações do perfil">
+          <button type="button" className="profile1__tool" aria-label="Compartilhar perfil" onClick={() => void shareProfile()}>
+            <Share2 size={19} aria-hidden />
           </button>
-          <Link to="/configuracoes" className="game-icon-btn" aria-label="Configurações">
-            <Settings size={20} aria-hidden />
+          <Link to="/configuracoes" className="profile1__tool" aria-label="Configurações">
+            <Settings size={19} aria-hidden />
           </Link>
           <button
             type="button"
-            className="game-icon-btn"
+            className="profile1__tool"
             aria-label="Mais ações"
             aria-expanded={showMoreActions}
             onClick={() => setShowMoreActions((open) => !open)}
           >
-            <MoreHorizontal size={20} aria-hidden />
+            <MoreHorizontal size={19} aria-hidden />
           </button>
           {showMoreActions && (
-            <div className="profile-page__more-menu absolute right-0 top-12 z-30 min-w-52 p-2">
-              <button
-                type="button"
-                className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-bold text-stone-700 hover:bg-stone-100"
-                onClick={() => void handleInstallApp()}
-              >
-                <Download size={18} aria-hidden />
-                {pwaInstalled ? 'Aplicativo instalado' : 'Instalar aplicativo'}
+            <div className="profile1__menu ev-card ev-card--raised" role="menu">
+              <button type="button" role="menuitem" onClick={() => void handleInstallApp()}>
+                <Download size={18} aria-hidden /> {pwaInstalled ? 'Aplicativo instalado' : 'Instalar aplicativo'}
               </button>
-              <button
-                type="button"
-                className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-bold text-stone-700 hover:bg-stone-100"
-                onClick={() => {
-                  setShowMoreActions(false);
-                  setShowSupport(true);
-                }}
-              >
-                <MessageSquareWarning size={18} aria-hidden />
-                Ajuda e sugestões
+              <button type="button" role="menuitem" onClick={() => { setShowMoreActions(false); setShowSupport(true); }}>
+                <MessageSquareWarning size={18} aria-hidden /> Ajuda e sugestões
               </button>
               {user?.role === 'admin' && (
-                <Link
-                  to="/admin"
-                  className="flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-bold text-stone-700 hover:bg-stone-100"
-                  onClick={() => setShowMoreActions(false)}
-                >
-                  <ShieldCheck size={18} aria-hidden />
-                  Administração
-                  {pendingReports > 0 && (
-                    <span className="ml-auto rounded-full bg-red-500 px-2 py-0.5 text-xs text-white">
-                      {pendingReports > 99 ? '99+' : pendingReports}
-                    </span>
-                  )}
+                <Link to="/admin" role="menuitem" onClick={() => setShowMoreActions(false)}>
+                  <ShieldCheck size={18} aria-hidden /> Administração
+                  {pendingReports > 0 && <span className="ev-chip ev-chip--solid" data-tone="perigo">{pendingReports > 99 ? '99+' : pendingReports}</span>}
                 </Link>
               )}
             </div>
@@ -308,34 +168,14 @@ export function ProfilePage() {
         </div>
       </header>
 
-      <BannerPickerModal
-        open={showBannerPicker}
-        onClose={() => setShowBannerPicker(false)}
-        onChanged={handleRefresh}
-      />
       <SupportModal open={showSupport} onClose={() => setShowSupport(false)} />
-      <ProfileEditModal
-        open={showEdit}
-        profile={profile}
-        onClose={() => setShowEdit(false)}
-        onChanged={handleRefresh}
-      />
+      <ProfileEditModal open={showEdit} profile={profile} onClose={() => setShowEdit(false)} onChanged={refresh} />
 
-      <div className={heroShellClass}>
-        <i className="game-profile-hero-shell__ring" aria-hidden />
-        <button
-          type="button"
-          className="game-profile-hero__edit"
-          aria-label="Trocar banner do perfil"
-          title="Trocar banner"
-          onClick={() => setShowBannerPicker(true)}
-        >
-          <Pencil size={14} aria-hidden />
-        </button>
-        <div className="game-profile-hero">
+      <Card as="section" variant="solid" tone="social" art="aurora" className="profile1__hero" aria-label="Seu perfil">
+        <div className="profile1__identity">
           <button
             type="button"
-            className="game-profile-hero__avatar-wrap game-profile-hero__avatar-btn"
+            className="profile1__avatar"
             aria-label="Editar perfil (foto, nome, moldura, título)"
             onClick={openProfileEdit}
           >
@@ -346,221 +186,134 @@ export function ProfilePage() {
               borderLoja={identityBorder.borderLoja}
               size="lg"
             />
-            <span className="game-profile-hero__level-badge" aria-label={`Nível ${xpLevel}`}>
-              {xpLevel}
-            </span>
-            <span className="game-profile-hero__avatar-edit-badge" aria-hidden>
-              <Pencil size={12} strokeWidth={2.5} />
-            </span>
+            <span className="profile1__avatar-edit" aria-hidden><Pencil size={12} strokeWidth={2.6} /></span>
             {unseenCosmeticCount > 0 ? (
-              <span
-                className="game-profile-hero__unseen-dot"
-                aria-label={`${unseenCosmeticCount} cosmético${unseenCosmeticCount === 1 ? '' : 's'} novo${unseenCosmeticCount === 1 ? '' : 's'}`}
-              >
+              <span className="profile1__unseen" aria-label={`${unseenCosmeticCount} cosmético${unseenCosmeticCount === 1 ? '' : 's'} novo${unseenCosmeticCount === 1 ? '' : 's'}`}>
                 {unseenCosmeticCount > 9 ? '9+' : unseenCosmeticCount}
               </span>
             ) : null}
           </button>
-          <div className="game-profile-hero__meta min-w-0">
-            <p className="game-profile-hero__name-row">
-              <span className="game-profile-hero__name truncate">{profile.nome}</span>
-              <AnimatedTitleText title={resolvedTitle} className="game-profile-hero__title" />
-            </p>
-            {profile.descricao ? (
-              <p className="game-profile-hero__bio">{profile.descricao}</p>
-            ) : (
-              <p className="game-profile-hero__bio game-profile-hero__bio--hint">
-                Toque no lápis e escreva sua descrição.
-              </p>
-            )}
+          <div className="profile1__who">
+            <p className="profile1__name">{profile.nome}</p>
+            <AnimatedTitleText title={resolvedTitle} className="profile1__title" />
+            {profile.tag ? (
+              <button type="button" className="profile1__tag" onClick={() => void copyTag()} aria-label={`Copiar sua tag #${profile.tag}`}>
+                #{profile.tag} <Copy size={12} aria-hidden />
+              </button>
+            ) : null}
+          </div>
+        </div>
+        {profile.descricao ? <p className="profile1__bio">{profile.descricao}</p> : null}
+
+        <div className="profile1__level">
+          <div className="profile1__level-row">
+            <strong>Nível {progress.level}</strong>
+            <span>{progress.isMaxLevel ? `Nível máximo (${MAX_ACCOUNT_LEVEL})` : `${progress.xpInLevel} / ${progress.xpToNext} XP`}</span>
+          </div>
+          <div className="profile1__bar" role="progressbar" aria-label="Progresso do nível" aria-valuemin={0} aria-valuemax={100} aria-valuenow={levelPct}>
+            <motion.span
+              initial={reduceMotion ? false : { width: 0 }}
+              animate={{ width: `${levelPct}%` }}
+              transition={{ duration: reduceMotion ? 0 : 0.9, ease: [0.22, 1, 0.36, 1] }}
+            />
           </div>
         </div>
 
-        <nav className="profile-counts" aria-label="Sua rede">
-          <Link to="/amigos" className="profile-counts__item">
-            <strong>{social?.amigos ?? '—'}</strong>
+        <nav className="profile1__counts" aria-label="Resumo rápido">
+          <button type="button" onClick={() => setTab('resumo')}>
+            <strong><Flame size={15} aria-hidden /> {weeks}</strong>
+            <span>{weeks === 1 ? 'semana' : 'semanas'}</span>
+          </button>
+          <button type="button" onClick={() => setTab('amigos')}>
+            <strong><Users size={15} aria-hidden /> {friendsCount ?? '—'}</strong>
             <span>amigos</span>
-          </Link>
-          <Link to="/amigos?tab=seguidores" className="profile-counts__item">
-            <strong>{social?.followers ?? '—'}</strong>
-            <span>seguidores</span>
-          </Link>
-          <Link to="/amigos?tab=seguindo" className="profile-counts__item">
-            <strong>{social?.following ?? '—'}</strong>
-            <span>seguindo</span>
-          </Link>
-          <span className="profile-counts__item" title="Curtidas que seu perfil recebeu">
-            <strong>{social?.likes_recebidos ?? '—'}</strong>
-            <span>curtidas</span>
-          </span>
+          </button>
+          <button type="button" onClick={() => setTab('conquistas')}>
+            <strong><Trophy size={15} aria-hidden /> {stats ? unlocked : '—'}</strong>
+            <span>conquistas</span>
+          </button>
         </nav>
-      </div>
+      </Card>
 
-      <p className="profile-views-hint">
-        <strong>{social?.visualizacoes_recebidas ?? '—'}</strong> visualizações no seu perfil
-      </p>
-
-      <div className="flex gap-2">
-        {tabs.map((t) => (
+      <div className="ev-seg profile1__tabs" role="tablist" aria-label="Seções do perfil" data-tone="social">
+        {PROFILE_TABS.map((id) => (
           <button
-            key={t.id}
+            key={id}
             type="button"
+            role="tab"
+            aria-selected={tab === id}
+            className="ev-seg__item"
             onClick={() => {
+              if (tab === id) return;
               playTabSwitch();
-              setTab(t.id);
+              setTab(id);
             }}
-            className={`game-tab${tab === t.id ? ' game-tab--active' : ''}`}
           >
-            {t.label}
+            {TAB_LABELS[id]}
           </button>
         ))}
       </div>
 
-      {tab === 'corpo' && (
-        <form onSubmit={handleSave} className="glass-card profile-dados-form p-4">
-          <p className="profile-dados-hint">
-            Preenchido no cadastro — ajuste sempre que seu corpo ou seus objetivos mudarem.
-          </p>
-
-          <label className="onb-field">
-            <span className="onb-field__icon" aria-hidden>
-              <Cake size={16} />
-            </span>
-            <input
-              type="text"
-              inputMode="numeric"
-              value={idadeDraft}
-              onChange={(e) => setIdadeDraft(digitsOnly(e.target.value).slice(0, 3))}
-              placeholder="Idade"
-              maxLength={3}
-            />
-            <span className="onb-field__suffix">anos</span>
-          </label>
-
-          <div className="grid grid-cols-2 gap-3">
-            <label className="onb-field">
-              <span className="onb-field__icon" aria-hidden>
-                <Weight size={16} />
-              </span>
-              <input
-                type="text"
-                inputMode="decimal"
-                value={pesoDraft}
-                onChange={(e) => setPesoDraft(sanitizeDecimalInput(e.target.value))}
-                placeholder="72.5"
-                maxLength={5}
-              />
-              <span className="onb-field__suffix">kg</span>
-            </label>
-            <label className="onb-field">
-              <span className="onb-field__icon" aria-hidden>
-                <Ruler size={16} />
-              </span>
-              <input
-                type="text"
-                inputMode="numeric"
-                value={formatAlturaMask(alturaDraft)}
-                onChange={(e) => setAlturaDraft(digitsOnly(e.target.value).slice(0, 3))}
-                placeholder="1.75"
-                maxLength={4}
-              />
-              <span className="onb-field__suffix">m</span>
-            </label>
+      {tab === 'resumo' && (
+        <div className="profile1__panel" role="tabpanel" aria-label="Resumo">
+          <div className="profile1__tiles">
+            <Card tone="treino" variant="tinted" className="profile1__tile">
+              <Flame size={18} aria-hidden />
+              <strong>{weeks}</strong>
+              <span>semanas seguidas</span>
+              <small>Recorde: {bestWeeks}</small>
+            </Card>
+            <Card tone="rotina" variant="tinted" className="profile1__tile">
+              <CalendarCheck size={18} aria-hidden />
+              <strong>{stats?.dias_ativos_30 ?? '—'}</strong>
+              <span>dias ativos</span>
+              <small>Últimos 30 dias</small>
+            </Card>
+            <Card tone="alimentacao" variant="tinted" className="profile1__tile">
+              <Dumbbell size={18} aria-hidden />
+              <strong>{stats?.total_exercicios ?? '—'}</strong>
+              <span>exercícios</span>
+              <small>Desde o início</small>
+            </Card>
+            <Card tone="lilas" variant="tinted" className="profile1__tile">
+              <Timer size={18} aria-hidden />
+              <strong>{stats ? formatTrainingDuration(stats.total_segundos ?? stats.total_minutos * 60) : '—'}</strong>
+              <span>de treino</span>
+              <small>Tempo total</small>
+            </Card>
           </div>
-
-          {dadosImc != null && (
-            <div className={`profile-dados-imc ${imcFaixa(dadosImc).className}`}>
-              <Activity size={16} aria-hidden />
-              <span>
-                IMC <strong>{dadosImc}</strong> · {imcFaixa(dadosImc).label}
-              </span>
-            </div>
-          )}
-
-          <label className="profile-dados-select">
-            <span className="profile-dados-select__label">
-              <Dumbbell size={14} aria-hidden /> Nível
-            </span>
-            <select
-              value={nivelDraft}
-              onChange={(e) => setNivelDraft(e.target.value as NivelUsuario)}
-            >
-              {(['iniciante', 'intermediario', 'avancado'] as NivelUsuario[]).map((n) => (
-                <option key={n} value={n}>
-                  {NIVEL_LABELS[n]}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          {profile?.ab_training_profile_v2 ? (
-            <p className="profile-dados-select__hint">
-              O objetivo do treino vive no plano em{' '}
-              <Link to="/configuracoes" className="font-extrabold text-emerald-700 underline">
-                Configurações
-              </Link>
-              .
-            </p>
-          ) : (
-            <label className="profile-dados-select">
-              <span className="profile-dados-select__label">
-                <Target size={14} aria-hidden /> Objetivo
-              </span>
-              <select
-                value={objetivoDraft}
-                onChange={(e) => setObjetivoDraft(e.target.value as Objetivo)}
-              >
-                {(['definicao', 'resistencia', 'forca', 'manutencao'] as Objetivo[]).map((o) => (
-                  <option key={o} value={o}>
-                    {OBJETIVO_LABELS[o]}
-                  </option>
-                ))}
-              </select>
-              <p className="profile-dados-select__hint">{OBJETIVO_HINTS[objetivoDraft]}</p>
-            </label>
-          )}
-
-          <div className="game-profile-form__actions">
-            <GameButton
-              type="submit"
-              size="lg"
-              disabled={saving}
-              className="game-profile-save-btn w-full flex items-center justify-center gap-2"
-            >
-              <Save size={18} strokeWidth={2.5} aria-hidden />
-              {saving ? 'Salvando...' : 'Salvar perfil'}
-            </GameButton>
-          </div>
-        </form>
-      )}
-
-      {tab === 'evolucao' && stats && (
-        <>
-          <ProfileProgressPanel stats={stats} />
-          <section className="mt-1">
-            <EvolutionSparkline />
-          </section>
-          <section className="mt-1">
-            <PersonalRecordsPanel />
-          </section>
-        </>
-      )}
-
-      {tab === 'evolucao' && !stats && (
-        <div className="glass-card p-4 text-center text-sm font-bold text-stone-500">
-          Não foi possível carregar sua evolução. Tente recarregar a página.
+          <EvolutionSparkline />
+          <PersonalRecordsPanel />
         </div>
       )}
 
-      {tab === 'corpo' && (
-        <details className="glass-card p-4">
-          <summary className="cursor-pointer text-sm font-extrabold text-stone-800">
-            Definição
-          </summary>
-          <div className="mt-3">
-            <DefinitionSimulator profile={profile} stats={stats} onSaved={handleRefresh} />
-          </div>
-        </details>
+      {tab === 'amigos' && (
+        <div className="profile1__panel" role="tabpanel" aria-label="Amigos">
+          <FriendsPanel myTag={profile.tag} myId={profile.id} />
+        </div>
+      )}
+
+      {tab === 'conquistas' && (
+        <div className="profile1__panel" role="tabpanel" aria-label="Conquistas">
+          {!stats ? (
+            <Card className="profile1__empty">Não foi possível carregar suas conquistas agora.</Card>
+          ) : (
+            <>
+              <Card variant="tinted" tone="dourada" art="sparkles" className="profile1__ach-head">
+                <Trophy size={26} aria-hidden />
+                <div>
+                  <strong>{unlocked} de {achievements.length}</strong>
+                  <span>conquistas desbloqueadas</span>
+                </div>
+              </Card>
+              <div className="profile1__achievements">
+                {achievements.map((achievement, index) => (
+                  <AchievementCard key={achievement.id} achievement={achievement} index={index} />
+                ))}
+              </div>
+            </>
+          )}
+        </div>
       )}
     </div>
   );
