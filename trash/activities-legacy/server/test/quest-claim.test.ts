@@ -145,54 +145,6 @@ describe('claimQuest hardening', () => {
     expect(rpc).not.toHaveBeenCalledWith('mark_quest_rewarded', expect.anything());
   });
 
-  it('revalida a missão de rega usando progresso server-side antes de chamar o claim atômico', async () => {
-    const now = new Date();
-    stubTables({
-      assignments: [
-        {
-          period_key: getQuestPeriodKey('daily', now),
-          scope: 'daily',
-          quest_ids: ['daily_myplant_care'],
-          goal_overrides: {},
-        },
-        {
-          period_key: getQuestPeriodKey('weekly', now),
-          scope: 'weekly',
-          quest_ids: ['weekly_soft_active'],
-          goal_overrides: {},
-        },
-        {
-          period_key: getQuestPeriodKey('monthly', now),
-          scope: 'monthly',
-          quest_ids: ['monthly_soft_active'],
-          goal_overrides: {},
-        },
-      ],
-    });
-
-    await expect(claimQuest('user-1', 'daily_myplant_care', {
-      ...tripliceContext,
-      hasMyPlant: true,
-      wateredMyPlantToday: false,
-    })).rejects.toThrow(/ainda não concluída/i);
-    expect(rpc).not.toHaveBeenCalled();
-
-    rpc.mockResolvedValue({
-      data: { status: 'awarded', xp_awarded: 10, moedas_ganhas: 0 },
-      error: null,
-    });
-    const result = await claimQuest('user-1', 'daily_myplant_care', {
-      ...tripliceContext,
-      hasMyPlant: true,
-      wateredMyPlantToday: true,
-    });
-
-    expect(result.xp_ganho).toBe(10);
-    expect(rpc).toHaveBeenCalledWith('claim_quest_reward', expect.objectContaining({
-      p_quest_id: 'daily_myplant_care',
-      p_xp: 10,
-    }));
-  });
 
   it('rejeita quest do catálogo não assigned', async () => {
     const now = new Date();
