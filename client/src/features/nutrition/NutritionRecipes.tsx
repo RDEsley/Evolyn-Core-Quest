@@ -392,7 +392,7 @@ export function NutritionRecipes({
         labelledBy="nutrition-create-recipe-title"
         showCloseButton
       >
-        <h2 id="nutrition-create-recipe-title" className="text-base font-extrabold text-stone-800">
+        <h2 id="nutrition-create-recipe-title" className="ev-title-sm">
           Nova receita
         </h2>
         <label className="mt-3 block text-sm">

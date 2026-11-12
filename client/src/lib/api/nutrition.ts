@@ -1,4 +1,6 @@
 import { fetchJson } from './client';
+import { ApiError } from '@/lib/api-errors';
+import { enqueueOutbox } from '@/offline/outbox';
 import type {
   DayNutritionSummary,
   FoodLogRecord,
@@ -304,3 +306,34 @@ export function swapRecommendedMeal(body: { meal_type: MealType }): Promise<Nutr
     body: JSON.stringify(body),
   });
 }
+
+/**
+ * Registra uma refeição mesmo sem internet: se a rede falhar, o lote entra na fila offline
+ * com a mesma chave de idempotência e é enviado quando a conexão voltar.
+ */
+export async function logMealBatch(body: {
+  items: Array<{ food_id: string; quantity?: number; grams?: number }>;
+  meal_type: MealType;
+  day_key?: string;
+}): Promise<{ queued: boolean; logs: FoodLogRecord[] }> {
+  const idempotency_key =
+    typeof crypto !== 'undefined' && 'randomUUID' in crypto
+      ? crypto.randomUUID()
+      : `nutrition-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  try {
+    const result = await createFoodLogsBatch({ ...body, idempotency_key });
+    return { queued: false, logs: result.logs };
+  } catch (error) {
+    if (!(error instanceof ApiError) || (error.code !== 'NETWORK' && error.code !== 'TIMEOUT')) throw error;
+    await enqueueOutbox({
+      id: `food:${idempotency_key}`,
+      kind: NUTRITION_OUTBOX_KIND,
+      method: 'POST',
+      path: '/nutrition/logs/batch',
+      body: { ...body, idempotency_key },
+    });
+    return { queued: true, logs: [] };
+  }
+}
+
+export const NUTRITION_OUTBOX_KIND = 'nutrition.batch';

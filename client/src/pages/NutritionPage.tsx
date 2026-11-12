@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { GamePageHeader } from '@/components/ui/GamePageHeader';
 import { PageLoader } from '@/components/ui/PageLoader';
-import { SYSTEM_LOADING_STYLE } from '@/config/system-loading';
 import { GameTabs } from '@/components/ui/GameTabs';
 import { getGameTabId, getGameTabPanelId } from '@/lib/game-tab-ids';
 import { showGameToast } from '@/lib/game-toast';
@@ -29,10 +27,12 @@ import { NutritionRecipes } from '@/features/nutrition/NutritionRecipes';
 import { NutritionRecipeDetail } from '@/features/nutrition/NutritionRecipeDetail';
 import { NutritionProgress } from '@/features/nutrition/NutritionProgress';
 import { NutritionFoodPicker } from '@/features/nutrition/NutritionFoodPicker';
-import { NutritionSkeleton } from '@/features/nutrition/NutritionSkeleton';
 import { isMealTypeParam } from '@/features/nutrition/nutrition-utils';
 import { ChartNoAxesCombined, CookingPot, Utensils } from 'lucide-react';
 import { NUTRITION_GIFT_CLAIMED_EVENT } from '@/lib/daily-gift-ui';
+import { NUTRITION_OUTBOX_KIND } from '@/lib/api/nutrition';
+import { OUTBOX_DONE_EVENT, type OutboxDoneDetail } from '@/offline/outbox';
+import '@/styles/ev-nutrition.css';
 
 type TabId = 'hoje' | 'receitas' | 'progresso';
 
@@ -143,6 +143,16 @@ export function NutritionPage() {
     window.addEventListener(NUTRITION_GIFT_CLAIMED_EVENT, onNutritionGiftClaimed);
     return () => window.removeEventListener(NUTRITION_GIFT_CLAIMED_EVENT, onNutritionGiftClaimed);
   }, [reload]);
+
+  // Refeição registrada sem internet chegou ao servidor: atualiza o diário.
+  useEffect(() => {
+    const onOutboxDone = (event: Event) => {
+      const { entry } = (event as CustomEvent<OutboxDoneDetail>).detail;
+      if (entry.kind === NUTRITION_OUTBOX_KIND) void refreshCurrentDay();
+    };
+    window.addEventListener(OUTBOX_DONE_EVENT, onOutboxDone);
+    return () => window.removeEventListener(OUTBOX_DONE_EVENT, onOutboxDone);
+  }, [refreshCurrentDay]);
 
   useEffect(() => {
     return () => {
@@ -332,21 +342,12 @@ export function NutritionPage() {
     }
   };
 
-  if (initialLoading) {
-    if (SYSTEM_LOADING_STYLE !== 'legacy') return <PageLoader />;
-
-    return (
-      <div className="nutrition-page flex flex-col gap-4">
-        <GamePageHeader title="Alimentação" />
-        <NutritionSkeleton />
-      </div>
-    );
-  }
+  if (initialLoading) return <PageLoader />;
 
   if (!profile && profileLoadError) {
     return (
-      <div className="nutrition-page flex flex-col gap-4" role="alert">
-        <GamePageHeader title="Alimentação" />
+      <div className="ev nutrition-page nutrition1" data-tone="alimentacao" role="alert">
+        <header className="nutrition1__head"><h1 className="ev-title-xl">Alimentação</h1></header>
         <p>Não foi possível carregar seu perfil. Tente novamente.</p>
         <button type="button" onClick={() => void reload()} disabled={refreshing}>
           {refreshing ? 'Carregando…' : 'Tentar novamente'}
@@ -357,8 +358,8 @@ export function NutritionPage() {
 
   if (profile && dayLoadError && !day) {
     return (
-      <div className="nutrition-page flex flex-col gap-4" role="alert">
-        <GamePageHeader title="Alimentação" />
+      <div className="ev nutrition-page nutrition1" data-tone="alimentacao" role="alert">
+        <header className="nutrition1__head"><h1 className="ev-title-xl">Alimentação</h1></header>
         <p>Não foi possível carregar o diário de hoje. Seus registros não foram alterados.</p>
         <button type="button" onClick={() => void reload()} disabled={refreshing}>
           {refreshing ? 'Carregando…' : 'Tentar novamente'}
@@ -369,8 +370,8 @@ export function NutritionPage() {
 
   if (!setupComplete || wizardMode === 'first') {
     return (
-      <div className="nutrition-page flex flex-col gap-4">
-        <GamePageHeader title="Alimentação" />
+      <div className="ev nutrition-page nutrition1" data-tone="alimentacao">
+        <header className="nutrition1__head"><h1 className="ev-title-xl">Alimentação</h1></header>
         <p className="nutrition-setup-pending">
           Monte seu plano alimentar quando quiser — a navegação continua livre.
         </p>
@@ -398,23 +399,25 @@ export function NutritionPage() {
 
   return (
     <div
-      className="nutrition-page flex flex-col gap-4"
+      className="ev nutrition-page nutrition1"
+      data-tone="alimentacao"
       aria-busy={initialLoading || refreshing || undefined}
     >
-      <GamePageHeader title="Alimentação" />
+      <header className="nutrition1__head">
+        <h1 className="ev-title-xl">Alimentação</h1>
+      </header>
 
       <GameTabs
         id="nutrition"
         label="Áreas de alimentação"
-        className="nutrition-tabs"
-        buttonClassName=""
-        activeClassName="is-on"
+        className="ev-seg nutrition1__tabs"
+        buttonClassName="ev-seg__item"
         value={tab}
         onChange={(next) => selectTab(next as typeof tab)}
         items={[
-          { id: 'hoje', label: <><Utensils size={18} aria-hidden />Hoje</> },
-          { id: 'receitas', label: <><CookingPot size={18} aria-hidden />Receitas</> },
-          { id: 'progresso', label: <><ChartNoAxesCombined size={18} aria-hidden />Progresso</> },
+          { id: 'hoje', label: <><Utensils size={16} aria-hidden />Hoje</> },
+          { id: 'receitas', label: <><CookingPot size={16} aria-hidden />Receitas</> },
+          { id: 'progresso', label: <><ChartNoAxesCombined size={16} aria-hidden />Progresso</> },
         ]}
       />
 
@@ -427,7 +430,6 @@ export function NutritionPage() {
         </div>
       )}
 
-      {initialLoading && <NutritionSkeleton />}
 
       {!initialLoading && setupComplete && (
         <div
