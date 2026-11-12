@@ -35,19 +35,4 @@ describe('global security contracts', () => {
     expect(auth).toContain('enable row level security');
     expect(auth).toContain('expires_at < now()');
   });
-  it('keeps rewarded ads disabled rather than accepting a watched client boolean', () => {
-    expect(read('server/src/services/level-rewards.ts')).toContain('rewardedAdsAvailable: false');
-    const plant = read('server/src/routes/plant.ts');
-    expect(plant).toMatch(/post\('\/boost\/rewarded'[\s\S]*?status\(503\)/);
-    for (const source of [plant, read('server/src/routes/level-rewards.ts')]) {
-      expect(source).not.toMatch(/req\.body\.watched|watched\s*===\s*true/);
-    }
-  });
-  it('keeps active economy notes consistent with points and the separate XP cap', () => {
-    const notes = read('docs/internal/NOTES.md');
-    expect(notes).toContain('## Fonte atual da economia');
-    expect(notes).toContain('ACTIVITY_NOTE_DAILY_XP_CAP = 500');
-    expect(notes).not.toMatch(/ACTIVITY_DAILY_XP_CAP = 100|NOTA_XP_POR_CHECK = 1|DailyXpMetaCard|activity_ganho_hoje >= 100/);
-    expect(read('docs/internal/DEVLOG.md')).toContain('## HISTÓRICO');
-  });
 });

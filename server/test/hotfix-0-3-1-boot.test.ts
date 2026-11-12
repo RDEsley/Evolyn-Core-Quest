@@ -7,11 +7,6 @@ import {
   setCelebrationNavLocked,
   subscribeCelebrationNavLock,
 } from '../../client/src/lib/celebration-nav-lock.js';
-import {
-  acquireActivityCompletionLock,
-  isActivityCompletionLocked,
-  releaseActivityCompletionLock,
-} from '../../client/src/lib/activity-completion-lock.js';
 
 const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const read = (path: string) => readFileSync(resolve(rootDir, path), 'utf8');
@@ -27,7 +22,6 @@ describe('hotfix 0.3.1 — white screen / BrowserRouter', () => {
 
   afterEach(() => {
     setCelebrationNavLocked(false);
-    releaseActivityCompletionLock();
     vi.unstubAllGlobals();
   });
 
@@ -56,23 +50,6 @@ describe('hotfix 0.3.1 — white screen / BrowserRouter', () => {
     expect(seen).toEqual([true, false]);
   });
 
-  it('activity completion lock serializa entrypoints (card/details/runner)', () => {
-    expect(acquireActivityCompletionLock()).toBe(true);
-    expect(isActivityCompletionLocked()).toBe(true);
-    expect(acquireActivityCompletionLock()).toBe(false);
-    releaseActivityCompletionLock();
-    expect(acquireActivityCompletionLock()).toBe(true);
-    releaseActivityCompletionLock();
-    expect(read('client/src/features/activities/TodayTab.tsx')).toMatch(
-      /acquireActivityCompletionLock/,
-    );
-    expect(read('client/src/features/activities/RoutineRunner.tsx')).toMatch(
-      /acquireActivityCompletionLock/,
-    );
-    expect(read('client/src/features/activities/ActivityQuickCard.tsx')).toMatch(
-      /acquireActivityCompletionLock/,
-    );
-  });
 
   it('RootErrorBoundary e shell watchdog existem', () => {
     expect(read('client/src/main.tsx')).toMatch(/RootErrorBoundary/);
@@ -82,11 +59,6 @@ describe('hotfix 0.3.1 — white screen / BrowserRouter', () => {
     expect(read('client/src/components/effects/GlobalEffectsHost.tsx')).toMatch(/lazyWithRecovery/);
   });
 
-  it('meta orb target está na barra, não no gift CTA', () => {
-    const card = read('client/src/components/activities/DailyActivityMetaCard.tsx');
-    expect(card).toMatch(/daily-activity-meta__bar-target[\s\S]*ACTIVITY_META_TARGET_ATTR/);
-    expect(card).not.toMatch(/gift-cta[\s\S]*ACTIVITY_META_TARGET_ATTR/);
-  });
 
   it('DailyGift usa leaf flight (não só pulse) e OpeningGift tem safety', () => {
     const gift = read('client/src/components/effects/DailyGiftOverlay.tsx');

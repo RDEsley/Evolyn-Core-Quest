@@ -1,0 +1,6 @@
+/* Alimentação 1.0: casca da página. As cores dos componentes vêm dos tokens --nutrition-* (nutrition.css). */
+
+.nutrition1 { display: flex; flex-direction: column; gap: 0.9rem; padding-bottom: 1rem; background: none; }
+.nutrition1::before, .nutrition1::after { display: none; }
+.nutrition1__head { display: flex; align-items: center; justify-content: space-between; }
+.nutrition1__tabs .ev-seg__item { font-size: 0.88rem; padding: 0 0.35rem; }

@@ -1,5 +1,8 @@
 /** Abre o overlay de celebração de presente (GlobalEffectsHost). */
-export type EvolynGiftSource = 'daily_goal' | 'nutrition_day';
+export type EvolynGiftSource = 'daily_goal' | 'nutrition_day' | 'goal:rotina' | 'goal:treino' | 'goal:alimentacao';
+
+/** Disparado quando um presente de meta do dia (1.0) foi aberto. */
+export const DAILY_GOAL_CLAIMED_EVENT = 'evolyn:daily-goal-claimed';
 
 export type GiftOpenDetail = { source: EvolynGiftSource; requestId: string };
 

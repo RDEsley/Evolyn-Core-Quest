@@ -7,132 +7,96 @@ Este guia apresenta as principais áreas do Evolyn. Como o aplicativo está em d
 ## Primeiros passos
 
 1. Crie sua conta em **Começar agora** ou entre com **Já tenho uma conta**.
-2. Aceite os termos de uso e conclua a apresentação inicial.
-3. Abra **Treino** para configurar intensidade, dias, som e descanso entre séries.
-4. Ajuste o plano depois em **Opções** sempre que sua rotina mudar.
+2. Aceite os termos de uso.
+3. Em **Monte sua rotina**, escolha um modelo (Trabalho 9h–18h, Estudante, Home office) ou comece em branco.
+4. Ative os avisos para receber cada bloco na hora certa.
+5. O tutorial mostra o resto. Para rever, use **Configurações → Ver tutorial novamente**.
 
 ---
 
 ## Telas principais
 
+O menu de baixo tem **Início, Rotina, Treino, Alimentação e Perfil**.
+
 | Tela | Para que serve |
 | --- | --- |
-| **Início** | Resumo do dia, progresso, XP, streak e conquistas recentes |
-| **Atividades** | Rotina do dia, check em um toque, rotinas, insights e notas rápidas |
-| **Treino** | Escolher exercícios, configurar a fila, salvar treinos e iniciar sessões |
-| **MyPlant** | Experiência de evolução em desenvolvimento |
-| **Biblioteca** | Catálogo de exercícios e desbloqueios |
-| **Player** | Execução guiada do treino, com séries, timer e descanso |
-| **Conquistas** | Metas, progresso e recompensas desbloqueadas |
-| **Ranking** | Comparação por XP, Folhas e dias seguidos |
-| **Perfil** | Dados, estatísticas e personalização |
-| **Opções** | Plano de treino, áudio, notificações, códigos e conta |
+| **Início** | O que fazer agora, colheita do dia, metas com presente, sua semana e missões |
+| **Rotina** | Seus blocos da semana em Agenda, Semana ou Quadro, e todos os avisos |
+| **Treino** | Treino de hoje, seus treinos salvos e a biblioteca de exercícios |
+| **Alimentação** | Plano do dia, registro de refeições, receitas e progresso |
+| **Perfil** | Resumo, amigos e conquistas |
+| **Configurações** | Avisos, meta da semana, Folgas, códigos, seus dados, áudio e "Como funciona" |
 
-A navegação principal é organizada em **Início, Atividades, Treino, MyPlant e Perfil**. Durante o Player, a interface prioriza a execução do treino.
+---
+
+## Rotina
+
+- Toque em **+ Bloco** e dê um nome. O Evolyn sugere ícone, cor e duração.
+- **Tarefa** tem ✓ e rende XP. **Só aviso** apenas lembra (ex.: "Trabalho", "Acabou o expediente").
+- Escolha horário, duração, dias da semana ou uma data única.
+- O aviso pode tocar na hora, alguns minutos antes, no fim e lembrar de novo se a tarefa não foi feita.
+- Na aba **Avisos** ficam os avisos da rotina e os fixos de treino e refeições.
+- Em **Modo foco**, um cronômetro acompanha o bloco e conclui sozinho ao terminar.
+
+Sem internet, você continua criando, editando e concluindo blocos. Tudo é enviado quando a conexão volta.
 
 ---
 
 ## Treino
 
-### Treino sugerido
+- O cartão **Treino de hoje** traz a sessão do seu plano. Toque em **Começar treino**.
+- **Trocar treino** sorteia outra variação compatível; **Criar treino** monta uma fila sua.
+- Na **Biblioteca**, escolha exercícios e adicione ao treino.
+- O Player mostra a demonstração, o cronômetro ou as repetições e o descanso, sem rolar a tela.
+- Sessões interrompidas podem ser retomadas.
 
-O Evolyn pode montar sugestões de treino considerando plano, intensidade, agenda, descanso, preferências, restrições e histórico.
-
-### Montar seu próprio treino
-
-- Abra a **Biblioteca** e escolha os exercícios.
-- Organize a fila conforme preferir.
-- Configure séries, repetições, duração e descanso quando disponível.
-- Use demonstrações para conferir a execução.
-- Salve rotinas que deseja reutilizar.
-
-Exercícios fixados podem ser mantidos nas recomendações sem substituir automaticamente o restante da fila.
-
-### Durante o treino
-
-- Siga os exercícios e séries exibidos no Player.
-- Exercícios por tempo usam cronômetro; outros usam repetições.
-- Exercícios unilaterais podem indicar o lado atual visualmente e por áudio.
-- Sessões interrompidas podem ser recuperadas quando o recurso estiver disponível no dispositivo.
-- Ao finalizar, o progresso e as recompensas aplicáveis são registrados.
+O plano (intensidade, dias e descanso) é ajustado em **Configurações → Plano de Core**.
 
 ---
 
-## XP e constância
+## Alimentação
 
-O XP representa progresso dentro do Evolyn e pode ser obtido por treinos, atividades e outras ações elegíveis.
-
-O aplicativo também acompanha **streak**, conquistas e evolução de nível. Alguns sistemas possuem limites ou regras diárias para manter a progressão equilibrada.
-
----
-
-## Folhas e Folhas douradas
-
-- **Folhas** são a moeda principal de progressão usada em recursos compatíveis.
-- **Folhas douradas** são um recurso separado relacionado à evolução futura do MyPlant.
-
-As formas de obtenção e uso podem evoluir conforme novos recursos forem lançados.
+- Siga o **Plano do dia** ou registre do seu jeito.
+- Toque num alimento para trocar ou ajustar a porção.
+- Registrar as refeições planejadas cumpre a meta de alimentação do dia.
+- O lembrete de peso só aparece se você ativar.
 
 ---
 
-## Atividades e organização
+## XP, Folhas e sequência
 
-A área **Atividades** é a rotina do dia: Hoje, Rotinas e Insights.
+- **XP:** cada bloco concluído rende XP (mais um pouco se for no horário), o primeiro treino do dia também, e um dia perfeito na rotina dá bônus. O nível vai até o 100.
+- **Colheita:** todo dia há uma colheita de Folhas no Início, às vezes com Folhas douradas. Ela espera até 3 dias.
+- **Metas do dia:** rotina, treino e alimentação. Cada meta cumprida abre um presente.
+- **Missões:** diárias, semanais e mensais. Elas se completam e pagam sozinhas.
+- **Sequência:** a semana conta quando você fica ativo na quantidade de dias da sua meta (3 por padrão, ajustável em Configurações). Uma **Folga** protege uma semana difícil; dá para guardar até 2.
+- **Folhas:** use em molduras, títulos, efeitos e Folgas.
 
-- Toque no check para registrar uma atividade (detalhes são opcionais).
-- Modelos de Mente, Corpo e Vida ajudam a começar; nada é imposto.
-- Rotinas agrupam atividades na ordem que você quiser.
-- Lembretes livres continuam no sino da página; lembretes de atividade saem da própria atividade.
-- A nota rápida (Bloco de Notas) fica à parte da rotina.
-
-Qualquer ação válida — treino, atividade ou rotina — garante o **Dia Ativo** e sustenta a sequência. Concluir atividades não marca o treino do dia como feito.
+Os detalhes estão em **Configurações → Como funciona**.
 
 ---
 
-## Perfil e personalização
+## Perfil e amigos
 
-No Perfil, **Evolução** mostra nível, XP, sequência e dias ativos. **Corpo** guarda idade, peso, altura e a Definição em um detalhe. O objetivo do treino, quando existe o plano V2, é editado em Configurações.
+- **Resumo:** semanas seguidas, dias ativos, exercícios, tempo de treino, últimos 7 dias e recordes.
+- **Amigos:** busque pelo nome ou pela #tag, aceite pedidos e convide alguém. A lista mostra quem está há mais semanas seguidas.
+- **Conquistas:** todas as conquistas e quais você já tem.
 
-- foto;
-- bordas;
-- banners;
-- títulos;
-- efeitos;
-- sons e outras personalizações compatíveis.
+Toque na sua foto para trocar foto, nome, moldura, título e efeito.
 
-Parte dos itens pode ser liberada por conquistas, códigos, eventos ou progressão.
+---
+
+## Códigos
+
+Em **Configurações → Códigos**, digite um código de campanha para receber a recompensa. Cada conta usa cada código uma vez.
 
 ---
 
 ## Instalar no celular
 
-No **Perfil**, use a opção de instalar o aplicativo quando disponível.
+No **Perfil**, menu **⋯ → Instalar aplicativo**, quando o navegador permitir. No Safari do iPhone/iPad, use **Compartilhar → Adicionar à Tela de Início**.
 
-Em navegadores compatíveis, confirme o prompt de instalação. No Safari do iPhone/iPad, use **Compartilhar → Adicionar à Tela de Início** quando necessário.
-
-O Evolyn também possui projetos nativos Android e iOS via Capacitor.
-
----
-
-## Ranking
-
-O Ranking permite comparar progresso em diferentes critérios, como:
-
-- XP;
-- dias seguidos;
-- Folhas.
-
-Podem existir visões semanais, globais e entre amigos. O ranking é competitivo e não precisa conceder recompensas por posição.
-
----
-
-## Dicas para manter constância
-
-- Ajuste o plano de treino quando sua rotina mudar.
-- Use Atividades para registrar um passo mesmo em dia sem treino.
-- Acompanhe o histórico para visualizar sua frequência.
-- Busque conquistas gradualmente em vez de tentar completar tudo de uma vez.
-- Configure lembretes apenas nos horários em que realmente pretende agir.
+O Evolyn também possui projetos nativos Android e iOS via Capacitor. No Android nativo, permita **alarmes exatos** para os avisos tocarem na hora certa.
 
 ---
 
@@ -140,11 +104,11 @@ Podem existir visões semanais, globais e entre amigos. O ranking é competitivo
 
 | Situação | O que verificar |
 | --- | --- |
-| Progresso não apareceu | Confira conexão e se a ação atendia aos critérios de recompensa |
-| XP parou de subir | Pode existir limite diário para determinadas fontes de XP |
-| Sessão não foi recuperada | Verifique se havia uma sessão ativa salva e se o dispositivo manteve os dados locais |
+| Aparece "Sem internet" | O que você fez fica guardado e é enviado quando a conexão volta |
+| Aviso chegou atrasado | No Android, permita alarmes exatos; no navegador, o aviso depende de internet |
+| Sessão de treino não foi recuperada | Verifique se havia uma sessão ativa salva neste aparelho |
 | Item continua bloqueado | Confira o requisito exibido no aplicativo |
-| Dados não salvaram | Confirme conexão e se você está usando uma conta logada |
+| Código não funcionou | Confira a grafia, a validade e se você já usou esse código |
 
 ---
 

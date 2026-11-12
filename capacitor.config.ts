@@ -4,17 +4,17 @@ const config: CapacitorConfig = {
   appId: 'com.fateeight.evolyn',
   appName: 'Evolyn',
   webDir: 'client/dist',
-  backgroundColor: '#f4faf7',
-  android: { backgroundColor: '#f4faf7', allowMixedContent: false },
-  ios: { backgroundColor: '#f4faf7', contentInset: 'automatic' },
+  backgroundColor: '#2d3166',
+  android: { backgroundColor: '#2d3166', allowMixedContent: false },
+  ios: { backgroundColor: '#2d3166', contentInset: 'automatic' },
   plugins: {
     SplashScreen: {
       launchAutoHide: false,
-      backgroundColor: '#f4faf7',
+      backgroundColor: '#2d3166',
       showSpinner: false,
     },
-    StatusBar: { style: 'DARK', backgroundColor: '#f4faf7', overlaysWebView: false },
-    Keyboard: { resize: 'native', style: 'LIGHT' },
+    StatusBar: { style: 'DARK', backgroundColor: '#2d3166', overlaysWebView: false },
+    Keyboard: { resize: 'native', style: 'DARK' },
     LocalNotifications: { iconColor: '#0A9875' },
   },
 };

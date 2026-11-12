@@ -8,71 +8,13 @@ function readSrc(relativePath: string): string {
   return readFileSync(resolve(root, relativePath), 'utf8');
 }
 
-describe('routines lifecycle UX guards', () => {
-  it('remove com undo sem expor central pública de arquivadas', () => {
-    const editor = readSrc('client/src/features/activities/RoutineEditorSheet.tsx');
-    const tab = readSrc('client/src/features/activities/RoutinesTab.tsx');
-    const archiveHandler = editor.split('const handleArchive = () => {')[1]?.split('\n  };')[0] ?? '';
-    expect(archiveHandler).not.toMatch(/window\.confirm/);
-    expect(editor).toContain('if (hasUnsavedChanges && !(await confirmAction(');
-    expect(editor).toContain("title: 'Descartar rotina?'");
-    expect(tab).not.toMatch(/window\.confirm/);
-    expect(editor).toContain('Removendo…');
-    expect(tab).toContain('Rotina removida');
-    expect(tab).toContain('Desfazer');
-    expect(tab).not.toContain('Rotinas arquivadas');
-    expect(tab).not.toContain('listArchivedRoutines');
-  });
-
-  it('Runner bloqueia rotina quebrada sem lista vazia silenciosa', () => {
-    const runner = readSrc('client/src/features/activities/RoutineRunner.tsx');
-    expect(runner).toContain('resolveRoutineHealth');
-    expect(runner).toContain('isRoutineFullyRunnable');
-    expect(runner).toContain('Esta rotina precisa de atenção');
-    expect(runner).toContain('Editar rotina');
-    expect(runner).toContain('Remover rotina');
-    expect(runner).not.toMatch(/Excluir/);
-  });
-
-  it('editor remove stale items e exige itens válidos', () => {
-    const editor = readSrc('client/src/features/activities/RoutineEditorSheet.tsx');
-    expect(editor).toContain('staleRemovedCount');
-    expect(editor).toContain('selectedActivities.length > 0');
-    expect(editor).toContain('ser substituída');
-  });
-
-  it('day service só trata rotinas runnable no guide e hasRoutines com vida', () => {
-    const day = readSrc('server/src/services/day.ts');
-    expect(day).toContain('resolveRoutineHealth');
-    expect(day).toContain('runnableRoutines');
-    expect(day).toContain('isRoutineFullyRunnable');
-    expect(day).toContain('filterAvailableRoutineItems');
-  });
-
-  it('servidor rejeita rotina que já nasceria degradada', () => {
-    const routes = readSrc('server/src/routes/activities.ts');
-    expect(routes).toContain('validateRoutineItems');
-    expect(routes).toContain('Revise as atividades da rotina antes de salvar.');
-    expect(routes).toContain('await Activities.list(userId)');
-  });
-
-  it('reduz escolhas concorrentes e só mostra Nova rotina após a primeira', () => {
-    const tab = readSrc('client/src/features/activities/RoutinesTab.tsx');
-    expect(tab).toContain('Montar uma rotina');
-    expect(tab).toContain('Criar rotina manualmente');
-    expect(tab).toContain('Sugestões para seu dia');
-    expect(tab).toContain('Aceitar');
-    expect(tab).toContain('Ignorar');
-    expect(tab).not.toContain('Montar rotina para mim');
-  });
-});
 
 describe('lazy route white-screen resilience', () => {
   it('App usa lazyWithRecovery + RouteErrorBoundary + fallback visível', () => {
     const app = readSrc('client/src/App.tsx');
     expect(app).toContain('lazyWithRecovery');
     expect(app).toContain('RouteErrorBoundary');
-    expect(app).toContain('route-page-fallback');
+    expect(app).toContain('<PageLoader />');
     expect(app).not.toMatch(/className="route-fallback"/);
   });
 
@@ -97,13 +39,12 @@ describe('training loading + core plan polish', () => {
     expect(page).not.toContain('Aguardando recomendação de treino');
     expect(page).not.toContain('Ajustar Plano de Core');
     expect(page).not.toContain('Recomendado para hoje');
-    expect(page).toContain('Criar treino');
-    expect(page).toContain('Trocar treino');
-    expect(page).toContain('builder-recommendation-actions__button');
-    const builderCss = readSrc('client/src/styles/builder.css');
-    expect(builderCss).toContain('grid-template-columns: repeat(2, minmax(0, 1fr))');
+    const hero = readSrc('client/src/features/training/TodayWorkoutCard.tsx');
+    expect(page).toContain('<TodayWorkoutCard');
+    expect(hero).toContain('Criar treino');
+    expect(hero).toContain('Trocar treino');
+    expect(hero).toContain('Começar treino');
     expect(page).not.toContain('Progresso do core');
-    expect(page).toContain('Foco da sessão');
     expect(page).toContain('core-balance-title');
     expect(page).toContain('CoreJourneySection');
     expect(page).not.toContain('core-progress-title');

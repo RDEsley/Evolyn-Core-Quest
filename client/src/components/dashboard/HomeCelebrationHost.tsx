@@ -367,7 +367,7 @@ function FrozenOverlay({ event, reduceMotion, onDismiss }: FrozenOverlayProps) {
           </span>
         </div>
 
-        <p className="streak-home-card__kicker streak-home-card__kicker--ice">Frozen Streak</p>
+        <p className="streak-home-card__kicker streak-home-card__kicker--ice">Folga</p>
         <p className="streak-home-card__count streak-home-card__count--ice">
           {event.preserved_streak}
         </p>

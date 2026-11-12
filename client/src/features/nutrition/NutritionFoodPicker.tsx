@@ -5,12 +5,11 @@ import { AppSurface } from '@/components/ui/AppSurface';
 import { showGameToast } from '@/lib/game-toast';
 import { getErrorMessage } from '@/lib/api-errors';
 import {
-  createFoodLog,
-  createFoodLogsBatch,
   getFoodComponents,
   listFavoriteFoods,
   listFrequentFoods,
   listRecentFoods,
+  logMealBatch,
   searchFoods,
   setFoodFavorite,
 } from '@/lib/api/nutrition';
@@ -219,7 +218,7 @@ export function NutritionFoodPicker({
       for (const line of basket) {
         writeLastQty(line.food.id, line.quantity);
       }
-      await createFoodLogsBatch({
+      const { queued } = await logMealBatch({
         meal_type: mealType,
         day_key: dayKey,
         items: basket.map((line) => ({
@@ -229,8 +228,10 @@ export function NutritionFoodPicker({
       });
       const count = basket.length;
       showGameToast(
-        count === 1 ? 'Alimento registrado.' : `${count} alimentos registrados.`,
-        { variant: 'success' },
+        queued
+          ? 'Sem internet: refeição guardada. Ela é enviada quando a conexão voltar.'
+          : count === 1 ? 'Alimento registrado.' : `${count} alimentos registrados.`,
+        { variant: queued ? 'info' : 'success' },
       );
       finishLogged();
     } catch (error) {
@@ -245,14 +246,16 @@ export function NutritionFoodPicker({
     quickBusyRef.current.add(food.id);
     setQuickBusyIds((ids) => new Set(ids).add(food.id));
     try {
-      await createFoodLog({
-        food_id: food.id,
+      const { queued } = await logMealBatch({
         meal_type: mealType,
-        quantity: readLastQty(food.id),
         day_key: dayKey,
+        items: [{ food_id: food.id, quantity: readLastQty(food.id) }],
       });
       writeLastQty(food.id, readLastQty(food.id));
-      showGameToast(`${food.name} registrado.`, { variant: 'success' });
+      showGameToast(
+        queued ? `Sem internet: ${food.name} guardado para enviar depois.` : `${food.name} registrado.`,
+        { variant: queued ? 'info' : 'success' },
+      );
       finishLogged();
     } catch (error) {
       showGameToast(getErrorMessage(error, 'Não foi possível registrar.'), { variant: 'error' });
@@ -372,7 +375,7 @@ export function NutritionFoodPicker({
         labelledBy="nutrition-food-picker-title"
         showCloseButton
       >
-        <h2 id="nutrition-food-picker-title" className="text-base font-extrabold text-stone-800">
+        <h2 id="nutrition-food-picker-title" className="ev-title-sm">
           Adicionar alimento
         </h2>
         <p className="nutrition-picker-caption mt-1">

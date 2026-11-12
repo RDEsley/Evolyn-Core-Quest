@@ -1,24 +1,19 @@
 import type { AppNotification } from '@/lib/api/notifications';
 import type { DashboardStats } from '@/types';
-import {
-  formatCountdown,
-  getTodaySaoPaulo,
-  secondsUntilSaoPauloMidnight,
-} from '@shared/utils/timezone';
+import { getSaoPauloWeekday, getTodaySaoPaulo } from '@shared/utils/timezone';
 
 /**
  * Avisos gerados no client a partir do estado atual (não persistem no server):
- * lembrete de treino, sequência perto de expirar e estoque de Frozen Streak.
+ * hoje, só o lembrete de treino nos dias do plano.
  * IDs são estáveis por dia — dispensar um aviso o silencia até o dia virar.
  */
 const DISMISS_KEY = 'abdoria_local_notices_dismissed';
 const SEEN_KEY = 'evolyn_local_notices_seen';
-const RESET_WINDOW_SECONDS = 5 * 3600;
 
 interface LocalNoticeOptions {
-  frozenAutoUse?: boolean;
+  /** Dias da semana do plano de treino (0 = domingo). */
+  trainingDays?: number[];
   now?: Date;
-  secondsLeft?: number;
 }
 
 function dismissedSet(): Set<string> {
@@ -76,79 +71,16 @@ export function buildLocalNotices(
   const nowDate = options.now ?? new Date();
   const today = getTodaySaoPaulo(nowDate);
   const now = nowDate.toISOString();
-  const seconds = options.secondsLeft ?? secondsUntilSaoPauloMidnight(nowDate);
-  const frozenAutoUse = options.frozenAutoUse ?? true;
   const notices: AppNotification[] = [];
 
-  // Aviso de expiração olha `sequencia_garantida_hoje` (treino OU Atividade),
-  // não `treino_hoje`: quem sustentou o dia só com Atividades já está seguro e
-  // não pode receber alerta de que a sequência vai zerar.
-  const sequenciaGarantida = stats.sequencia_garantida_hoje ?? stats.treino_hoje;
-
-  if (!sequenciaGarantida && stats.streak_atual > 0 && seconds <= RESET_WINDOW_SECONDS) {
-    if (stats.frozen_streak_count > 0 && frozenAutoUse) {
-      notices.push({
-        id: `local-frozen-uso-${today}`,
-        tipo: 'streak_frozen',
-        titulo: 'Frozen Streak de prontidão',
-        corpo: `Faltam ${formatCountdown(seconds)} pro dia virar. Se nenhuma ação for registrada, 1 Frozen Streak será usado pra congelar sua sequência de ${stats.streak_atual} dia(s).`,
-        payload: {},
-        lida_em: null,
-        criada_em: now,
-      });
-    } else if (stats.frozen_streak_count > 0) {
-      notices.push({
-        id: `local-frozen-auto-off-${today}`,
-        tipo: 'streak_reset',
-        titulo: 'Uso automático do Frozen Streak está desligado',
-        corpo: `Faltam ${formatCountdown(seconds)} pro dia virar. Ative o uso automático no Inventário ou treine para manter sua sequência de ${stats.streak_atual} dia(s).`,
-        payload: {},
-        lida_em: null,
-        criada_em: now,
-      });
-    } else {
-      notices.push({
-        id: `local-reset-${today}`,
-        tipo: 'streak_reset',
-        titulo: `Sua sequência expira em ${formatCountdown(seconds)}!`,
-        corpo: `Sem Frozen Streak no inventário: treine ou complete uma Atividade pra não perder ${stats.streak_atual} dia(s) de sequência.`,
-        payload: {},
-        lida_em: null,
-        criada_em: now,
-      });
-    }
-  } else if (!stats.treino_hoje) {
+  // Só nos dias do plano de treino; a sequência é semanal e não expira à meia-noite.
+  const trainingDay = options.trainingDays?.includes(getSaoPauloWeekday(nowDate)) ?? false;
+  if (trainingDay && !stats.treino_hoje) {
     notices.push({
       id: `local-lembrete-${today}`,
       tipo: 'lembrete_treino',
-      titulo: 'Seu treino de hoje espera por você',
-      // Com o dia já garantido por Atividades, prometer "manter a sequência
-      // viva" seria mentira — o convite aqui é pelo XP do treino.
-      corpo: sequenciaGarantida
-        ? 'Sua sequência de hoje já está garantida. O treino ainda rende o XP do dia.'
-        : 'Alguns minutos bastam pra manter a sequência viva e garantir o XP do dia.',
-      payload: {},
-      lida_em: now,
-      criada_em: now,
-    });
-  }
-
-  if (stats.frozen_streak_count === 1) {
-    notices.push({
-      id: `local-frozen-ultimo-${today}`,
-      tipo: 'frozen_baixo',
-      titulo: 'Último Frozen Streak no inventário',
-      corpo: 'Depois dele, um dia sem treino ou atividade pode zerar a sequência.',
-      payload: {},
-      lida_em: now,
-      criada_em: now,
-    });
-  } else if (stats.frozen_streak_count === 0 && stats.streak_atual >= 3) {
-    notices.push({
-      id: `local-frozen-zero-${today}`,
-      tipo: 'frozen_baixo',
-      titulo: 'Sequência desprotegida',
-      corpo: `Seus ${stats.streak_atual} dias de sequência estão sem Frozen Streak de reserva.`,
+      titulo: 'Hoje é dia de treino',
+      corpo: 'Seu treino de hoje está pronto em Treino. Alguns minutos já contam para a semana.',
       payload: {},
       lida_em: now,
       criada_em: now,

@@ -28,9 +28,9 @@
 
 O **Evolyn** é um aplicativo mobile-first de evolução pessoal gamificada.
 
-A proposta é reunir em uma única experiência recursos para manter constância em treinos, atividades e organização pessoal, transformando progresso real em **XP, streaks, conquistas, Folhas e evolução de perfil**.
+A proposta é simples: você monta sua rotina uma vez e o Evolyn avisa na hora certa. Treino e alimentação ficam no mesmo lugar, e o progresso real vira **XP, sequência de semanas, conquistas e Folhas**.
 
-O projeto combina uma interface inspirada em jogos com ferramentas práticas para o dia a dia, sem depender da camada de gamificação para continuar sendo útil.
+O projeto combina uma interface colorida, inspirada em jogos, com ferramentas práticas para o dia a dia, e continua útil mesmo sem a camada de gamificação. Funciona offline: o que você faz sem internet é guardado e enviado depois.
 
 > 🩺 O Evolyn possui finalidade educacional, organizacional e de entretenimento. Recursos de treino não substituem acompanhamento de profissionais de saúde ou educação física.
 
@@ -38,48 +38,39 @@ O projeto combina uma interface inspirada em jogos com ferramentas práticas par
 
 ## ✨ Principais funcionalidades
 
+### 🗓️ Rotina e avisos
+
+- Blocos semanais com horário, duração e dias (ou data única)
+- Visões Agenda, Semana e Quadro
+- Avisos na hora exata, antes do bloco ou no fim, e concluir pela notificação
+- Modo foco com cronômetro do bloco
+- Modelos prontos no primeiro acesso (trabalho, estudante, home office)
+
 ### 💪 Treinos
 
-- Biblioteca de exercícios com foco em movimentos de peso corporal
-- Treinos sugeridos por intensidade e preferências
-- Criação e salvamento de rotinas personalizadas
-- Fila de treino reorganizável
-- Séries, repetições, duração e descanso configuráveis
-- Player guiado para exercícios por tempo ou repetições
-- Recuperação de sessão interrompida
-- Histórico e acompanhamento de progresso
-- Favoritos, exercícios fixados e restrições de recomendação
+- Treino de hoje montado a partir do seu plano de core
+- Criação e salvamento de treinos personalizados e biblioteca de exercícios
+- Player guiado sem rolagem, por tempo ou repetições
+- Recuperação de sessão interrompida, histórico e recordes
 
-### ✅ Atividades e organização
+### 🥗 Alimentação
 
-- Atividades com check em um toque, rotinas e biblioteca de modelos (Mente, Corpo, Vida)
-- Dia Ativo: qualquer ação válida sustenta a sequência
-- Nota rápida (Bloco de Notas) separada da rotina
-- Insights de consistência quando houver dados suficientes
-- Lembretes livres e lembretes derivados da própria atividade
+- Plano do dia, registro rápido de refeições e receitas
+- Progresso e lembrete de peso opcional
 
 ### 🎮 Progressão
 
-- XP e evolução de nível
-- Streak de constância
-- Conquistas e recompensas
-- Folhas como moeda de progressão
-- Folhas douradas ligadas à evolução futura do MyPlant
-- Perfil e personalizações desbloqueáveis
+- XP e nível (até o 100)
+- Sequência de semanas com meta de dias ativos e Folga para semanas difíceis
+- Colheita diária de Folhas, metas do dia com presentes e missões automáticas
+- Conquistas, molduras, títulos e efeitos
 
-### 🏆 Ranking e comunidade
+### 👥 Amigos
 
-- Ranking semanal e global
-- Comparação por XP, Folhas e dias seguidos
-- Ranking entre amigos
-- Perfis públicos e estatísticas de progresso
-
-### 🌱 MyPlant
-
-O **MyPlant** é um jardim persistente: regue sua planta, acompanhe a evolução visual de 30 dias e colete Folhas produzidas ao longo do tempo. A experiência respeita a constância sem punir pausas — a planta nunca morre nem regride.
+- Busca por nome ou #tag, pedidos e convite
+- Amigos ordenados pelas semanas seguidas e perfis públicos
 
 ---
-
 ## 🧩 Tecnologias
 
 <div align="center">
@@ -277,8 +268,8 @@ Produção:
 
 O Evolyn está em desenvolvimento ativo. Entre os focos atuais estão:
 
-- evolução do MyPlant;
-- melhorias na experiência de atividades e organização;
+- Google Agenda a partir dos blocos da rotina;
+- convites por QR e incentivos entre amigos;
 - expansão de conquistas e personalizações;
 - refinamento dos sistemas sociais e de ranking;
 - melhoria contínua da experiência mobile e dos apps nativos.

@@ -806,7 +806,7 @@
   font-size: 0.68rem;
   font-weight: 800;
   line-height: 1.3;
-  color: #44403c;
+  color: var(--ev-ink);
   letter-spacing: 0.02em;
 }
 
@@ -825,11 +825,10 @@
   font-size: 0.82rem;
   font-weight: 600;
   padding: 0.7rem 0.75rem;
-  background: rgba(255, 255, 255, 0.92);
+  background: color-mix(in srgb, var(--ev-surface-1) 92%, transparent);
   border: 2px solid var(--game-ink, #1c1917);
   box-shadow: 0 1px 2px rgba(28, 25, 23, 0.1);
-  transition:
-    border-color 0.15s,
+  transition: border-color 0.15s,
     background 0.15s,
     box-shadow 0.15s,
     transform 0.15s;
@@ -837,16 +836,15 @@
 
 .game-auth-field__input.game-input:focus {
   border-color: #10b981;
-  background: #fff;
+  background: var(--ev-surface-1);
   transform: translate(-1px, -1px);
-  box-shadow:
-    2px 2px 0 #10b981,
+  box-shadow: 2px 2px 0 #10b981,
     0 0 0 3px rgba(16, 185, 129, 0.15);
 }
 
 .game-auth-field__input.game-input::placeholder {
   font-weight: 500;
-  color: #a8a29e;
+  color: var(--ev-ink-3);
 }
 
 /* Wrapper sempre presente (não só quando tem toggle de senha) — dá o
@@ -869,7 +867,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: #78716c;
+  color: var(--ev-ink-2);
   transform: translateY(-50%);
   pointer-events: none;
 }
@@ -897,30 +895,28 @@
   padding: 0.2rem;
   border: none;
   background: transparent;
-  color: #78716c;
+  color: var(--ev-ink-2);
   cursor: pointer;
   transform: translateY(-50%);
   border-radius: 0.35rem;
-  transition:
-    color 0.15s ease,
+  transition: color 0.15s ease,
     background 0.15s ease;
 }
 
 .game-auth-field__password-toggle:hover {
-  color: #44403c;
-  background: rgba(0, 0, 0, 0.05);
+  color: var(--ev-ink);
+  background: rgb(255 255 255 / 7%);
 }
 
 .game-auth-field--invalid .game-auth-field__input.game-input {
   border-color: #ef4444;
-  background: #fff5f5;
+  background: var(--ev-surface-2);
   box-shadow: 2px 2px 0 #ef4444;
 }
 
 .game-auth-field--invalid .game-auth-field__input.game-input:focus {
-  background: #fff1f2;
-  box-shadow:
-    2px 2px 0 #ef4444,
+  background: var(--ev-surface-2);
+  box-shadow: 2px 2px 0 #ef4444,
     0 0 0 3px rgba(239, 68, 68, 0.15);
 }
 
@@ -929,7 +925,7 @@
   font-size: 0.65rem;
   font-weight: 700;
   line-height: 1.4;
-  color: #57534e;
+  color: var(--ev-ink-2);
 }
 
 /* Medidor de força da senha — 4 segmentos + rótulo, cor sobe conforme
@@ -1004,9 +1000,9 @@
   font-size: 0.68rem;
   font-weight: 700;
   line-height: 1.4;
-  color: #b91c1c;
-  background: #fef2f2;
-  border: 1px solid #fecaca;
+  color: color-mix(in srgb, #b91c1c 45%, white);
+  background: var(--ev-surface-2);
+  border: 1px solid color-mix(in srgb, #fecaca 40%, transparent);
   border-radius: 0.45rem;
   animation: game-alert-in 0.2s ease-out;
 }
@@ -1194,7 +1190,7 @@ a.game-btn {
   margin: 1.15rem 0 0.85rem;
   font-family: 'Press Start 2P', monospace;
   font-size: 0.5rem;
-  color: #a8a29e;
+  color: var(--ev-ink-3);
   text-transform: uppercase;
 }
 
@@ -1203,7 +1199,7 @@ a.game-btn {
   content: '';
   flex: 1;
   height: 1px;
-  background: rgba(28, 25, 23, 0.14);
+  background: rgb(255 255 255 / 12%);
 }
 
 .game-auth-guest-link {
@@ -1213,7 +1209,7 @@ a.game-btn {
   padding: 0.3rem;
   font-size: 0.68rem;
   font-weight: 700;
-  color: #a8a29e;
+  color: var(--ev-ink-3);
   text-align: center;
   cursor: pointer;
   background: none;
@@ -1221,7 +1217,7 @@ a.game-btn {
 }
 
 .game-auth-guest-link:hover:not(:disabled) {
-  color: #78716c;
+  color: var(--ev-ink-2);
   text-decoration: underline;
 }
 
@@ -1301,7 +1297,7 @@ a.game-btn {
   justify-content: center;
   height: 3.5rem;
   padding-bottom: 0.5rem;
-  background: linear-gradient(180deg, transparent, var(--game-paper, #fff) 65%);
+  background: linear-gradient(180deg, transparent, var(--game-paper, var(--ev-surface-1)) 65%);
   pointer-events: none;
 }
 
@@ -1312,8 +1308,8 @@ a.game-btn {
   padding: 0.3rem 0.65rem;
   font-size: 0.65rem;
   font-weight: 800;
-  color: #047857;
-  background: #d1fae5;
+  color: color-mix(in srgb, #047857 45%, white);
+  background: color-mix(in srgb, #d1fae5 16%, var(--ev-surface-1));
   border-radius: 999px;
   animation: terms-hint-bounce 1.6s ease-in-out infinite;
 }

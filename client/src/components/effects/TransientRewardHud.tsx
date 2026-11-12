@@ -2,13 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { TopNavbar } from '@/components/layout/TopNavbar';
-import { UserAvatar } from '@/components/profile/UserAvatar';
-import { AnimatedTitleText } from '@/components/ui/AnimatedTitleText';
 import { useApp } from '@/hooks/useApp';
 import { useAuth } from '@/hooks/useAuth';
 import { useWalletLandingTweens } from '@/hooks/useWalletLandingTweens';
-import { resolveEquippedTitle } from '@/lib/cosmetic-title';
-import { resolveIdentityBorder } from '@/lib/identity-border';
 import { resolveCosmeticos, xpProgressFromTotal } from '@/types';
 import { hasNavbarXpBarTarget } from '@/lib/xp-bar-target-registry';
 import {
@@ -100,9 +96,6 @@ export function TransientRewardHud() {
 
   const xpTotal = (stats?.nivel_xp ?? user.gamificacao.nivel_xp ?? 0) + xpDisplayOffset;
   const { level, xpInLevel, xpToNext, isMaxLevel } = xpProgressFromTotal(xpTotal);
-  const firstName = user.nome?.split(' ')[0] ?? 'Atleta';
-  const identityBorder = resolveIdentityBorder(cosmeticos);
-  const resolvedTitle = resolveEquippedTitle(cosmeticos.titulo_equipado);
 
   return createPortal(
     <AnimatePresence>
@@ -116,28 +109,16 @@ export function TransientRewardHud() {
           aria-hidden
         >
           <TopNavbar
-            userName={firstName}
-            userLevel={level}
-            userXp={xpInLevel}
-            xpMax={xpToNext}
+            level={level}
+            xpInLevel={xpInLevel}
+            xpToNext={xpToNext}
             isMaxLevel={isMaxLevel}
-            unclaimedLevelRewards={stats?.unclaimed_level_rewards ?? 0}
-            doriasAmount={wallet.leavesDisplayed}
-            gemsAmount={wallet.goldenDisplayed}
-            bannerId={cosmeticos.banner_equipado}
-            avatar={
-              <UserAvatar
-                nome={firstName}
-                avatarUrl={user.avatar_url}
-                moldura={identityBorder.moldura}
-                borderLoja={identityBorder.borderLoja}
-                size="sm"
-                className="top-navbar__identity-avatar"
-              />
-            }
-            userTitle={<AnimatedTitleText title={resolvedTitle} className="top-navbar__title truncate" />}
-            coinsEarnedPulse={wallet.leavesPulse}
-            gemsEarnedPulse={wallet.goldenPulse}
+            streak={user.gamificacao.semanas_atual ?? 0}
+            streakUnit="sem"
+            leaves={wallet.leavesDisplayed}
+            golden={wallet.goldenDisplayed}
+            leavesPulse={wallet.leavesPulse}
+            goldenPulse={wallet.goldenPulse}
             xpLandPulse={xpLandPulse}
           />
         </motion.div>

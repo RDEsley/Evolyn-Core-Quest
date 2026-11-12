@@ -7,7 +7,6 @@ import { useAuth } from '@/hooks/useAuth';
 import { useConfirmation } from '@/context/confirmation-dialog-context';
 import { useEnsureReminderPermission } from '@/hooks/useEnsureReminderPermission';
 import { upsertNutritionProfile } from '@/lib/api/nutrition';
-import { updateMyPlantSettings } from '@/lib/api/plant';
 import { updateAbTrainingReminderV2 } from '@/lib/api/users';
 import { showGameToast } from '@/lib/game-toast';
 import {
@@ -15,13 +14,10 @@ import {
   deriveNutritionReminders,
   deriveTrainingReminder,
   deriveWeightReminder,
-  generateReminderIntervalTimes,
   normalizeReminderWeekdays,
-  PERSONAL_NOTIFICATION_VERSION,
   summarizePersonalNotificationSchedule,
   type PersonalizedReminder,
 } from '@shared/reminders';
-import { DEFAULT_REMINDER_SOUND } from '@shared/reminder-sounds';
 import { normalizeTrainingReminder } from '@shared/ab-training-profile';
 import { normalizeWeightReminder, MEAL_TYPE_LABELS, type NutritionMealReminder, type NutritionWeightReminder, type WeightReminderCadence } from '@shared/nutrition';
 import { getTodaySaoPaulo } from '@shared/utils/timezone';
@@ -36,7 +32,7 @@ const WEEKDAYS = [
   { value: 3, label: 'Q' }, { value: 4, label: 'Q' }, { value: 5, label: 'S' }, { value: 6, label: 'S' },
 ] as const;
 
-type SourceKind = 'activity' | 'training' | 'weight' | 'meal' | 'myplant';
+type SourceKind = 'activity' | 'training' | 'weight' | 'meal';
 type DerivedEntry = {
   id: string;
   kind: SourceKind;
@@ -47,33 +43,6 @@ type DerivedEntry = {
   activity?: ActivityRecord;
   meal?: NutritionMealReminder;
 };
-
-function safeReminder(
-  id: string,
-  title: string,
-  message: string,
-  icon: PersonalizedReminder['icon'],
-  color: PersonalizedReminder['color'],
-  times: string[],
-  weekdays: number[],
-  enabled: boolean,
-  interval?: { minutes: number; start: string; end: string },
-): PersonalizedReminder {
-  const now = new Date().toISOString();
-  return {
-    version: PERSONAL_NOTIFICATION_VERSION,
-    id,
-    title,
-    message,
-    icon,
-    color,
-    sound: DEFAULT_REMINDER_SOUND,
-    schedule: { kind: 'recurring', times, weekdays, ...(interval ? { interval } : {}) },
-    enabled,
-    createdAt: now,
-    updatedAt: now,
-  };
-}
 
 function formatWeekdays(days: number[]): string {
   const labels = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
@@ -124,7 +93,8 @@ function buildEntries(
     }
   }
 
-  if (profile.hasNutritionProfile || profile.weightReminder || profile.latestWeightDay !== null) {
+  // Pesagem só aparece aqui quando ativada na Alimentação.
+  if (normalizeWeightReminder(profile.weightReminder).cadence !== 'off') {
     const config = normalizeWeightReminder(profile.weightReminder);
     const displayConfig = config.cadence === 'off' ? { ...config, cadence: 'daily' as const } : config;
     const [reminder] = deriveWeightReminder(displayConfig, null, getTodaySaoPaulo());
@@ -149,37 +119,11 @@ function buildEntries(
     });
   }
 
-  const settings = profile.plant?.settings;
-  const today = profile.plant?.today;
-  if (settings && today) {
-    const times = generateReminderIntervalTimes(
-      settings.reminder_start,
-      settings.reminder_end,
-      settings.reminder_interval_minutes,
-    );
-    entries.push({
-      id: 'system:myplant:care', kind: 'myplant', title: 'Cuidar da MyPlant',
-      reminder: safeReminder(
-        'system:myplant:care', 'Cuidar da MyPlant',
-        `Pausa para beber ${settings.cup_size_ml} ml de água.`, 'water', 'sky',
-        times, [0, 1, 2, 3, 4, 5, 6], settings.reminders_enabled,
-        {
-          minutes: settings.reminder_interval_minutes,
-          start: settings.reminder_start,
-          end: settings.reminder_end,
-        },
-      ),
-      enabled: settings.reminders_enabled,
-      hint: today.water_ml >= today.goal_ml ? 'Meta de hoje concluída.' : undefined,
-    });
-  }
-
   const sourceOrder: Record<SourceKind, number> = {
     activity: 0,
     training: 1,
     weight: 2,
     meal: 3,
-    myplant: 4,
   };
   return entries.sort((a, b) =>
     sourceOrder[a.kind] - sourceOrder[b.kind]
@@ -239,9 +183,6 @@ export function DerivedNotificationCenter({
   const [cadence, setCadence] = useState<WeightReminderCadence>('off');
   const [days, setDays] = useState<number[]>([]);
   const [dayOfMonth, setDayOfMonth] = useState(1);
-  const [start, setStart] = useState('08:00');
-  const [end, setEnd] = useState('20:00');
-  const [interval, setInterval] = useState(120);
   const editorBaseline = useRef<{ id: string; value: string } | null>(null);
 
   const entries = useMemo(() => buildEntries(activities, snapshot, user), [activities, snapshot, user]);
@@ -250,7 +191,6 @@ export function DerivedNotificationCenter({
     if (entry.kind === 'training') return { time };
     if (entry.kind === 'weight') return { time, cadence, days, dayOfMonth };
     if (entry.kind === 'meal') return { time, days };
-    if (entry.kind === 'myplant') return { start, end, interval };
     return {};
   };
 
@@ -286,11 +226,6 @@ export function DerivedNotificationCenter({
       setTime(entry.meal.time);
       setDays(entry.meal.weekdays);
       editorBaseline.current = { id: entry.id, value: JSON.stringify({ time: entry.meal.time, days: entry.meal.weekdays }) };
-    } else if (entry.kind === 'myplant' && snapshot.plant?.settings) {
-      setStart(snapshot.plant.settings.reminder_start);
-      setEnd(snapshot.plant.settings.reminder_end);
-      setInterval(snapshot.plant.settings.reminder_interval_minutes);
-      editorBaseline.current = { id: entry.id, value: JSON.stringify({ start: snapshot.plant.settings.reminder_start, end: snapshot.plant.settings.reminder_end, interval: snapshot.plant.settings.reminder_interval_minutes }) };
     } else {
       editorBaseline.current = { id: entry.id, value: '{}' };
     }
@@ -329,14 +264,6 @@ export function DerivedNotificationCenter({
         const updated = await upsertNutritionProfile({ preferences: { meal_reminders: nextMeals } });
         setSnapshot((current) => ({ ...current, mealReminders: updated.preferences.meal_reminders ?? nextMeals }));
         window.dispatchEvent(new Event('evolyn:nutrition-reminders-updated'));
-      } else if (entry.kind === 'myplant' && snapshot.plant) {
-        const saved = await updateMyPlantSettings({
-          reminders_enabled: enabled,
-        });
-        setSnapshot((current) => current.plant
-          ? { ...current, plant: { ...current.plant, settings: saved } }
-          : current);
-        window.dispatchEvent(new Event('evolyn:myplant-reminders-updated'));
       }
       showGameToast(enabled ? 'Notificação atualizada.' : 'Notificação desativada.', { variant: 'success' });
     } catch {
@@ -367,10 +294,6 @@ export function DerivedNotificationCenter({
         const updated = await upsertNutritionProfile({ preferences: { meal_reminders: nextMeals } });
         setSnapshot((current) => ({ ...current, mealReminders: updated.preferences.meal_reminders ?? nextMeals }));
         window.dispatchEvent(new Event('evolyn:nutrition-reminders-updated'));
-      } else if (entry.kind === 'myplant' && snapshot.plant) {
-        const saved = await updateMyPlantSettings({ reminder_start: start, reminder_end: end, reminder_interval_minutes: interval });
-        setSnapshot((current) => current.plant ? { ...current, plant: { ...current.plant, settings: saved } } : current);
-        window.dispatchEvent(new Event('evolyn:myplant-reminders-updated'));
       }
       editorBaseline.current = { id: entry.id, value: JSON.stringify(currentEditorValues(entry)) };
       showGameToast('Horário salvo.', { variant: 'success' });
@@ -416,7 +339,7 @@ export function DerivedNotificationCenter({
           <div className="personal-notification-card__hit personal-notification-card__hit--static">
             <span className="personal-notification-card__icon" aria-hidden><ReminderIcon icon={entry.reminder.icon} /></span>
             <span className="personal-notification-card__content personal-notification-card__content--derived">
-              <span className="personal-notification-card__derived-head"><strong className="personal-notification-card__derived-title">{entry.title}</strong><span className="reminder-source-badge">{entry.kind === 'activity' ? 'Atividade' : entry.kind === 'training' ? 'Treino' : entry.kind === 'weight' || entry.kind === 'meal' ? 'Alimentação' : 'MyPlant'}</span></span>
+              <span className="personal-notification-card__derived-head"><strong className="personal-notification-card__derived-title">{entry.title}</strong><span className="reminder-source-badge">{entry.kind === 'activity' ? 'Atividade' : entry.kind === 'training' ? 'Treino' : 'Alimentação'}</span></span>
               <small>{describeNext(entry.reminder, entry.enabled)}</small>
               {entry.hint ? <small className="notification-source-hint">{entry.hint}</small> : null}
             </span>
@@ -431,7 +354,6 @@ export function DerivedNotificationCenter({
               {entry.kind === 'training' ? <><Toggle id={`training-editor-${entry.id}`} label="Receber aviso de treino" checked={entry.enabled} disabled={savingId === entry.id} onChange={(checked) => void saveEntry(entry, checked)} /><p>Nos seus dias de treino: {formatWeekdays(user?.ab_training_profile_v2?.training_days ?? [])}. Este aviso não altera seu plano.</p><label>Horário<input type="time" value={time} onChange={(event) => setTime(event.target.value)} /></label><button type="button" disabled={savingId === entry.id} onClick={() => void saveSchedule(entry)}>Salvar horário</button><Link to="/treino">Abrir treino</Link></> : null}
               {entry.kind === 'weight' ? <><Toggle id={`weight-editor-${entry.id}`} label="Ativar lembrete de peso" checked={entry.enabled} disabled={savingId === entry.id} onChange={(checked) => { if (checked && cadence === 'off') setCadence('daily'); void saveEntry(entry, checked); }} /><label>Frequência<select value={cadence} onChange={(event) => setCadence(event.target.value as WeightReminderCadence)}><option value="off">Desativado</option><option value="daily">Diária</option><option value="weekly">Semanal</option><option value="monthly">Mensal</option><option value="custom">Dias escolhidos</option></select></label>{cadence !== 'off' ? <><label>Horário<input type="time" value={time} onChange={(event) => setTime(event.target.value)} /></label>{cadence === 'weekly' ? <WeekdayPicker value={days.slice(0, 1)} onChange={(next) => setDays(next.slice(-1))} label="Dia da semana" /> : null}{cadence === 'custom' ? <WeekdayPicker value={days} onChange={setDays} label="Dias da semana" /> : null}{cadence === 'monthly' ? <label>Dia do mês<input type="number" min={1} max={31} value={dayOfMonth} onChange={(event) => setDayOfMonth(Math.max(1, Math.min(31, Number(event.target.value) || 1)))} /></label> : null}</> : null}<button type="button" disabled={savingId === entry.id} onClick={() => void saveSchedule(entry)}>Salvar frequência</button><Link to="/alimentacao?tab=progresso">Abrir progresso</Link></> : null}
               {entry.kind === 'meal' && entry.meal ? <><strong>{entry.meal.label || 'Refeição'}</strong><small>{entry.meal.meal_type === 'custom' ? 'Personalizada' : MEAL_TYPE_LABELS[entry.meal.meal_type]}</small><Toggle id={`meal-editor-${entry.id}`} label="Receber este aviso" checked={entry.enabled} disabled={savingId === entry.id} onChange={(checked) => void saveEntry(entry, checked)} /><label>Horário<input type="time" value={time} onChange={(event) => setTime(event.target.value)} /></label><WeekdayPicker value={days} onChange={setDays} label="Dias da semana" /><button type="button" disabled={savingId === entry.id} onClick={() => void saveSchedule(entry)}>Salvar horário</button><Link to="/alimentacao">Abrir alimentação</Link></> : null}
-              {entry.kind === 'myplant' && snapshot.plant?.settings ? <><Toggle id={`plant-editor-${entry.id}`} label="Receber aviso de água" checked={entry.enabled} disabled={savingId === entry.id} onChange={(checked) => void saveEntry(entry, checked)} /><label>Início da janela<input type="time" value={start} onChange={(event) => setStart(event.target.value)} /></label><label>Fim da janela<input type="time" value={end} onChange={(event) => setEnd(event.target.value)} /></label><label>Intervalo<select value={interval} onChange={(event) => setInterval(Number(event.target.value))}><option value={60}>A cada 1 hora</option><option value={120}>A cada 2 horas</option><option value={180}>A cada 3 horas</option><option value={240}>A cada 4 horas</option></select></label><button type="button" disabled={savingId === entry.id} onClick={() => void saveSchedule(entry)}>Salvar horário</button><Link to="/myplant">Abrir MyPlant</Link></> : null}
             </div>
             </AppSurface>
           ) : null}

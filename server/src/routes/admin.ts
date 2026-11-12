@@ -13,9 +13,9 @@ import {
 } from '../repositories/support-repository.js';
 import { UserReports, type UserReportRow } from '../repositories/report-repository.js';
 import { removeAvatar } from '../services/avatar-storage.js';
+import { getSupabase } from '../db.js';
+import { parseRewardCodeInput } from '../utils/reward-code-input.js';
 import { syncAdminMoldura, unlockEverythingForUser } from '../services/shop.js';
-import { redeemCode } from '../services/code-redeem.js';
-import { consumeAuthRateLimit } from '../services/auth-rate-limit.js';
 import {
   type Banimento,
   type ReportStatus,
@@ -69,32 +69,6 @@ function requireAdmin(res: Response): boolean {
   }
   return true;
 }
-
-adminRouter.post('/test-code', async (req: AuthRequest, res) => {
-  try {
-    if (!requireAdmin(res)) return;
-    const code = String(req.body?.code ?? '');
-    const rate = await consumeAuthRateLimit(
-      req,
-      { bucket: 'admin-test-code', limit: 20, windowSeconds: 60, blockSeconds: 60 },
-      req.userId,
-    );
-    if (!rate.allowed) {
-      res.setHeader('Retry-After', String(rate.retry_after_seconds));
-      res.status(429).json({ error: 'Muitas execuções. Aguarde um instante.' });
-      return;
-    }
-    res.json(await redeemCode(req.userId!, code, req.body?.execution_id));
-  } catch (error) {
-    const message = error instanceof Error ? error.message : 'Erro ao executar ferramenta de teste.';
-    const status =
-      error && typeof error === 'object' && 'status' in error
-        ? Number((error as { status?: number }).status) || 500
-        : 500;
-    if (status >= 500) console.error('POST /api/admin/test-code error:', error);
-    res.status(status).json({ error: message });
-  }
-});
 
 function toAdminEntry(user: UserLean | UserMutable | AdminUserSummary) {
   if ('coins' in user) {
@@ -534,5 +508,77 @@ adminRouter.delete('/users/:id', async (req: AuthRequest, res) => {
     res.status(status).json({
       error: error instanceof AdminInputError ? error.message : 'Erro ao apagar a conta.',
     });
+  }
+});
+
+/* Códigos de recompensa: criar um código é inserir uma linha em reward_codes. */
+const REWARD_CODE_COLUMNS = 'code,leaves,golden,xp,frozen,max_uses,uses,expires_at,active,note,created_at';
+
+adminRouter.get('/reward-codes', async (_req: AuthRequest, res) => {
+  try {
+    if (!requireAdmin(res)) return;
+    const { data, error } = await getSupabase()
+      .from('reward_codes')
+      .select(REWARD_CODE_COLUMNS)
+      .order('created_at', { ascending: false })
+      .limit(100);
+    if (error) throw error;
+    res.json({ codes: data ?? [] });
+  } catch (error) {
+    console.error('GET /api/admin/reward-codes error:', error);
+    res.status(500).json({ error: 'Erro ao listar códigos.' });
+  }
+});
+
+adminRouter.post('/reward-codes', async (req: AuthRequest, res) => {
+  try {
+    if (!requireAdmin(res)) return;
+    const parsed = parseRewardCodeInput(req.body);
+    if (!parsed.ok) {
+      res.status(400).json({ error: parsed.error });
+      return;
+    }
+    const { data, error } = await getSupabase()
+      .from('reward_codes')
+      .insert(parsed.value)
+      .select(REWARD_CODE_COLUMNS)
+      .single();
+    if (error) {
+      if (error.code === '23505') {
+        res.status(409).json({ error: 'Esse código já existe.' });
+        return;
+      }
+      throw error;
+    }
+    res.status(201).json({ code: data });
+  } catch (error) {
+    console.error('POST /api/admin/reward-codes error:', error);
+    res.status(500).json({ error: 'Erro ao criar código.' });
+  }
+});
+
+adminRouter.patch('/reward-codes/:code', async (req: AuthRequest, res) => {
+  try {
+    if (!requireAdmin(res)) return;
+    const code = String(req.params.code ?? '').toLowerCase();
+    if (!/^[a-z0-9]{3,32}$/.test(code) || typeof req.body?.active !== 'boolean') {
+      res.status(400).json({ error: 'Pedido inválido.' });
+      return;
+    }
+    const { data, error } = await getSupabase()
+      .from('reward_codes')
+      .update({ active: req.body.active })
+      .eq('code', code)
+      .select(REWARD_CODE_COLUMNS)
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) {
+      res.status(404).json({ error: 'Código não encontrado.' });
+      return;
+    }
+    res.json({ code: data });
+  } catch (error) {
+    console.error('PATCH /api/admin/reward-codes/:code error:', error);
+    res.status(500).json({ error: 'Erro ao atualizar código.' });
   }
 });

@@ -1,0 +1,39 @@
+/* Boas-vindas, entrar e criar conta no tema 1.0. */
+
+.ev.auth-welcome { color: var(--ev-ink); }
+.ev.auth-welcome .auth-welcome__ambient { display: none; }
+.ev.auth-welcome .auth-welcome__brand { color: var(--ev-brand-tint); letter-spacing: 0.18em; }
+.ev.auth-welcome .auth-welcome__title { color: var(--ev-ink); font-family: var(--ev-font-display); }
+.ev.auth-welcome .auth-welcome__lead { color: var(--ev-ink-2); }
+.ev.auth-welcome .auth-welcome__cta {
+  border: 0;
+  background: var(--ev-brand);
+  box-shadow: 0 5px 0 var(--ev-brand-edge);
+  color: var(--ev-brand-ink);
+  font-family: var(--ev-font-display);
+}
+.ev.auth-welcome .auth-welcome__cta:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--ev-brand-edge); }
+.ev.auth-welcome .auth-welcome__secondary { color: var(--ev-ink); font-family: var(--ev-font-display); }
+.ev.auth-welcome .auth-welcome__legal button { color: var(--ev-ink-3); }
+
+.ev .auth-sheet { border-color: var(--ev-line); background: var(--ev-surface-2); color: var(--ev-ink); }
+.ev .auth-sheet__title { color: var(--ev-ink); font-family: var(--ev-font-display); }
+.ev .auth-sheet__subtitle, .ev .auth-sheet__switch { color: var(--ev-ink-2); }
+.ev .auth-sheet__text-btn { color: var(--ev-brand-tint); }
+.ev .auth-sheet__submit {
+  border: 0;
+  background: var(--ev-brand);
+  box-shadow: 0 5px 0 var(--ev-brand-edge);
+  color: var(--ev-brand-ink);
+  font-family: var(--ev-font-display);
+}
+.ev .auth-sheet__submit:disabled { opacity: 0.6; }
+.ev .game-auth-field__label { color: var(--ev-ink-2); }
+.ev .game-auth-field__hint { color: var(--ev-ink-3); }
+.ev .game-auth-field__error { color: var(--ev-perigo-tint); }
+.ev .game-auth-field__icon, .ev .game-auth-field__password-toggle { color: var(--ev-ink-2); }
+.ev .welcome-install { border-color: var(--ev-line); background: var(--ev-surface-2); color: var(--ev-ink); }
+.ev .welcome-install__title { color: var(--ev-ink); }
+.ev .welcome-install__lead, .ev .welcome-install__steps { color: var(--ev-ink-2); }
+.ev .welcome-install__cta { background: var(--ev-brand); color: var(--ev-brand-ink); }
+.ev .welcome-install__close { color: var(--ev-ink-2); }

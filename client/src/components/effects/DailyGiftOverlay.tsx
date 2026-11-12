@@ -1,4 +1,3 @@
-import { GardenBonusRewards } from '@/features/myplant/GardenBonusRewards';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, useReducedMotion } from 'framer-motion';
@@ -11,10 +10,12 @@ import { MiniErrorBoundary } from '@/components/ui/MiniErrorBoundary';
 import { useLottieAsset } from '@/hooks/useLottieAsset';
 import { claimDailyGift } from '@/lib/api/daily-gift';
 import { claimNutritionMealReward } from '@/lib/api/nutrition';
+import { claimDailyGoal, type DailyGoalId } from '@/lib/api/rewards';
 import { getErrorMessage } from '@/lib/api-errors';
 import {
   consumePendingGiftOpen,
   DAILY_GIFT_OPEN_EVENT,
+  DAILY_GOAL_CLAIMED_EVENT,
   NUTRITION_GIFT_CLAIMED_EVENT,
   type EvolynGiftSource,
   type GiftOpenDetail,
@@ -62,7 +63,7 @@ function rewardStaticLabel(reward: DailyGiftRewardPayload): string {
   if (kind === 'xp' && (reward.xp ?? 0) > 0) return `+${reward.xp} XP`;
   if (kind === 'leaves' && reward.leaves) return `+${reward.leaves} Folhas`;
   if (kind === 'golden' && reward.golden) return `+${reward.golden} Folhas douradas`;
-  if (kind === 'frozen' && reward.frozen) return `+${reward.frozen} Frozen Streak`;
+  if (kind === 'frozen' && reward.frozen) return `+${reward.frozen} ${reward.frozen === 1 ? 'Folga' : 'Folgas'}`;
   if (reward.cosmetic_id) {
     const meta = COSMETIC_BY_ID[reward.cosmetic_id];
     return meta?.nome ?? 'Item exclusivo';
@@ -262,12 +263,19 @@ export function DailyGiftOverlay() {
     playGiftOpeningSound(playSuccess);
     try {
       const source = giftSourceRef.current;
-      const result =
-        source === 'nutrition_day' ? await claimNutritionMealReward() : await claimDailyGift();
+      const result = source.startsWith('goal:')
+        ? await claimDailyGoal(source.slice(5) as DailyGoalId)
+        : source === 'nutrition_day'
+          ? await claimNutritionMealReward()
+          : await claimDailyGift();
       pendingLevelUp.current = result.level_up ?? null;
       applyUser(result.user);
       window.dispatchEvent(
-        new Event(source === 'nutrition_day' ? NUTRITION_GIFT_CLAIMED_EVENT : 'evolyn:daily-gift-claimed'),
+        new Event(
+          source.startsWith('goal:')
+            ? DAILY_GOAL_CLAIMED_EVENT
+            : source === 'nutrition_day' ? NUTRITION_GIFT_CLAIMED_EVENT : 'evolyn:daily-gift-claimed',
+        ),
       );
       void refresh();
       setReward(result.reward);
@@ -297,7 +305,8 @@ export function DailyGiftOverlay() {
     const openFromDetail = (detail: GiftOpenDetail | null | undefined) => {
       if (!detail?.requestId || consumedIds.has(detail.requestId)) return;
       consumedIds.add(detail.requestId);
-      const source = detail.source === 'nutrition_day' ? 'nutrition_day' : 'daily_goal';
+      const source: EvolynGiftSource =
+        detail.source === 'nutrition_day' || detail.source.startsWith('goal:') ? detail.source : 'daily_goal';
       giftSourceRef.current = source;
       setGiftSource(source);
       void startClaim();
@@ -414,7 +423,6 @@ export function DailyGiftOverlay() {
                   );
                 })()}
               </div>
-              <GardenBonusRewards rewards={reward.bonus_rewards} />
               <GameButton className="mt-4 w-full" onClick={close}>
                 Continuar
               </GameButton>

@@ -14,7 +14,6 @@ import {
   Play,
   RotateCcw,
   SkipForward,
-  Timer,
   Volume2,
   VolumeX,
   X,
@@ -22,7 +21,6 @@ import {
 import { QuitWorkoutModal } from '@/components/player/QuitWorkoutModal';
 import { PlayerPauseOverlay } from '@/components/player/PlayerPauseOverlay';
 import { PreWorkoutOverview } from '@/components/player/PreWorkoutOverview';
-import { WorkoutTimerRing } from '@/components/player/WorkoutTimerRing';
 import { WorkoutVictoryScreen } from '@/components/player/WorkoutVictoryScreen';
 import { WorkoutRecoveryModal } from '@/components/player/WorkoutRecoveryModal';
 import { WorkoutCompanionLayer, WorkoutScene } from '@/components/player/WorkoutScene';
@@ -30,7 +28,14 @@ import { ExerciseDemo } from '@/components/exercises/ExerciseDemo';
 import { ExerciseGuideSheet } from '@/components/exercises/ExerciseGuideSheet';
 import { shouldPauseWorkoutForGuide, SIDE_TRANSITION_MS } from '@shared/workout-player';
 import { remainingWorkoutSeconds, workoutTimerDeadline } from '@shared/workout-timer';
-import { GameButton } from '@/components/ui/GameButton';
+import { Button } from '@/components/ui/Button';
+import { ProgressRing } from '@/components/ui/ProgressRing';
+import '@/styles/ev-player.css';
+
+function formatClock(totalSeconds: number): string {
+  const s = Math.max(0, Math.ceil(totalSeconds));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
 import { useApp } from '@/hooks/useApp';
 import { useAuth } from '@/hooks/useAuth';
 import {
@@ -139,7 +144,6 @@ export function PlayerPage() {
   const [leavesGained, setLeavesGained] = useState(0);
   const [workoutDurationSeconds, setWorkoutDurationSeconds] = useState(0);
   const [xpBreakdown, setXpBreakdown] = useState<XpBreakdown | null>(null);
-  const [streakCelebration, setStreakCelebration] = useState<number | null>(null);
   const [levelUpCelebration, setLevelUpCelebration] = useState<LevelUpData | null>(null);
   const [firstWorkoutToday, setFirstWorkoutToday] = useState(true);
   const [showQuitModal, setShowQuitModal] = useState(false);
@@ -726,7 +730,6 @@ export function PlayerPage() {
       setXpBreakdown(result.xp_breakdown ?? null);
       setFirstWorkoutToday(result.first_workout_today ?? true);
       if (result.streak_celebration) {
-        setStreakCelebration(result.streak_celebration.streak_atual);
         queueStreakUpCelebration(result.streak_celebration, authUser?.id);
       }
       if (result.level_up) {
@@ -847,7 +850,6 @@ export function PlayerPage() {
         xpGained={xpGained}
         abdoriaGained={leavesGained}
         xpBreakdown={xpBreakdown}
-        streakCelebration={streakCelebration}
         levelUpCelebration={levelUpCelebration}
         equippedEffectId={equippedEffectId}
         saving={saving}
@@ -885,23 +887,6 @@ export function PlayerPage() {
     phase === 'side_transition' ||
     (phase === 'working' && current.modo === 'tempo');
 
-  const phaseBadge =
-    phase === 'resting' ? (
-      <span className="game-player-phase game-player-phase--rest">
-        <Timer size={14} /> Descanso
-      </span>
-    ) : phase === 'side_transition' ? (
-      <span className="game-player-phase game-player-phase--ready">Troca de lado</span>
-    ) : phase === 'working' ? (
-      <span className="game-player-phase game-player-phase--work">
-        Série {seriesIndex + 1} de {totalSeries}
-      </span>
-    ) : (
-      <span className="game-player-phase game-player-phase--ready">
-        Pronto para a série {seriesIndex + 1}
-      </span>
-    );
-
   const statusText =
     phase === 'ready'
       ? current.modo === 'reps'
@@ -913,124 +898,33 @@ export function PlayerPage() {
           : `Segure a posição · o tempo conta sozinho.`
         : null;
 
+  const ringValue = Math.max(0, Math.min(1, progressPct / 100));
+  const ringTone = phase === 'resting' ? 'rotina' : 'treino';
+  const centerMain =
+    phase === 'resting' || (phase === 'working' && current.modo === 'tempo')
+      ? formatClock(secondsLeft)
+      : current.modo === 'reps'
+        ? String(targetReps)
+        : formatClock(targetSeconds);
+  const centerSub =
+    phase === 'resting'
+      ? 'descanso'
+      : current.modo === 'reps'
+        ? 'repetições'
+        : phase === 'working'
+          ? 'restantes'
+          : 'segundos';
+  const canStepBack = exerciseIndex > 0 || seriesIndex > 0 || sideIndex > 0;
+
   return (
     <WorkoutScene companion={<WorkoutCompanionLayer />}>
-      <div
-        className={`game-player game-player--${phase} game-app fixed inset-0 z-50`}
-      >
-        <header className="game-player-hud relative z-10 shrink-0 flex items-center justify-between">
-          <motion.button
-            type="button"
-            onClick={() => setShowQuitModal(true)}
-            className="game-player-close"
-            aria-label="Desistir do treino"
-            whileTap={reduceMotion ? undefined : { scale: 0.88, rotate: -8 }}
-          >
-            <X size={24} />
-          </motion.button>
-          <div className="game-player-hud__title text-center">
-            <strong>Treinando</strong>
-          </div>
-          <div className="flex items-center gap-3">
-            {authUser?.role === 'admin' && (
-              <motion.button
-                type="button"
-                onClick={skipAllForTests}
-                className="game-player-toggle game-player-admin-skip"
-                title="Pular direto pro fim do treino (só admins, para testes)"
-                whileTap={reduceMotion ? undefined : { scale: 0.88, rotate: -4 }}
-              >
-                SKIP
-              </motion.button>
-            )}
-            <motion.button
-              type="button"
-              onClick={() => setCountdownEnabled((v) => !v)}
-              className={`game-player-toggle${countdownEnabled ? ' game-player-toggle--on' : ''}`}
-              aria-label={
-                countdownEnabled
-                  ? 'Desativar contagem regressiva antes dos exercícios'
-                  : 'Ativar contagem regressiva antes dos exercícios'
-              }
-              aria-pressed={countdownEnabled}
-              title={
-                countdownEnabled ? 'Contagem regressiva ativada' : 'Contagem regressiva desativada'
-              }
-              whileTap={reduceMotion ? undefined : { scale: 0.84, rotate: 12 }}
-              onTap={() => void actionHaptic()}
-            >
-              <Hourglass size={18} />
-            </motion.button>
-            <motion.button
-              type="button"
-              onClick={() => {
-                const next = !muted;
-                setMuted(next);
-                setSoundSettings(!next, authUser?.preferencias?.sfx_volume ?? 0.7, {
-                  click: authUser?.preferencias?.click_volume,
-                  music: authUser?.preferencias?.music_volume,
-                  notification: authUser?.preferencias?.notification_volume,
-                });
-              }}
-              className={`game-player-toggle${!muted ? ' game-player-toggle--on' : ''}`}
-              aria-label={muted ? 'Ativar sons' : 'Silenciar sons'}
-              aria-pressed={!muted}
-              title={muted ? 'Som desativado' : 'Som ativado'}
-              whileTap={reduceMotion ? undefined : { scale: 0.84, rotate: muted ? -12 : 12 }}
-              onTap={() => void actionHaptic()}
-            >
-              {muted ? <VolumeX size={19} /> : <Volume2 size={19} />}
-            </motion.button>
-          </div>
-        </header>
-
-        <div className="game-player-mini-player relative z-10 shrink-0">
-          <Music2 size={17} aria-hidden />
-          <button
-            type="button"
-            className="game-player-mini-player__track"
-            onClick={() => setShowMusicSheet(true)}
-            aria-label={trainingMusic.currentLabel
-              ? `Abrir playlist. Faixa atual: ${trainingMusic.currentLabel}`
-              : 'Abrir playlist do treino'}
-          >
-            <span className="game-player-mini-player__eyebrow">MÚSICA DO TREINO</span>
-            <strong>{trainingMusic.currentLabel ?? (trainingMusic.available ? 'Escolher faixa' : 'Gerenciar playlist')}</strong>
+      <div className={`ev ev-bg game-app player1 player1--${phase}${paused ? ' is-paused' : ''} fixed inset-0 z-50`} data-tone={ringTone}>
+        <header className="player1__top">
+          <button type="button" className="player1__icon" onClick={() => setShowQuitModal(true)} aria-label="Desistir do treino">
+            <X size={20} strokeWidth={2.6} />
           </button>
-          <button
-            type="button"
-            className="game-player-mini-player__control"
-            onClick={() => {
-              trainingMusic.togglePlayback();
-              void actionHaptic();
-            }}
-            disabled={
-              !trainingMusic.available ||
-              muted ||
-              musicVolume <= 0
-            }
-            aria-label={trainingMusic.playing ? 'Pausar música do treino' : trainingMusic.muted ? 'Tocar música do treino' : 'Retomar música do treino'}
-          >
-            {trainingMusic.playing
-              ? <Pause size={17} fill="currentColor" aria-hidden />
-              : <Play size={17} fill="currentColor" aria-hidden />}
-          </button>
-          <button
-            type="button"
-            className="game-player-mini-player__control game-player-mini-player__control--list"
-            onClick={() => setShowMusicSheet(true)}
-            aria-label="Abrir playlist completa"
-          >
-            <ListMusic size={17} aria-hidden />
-          </button>
-        </div>
-
-        <nav
-          className="game-player-progress relative z-10 shrink-0"
-          aria-label="Progresso do treino"
-        >
           <div
-            className="flex gap-1 px-4 pb-1 sm:px-6"
+            className="player1__segments"
             role="progressbar"
             aria-valuenow={exerciseIndex + 1}
             aria-valuemin={1}
@@ -1038,339 +932,195 @@ export function PlayerPage() {
             aria-label={`Exercício ${exerciseIndex + 1} de ${workout.queue.length}`}
           >
             {workout.queue.map((item, i) => (
-              <span
-                key={`${item.slug}-${i}`}
-                className={`game-progress-dot flex-1 rounded-full ${
-                  i < exerciseIndex
-                    ? 'game-progress-dot--done'
-                    : i === exerciseIndex
-                      ? 'game-progress-dot--active'
-                      : 'game-progress-dot--todo'
-                }`}
-              />
+              <i key={`${item.slug}-${i}`} className={i < exerciseIndex ? 'is-done' : i === exerciseIndex ? 'is-current' : ''}>
+                {i === exerciseIndex ? <b style={{ width: `${(seriesIndex / Math.max(1, totalSeries)) * 100}%` }} /> : null}
+              </i>
             ))}
           </div>
-        </nav>
+          {authUser?.role === 'admin' ? (
+            <button type="button" className="player1__icon player1__icon--text" onClick={skipAllForTests} title="Pular para o fim (só admins)">
+              SKIP
+            </button>
+          ) : null}
+          <button
+            type="button"
+            className={`player1__icon${countdownEnabled ? ' is-on' : ''}`}
+            onClick={() => {
+              setCountdownEnabled((v) => !v);
+              void actionHaptic();
+            }}
+            aria-pressed={countdownEnabled}
+            aria-label={countdownEnabled ? 'Desativar contagem regressiva antes dos exercícios' : 'Ativar contagem regressiva antes dos exercícios'}
+          >
+            <Hourglass size={18} />
+          </button>
+          <button
+            type="button"
+            className={`player1__icon${!muted ? ' is-on' : ''}`}
+            onClick={() => {
+              const next = !muted;
+              setMuted(next);
+              setSoundSettings(!next, authUser?.preferencias?.sfx_volume ?? 0.7, {
+                click: authUser?.preferencias?.click_volume,
+                music: authUser?.preferencias?.music_volume,
+                notification: authUser?.preferencias?.notification_volume,
+              });
+            }}
+            aria-pressed={!muted}
+            aria-label={muted ? 'Ativar sons' : 'Silenciar sons'}
+          >
+            {muted ? <VolumeX size={18} /> : <Volume2 size={18} />}
+          </button>
+          <button
+            type="button"
+            className={`player1__icon${trainingMusic.playing ? ' is-on' : ''}`}
+            onClick={() => {
+              trainingMusic.togglePlayback();
+              void actionHaptic();
+            }}
+            disabled={!trainingMusic.available || muted || musicVolume <= 0}
+            aria-label={trainingMusic.playing ? 'Pausar música do treino' : trainingMusic.muted ? 'Tocar música do treino' : 'Retomar música do treino'}
+          >
+            {trainingMusic.playing ? <Pause size={17} fill="currentColor" /> : <Music2 size={18} />}
+          </button>
+          <button type="button" className="player1__icon" onClick={() => setShowMusicSheet(true)} aria-label="Abrir playlist completa">
+            <ListMusic size={18} />
+          </button>
+        </header>
 
-        <main className="game-player-body relative z-10">
-          <div className="game-player-content">
-            <div className="game-player-status-row">
-              {phaseBadge}
-              {(exerciseIndex > 0 || seriesIndex > 0 || sideIndex > 0) && (
-                <button type="button" className="game-player-backstep" onClick={goBackOneStep}>
-                  <ChevronLeft size={16} aria-hidden />
-                  {sideIndex > 0
-                    ? 'Lado anterior'
-                    : seriesIndex > 0
-                      ? 'Série anterior'
-                      : 'Exercício anterior'}
-                </button>
-              )}
+        <section className="player1__stage">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={`${current.slug}-${exerciseIndex}`}
+              initial={reduceMotion ? false : { opacity: 0, scale: 0.97 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: reduceMotion ? 0 : 0.22 }}
+              className="player1__media"
+            >
+              <ExerciseDemo name={currentName} slug={current.slug} className="player1__demo" decorative loading="eager" />
+            </motion.div>
+          </AnimatePresence>
+          {currentExerciseDefinition ? (
+            <button type="button" className="ev-chip ev-chip--plain player1__help" onClick={openExerciseGuide} aria-label={`Como fazer ${currentName}`}>
+              <CircleHelp size={14} aria-hidden /> Como fazer
+            </button>
+          ) : null}
+          {phase === 'side_transition' ? (
+            <div className="player1__overlay" role="status" aria-live="polite">
+              <ArrowLeftRight size={34} strokeWidth={2.4} aria-hidden />
+              <strong>Troque de lado</strong>
+              <span>Prepare-se para o lado direito</span>
+              <em>{Math.max(1, Math.ceil(sideTransitionLeftMs / 1000))}</em>
             </div>
-
-            <div className="game-player-exercise-info">
-              <p className="game-player-prescription">
-                {phase === 'resting' ? 'A seguir' : `Meta · ${prescription}`}
-              </p>
-              <div className="game-player-exercise-title">
-                <h2>{currentName}</h2>
-                {currentExerciseDefinition && (
-                  <button
-                    type="button"
-                    onClick={openExerciseGuide}
-                    aria-label={`Como fazer ${currentName}`}
-                  >
-                    <CircleHelp size={19} aria-hidden />
-                    <span>Como fazer</span>
-                  </button>
-                )}
-              </div>
-              {phase === 'resting' ? (
-                <p className="game-player-rest-next">Prepare-se para {nextSeriesLabel}</p>
-              ) : (
-                statusText && (
-                  <>
-                    {currentSideInstruction && (
-                      <p
-                        className="game-player-side-instruction"
-                        aria-live="polite"
-                      >
-                        {currentSideInstruction}
-                      </p>
-                    )}
-                    <p className="game-player-status-copy">{statusText}</p>
-                  </>
-                )
-              )}
-            </div>
-
-            <div className="game-player-stage">
+          ) : null}
+          {countdownValue !== null && countdownValue > 0 ? (
+            <div className="player1__overlay player1__overlay--count" role="status" aria-live="assertive">
               <AnimatePresence mode="wait">
-                <motion.div
-                  key={`${current.slug}-${exerciseIndex}`}
-                  initial={reduceMotion ? false : { opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: reduceMotion ? 0 : 0.2 }}
-                  className="game-player-media-shell"
+                <motion.em
+                  key={countdownValue}
+                  initial={reduceMotion ? false : { scale: 0.6, opacity: 0 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  exit={reduceMotion ? undefined : { scale: 1.3, opacity: 0 }}
+                  transition={{ duration: reduceMotion ? 0 : 0.22 }}
                 >
-                  <ExerciseDemo
-                    name={currentName}
-                    slug={current.slug}
-                    className="game-player-frame"
-                    decorative
-                    loading="eager"
-                  />
-                </motion.div>
+                  {countdownValue}
+                </motion.em>
               </AnimatePresence>
-
-              {phase === 'side_transition' ? (
-                <motion.div
-                  className="game-player-side-transition"
-                  role="status"
-                  aria-live="polite"
-                  aria-atomic="true"
-                  initial={reduceMotion ? false : { opacity: 0, scale: 0.94, y: 10 }}
-                  animate={{ opacity: 1, scale: 1, y: 0 }}
-                  transition={{ duration: reduceMotion ? 0 : 0.28 }}
-                >
-                  <div className="game-player-side-transition__panel">
-                    <span className="game-player-side-transition__icon" aria-hidden>
-                      <ArrowLeftRight size={28} strokeWidth={2.25} />
-                    </span>
-                    <strong>Troque de lado</strong>
-                    <span>Prepare-se para o lado direito</span>
-                    <AnimatePresence mode="wait">
-                      <motion.em
-                        key={Math.max(1, Math.ceil(sideTransitionLeftMs / 1000))}
-                        className="game-player-side-transition__count"
-                        aria-hidden
-                        initial={reduceMotion ? false : { opacity: 0, y: 6 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={reduceMotion ? undefined : { opacity: 0, y: -6 }}
-                        transition={{ duration: reduceMotion ? 0 : 0.18 }}
-                      >
-                        {Math.max(1, Math.ceil(sideTransitionLeftMs / 1000))}
-                      </motion.em>
-                    </AnimatePresence>
-                  </div>
-                </motion.div>
-              ) : (
-                <div className="game-player-metric relative">
-                  <div
-                    className={phase === 'resting' ? 'game-player-rest-controls' : 'game-player-ring-slot'}
-                  >
-                    {phase === 'resting' && (
-                      <button
-                        type="button"
-                        className="game-rest-adjust-btn"
-                        aria-label="Menos 5 segundos"
-                        onClick={() => adjustRestSeconds(-REST_ADJUST_STEP_SEC)}
-                      >
-                        −{REST_ADJUST_STEP_SEC}s
-                      </button>
-                    )}
-                    <WorkoutTimerRing
-                      phase={phase as 'ready' | 'working' | 'resting'}
-                      modo={current.modo}
-                      secondsLeft={secondsLeft}
-                      seriesIndex={seriesIndex}
-                      totalSeries={totalSeries}
-                      targetReps={targetReps}
-                      progressPct={progressPct}
-                      paused={paused}
-                      onCenterClick={
-                        phase === 'ready' ? startSeries : canTogglePause ? togglePause : undefined
-                      }
-                      clickLabel={
-                        phase === 'ready'
-                          ? `Iniciar série ${seriesIndex + 1}`
-                          : paused
-                            ? 'Continuar cronômetro'
-                            : 'Pausar cronômetro'
-                      }
-                    />
-                    {phase === 'resting' && (
-                      <button
-                        type="button"
-                        className="game-rest-adjust-btn"
-                        aria-label="Mais 5 segundos"
-                        onClick={() => adjustRestSeconds(REST_ADJUST_STEP_SEC)}
-                      >
-                        +{REST_ADJUST_STEP_SEC}s
-                      </button>
-                    )}
-                  </div>
-
-                  {countdownValue !== null && countdownValue > 0 && (
-                    <div className="game-countdown-overlay" role="status" aria-live="assertive">
-                      <AnimatePresence mode="wait">
-                        <motion.span
-                          key={countdownValue}
-                          className="game-countdown-overlay__number"
-                          initial={reduceMotion ? false : { scale: 0.8, opacity: 0 }}
-                          animate={{ scale: 1, opacity: 1 }}
-                          exit={reduceMotion ? undefined : { scale: 1.1, opacity: 0 }}
-                          transition={{ duration: reduceMotion ? 0 : 0.2, ease: 'easeOut' }}
-                        >
-                          {countdownValue}
-                        </motion.span>
-                      </AnimatePresence>
-                      <span className="game-countdown-overlay__hint">Prepare-se...</span>
-                    </div>
-                  )}
-                </div>
-              )}
+              <span>Prepare-se...</span>
             </div>
+          ) : null}
+        </section>
 
-            {paused && canTogglePause && (
-              <p className="game-player-paused">
-                <Pause size={14} /> Cronômetro pausado
-              </p>
-            )}
-          </div>
+        <section className="player1__info">
+          <p className="ev-eyebrow">
+            {phase === 'resting' ? 'A seguir' : `Exercício ${exerciseIndex + 1} de ${workout.queue.length}`} · Série {seriesIndex + 1} de {totalSeries}
+            {currentSideInstruction ? ` · ${currentSideInstruction}` : ''}
+          </p>
+          <h1 className="player1__name">{currentName}</h1>
+          <p className="player1__status">
+            {phase === 'resting' ? `Prepare-se para ${nextSeriesLabel}` : paused && canTogglePause ? 'Pausado' : (statusText ?? prescription)}
+          </p>
+        </section>
 
-          <div className="game-player-actions">
-            {phase === 'ready' && (
-              <GameButton
-                size="lg"
-                className="w-full flex items-center justify-center gap-2"
-                onClick={startSeries}
-              >
-                <Play size={20} fill="currentColor" />
-                Iniciar série {seriesIndex + 1}
-                {current.laterality === 'per_side'
-                  ? ` · ${sideIndex === 0 ? 'esquerdo' : 'direito'}`
-                  : ''}
-              </GameButton>
-            )}
+        <section className="player1__metric">
+          {phase === 'resting' ? (
+            <button type="button" className="player1__adjust" aria-label={`Menos ${REST_ADJUST_STEP_SEC} segundos`} onClick={() => adjustRestSeconds(-REST_ADJUST_STEP_SEC)}>
+              −{REST_ADJUST_STEP_SEC}
+            </button>
+          ) : null}
+          <button
+            type="button"
+            className="player1__ring"
+            onClick={phase === 'ready' ? startSeries : canTogglePause ? togglePause : undefined}
+            disabled={!(phase === 'ready' || canTogglePause)}
+            aria-label={phase === 'ready' ? `Iniciar série ${seriesIndex + 1}` : paused ? 'Continuar' : 'Pausar'}
+          >
+            <ProgressRing value={phase === 'ready' ? 0 : ringValue} size={168} stroke={13} tone={ringTone}>
+              <span className="ev-num player1__big">{centerMain}</span>
+              <span className="player1__small">{centerSub}</span>
+            </ProgressRing>
+          </button>
+          {phase === 'resting' ? (
+            <button type="button" className="player1__adjust" aria-label={`Mais ${REST_ADJUST_STEP_SEC} segundos`} onClick={() => adjustRestSeconds(REST_ADJUST_STEP_SEC)}>
+              +{REST_ADJUST_STEP_SEC}
+            </button>
+          ) : null}
+        </section>
 
-            {phase === 'side_transition' && (
-              <div className="game-player-actions__pair">
-                <GameButton
-                  size="lg"
-                  variant="secondary"
-                  className="w-full flex items-center justify-center gap-2"
-                  onClick={togglePause}
-                >
-                  {paused ? (
-                    <>
-                      <Play size={20} fill="currentColor" /> Continuar
-                    </>
-                  ) : (
-                    <>
-                      <Pause size={20} /> Pausar
-                    </>
-                  )}
-                </GameButton>
-                <GameButton
-                  size="lg"
-                  className="w-full flex items-center justify-center gap-2"
-                  onClick={continueAfterSideTransition}
-                >
-                  Já troquei <ChevronRight size={20} />
-                </GameButton>
-              </div>
-            )}
-
-            {phase === 'working' && current.modo === 'reps' && (
-              <GameButton
-                size="lg"
-                className="w-full flex items-center justify-center gap-2"
-                onClick={completeSeries}
-              >
-                <Check size={22} />
-                Série concluída
-              </GameButton>
-            )}
-
-            {phase === 'working' && current.modo === 'tempo' && (
-              <div className="game-player-actions__timer">
-                <GameButton
-                  size="lg"
-                  className="flex-[8] flex items-center justify-center gap-2"
-                  variant={paused ? 'primary' : 'secondary'}
-                  onClick={togglePause}
-                  aria-label={paused ? 'Continuar exercício' : 'Pausar exercício'}
-                >
-                  {paused ? (
-                    <>
-                      <Play size={20} fill="currentColor" /> Continuar
-                    </>
-                  ) : (
-                    <>
-                      <Pause size={20} /> Pausar
-                    </>
-                  )}
-                </GameButton>
-                <GameButton
-                  size="lg"
-                  variant="ghost"
-                  className="flex-[2] flex items-center justify-center"
-                  onClick={resetTimer}
-                  aria-label="Reiniciar cronômetro do exercício"
-                  title="Reiniciar cronômetro"
-                >
-                  <RotateCcw size={18} />
-                </GameButton>
-              </div>
-            )}
-
-            {phase === 'working' && current.modo === 'tempo' && (
-              <GameButton
-                size="lg"
-                variant="secondary"
-                className="w-full flex items-center justify-center gap-2"
-                onClick={goToNextExercise}
-                aria-label={exerciseIndex + 1 < workout.queue.length ? 'Próximo exercício' : 'Finalizar treino'}
-              >
-                {exerciseIndex + 1 < workout.queue.length ? 'Próximo' : 'Finalizar'}
-                <ChevronRight size={18} />
-              </GameButton>
-            )}
-
-            {phase === 'resting' && (
-              <>
-                <div className="game-player-actions__timer">
-                  <GameButton
-                    size="lg"
-                    className="flex-[8] flex items-center justify-center gap-2"
-                    variant={paused ? 'primary' : 'secondary'}
-                    onClick={togglePause}
-                    aria-label={paused ? 'Continuar descanso' : 'Pausar descanso'}
-                  >
-                    {paused ? (
-                      <>
-                        <Play size={20} fill="currentColor" /> Continuar
-                      </>
-                    ) : (
-                      <>
-                        <Pause size={20} /> Pausar
-                      </>
-                    )}
-                  </GameButton>
-                  <GameButton
-                    size="lg"
-                    variant="ghost"
-                    className="flex-[2] flex items-center justify-center"
-                    onClick={resetTimer}
-                    aria-label="Reiniciar cronômetro de descanso"
-                    title="Reiniciar cronômetro"
-                  >
-                    <RotateCcw size={18} />
-                  </GameButton>
-                </div>
-                <GameButton
-                  variant="secondary"
-                  size="lg"
-                  className="w-full flex items-center justify-center gap-2"
-                  onClick={skipRest}
-                >
-                  <SkipForward size={18} /> Pular descanso
-                </GameButton>
-              </>
-            )}
-          </div>
-        </main>
+        <footer className="player1__dock game-player-actions">
+          {canStepBack ? (
+            <Button variant="soft" size="lg" icon aria-label={sideIndex > 0 ? 'Lado anterior' : seriesIndex > 0 ? 'Série anterior' : 'Exercício anterior'} onClick={goBackOneStep}>
+              <ChevronLeft size={22} />
+            </Button>
+          ) : null}
+          {phase === 'ready' ? (
+            <Button size="lg" tone="treino" block onClick={startSeries}>
+              <Play size={20} fill="currentColor" /> Iniciar série {seriesIndex + 1}
+              {current.laterality === 'per_side' ? ` · ${sideIndex === 0 ? 'esquerdo' : 'direito'}` : ''}
+            </Button>
+          ) : null}
+          {phase === 'side_transition' ? (
+            <>
+              <Button size="lg" variant="soft" icon aria-label={paused ? 'Continuar' : 'Pausar'} onClick={togglePause}>
+                {paused ? <Play size={20} fill="currentColor" /> : <Pause size={20} />}
+              </Button>
+              <Button size="lg" tone="treino" block onClick={continueAfterSideTransition}>
+                Já troquei <ChevronRight size={20} />
+              </Button>
+            </>
+          ) : null}
+          {phase === 'working' && current.modo === 'reps' ? (
+            <Button size="lg" tone="brand" block onClick={completeSeries}>
+              <Check size={22} strokeWidth={3} /> Série concluída
+            </Button>
+          ) : null}
+          {phase === 'working' && current.modo === 'tempo' ? (
+            <>
+              <Button size="lg" variant="soft" icon aria-label={paused ? 'Continuar exercício' : 'Pausar exercício'} onClick={togglePause}>
+                {paused ? <Play size={20} fill="currentColor" /> : <Pause size={20} />}
+              </Button>
+              <Button size="lg" variant="soft" icon aria-label="Reiniciar cronômetro do exercício" onClick={resetTimer}>
+                <RotateCcw size={19} />
+              </Button>
+              <Button size="lg" tone="treino" block onClick={goToNextExercise}>
+                {exerciseIndex + 1 < workout.queue.length ? 'Próximo' : 'Finalizar'} <ChevronRight size={20} />
+              </Button>
+            </>
+          ) : null}
+          {phase === 'resting' ? (
+            <>
+              <Button size="lg" variant="soft" icon aria-label={paused ? 'Continuar descanso' : 'Pausar descanso'} onClick={togglePause}>
+                {paused ? <Play size={20} fill="currentColor" /> : <Pause size={20} />}
+              </Button>
+              <Button size="lg" variant="soft" icon aria-label="Reiniciar cronômetro de descanso" onClick={resetTimer}>
+                <RotateCcw size={19} />
+              </Button>
+              <Button size="lg" tone="rotina" block onClick={skipRest}>
+                <SkipForward size={19} /> Pular descanso
+              </Button>
+            </>
+          ) : null}
+        </footer>
 
         <QuitWorkoutModal
           open={showQuitModal}

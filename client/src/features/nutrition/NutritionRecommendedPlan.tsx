@@ -5,7 +5,7 @@ import { getErrorMessage } from '@/lib/api-errors';
 import { playClick, playSuccess } from '@/lib/sounds';
 import {
   clearMealLogs,
-  createFoodLogsBatch,
+  logMealBatch,
   pinRecommendedFood,
   searchFoods,
   swapRecommendedMeal,
@@ -215,7 +215,7 @@ export function NutritionRecommendedPlan({
       showGameToast('Adicione um alimento à refeição para registrar.', { variant: 'info' });
       return;
     }
-    await createFoodLogsBatch({
+    const { queued } = await logMealBatch({
       meal_type: meal.meal_type,
       day_key: today,
       items: items.map((item) => ({
@@ -223,6 +223,10 @@ export function NutritionRecommendedPlan({
         quantity: item.quantity,
       })),
     });
+    if (queued) {
+      showGameToast('Sem internet: refeição guardada. Ela é enviada quando a conexão voltar.', { variant: 'info' });
+      return;
+    }
     playSuccess();
     setDrafts((current) => {
       const next = { ...current };

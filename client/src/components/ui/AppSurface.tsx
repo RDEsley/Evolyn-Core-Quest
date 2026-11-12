@@ -296,7 +296,7 @@ export function AppSurface({
       />
       <div
         ref={panelRef}
-        className={`app-surface${showCloseButton ? ' app-surface--with-close' : ''} ${className}`.trim()}
+        className={`ev app-surface${showCloseButton ? ' app-surface--with-close' : ''} ${className}`.trim()}
         role="dialog"
         aria-modal={coverNavigation ? 'true' : 'false'}
         aria-labelledby={labelledBy}

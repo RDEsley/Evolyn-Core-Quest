@@ -2,14 +2,19 @@
   "id": "/",
   "name": "Evolyn",
   "short_name": "Evolyn",
-  "description": "Evolução pessoal gamificada com treinos, atividades, organização, XP, conquistas e constância.",
+  "description": "Sua rotina, seu treino e sua alimentação num só lugar, com avisos na hora certa, XP, Folhas e sequência de semanas.",
   "lang": "pt-BR",
   "start_url": "/?source=pwa",
   "scope": "/",
   "display": "standalone",
-  "categories": ["fitness", "health", "lifestyle", "productivity"],
-  "background_color": "#f4faf7",
-  "theme_color": "#f4faf7",
+  "categories": [
+    "fitness",
+    "health",
+    "lifestyle",
+    "productivity"
+  ],
+  "background_color": "#2d3166",
+  "theme_color": "#2d3166",
   "icons": [
     {
       "src": "/brand/app-icon-192.png",

@@ -1,209 +1,164 @@
 ﻿import type { ReactNode } from 'react';
 import { useEffect, useRef } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { Gift } from 'lucide-react';
-import { GameLeafIcon, GoldenLeafIcon } from '@/components/ui/CurrencyIcon';
+import { Flame, Leaf, Sparkles } from 'lucide-react';
+import { ProgressRing } from '@/components/ui/ProgressRing';
+import type { EvTone } from '@/components/ui/tone';
 import { formatWalletAmount } from '@/lib/format-wallet-amount';
-import { resolveBannerAppearance } from '@/lib/banner-appearance';
-import {
-  registerXpBarTarget,
-  XP_BAR_TARGET_PRIORITY,
-} from '@/lib/xp-bar-target-registry';
+import { registerXpBarTarget, XP_BAR_TARGET_PRIORITY } from '@/lib/xp-bar-target-registry';
 
 export interface TopNavbarProps {
-  userName: string;
-  userLevel: number;
-  userXp: number;
-  xpMax: number;
+  level: number;
+  xpInLevel: number;
+  xpToNext: number;
   isMaxLevel?: boolean;
-  unclaimedLevelRewards?: number;
-  doriasAmount: number;
-  /** Folhas douradas na UI; o contrato interno permanece `gemsAmount` por compatibilidade. */
-  gemsAmount?: number;
-  avatarUrl?: string | null;
-  /** Equipped profile banner; default preserves the standard navbar. */
-  bannerId?: string | null;
-  /** Sobrescreve avatarUrl quando presente (ex.: CosmeticAvatar). */
-  avatar?: ReactNode;
-  /** Nó pronto (ex.: <AnimatedTitleText>) — já traz sua própria classe/animação. */
-  userTitle?: ReactNode;
-  coinsEarnedPulse?: number | null;
-  /** Pulso +N nas Folhas douradas (pouso / wallet-changed). */
-  gemsEarnedPulse?: number | null;
-  /** Incrementa a cada grupo de pousos de XP orbs — dispara glow/micro-scale. */
+  streak: number;
+  /** Rótulo curto da sequência, por exemplo "sem" (semanas). */
+  streakUnit?: string;
+  leaves: number;
+  golden: number;
+  leavesPulse?: number | null;
+  goldenPulse?: number | null;
+  /** Incrementa a cada grupo de pousos de XP: brilho no anel. */
   xpLandPulse?: number;
-  onProfileClick?: () => void;
-  /** Ações extras à direita (legado — inbox saiu da navbar). */
+  onLevelClick?: () => void;
+  /** Ações à direita (caixa de entrada). */
   actions?: ReactNode;
+  /** Conteúdo logo abaixo da barra (faixa "sem internet"). */
+  below?: ReactNode;
 }
 
-interface ResourcePillProps {
+interface WalletPillProps {
+  tone: Extract<EvTone, 'brand' | 'dourada'>;
+  pulseTone: 'leaf' | 'golden';
   icon: ReactNode;
   amount: number;
   label: string;
   pulse?: number | null;
-  tone: 'leaf' | 'golden';
 }
 
-function ResourcePill({ icon, amount, label, pulse, tone }: ResourcePillProps) {
-  const pillRef = useRef<HTMLDivElement>(null);
+function WalletPill({ tone, pulseTone, icon, amount, label, pulse }: WalletPillProps) {
+  const ref = useRef<HTMLSpanElement>(null);
   const reduceMotion = Boolean(useReducedMotion());
 
   useEffect(() => {
-    const onPulse = (event: Event) => {
-      const detail = (event as CustomEvent<{ amount?: number; tone?: string }>).detail;
-      // Sem tone no detail: só a pill de Folhas (legado leaf-pulse). Com tone: match estrito.
+    const onLanded = (event: Event) => {
+      const detail = (event as CustomEvent<{ tone?: string }>).detail;
       const eventTone = detail?.tone ?? (event.type === 'evolyn:leaf-pulse' ? 'leaf' : undefined);
-      if (eventTone !== tone) return;
-      const el = pillRef.current;
-      if (!el || reduceMotion) return;
-      el.classList.remove('top-navbar__pill--leaf-hit');
-      void el.offsetWidth;
-      el.classList.add('top-navbar__pill--leaf-hit');
+      if (eventTone !== pulseTone || reduceMotion || !ref.current) return;
+      ref.current.classList.remove('is-hit');
+      void ref.current.offsetWidth;
+      ref.current.classList.add('is-hit');
     };
-    window.addEventListener('evolyn:leaf-pulse', onPulse);
-    window.addEventListener('evolyn:leaf-flight-landed', onPulse);
+    window.addEventListener('evolyn:leaf-pulse', onLanded);
+    window.addEventListener('evolyn:leaf-flight-landed', onLanded);
     return () => {
-      window.removeEventListener('evolyn:leaf-pulse', onPulse);
-      window.removeEventListener('evolyn:leaf-flight-landed', onPulse);
+      window.removeEventListener('evolyn:leaf-pulse', onLanded);
+      window.removeEventListener('evolyn:leaf-flight-landed', onLanded);
     };
-  }, [reduceMotion, tone]);
+  }, [pulseTone, reduceMotion]);
 
   return (
-    <div
-      ref={pillRef}
-      className={`top-navbar__pill top-navbar__pill--${tone}`}
+    <span
+      ref={ref}
+      className="ev-pill ev-pill--wallet"
+      data-tone={tone}
       role="group"
       aria-label={`${formatWalletAmount(amount)} ${label}`}
-      {...(tone === 'leaf'
-        ? { 'data-leaf-target': '' }
-        : tone === 'golden'
-          ? { 'data-golden-leaf-target': '' }
-          : {})}
+      {...(pulseTone === 'leaf' ? { 'data-leaf-target': '' } : { 'data-golden-leaf-target': '' })}
     >
-      <div className="top-navbar__pill-icon" aria-hidden>
-        {icon}
-      </div>
-      <span className="top-navbar__pill-value">{formatWalletAmount(amount)}</span>
+      {icon}
+      <span aria-hidden>{formatWalletAmount(amount)}</span>
       <AnimatePresence mode="popLayout">
-        {pulse != null && pulse !== 0 && (
+        {pulse != null && pulse !== 0 ? (
           <motion.span
             key={`${pulse}-${amount}`}
-            className={`top-navbar__pill-pulse${pulse < 0 ? ' top-navbar__pill-pulse--spend' : ''}`}
+            className={`ev-pill__pulse${pulse < 0 ? ' is-spend' : ''}`}
             initial={{ opacity: 0, y: 4 }}
-            animate={{ opacity: 1, y: reduceMotion ? 0 : -8 }}
-            exit={{ opacity: 0, y: reduceMotion ? 0 : -16 }}
+            animate={{ opacity: 1, y: reduceMotion ? 0 : -10 }}
+            exit={{ opacity: 0, y: reduceMotion ? 0 : -18 }}
+            aria-hidden
           >
-            {pulse > 0 ? '+' : ''}{pulse}
+            {pulse > 0 ? '+' : ''}
+            {pulse}
           </motion.span>
-        )}
+        ) : null}
       </AnimatePresence>
-    </div>
+    </span>
   );
 }
 
+/** Barra superior: nível, sequência, carteira e caixa de entrada. */
 export function TopNavbar({
-  userName,
-  userLevel,
-  userXp,
-  xpMax,
+  level,
+  xpInLevel,
+  xpToNext,
   isMaxLevel = false,
-  unclaimedLevelRewards = 0,
-  doriasAmount,
-  gemsAmount = 0,
-  avatarUrl,
-  bannerId,
-  avatar,
-  userTitle,
-  coinsEarnedPulse,
-  gemsEarnedPulse,
+  streak,
+  streakUnit = 'sem',
+  leaves,
+  golden,
+  leavesPulse,
+  goldenPulse,
   xpLandPulse = 0,
-  onProfileClick,
+  onLevelClick,
   actions,
+  below,
 }: TopNavbarProps) {
-  const xpPct = isMaxLevel ? 100 : xpMax > 0 ? Math.min(100, (userXp / xpMax) * 100) : 0;
-  const banner = resolveBannerAppearance(bannerId);
-  const reduceMotion = Boolean(useReducedMotion());
-  const xpTrackRef = useRef<HTMLDivElement>(null);
+  const ringRef = useRef<HTMLButtonElement>(null);
+  const progress = isMaxLevel ? 1 : xpToNext > 0 ? xpInLevel / xpToNext : 0;
 
-  useEffect(() => registerXpBarTarget(xpTrackRef.current, XP_BAR_TARGET_PRIORITY.navbar), []);
-
-  const avatarNode =
-    avatar ??
-    (avatarUrl ? (
-      <img src={avatarUrl} alt="" className="top-navbar__avatar-img" />
-    ) : (
-      <span className="top-navbar__avatar-fallback">{userName.charAt(0).toUpperCase()}</span>
-    ));
-
-  const landClass =
-    xpLandPulse > 0
-      ? reduceMotion
-        ? ' top-navbar__xp-track--land-glow'
-        : ' top-navbar__xp-track--land'
-      : '';
+  useEffect(() => registerXpBarTarget(ringRef.current, XP_BAR_TARGET_PRIORITY.navbar), []);
 
   return (
-    <header className={`top-navbar fixed top-0 right-0 left-0 z-50 md:left-64${banner.isDefault ? '' : ` top-navbar--skinned ${banner.className}`}`}>
-      <div className="top-navbar__inner flex items-center justify-between gap-2 px-3 py-2.5 sm:gap-3 sm:px-4 sm:py-3">
+    <header className="top-navbar ev fixed top-0 right-0 left-0 z-50 md:left-64">
+      <div className="ev-topbar">
         <button
+          ref={ringRef}
           type="button"
-          className="top-navbar__profile flex min-w-0 flex-1 items-center gap-2.5 text-left sm:gap-3"
-          onClick={onProfileClick}
+          className={`ev-topbar__level${xpLandPulse > 0 ? ' is-landing' : ''}`}
+          data-xp-bar-target
+          onClick={onLevelClick}
           aria-label={
-            unclaimedLevelRewards > 0
-              ? `Ver perfil. ${unclaimedLevelRewards} recompensas de nível disponíveis.`
-              : 'Ver perfil'
+            isMaxLevel
+              ? `Nível ${level}, máximo`
+              : `Nível ${level}, ${Math.round(progress * 100)}% para o próximo. Ver progresso`
           }
         >
-          <div className="top-navbar__avatar-wrap shrink-0">
-            <div className="top-navbar__avatar">{avatarNode}</div>
-            <span className="top-navbar__level-badge" aria-label={`Nível ${userLevel}`}>
-              {userLevel}
-            </span>
-            {unclaimedLevelRewards > 0 && (
-              <span className="top-navbar__level-reward" aria-hidden>
-                <Gift size={10} strokeWidth={2.8} aria-hidden />
-              </span>
-            )}
-          </div>
-
-          <div className="top-navbar__identity min-w-0 flex-1">
-            {userTitle}
-            <span className="top-navbar__name truncate">{userName}</span>
-            <div
-              ref={xpTrackRef}
-              className={`top-navbar__xp-track${landClass}`}
-              data-xp-bar-target
-              role="progressbar"
-              aria-valuenow={userXp}
-              aria-valuemin={0}
-              aria-valuemax={isMaxLevel ? undefined : xpMax}
-              aria-label={isMaxLevel ? `Nível ${userLevel}, máximo` : `XP ${userXp} de ${xpMax}`}
-            >
-              <div className="top-navbar__xp-fill" style={{ width: `${xpPct}%` }} />
-            </div>
-          </div>
+          <ProgressRing value={progress} size={42} stroke={4.5} tone="xp">
+            <span className="ev-topbar__level-num">{level}</span>
+          </ProgressRing>
         </button>
-
-        <div className="top-navbar__resources flex shrink-0 items-center gap-2.5 sm:gap-3">
-          <ResourcePill
-            icon={<GameLeafIcon size={22} />}
-            amount={doriasAmount}
-            label="Folhas"
-            pulse={coinsEarnedPulse}
-            tone="leaf"
-          />
-          <ResourcePill
-            icon={<GoldenLeafIcon size={21} />}
-            amount={gemsAmount}
-            label="Folhas douradas"
-            pulse={gemsEarnedPulse}
-            tone="golden"
-          />
-          {actions}
-        </div>
+        <span className="ev-topbar__spacer" />
+        <span
+          className={`ev-pill${streak > 0 ? '' : ' is-dormant'}`}
+          data-tone="treino"
+          role="group"
+          aria-label={`Sequência de ${streak} ${streakUnit === 'sem' ? (streak === 1 ? 'semana' : 'semanas') : streakUnit}`}
+        >
+          <Flame size={16} strokeWidth={2.8} aria-hidden />
+          <span aria-hidden>{streak}</span>
+          <small aria-hidden>{streakUnit}</small>
+        </span>
+        <WalletPill
+          tone="brand"
+          pulseTone="leaf"
+          icon={<Leaf size={16} strokeWidth={2.8} aria-hidden />}
+          amount={leaves}
+          label="Folhas"
+          pulse={leavesPulse}
+        />
+        <WalletPill
+          tone="dourada"
+          pulseTone="golden"
+          icon={<Sparkles size={16} strokeWidth={2.8} aria-hidden />}
+          amount={golden}
+          label="Folhas douradas"
+          pulse={goldenPulse}
+        />
+        {actions}
       </div>
+      {below}
     </header>
   );
 }

@@ -1,4 +1,8 @@
-export const MAX_ACCOUNT_LEVEL = 250;
+/** Nível máximo alcançável (1.0). Contas acima de 100 ficam em 100; o XP vitalício continua. */
+export const MAX_ACCOUNT_LEVEL = 100;
+/** A partir deste nível, cada nível custa o mesmo XP (fim de jogo alcançável). */
+export const FLAT_XP_FROM_LEVEL = 50;
+export const FLAT_XP_PER_LEVEL = 7500;
 
 /** Step de incremento do requisito de XP ao subir de nível (tier a cada 10 níveis). */
 export function xpStepForLevel(currentLevel: number): number {
@@ -10,6 +14,7 @@ export function xpStepForLevel(currentLevel: number): number {
 /** XP necessário para sair do nível atual e ir ao próximo. */
 export function xpRequiredForNextLevel(currentLevel: number): number {
   const level = Math.max(1, Math.floor(currentLevel));
+  if (level >= FLAT_XP_FROM_LEVEL) return FLAT_XP_PER_LEVEL;
   if (level === 1) return 100;
   return xpRequiredForNextLevel(level - 1) + xpStepForLevel(level);
 }

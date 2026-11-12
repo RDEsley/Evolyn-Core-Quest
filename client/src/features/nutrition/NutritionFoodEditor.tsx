@@ -63,7 +63,7 @@ export function NutritionFoodEditor({
       labelledBy="nutrition-food-editor-title"
       showCloseButton
     >
-      <h2 id="nutrition-food-editor-title" className="text-base font-extrabold text-stone-800">
+      <h2 id="nutrition-food-editor-title" className="ev-title-sm">
         Novo alimento
       </h2>
       <div className="nutrition-form-grid mt-3">

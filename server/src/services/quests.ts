@@ -1,7 +1,7 @@
 import {
   findQuestDefinition,
   getQuestPeriodKey,
-  getQuestPeriodKeyAliases,
+  isAssignmentCurrent,
   resolveAssignedQuests,
   selectQuestsForUser,
   type QuestContext,
@@ -9,10 +9,6 @@ import {
   type QuestScope,
 } from '../../../shared/quests/catalog.js';
 import { getSupabase } from '../db.js';
-import { User, sanitizeUser } from '../domain/User.js';
-import { addWeeklyMoedas, addWeeklyXp } from './weekly-stats.js';
-import { xpLevelFromTotal } from '../types/index.js';
-import { consumeAdminMissionPreview, getAdminTestState } from './admin-test-state.js';
 
 export interface QuestStatus {
   id: string;
@@ -21,13 +17,12 @@ export interface QuestStatus {
   description: string;
   goal: number;
   xp: number;
+  leaves: number;
+  golden: number;
   progress: number;
   claimed: boolean;
-}
-
-function supabaseMessage(error: { message?: string; code?: string } | null): string {
-  if (!error) return 'Erro ao acessar missões.';
-  return error.message || error.code || 'Erro ao acessar missões.';
+  /** Liquidada agora, nesta leitura: a tela comemora uma vez. */
+  just_rewarded: boolean;
 }
 
 interface AssignmentRow {
@@ -37,270 +32,113 @@ interface AssignmentRow {
   goal_overrides: Record<string, number> | null;
 }
 
-async function loadAssignmentRows(
-  userId: string,
-  periodKeys: string[],
-): Promise<AssignmentRow[]> {
-  const { data, error } = await getSupabase()
+const DYNAMIC_GOALS = new Set(['weekly_plan_workouts', 'monthly_workouts_plan']);
+
+async function saveAssignment(userId: string, periodKey: string, scope: QuestScope, quests: QuestDefinition[], replace: boolean) {
+  const goal_overrides = Object.fromEntries(quests.filter((q) => DYNAMIC_GOALS.has(q.id)).map((q) => [q.id, q.goal]));
+  const row = { user_id: userId, period_key: periodKey, scope, quest_ids: quests.map((q) => q.id), goal_overrides };
+  const { error } = await getSupabase()
     .from('quest_assignments')
-    .select('period_key, scope, quest_ids, goal_overrides')
-    .eq('user_id', userId)
-    .in('period_key', periodKeys);
-  if (error) {
-    console.error('loadAssignmentRows:', error);
-    throw new Error(supabaseMessage(error));
-  }
-  return (data ?? []) as AssignmentRow[];
-}
-
-async function insertAssignment(
-  userId: string,
-  periodKey: string,
-  scope: QuestScope,
-  quests: QuestDefinition[],
-): Promise<AssignmentRow> {
-  const goal_overrides: Record<string, number> = {};
-  for (const quest of quests) {
-    if (
-      quest.id === 'monthly_soft_active' ||
-      quest.id === 'monthly_workouts_plan' ||
-      quest.id === 'weekly_plan_workouts'
-    ) {
-      goal_overrides[quest.id] = quest.goal;
-    }
-  }
-  const row = {
-    user_id: userId,
-    period_key: periodKey,
-    scope,
-    quest_ids: quests.map((q) => q.id),
-    goal_overrides,
-  };
-  const { data, error } = await getSupabase()
-    .from('quest_assignments')
-    .upsert(row, { onConflict: 'user_id,period_key', ignoreDuplicates: true })
-    .select('period_key, scope, quest_ids, goal_overrides')
-    .eq('user_id', userId)
-    .eq('period_key', periodKey)
-    .maybeSingle();
-
-  if (data) return data as AssignmentRow;
-
-  // ignoreDuplicates / corrida: sempre reler o conjunto persistido (imutável no período).
-  const existing = await getSupabase()
+    .upsert(row, { onConflict: 'user_id,period_key', ignoreDuplicates: !replace });
+  if (error) throw error;
+  const { data, error: readError } = await getSupabase()
     .from('quest_assignments')
     .select('period_key, scope, quest_ids, goal_overrides')
     .eq('user_id', userId)
     .eq('period_key', periodKey)
     .maybeSingle();
-  if (existing.data) return existing.data as AssignmentRow;
-  if (error) {
-    console.error('insertAssignment:', error);
-    throw new Error(supabaseMessage(error));
-  }
-  return {
-    period_key: periodKey,
-    scope,
-    quest_ids: row.quest_ids,
-    goal_overrides,
-  };
+  if (readError) throw readError;
+  return (data as AssignmentRow | null) ?? { ...row };
 }
 
-/**
- * Garante assignments persistentes por período. Mudanças de perfil não
- * substituem o conjunto já criado; na virada do período gera novos.
- */
-export async function ensureQuestAssignments(
-  userId: string,
-  context: QuestContext,
-  now = new Date(),
-): Promise<QuestDefinition[]> {
+/** Garante as missões do período. Atribuições do catálogo antigo são refeitas uma vez. */
+export async function ensureQuestAssignments(userId: string, context: QuestContext, now = new Date()): Promise<QuestDefinition[]> {
   const scopes: QuestScope[] = ['daily', 'weekly', 'monthly'];
-  const periodKeys = scopes.map((scope) => getQuestPeriodKey(scope, now));
-  const existing = await loadAssignmentRows(userId, periodKeys);
-  const byKey = new Map(existing.map((row) => [row.period_key, row]));
-
-  // Seleção inicial só quando falta assignment — usa contexto atual uma vez.
-  const freshlySelected = selectQuestsForUser(userId, context, now);
-  const selectedByScope = {
-    daily: freshlySelected.filter((q) => q.scope === 'daily'),
-    weekly: freshlySelected.filter((q) => q.scope === 'weekly'),
-    monthly: freshlySelected.filter((q) => q.scope === 'monthly'),
-  };
+  const keys = scopes.map((scope) => getQuestPeriodKey(scope, now));
+  const { data, error } = await getSupabase()
+    .from('quest_assignments')
+    .select('period_key, scope, quest_ids, goal_overrides')
+    .eq('user_id', userId)
+    .in('period_key', keys);
+  if (error) throw error;
+  const byKey = new Map(((data ?? []) as AssignmentRow[]).map((row) => [row.period_key, row]));
+  const fresh = selectQuestsForUser(userId, context, now);
 
   const assigned: QuestDefinition[] = [];
   for (const scope of scopes) {
-    const periodKey = getQuestPeriodKey(scope, now);
-    let row = byKey.get(periodKey);
-    if (!row) {
-      row = await insertAssignment(userId, periodKey, scope, selectedByScope[scope]);
+    const key = getQuestPeriodKey(scope, now);
+    let row = byKey.get(key);
+    if (!row || !isAssignmentCurrent(row.quest_ids ?? [])) {
+      row = await saveAssignment(userId, key, scope, fresh.filter((q) => q.scope === scope), Boolean(row));
     }
-    const overrides =
-      row.goal_overrides && typeof row.goal_overrides === 'object'
-        ? (row.goal_overrides as Record<string, number>)
-        : {};
-    assigned.push(...resolveAssignedQuests(row.quest_ids ?? [], context, overrides));
+    assigned.push(...resolveAssignedQuests(row.quest_ids ?? [], context, row.goal_overrides ?? {}));
   }
   return assigned;
 }
 
-export async function listQuestsForUser(
-  userId: string,
-  context: QuestContext,
-): Promise<QuestStatus[]> {
-  const now = new Date();
-  const selected = await ensureQuestAssignments(userId, context, now);
-  const periodKeys = [
-    ...new Set([
-      ...getQuestPeriodKeyAliases('daily', now),
-      ...getQuestPeriodKeyAliases('weekly', now),
-      ...getQuestPeriodKeyAliases('monthly', now),
-    ]),
-  ];
+async function rewardQuest(userId: string, quest: QuestDefinition, periodKey: string): Promise<boolean> {
+  const { data, error } = await getSupabase().rpc('claim_quest_reward_v2', {
+    p_user_id: userId,
+    p_quest_id: quest.id,
+    p_period_key: periodKey,
+    p_xp: quest.xp,
+    p_leaves: quest.leaves,
+    p_golden: quest.golden,
+  });
+  if (error) throw error;
+  return (data as { status?: string })?.status === 'awarded';
+}
 
+/** Lista as missões e liquida na hora as que já foram concluídas (sem botão de coletar). */
+export async function listQuestsForUser(userId: string, context: QuestContext): Promise<QuestStatus[]> {
+  const now = new Date();
+  const quests = await ensureQuestAssignments(userId, context, now);
+  const keys = [...new Set(quests.map((q) => getQuestPeriodKey(q.scope, now)))];
   const { data: claims, error } = await getSupabase()
     .from('quest_claims')
     .select('quest_id, period_key, rewarded_at')
     .eq('user_id', userId)
-    .in('period_key', periodKeys);
-
-  if (error) {
-    console.error('listQuestsForUser quest_claims:', error);
-    throw new Error(supabaseMessage(error));
-  }
-
-  const claimedSet = new Set(
-    (claims ?? [])
-      .filter((row: { rewarded_at: string | null }) => row.rewarded_at)
-      .map(
-        (row: { quest_id: string; period_key: string }) => `${row.quest_id}:${row.period_key}`,
-      ),
+    .in('period_key', keys);
+  if (error) throw error;
+  const rewarded = new Set(
+    ((claims ?? []) as Array<{ quest_id: string; period_key: string; rewarded_at: string | null }>)
+      .filter((row) => row.rewarded_at)
+      .map((row) => `${row.quest_id}:${row.period_key}`),
   );
 
-  const testState = await getAdminTestState(userId);
-  return selected.map((quest: QuestDefinition) => {
-    const aliases = getQuestPeriodKeyAliases(quest.scope, now);
-    const claimed = aliases.some((key) => claimedSet.has(`${quest.id}:${key}`));
-    return {
+  const result: QuestStatus[] = [];
+  for (const quest of quests) {
+    const periodKey = getQuestPeriodKey(quest.scope, now);
+    const progress = Math.min(quest.goal, quest.progress(context));
+    let claimed = rewarded.has(`${quest.id}:${periodKey}`);
+    let justRewarded = false;
+    if (!claimed && progress >= quest.goal) {
+      justRewarded = await rewardQuest(userId, quest, periodKey);
+      claimed = true;
+    }
+    result.push({
       id: quest.id,
       scope: quest.scope,
       title: quest.title,
       description: quest.description,
       goal: quest.goal,
       xp: quest.xp,
-      progress:
-        testState?.missionPreviewId === quest.id && quest.scope === 'daily'
-          ? quest.goal
-          : quest.progress(context),
-      claimed: testState?.missionPreviewId === quest.id ? false : claimed,
-    };
-  });
+      leaves: quest.leaves,
+      golden: quest.golden,
+      progress,
+      claimed,
+      just_rewarded: justRewarded,
+    });
+  }
+  return result;
 }
 
-interface ClaimRewardResult {
-  status: 'awarded' | 'already_rewarded';
-  xp_awarded: number;
-  moedas_ganhas?: number;
-}
-
-export async function claimQuest(
-  userId: string,
-  questId: string,
-  context: QuestContext,
-): Promise<{
-  user: ReturnType<typeof sanitizeUser>;
-  xp_ganho: number;
-  level_up: { level_anterior: number; level_novo: number } | null;
-}> {
-  const assigned = await ensureQuestAssignments(userId, context);
-  const quest = findQuestDefinition(questId, assigned);
+/** Compatibilidade com clientes antigos: coletar uma missão concluída. */
+export async function claimQuest(userId: string, questId: string, context: QuestContext) {
+  const quests = await ensureQuestAssignments(userId, context);
+  const quest = findQuestDefinition(questId, quests);
   if (!quest) throw Object.assign(new Error('Missão não encontrada.'), { status: 404 });
-
-  const progress = quest.progress(context);
-  const testState = await getAdminTestState(userId);
-  const isTestPreview = testState?.missionPreviewId === quest.id && quest.scope === 'daily';
-  if (progress < quest.goal && !isTestPreview) throw new Error('Missão ainda não concluída.');
-
-  if (isTestPreview) {
-    const consumed = await consumeAdminMissionPreview(userId, quest.id);
-    if (!consumed) throw new Error('Missão de teste já coletada.');
-    const user = await User.findById(userId);
-    if (!user) throw new Error('Usuário não encontrado.');
-    return {
-      user: sanitizeUser(user),
-      xp_ganho: quest.xp,
-      level_up: null,
-    };
-  }
-
-  const now = new Date();
-  const periodKey = getQuestPeriodKey(quest.scope, now);
-  const aliases = getQuestPeriodKeyAliases(quest.scope, now);
-
-  const existing = await getSupabase()
-    .from('quest_claims')
-    .select('period_key, rewarded_at, xp_awarded')
-    .eq('user_id', userId)
-    .eq('quest_id', questId)
-    .in('period_key', aliases);
-
-  if (existing.error) {
-    console.error('claimQuest lookup:', existing.error);
-    throw new Error(supabaseMessage(existing.error));
-  }
-
-  const rewardedAlias = (existing.data ?? []).find(
-    (row: { rewarded_at: string | null }) => row.rewarded_at,
-  );
-  if (rewardedAlias) {
-    throw new Error('Missão já coletada neste período.');
-  }
-
-  const pendingAlias = (existing.data ?? []).find(
-    (row: { rewarded_at: string | null; period_key: string }) => !row.rewarded_at,
-  );
-  const slotKey = pendingAlias?.period_key ?? periodKey;
-
-  const { data: reward, error: rewardError } = await getSupabase().rpc('claim_quest_reward', {
-    p_user_id: userId,
-    p_quest_id: questId,
-    p_period_key: slotKey,
-    p_xp: quest.xp,
-  });
-
-  if (rewardError) {
-    if (rewardError.code === '23505') throw new Error('Missão já coletada neste período.');
-    if (rewardError.code === '23503') {
-      throw new Error('Não foi possível coletar a missão. Atualize o app e tente de novo.');
-    }
-    console.error('claimQuest reward:', rewardError);
-    throw new Error(supabaseMessage(rewardError));
-  }
-
-  const parsed = (reward ?? {}) as ClaimRewardResult;
-  if (parsed.status === 'already_rewarded') {
-    throw new Error('Missão já coletada neste período.');
-  }
-
-  const awarded = Number(parsed.xp_awarded) || 0;
-  const moedas = Number(parsed.moedas_ganhas) || 0;
-
-  const user = await User.findById(userId);
-  if (!user) throw new Error('Usuário não encontrado.');
-  const levelAfter = xpLevelFromTotal(user.gamificacao.nivel_xp);
-  const levelBefore = xpLevelFromTotal(Math.max(0, user.gamificacao.nivel_xp - awarded));
-
-  // Acumuladores semanais (fora do RPC) — só nesta vitória exactly-once.
-  if (awarded > 0) addWeeklyXp(user, awarded);
-  if (moedas > 0) addWeeklyMoedas(user, moedas);
-  if (awarded > 0 || moedas > 0) {
-    await user.saveColumns(['gamificacao', 'cosmeticos']);
-  }
-
-  return {
-    user: sanitizeUser(user),
-    xp_ganho: awarded,
-    level_up:
-      levelAfter > levelBefore ? { level_anterior: levelBefore, level_novo: levelAfter } : null,
-  };
+  if (quest.progress(context) < quest.goal) throw Object.assign(new Error('Missão ainda não concluída.'), { status: 409 });
+  const awarded = await rewardQuest(userId, quest, getQuestPeriodKey(quest.scope));
+  return { xp_ganho: awarded ? quest.xp : 0 };
 }

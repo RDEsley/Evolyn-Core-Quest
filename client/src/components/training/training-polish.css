@@ -1,17 +1,18 @@
 /* Training controls keep their layout separate from the shared modal surfaces. */
+/* Primeira configuração: cartão claro sobre o fundo do tema. */
 .game-modal-overlay.ab-plan-wizard-overlay--setup {
   inset: var(--top-navbar-height, 4.4rem) 0 0;
   z-index: calc(var(--z-navigation, 40) + 1);
-  padding: 0;
-  background: #fbfdfc;
+  padding: 0.75rem 0.75rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
+  background: radial-gradient(circle at 20% 0%, var(--ev-bg-glow-a, transparent), transparent 55%), var(--ev-bg-deep);
 }
 
 .ab-plan-wizard-overlay--setup .ab-plan-wizard {
   height: 100%;
   max-height: none;
   border: 0;
-  border-radius: 0;
-  box-shadow: none;
+  border-radius: var(--ev-radius-xl);
+  box-shadow: var(--ev-shadow-2);
 }
 
 .ab-plan-wizard-overlay--setup .ab-plan-wizard__footer {
@@ -55,10 +56,10 @@
   justify-content: center;
   gap: 0.35rem;
   padding: 0.65rem 0.5rem;
-  border: 1px solid #d4e5dd;
+  border: 1px solid var(--ev-line);
   border-radius: 0.85rem;
-  color: #49625b;
-  background: #f1f6f3;
+  color: color-mix(in srgb, #49625b 45%, white);
+  background: var(--ev-surface-2);
   font-size: 0.74rem;
   font-weight: 750;
   line-height: 1.4;
@@ -67,8 +68,8 @@
 
 .ab-plan-experience__options button[aria-pressed='true'] {
   border-color: #087c66;
-  color: #08634f;
-  background: #e4f7ee;
+  color: color-mix(in srgb, #08634f 45%, white);
+  background: color-mix(in srgb, #e4f7ee 16%, var(--ev-surface-1));
   box-shadow: 0 0 0 1px #087c66;
 }
 
@@ -77,54 +78,6 @@
 }
 
 .ab-plan-experience__options button:focus-visible {
-  outline: 3px solid rgb(10 152 117 / 25%);
-  outline-offset: 2px;
-}
-
-.ab-plan-sound-item {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 0.5rem;
-  align-items: center;
-}
-
-.ab-plan-sound-item > .ab-plan-sound-option {
-  display: grid;
-  min-width: 0;
-  min-height: 3.5rem;
-  grid-template-columns: 2.2rem minmax(0, 1fr) 1.5rem;
-  align-items: center;
-  gap: 0.55rem;
-  padding: 0.55rem;
-  border: 1px solid #d4e5dd;
-  border-radius: 0.9rem;
-  color: #315d53;
-  background: #fff;
-  text-align: left;
-}
-
-.ab-plan-sound-item > .ab-plan-sound-option.is-selected {
-  border-color: #10b981;
-  background: #eafbf5;
-  box-shadow: 0 0 0 1px rgb(16 185 129 / 16%);
-}
-
-.ab-plan-sound-item > .ab-plan-sound-option.is-locked {
-  background: #f5f8f6;
-}
-
-.ab-plan-sound-item__buy {
-  display: inline-flex;
-  min-width: 3.5rem;
-  min-height: 2.75rem;
-  justify-content: center;
-  align-items: center;
-  gap: 0.3rem;
-  padding-inline: 0.6rem;
-  font-size: 0.72rem;
-}
-
-.ab-plan-sound-option:focus-visible {
   outline: 3px solid rgb(10 152 117 / 25%);
   outline-offset: 2px;
 }

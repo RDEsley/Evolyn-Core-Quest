@@ -208,6 +208,8 @@ export interface AppRatingEntry {
 
 export interface UserPreferencias {
   descanso_padrao_seg: number;
+  /** Dias ativos por semana para a semana contar na sequência (1–7, padrão 3). */
+  meta_semanal_dias?: number;
   som_habilitado: boolean;
   /** Volume geral de SFX (ações, feedback, UI). */
   sfx_volume: number;
@@ -469,6 +471,11 @@ export interface Gamificacao {
   nivel_xp: number;
   streak_atual: number;
   streak_maior: number;
+  /** Sequência semanal (1.0): semanas seguidas com a meta de dias ativos. */
+  semanas_atual?: number;
+  semanas_maior?: number;
+  /** Segundas-feiras das semanas cobertas por Folga. */
+  semanas_protegidas?: string[];
   /** Semana corrente do ranking semanal. */
   week_stats?: WeekStats;
   /** Semana anterior, preservada até o payout de domingo processar. */
@@ -786,11 +793,12 @@ export const NOME_MAX_LENGTH = 10;
 export const NOME_MIN_LENGTH = 2;
 
 export const FROZEN_STREAK_ITEM_ID: InventoryItemId = 'frozen_streak';
-export const FROZEN_STREAK_LABEL = 'Frozen Streak';
+/** Nome público do item `frozen_streak` na 1.0. */
+export const FROZEN_STREAK_LABEL = 'Folga';
 export const FROZEN_STREAK_SHOP_PRICE = 25;
 
 export function formatFrozenStreakDescription(): string {
-  return 'Impede que sua ofensiva seja resetada caso você perca um dia de treino. Consumido automaticamente quando necessário.';
+  return 'Protege sua sequência numa semana em que você não alcançou a meta de dias ativos. Usada automaticamente quando necessário.';
 }
 
 /** @deprecated Renomeado para {@link FROZEN_STREAK_ITEM_ID} */
@@ -1396,6 +1404,9 @@ export interface PublicProfile {
   descricao: string | null;
   level: number;
   streak_atual: number;
+  /** Semanas seguidas com a meta de dias ativos (1.0). */
+  semanas_atual?: number;
+  tag?: string | null;
   moldura_loja_equipada: string;
   moldura_equipada: MolduraId | null;
   /** Qual borda o avatar de identidade mostra (ver `Cosmeticos.borda_perfil_fonte`). */
@@ -1871,5 +1882,4 @@ export {
   xpStepForLevel,
   type XpLevelProgress,
 } from './xp-level.js';
-export * from '../progression/level-reward-types.js';
 export * from '../progression/level-celebration.js';

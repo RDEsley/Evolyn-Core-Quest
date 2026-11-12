@@ -45,9 +45,9 @@ export function MuscleBarChart({ muscles }: Props) {
 
   if (total === 0) {
     return (
-      <div className="flex items-center gap-2 rounded-xl bg-emerald-50/70 px-3 py-2.5 text-left" role="status">
-        <Activity className="shrink-0 text-emerald-600" size={17} aria-hidden />
-        <p className="text-xs font-bold text-stone-600">
+      <div className="muscle-bars__empty" role="status">
+        <Activity size={17} aria-hidden />
+        <p>
           Seu mapa começa no próximo treino
         </p>
       </div>
@@ -55,15 +55,15 @@ export function MuscleBarChart({ muscles }: Props) {
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="muscle-bars">
       {mostTrained.count > 0 && (
-        <div className="flex flex-wrap gap-2">
-          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-1 text-[0.65rem] font-extrabold text-emerald-800">
+        <div className="muscle-bars__chips">
+          <span className="ev-chip" data-tone="brand">
             <TrendingUp size={12} aria-hidden />
             {ABDOMINAL_TRAINING_FOCUS_LABELS[mostTrained.muscle]}
           </span>
           {leastTrained && leastTrained.muscle !== mostTrained.muscle && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-stone-100 px-2.5 py-1 text-[0.65rem] font-extrabold text-stone-600">
+            <span className="ev-chip" data-tone="dourada">
               <TrendingDown size={12} aria-hidden />
               {ABDOMINAL_TRAINING_FOCUS_LABELS[leastTrained.muscle]}
             </span>
@@ -71,7 +71,7 @@ export function MuscleBarChart({ muscles }: Props) {
         </div>
       )}
 
-      <div className="flex flex-col gap-2.5">
+      <div className="muscle-bars__list">
         {ABDOMINAL_TRAINING_FOCUS_ORDER.map((muscle) => {
           const count = muscles[muscle];
           const pct = (count / maxMuscle) * 100;
@@ -80,30 +80,20 @@ export function MuscleBarChart({ muscles }: Props) {
             muscle === leastTrained?.muscle && count > 0 && muscle !== mostTrained.muscle;
           const Icon = MUSCLE_ICONS[muscle];
           return (
-            <div key={muscle} className="flex items-center gap-2.5">
-              <span
-                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${
-                  isMost
-                    ? 'bg-emerald-100 text-emerald-700'
-                    : isLeast
-                      ? 'bg-amber-100 text-amber-700'
-                      : 'bg-stone-100 text-stone-500'
-                }`}
-              >
+            <div key={muscle} className={`muscle-bars__row${isMost ? ' is-most' : isLeast ? ' is-least' : ''}`}>
+              <span className="muscle-bars__icon">
                 <Icon size={14} aria-hidden />
               </span>
-              <div className="min-w-0 flex-1">
-                <div className="mb-1 flex items-center justify-between gap-2 text-xs">
-                  <span className="truncate font-bold text-stone-700">
+              <div className="muscle-bars__body">
+                <div className="muscle-bars__label">
+                  <span>
                     {ABDOMINAL_TRAINING_FOCUS_LABELS[muscle]}
                   </span>
-                  <span className="shrink-0 font-bold text-stone-400">{count}x</span>
+                  <b>{count}x</b>
                 </div>
-                <div className="h-2 overflow-hidden rounded-full bg-stone-200">
+                <div className="muscle-bars__track">
                   <div
-                    className={`h-full rounded-full transition-all duration-700 ${
-                      isMost ? 'bg-emerald-600' : isLeast ? 'bg-amber-500' : 'bg-emerald-500'
-                    }`}
+                    className="muscle-bars__fill"
                     style={{ width: pageReady ? `${pct}%` : '0%' }}
                   />
                 </div>

@@ -2,8 +2,6 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { useBootReadiness } from '@/context/boot-readiness';
 import { hideNativeSplash } from '@/lib/platform/native-runtime';
-import { resolveBootProgress } from '@/lib/boot-progress';
-import { resolveBootTheme } from '@/lib/boot-theme';
 import { AppBootScreen } from './AppBootScreen';
 import { PageLoadingProvider } from '@/components/ui/PageLoader';
 
@@ -23,13 +21,11 @@ export function AppBootGate({ children }: { children: ReactNode }) {
   });
   const completedInDocument = useRef(initiallyCompleted);
   const [phase, setPhase] = useState<BootPhase>(initiallyCompleted ? 'done' : 'boot');
-  const [theme] = useState(() => resolveBootTheme());
   const showBoot = phase === 'boot' && blocking;
 
   useEffect(() => {
     if (!showBoot) return undefined;
     document.documentElement.classList.add('evolyn-boot-active');
-    document.documentElement.dataset.bootTheme = theme;
 
     // O segundo frame garante um paint do fallback React antes de tirar a splash.
     // Não esperamos o download do Lottie nem atrasamos o carregamento dos dados.
@@ -44,7 +40,7 @@ export function AppBootGate({ children }: { children: ReactNode }) {
       window.cancelAnimationFrame(nextFrame);
       document.documentElement.classList.remove('evolyn-boot-active');
     };
-  }, [showBoot, theme]);
+  }, [showBoot]);
 
   useEffect(() => {
     if (!isAuthenticated) resetDataReady();
@@ -83,10 +79,7 @@ export function AppBootGate({ children }: { children: ReactNode }) {
       </div>
       {showBoot ? (
         <div className="app-boot-overlay" data-testid="boot-screen">
-          <AppBootScreen
-            theme={theme}
-            progress={resolveBootProgress({ authLoading, isAuthenticated, dataReady })}
-          />
+          <AppBootScreen />
         </div>
       ) : null}
     </PageLoadingProvider>

@@ -1,0 +1,115 @@
+/* Artes de fundo dos cartões. Só CSS e SVG embutido: nada para baixar, funciona offline.
+   Uso: <div class="ev-card ev-art ev-art--waves">. A arte herda a cor do texto do cartão
+   (ou --ev-art-color) e some suavemente para o lado do conteúdo. */
+
+.ev-art::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--ev-art-color, currentColor);
+  opacity: var(--ev-art-opacity, 0.13);
+
+  -webkit-mask-image: var(--ev-art-image), var(--ev-art-fade, linear-gradient(112deg, transparent 22%, #000 82%));
+  -webkit-mask-size: var(--ev-art-size, auto), 100% 100%;
+  -webkit-mask-repeat: var(--ev-art-repeat, repeat), no-repeat;
+  -webkit-mask-position: var(--ev-art-position, 0 0), 0 0;
+  -webkit-mask-composite: source-in;
+
+  mask-image: var(--ev-art-image), var(--ev-art-fade, linear-gradient(112deg, transparent 22%, #000 82%));
+  mask-size: var(--ev-art-size, auto), 100% 100%;
+  mask-repeat: var(--ev-art-repeat, repeat), no-repeat;
+  mask-position: var(--ev-art-position, 0 0), 0 0;
+  mask-composite: intersect;
+}
+
+.ev-art--full { --ev-art-fade: linear-gradient(#000, #000); }
+.ev-art--strong { --ev-art-opacity: 0.22; }
+
+/* Pontos */
+.ev-art--dots {
+  --ev-art-image: radial-gradient(circle at center, #000 1.7px, transparent 2.2px);
+  --ev-art-size: 15px 15px;
+}
+
+/* Raios saindo do canto */
+.ev-art--rays {
+  --ev-art-image: repeating-conic-gradient(from 4deg at 100% 0%, #000 0 5deg, transparent 5deg 13deg);
+  --ev-art-size: 100% 100%;
+  --ev-art-repeat: no-repeat;
+  --ev-art-fade: radial-gradient(130% 150% at 100% 0%, #000 12%, transparent 72%);
+}
+
+/* Curvas de nível */
+.ev-art--topo {
+  --ev-art-image: repeating-radial-gradient(circle at 100% 0%, transparent 0 14px, #000 14px 16px);
+  --ev-art-size: 100% 100%;
+  --ev-art-repeat: no-repeat;
+  --ev-art-fade: radial-gradient(120% 140% at 100% 0%, #000 20%, transparent 78%);
+}
+
+/* Ondas */
+.ev-art--waves {
+  --ev-art-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='26' viewBox='0 0 120 26'%3E%3Cpath d='M0 14c10 0 10-8 20-8s10 8 20 8 10-8 20-8 10 8 20 8 10-8 20-8 10 8 20 8' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E");
+  --ev-art-size: 120px 26px;
+}
+
+/* Folhas */
+.ev-art--leaves {
+  --ev-art-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='104' height='104' viewBox='0 0 104 104'%3E%3Cpath d='M14 44c0-14 9-23 23-23 0 14-9 23-23 23z'/%3E%3Cpath d='M90 34c0-12-8-20-20-20 0 12 8 20 20 20z'/%3E%3Cpath d='M48 96c-12 0-20-8-20-20 12 0 20 8 20 20z'/%3E%3Cpath d='M78 84c0-9 6-15 15-15 0 9-6 15-15 15z'/%3E%3C/svg%3E");
+  --ev-art-size: 104px 104px;
+}
+
+/* Brilhos */
+.ev-art--sparkles {
+  --ev-art-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'%3E%3Cpath d='M22 6l3.4 10.6L36 20l-10.6 3.4L22 34l-3.4-10.6L8 20l10.6-3.4z'/%3E%3Cpath d='M70 48l2.4 7.6L80 58l-7.6 2.4L70 68l-2.4-7.6L60 58l7.6-2.4z'/%3E%3Ccircle cx='58' cy='16' r='3'/%3E%3Ccircle cx='26' cy='70' r='3.5'/%3E%3C/svg%3E");
+  --ev-art-size: 96px 96px;
+}
+
+/* Confete */
+.ev-art--confetti {
+  --ev-art-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='88' height='88' viewBox='0 0 88 88'%3E%3Crect x='10' y='12' width='14' height='5' rx='2.5' transform='rotate(28 17 14.5)'/%3E%3Crect x='56' y='20' width='14' height='5' rx='2.5' transform='rotate(-34 63 22.5)'/%3E%3Crect x='30' y='58' width='14' height='5' rx='2.5' transform='rotate(-12 37 60.5)'/%3E%3Ccircle cx='70' cy='64' r='4'/%3E%3Ccircle cx='36' cy='32' r='3'/%3E%3C/svg%3E");
+  --ev-art-size: 88px 88px;
+}
+
+/* Quadriculado de agenda */
+.ev-art--grid {
+  --ev-art-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26'%3E%3Cpath d='M26 .75H.75V26' fill='none' stroke='%23000' stroke-width='1.5'/%3E%3C/svg%3E");
+  --ev-art-size: 26px 26px;
+}
+
+/* Aurora: manchas de luz na cor da área, por trás do conteúdo. */
+.ev-art--aurora::after {
+  content: '';
+  position: absolute;
+  inset: -20%;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(46% 60% at 82% 18%, color-mix(in srgb, var(--tone) 62%, transparent), transparent 70%),
+    radial-gradient(40% 52% at 12% 96%, color-mix(in srgb, var(--ev-lilas) 46%, transparent), transparent 72%);
+  opacity: 0.55;
+  filter: blur(6px);
+}
+
+/* Brilho que atravessa o cartão: use quando algo está pronto para coletar. */
+.ev-shine::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 38%, rgb(255 255 255 / 0.42) 50%, transparent 62%);
+  transform: translateX(-120%);
+  animation: ev-shine-sweep 2.8s var(--ev-ease-out) infinite;
+}
+
+@keyframes ev-shine-sweep {
+  0%,
+  55% { transform: translateX(-120%); }
+  100% { transform: translateX(120%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ev-shine::after { animation: none; opacity: 0; }
+}
