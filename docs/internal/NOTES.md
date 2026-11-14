@@ -22,6 +22,7 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
 
 - Tabelas de aplicação são service-only: sem grants para anon/authenticated e com RLS sem policies permissivas. Exceção deliberada: SELECT anon em `health_ping` para keep-alive. Conferir consumidores diretos antes de alterar grants.
 - Migrations aplicadas são imutáveis; mudanças de schema devem criar novas migrations.
+- As migrations anteriores à 1.0 continuam no repositório de propósito: elas recriam o banco do zero (QA local, Supabase preview, testes PGlite) e criam as tabelas que a 1.0 ainda usa. Apagar exigiria uma migration de base única e reescrever o histórico de produção; não vale o risco.
 - Evitar snapshots completos de perfil quando apenas campos específicos mudaram.
 - Preferir escritas parciais quando aplicável para reduzir risco de sobrescrever alterações concorrentes.
 - Ter cuidado especial com alterações concorrentes em `preferencias`.

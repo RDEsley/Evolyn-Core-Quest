@@ -16,8 +16,8 @@ Marque a fase somente quando lint, testes e build estiverem verdes e o `DEVLOG.m
 - [x] Fase 7 — Treino e Player: Player sem rolagem nas 5 resoluções, aba Hoje com "Treino de hoje", vitória nova. Não feito: extrair a lógica do Player para `useWorkoutSession` e quebrar `TrainingPage.tsx` em `features/training/` (só o cartão principal saiu); conclusão do treino ainda não passa pela fila offline
 - [x] Fase 8 — Perfil, Amigos e Configurações: abas Resumo/Amigos/Conquistas, amigos com busca por #tag e pedidos, Configurações nos tokens com "Como funciona" e Sobre sem Build, tutorial novo. QR do convite, "Incentivar 👏" e conquistas por semana feitos depois. Pendente: ranking semanal próprio entre amigos (hoje ordena por semanas seguidas)
 - [x] Fase 9 — Alimentação, entrada e administração: Alimentação, folhas/janelas, boas-vindas/login e onboarding com "Monte sua rotina" no tema. Registro de refeição offline e `/admin` com Códigos feitos depois. Pendente: lembrete de peso conferido em aparelho
-- [x] Fase 10 — Lançamento: publicada como 0.9.0 (`evolyn-v0.9.0`); histórico de migrations reparado. Falta (com o mantenedor): rodar `select public.evolyn_apply_launch_conversions_all();` no SQL editor, revisão de acessibilidade em aparelho
-- [~] Revisão pós-0.9.0 (branch `fix/review-0.9.1`): XP da rotina por dia, correção do painel em produção, colheita, saldo da barra superior, contraste do tema. Ver `DEVLOG.md` 2026-11-14
+- [x] Fase 10 — Lançamento: publicada como 0.9.0 (`evolyn-v0.9.0`); histórico de migrations reparado; conversões de lançamento aplicadas (13 contas com recibo em `launch_conversions`). Falta: revisão de acessibilidade em aparelho
+- [x] Revisão pós-0.9.0 (PR #89): XP da rotina por dia, correção do painel em produção, colheita, saldo da barra superior, contraste do tema. Ver `DEVLOG.md` 2026-11-14
 
 ## Contexto
 
