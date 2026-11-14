@@ -146,12 +146,12 @@ body {
 
 :is(.bg-white, .bg-stone-50) { background-color: var(--ev-surface-1); }
 .bg-white\/90 { background-color: var(--ev-surface-2); }
-:is(.bg-emerald-50, .bg-emerald-100) { background-color: color-mix(in srgb, var(--ev-brand) 20%, var(--ev-surface-1)); }
-:is(.bg-amber-50, .bg-amber-100) { background-color: color-mix(in srgb, var(--ev-dourada) 20%, var(--ev-surface-1)); }
-.bg-orange-100 { background-color: color-mix(in srgb, var(--ev-treino) 20%, var(--ev-surface-1)); }
-:is(.bg-rose-50, .bg-rose-100) { background-color: color-mix(in srgb, var(--ev-perigo) 20%, var(--ev-surface-1)); }
-.bg-sky-100 { background-color: color-mix(in srgb, var(--ev-rotina) 20%, var(--ev-surface-1)); }
-.bg-violet-100 { background-color: color-mix(in srgb, var(--ev-lilas) 20%, var(--ev-surface-1)); }
+:is(.bg-emerald-50, .bg-emerald-100) { background-color: color-mix(in srgb, var(--ev-brand) 22%, var(--ev-bg-deep)); }
+:is(.bg-amber-50, .bg-amber-100) { background-color: color-mix(in srgb, var(--ev-dourada) 22%, var(--ev-bg-deep)); }
+.bg-orange-100 { background-color: color-mix(in srgb, var(--ev-treino) 22%, var(--ev-bg-deep)); }
+:is(.bg-rose-50, .bg-rose-100) { background-color: color-mix(in srgb, var(--ev-perigo) 22%, var(--ev-bg-deep)); }
+.bg-sky-100 { background-color: color-mix(in srgb, var(--ev-rotina) 22%, var(--ev-bg-deep)); }
+.bg-violet-100 { background-color: color-mix(in srgb, var(--ev-lilas) 22%, var(--ev-bg-deep)); }
 :is(.bg-emerald-600, .bg-emerald-700) { background-color: var(--ev-brand); color: var(--ev-brand-ink); }
 .hover\:bg-emerald-700:hover { background-color: color-mix(in srgb, var(--ev-brand) 88%, black); }
 :is(.hover\:bg-stone-50, .hover\:bg-stone-100):hover { background-color: var(--ev-surface-3); }

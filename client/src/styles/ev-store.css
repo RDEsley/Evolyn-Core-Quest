@@ -69,7 +69,7 @@
 .store-pet.is-selected { border-color: var(--tone); background: color-mix(in srgb, var(--tone) 18%, var(--ev-surface-1)); }
 .store-pet:not(.is-owned) .broto { filter: saturate(0.85); }
 .store-pet__state { display: inline-flex; align-items: center; gap: 0.2rem; color: var(--ev-ink-2); font-size: 0.72rem; font-weight: 800; }
-.store-pet__state.is-on { color: var(--ev-brand-tint); }
+.store-pet__state.is-on { padding: 0.05rem 0.4rem; border-radius: var(--ev-radius-pill); background: var(--ev-brand); color: var(--ev-brand-ink); }
 
 /* Douradas */
 .store-info {
