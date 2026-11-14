@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
-import { Check, ChevronRight, Dumbbell, Flame, Gift, Leaf, Plus, Trophy, Utensils } from 'lucide-react';
+import { Check, ChevronRight, Dumbbell, Flame, Gift, Leaf, Medal, Plus, Trophy, Utensils } from 'lucide-react';
+import { nextWeekSeal, WEEK_SEAL_LABEL, weekSeal } from '@shared/streak/week-seal';
 import { Broto, type BrotoMood } from '@/components/ui/Broto';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -27,6 +28,8 @@ import {
   blocksForDay,
   dayProgress,
   latestLogByBlock,
+  minutesToTime,
+  timeToMinutes,
   weekdayOfDayKey,
   type RoutineBlock,
   type RoutineBlockLog,
@@ -119,10 +122,15 @@ function NowCard({ blocks, logs, today }: { blocks: RoutineBlock[]; logs: Routin
     block,
     state: blockState(block, byBlock.get(block.id), 'today', now),
   }));
-  const current =
-    items.find((item) => item.state === 'now') ??
-    items.find((item) => item.state === 'next' && item.block.start_time) ??
-    items.find((item) => item.state === 'late' || item.state === 'anytime');
+  // Tarefas vêm primeiro: um aviso longo ("Trabalho 9–18h") não pode esconder o que falta marcar.
+  const tasks = items.filter((item) => item.block.kind === 'task');
+  const noticeNow = items.find((item) => item.block.kind === 'notice' && item.state === 'now');
+  const currentTask =
+    tasks.find((item) => item.state === 'now') ??
+    tasks.find((item) => item.state === 'next' && item.block.start_time) ??
+    tasks.find((item) => item.state === 'late' || item.state === 'anytime');
+  const current = currentTask ?? noticeNow ?? items.find((item) => item.state === 'next' && item.block.start_time);
+  const sideNotice = currentTask && noticeNow ? noticeNow.block : null;
 
   if (blocks.length === 0) {
     return (
@@ -159,6 +167,12 @@ function NowCard({ blocks, logs, today }: { blocks: RoutineBlock[]; logs: Routin
         <h2 className="ev-title-lg home-now__title">
           <BlockIcon icon={block.icon} size={22} /> <span>{block.title}</span>
         </h2>
+        {sideNotice ? (
+          <p className="home-now__notice">
+            <BlockIcon icon={sideNotice.icon} size={14} /> Agora: {sideNotice.title}
+            {sideNotice.start_time ? ` até ${minutesToTime(timeToMinutes(sideNotice.start_time) + sideNotice.duration_min)}` : ''}
+          </p>
+        ) : null}
         <Link to="/rotina" className="home-now__link">
           Ver rotina <ChevronRight size={14} aria-hidden />
         </Link>
@@ -222,6 +236,8 @@ function GoalsCard({ goals }: { goals: DailyGoal[] }) {
 function WeekCard({ week, today }: { week: HomeSnapshot['week']; today: string }) {
   const active = new Set(week.active);
   const missing = Math.max(0, week.goal - week.active.length);
+  const seal = weekSeal(week.active.length, week.goal);
+  const next = nextWeekSeal(week.active.length, week.goal);
   return (
     <section>
       <div className="ev-section-head">
@@ -239,11 +255,20 @@ function WeekCard({ week, today }: { week: HomeSnapshot['week']; today: string }
             </span>
           ))}
         </div>
-        <p className="ev-text-2 home-week__hint">
-          {week.secured
-            ? 'Semana garantida! Cada dia a mais é bônus.'
-            : `${week.active.length} de ${week.goal} dias ativos. ${missing === 1 ? 'Falta 1 dia' : `Faltam ${missing} dias`} para garantir a semana.`}
-        </p>
+        <div className="home-week__foot">
+          {seal ? (
+            <span className={`home-seal home-seal--${seal}`}>
+              <Medal size={15} strokeWidth={2.6} aria-hidden /> {WEEK_SEAL_LABEL[seal]}
+            </span>
+          ) : null}
+          <p className="ev-text-2 home-week__hint">
+            {week.secured
+              ? next
+                ? `Semana garantida! ${next.missing === 1 ? 'Mais 1 dia' : `Mais ${next.missing} dias`} para o ${WEEK_SEAL_LABEL[next.seal].toLowerCase()}.`
+                : 'Semana perfeita: todos os dias ativos!'
+              : `${week.active.length} de ${week.goal} dias ativos. ${missing === 1 ? 'Falta 1 dia' : `Faltam ${missing} dias`} para garantir a semana.`}
+          </p>
+        </div>
       </Card>
     </section>
   );
