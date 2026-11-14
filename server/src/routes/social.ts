@@ -9,7 +9,8 @@ import { ProfileLikes } from '../repositories/like-repository.js';
 import { ProfileViews } from '../repositories/view-repository.js';
 import { Notifications } from '../repositories/notification-repository.js';
 import { UserReports } from '../repositories/report-repository.js';
-import { startOfDaySaoPaulo } from '../../../shared/utils/timezone.js';
+import { getWeekStartSaoPaulo, startOfDaySaoPaulo } from '../../../shared/utils/timezone.js';
+import { getSupabase } from '../db.js';
 import {
   LeaderboardPodiumHistory,
   type PodiumCounts,
@@ -73,6 +74,23 @@ async function loadUsersByIds(ids: Set<string>): Promise<UserLean[]> {
   return all.filter((user) => ids.has(user.id));
 }
 
+/** Dias ativos de cada pessoa na semana atual (seg–dom, horário de São Paulo). */
+async function activeDaysThisWeek(userIds: string[]): Promise<Map<string, number>> {
+  const counts = new Map<string, number>();
+  if (userIds.length === 0) return counts;
+  const { data, error } = await getSupabase()
+    .from('active_days')
+    .select('user_id')
+    .in('user_id', userIds)
+    .gte('day_key', getWeekStartSaoPaulo());
+  if (error) {
+    console.error('activeDaysThisWeek error:', error);
+    return counts;
+  }
+  for (const row of data ?? []) counts.set(String(row.user_id), (counts.get(String(row.user_id)) ?? 0) + 1);
+  return counts;
+}
+
 async function podiumsFor(users: UserLean[]) {
   return LeaderboardPodiumHistory.countsForUsers(
     users.filter((u) => u.cosmeticos?.moldura_equipada).map((u) => u.id),
@@ -89,11 +107,15 @@ socialRouter.get('/friends', async (req: AuthRequest, res) => {
     friendIds.add(req.userId!);
 
     const users = await loadUsersByIds(friendIds);
-    const podiums = await podiumsFor(users);
+    const [podiums, weekDays] = await Promise.all([podiumsFor(users), activeDaysThisWeek(users.map((u) => u.id))]);
 
+    // Ranking da semana: dias ativos de seg até hoje; empate desempata por semanas seguidas.
     const items = users
-      .sort((a, b) => b.gamificacao.nivel_xp - a.gamificacao.nivel_xp)
-      .map((user) => toSocialEntry(user, req.userId!, relation, podiums.get(user.id)));
+      .map((user) => ({
+        ...toSocialEntry(user, req.userId!, relation, podiums.get(user.id)),
+        dias_semana: weekDays.get(user.id) ?? 0,
+      }))
+      .sort((a, b) => b.dias_semana - a.dias_semana || b.semanas_atual - a.semanas_atual || b.level - a.level);
 
     res.json({ items });
   } catch (error) {
