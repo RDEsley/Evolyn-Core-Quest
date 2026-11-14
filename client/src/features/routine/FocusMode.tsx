@@ -27,6 +27,14 @@ export function FocusMode({ block, onClose, onDone }: { block: RoutineBlock; onC
   useEffect(() => keepScreenAwake(), []);
 
   useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  useEffect(() => {
     if (!running) return undefined;
     endsAt.current = Date.now() + left * 1000;
     const timer = window.setInterval(() => {

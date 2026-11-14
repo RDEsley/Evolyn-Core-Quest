@@ -185,7 +185,8 @@ export function WeekGrid({
   const days = weekDays(dayKey);
   const timed = blocks.filter((block) => block.start_time);
   const startHour = Math.max(0, Math.min(6, ...timed.map((block) => Math.floor(timeToMinutes(block.start_time!) / 60))));
-  const endHour = Math.min(24, Math.max(23, ...timed.map((block) => Math.ceil((timeToMinutes(block.start_time!) + block.duration_min) / 60))));
+  // Vai até a meia-noite para dar para criar bloco às 23h tocando na grade.
+  const endHour = 24;
   const hours = Array.from({ length: endHour - startHour }, (_, i) => startHour + i);
 
   return (

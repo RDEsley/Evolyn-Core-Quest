@@ -4,6 +4,10 @@
 .routine-page__head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
 .routine-page__weeknav { display: flex; justify-content: space-between; gap: 0.5rem; margin-top: -0.35rem; }
 .routine-page .ev-seg__item { font-size: 0.86rem; padding: 0 0.35rem; }
+/* Quatro abas: abaixo de 400 px os ícones não cabem. */
+@media (max-width: 400px) {
+  .routine-page .ev-seg__item > svg { display: none; }
+}
 
 /* Faixa da semana */
 .routine-weekstrip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.2rem; }
@@ -70,6 +74,8 @@
 .block-card__text { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; }
 .block-card__text strong { overflow: hidden; font-size: 0.97rem; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
 .block-card__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; font-size: 0.76rem; }
+.block-card__when { white-space: nowrap; }
+.block-card--now .block-card__when { color: var(--ev-ink); }
 .block-card__actions { display: flex; flex: none; align-items: center; gap: 0.25rem; }
 
 .block-card__skip {

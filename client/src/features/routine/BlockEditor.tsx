@@ -17,13 +17,27 @@ import {
 } from '@shared/routine';
 import { getTodaySaoPaulo } from '@shared/utils/timezone';
 import { BlockIcon } from './BlockIcon';
+import { formatDuration } from './BlockCard';
 
 const WEEKDAYS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
+/** Semana começando na segunda, como a Agenda e a grade. */
+const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
 const WEEKDAY_NAMES = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
 const DURATIONS = [15, 30, 45, 60, 90, 120];
 const OFFSETS = [0, 5, 10, 15, 30];
 const TONE_NAMES: Record<RoutineTone, string> = {
   rotina: 'Céu', brand: 'Verde', treino: 'Coral', alimentacao: 'Lima', xp: 'Sol', social: 'Rosa', dourada: 'Ouro', lilas: 'Lilás',
+};
+
+/** Nomes lidos pelo leitor de tela na escolha de ícone. */
+const ICON_NAMES: Record<(typeof ROUTINE_ICONS)[number], string> = {
+  'circle-check': 'Visto', footprints: 'Caminhada', dumbbell: 'Halter', bike: 'Bicicleta', briefcase: 'Trabalho',
+  laptop: 'Computador', 'book-open': 'Livro', 'graduation-cap': 'Estudo', languages: 'Idiomas', brain: 'Mente',
+  coffee: 'Café', utensils: 'Refeição', apple: 'Fruta', droplet: 'Água', pill: 'Remédio', 'bed-double': 'Cama',
+  moon: 'Lua', sun: 'Sol', sparkles: 'Brilho', heart: 'Coração', 'hand-heart': 'Cuidado', music: 'Música',
+  'gamepad-2': 'Jogo', tv: 'TV', 'shopping-cart': 'Compras', house: 'Casa', car: 'Carro', baby: 'Bebê',
+  dog: 'Pet', phone: 'Telefone', users: 'Pessoas', 'pen-line': 'Escrita', 'flower-2': 'Flor', church: 'Igreja',
+  'shower-head': 'Banho', wallet: 'Carteira', bell: 'Sino',
 };
 
 export function newBlockDraft(partial: Partial<RoutineBlock> = {}): RoutineBlock {
@@ -60,6 +74,7 @@ export function BlockEditor({ block, isNew, onClose, onSave, onDelete }: Props) 
   const [error, setError] = useState('');
   const [mode, setMode] = useState<'weekly' | 'once'>(block?.once_date ? 'once' : 'weekly');
   const [customDuration, setCustomDuration] = useState(false);
+  const [durationText, setDurationText] = useState('');
 
   useEffect(() => {
     setDraft(block);
@@ -67,6 +82,7 @@ export function BlockEditor({ block, isNew, onClose, onSave, onDelete }: Props) 
     setError('');
     setMode(block?.once_date ? 'once' : 'weekly');
     setCustomDuration(Boolean(block && !DURATIONS.includes(block.duration_min)));
+    setDurationText(block ? String(block.duration_min) : '');
   }, [block, isNew]);
 
   const baseline = useMemo(() => JSON.stringify(block), [block]);
@@ -129,6 +145,7 @@ export function BlockEditor({ block, isNew, onClose, onSave, onDelete }: Props) 
             <BlockIcon icon={draft.icon} size={22} />
           </span>
           <input
+            className="ev-raw"
             value={draft.title}
             maxLength={ROUTINE_TITLE_MAX}
             placeholder="Ex.: Estudar japonês"
@@ -147,7 +164,6 @@ export function BlockEditor({ block, isNew, onClose, onSave, onDelete }: Props) 
                 type="button"
                 role="radio"
                 aria-checked={draft.kind === kind}
-                aria-selected={draft.kind === kind}
                 className="ev-seg__item"
                 onClick={() => patch({ kind, reminder: { ...reminder, follow_up: kind === 'task' && reminder.follow_up } })}
               >
@@ -197,14 +213,17 @@ export function BlockEditor({ block, isNew, onClose, onSave, onDelete }: Props) 
                   patch({ duration_min: minutes });
                 }}
               >
-                {minutes < 60 ? `${minutes} min` : `${minutes / 60} h`}
+                {formatDuration(minutes)}
               </button>
             ))}
             <button
               type="button"
               className={`ev-chip ev-chip--plain block-editor__chip${customDuration ? ' is-active' : ''}`}
               aria-pressed={customDuration}
-              onClick={() => setCustomDuration(true)}
+              onClick={() => {
+                setCustomDuration(true);
+                setDurationText(String(draft.duration_min));
+              }}
             >
               Outra
             </button>
@@ -217,8 +236,13 @@ export function BlockEditor({ block, isNew, onClose, onSave, onDelete }: Props) 
                 inputMode="numeric"
                 min={5}
                 max={720}
-                value={draft.duration_min}
-                onChange={(event) => patch({ duration_min: Number(event.target.value) || 30 })}
+                value={durationText}
+                onChange={(event) => {
+                  // Deixa apagar e digitar de novo; só grava quando vira um número válido.
+                  setDurationText(event.target.value);
+                  const minutes = Math.round(Number(event.target.value));
+                  if (minutes > 0) patch({ duration_min: minutes });
+                }}
               />
             </label>
           ) : null}
@@ -227,14 +251,13 @@ export function BlockEditor({ block, isNew, onClose, onSave, onDelete }: Props) 
         <fieldset className="block-editor__group">
           <legend>Quando</legend>
           <div className="ev-seg" role="radiogroup">
-            <button type="button" role="radio" aria-checked={mode === 'weekly'} aria-selected={mode === 'weekly'} className="ev-seg__item" onClick={() => setMode('weekly')}>
+            <button type="button" role="radio" aria-checked={mode === 'weekly'} className="ev-seg__item" onClick={() => setMode('weekly')}>
               Toda semana
             </button>
             <button
               type="button"
               role="radio"
               aria-checked={mode === 'once'}
-              aria-selected={mode === 'once'}
               className="ev-seg__item"
               onClick={() => {
                 setMode('once');
@@ -247,7 +270,7 @@ export function BlockEditor({ block, isNew, onClose, onSave, onDelete }: Props) 
           {mode === 'weekly' ? (
             <>
               <div className="block-editor__days" role="group" aria-label="Dias da semana">
-                {WEEKDAYS.map((label, day) => (
+                {WEEK_ORDER.map((day) => (
                   <button
                     key={day}
                     type="button"
@@ -256,7 +279,7 @@ export function BlockEditor({ block, isNew, onClose, onSave, onDelete }: Props) 
                     aria-label={WEEKDAY_NAMES[day]}
                     onClick={() => toggleDay(day)}
                   >
-                    {label}
+                    {WEEKDAYS[day]}
                   </button>
                 ))}
               </div>
@@ -373,7 +396,7 @@ export function BlockEditor({ block, isNew, onClose, onSave, onDelete }: Props) 
                 type="button"
                 className={draft.icon === icon ? 'is-active' : ''}
                 aria-pressed={draft.icon === icon}
-                aria-label={icon}
+                aria-label={ICON_NAMES[icon] ?? icon}
                 onClick={() => {
                   setTouchedLook(true);
                   patch({ icon });
