@@ -20,9 +20,9 @@ Antes de alterações relevantes, consulte:
 
 - `docs/internal/NOTES.md` — decisões e riscos atuais;
 - entradas recentes de `docs/internal/DEVLOG.md` — contexto recente útil;
-- `docs/internal/REBUILD_PLAN.md` — plano e andamento da reconstrução 1.0 (enquanto a branch `rebuild/evolyn-1.0` existir).
+- `docs/internal/REBUILD_PLAN.md` — plano da reconstrução 1.0 (lançada como 0.9.0) e o que ficou pendente dela.
 
-O código continua sendo a fonte principal para entender a implementação atual.
+O código continua sendo a fonte principal para entender a implementação atual. Auditorias e checkpoints anteriores à reconstrução saíram do repositório; estão no histórico do Git.
 
 ## Estrutura
 
@@ -31,10 +31,15 @@ docs/internal/
 ├── README.md
 ├── NOTES.md
 ├── DEVLOG.md
+├── REBUILD_PLAN.md
 ├── TRAINING_CATALOG_2.md
 ├── EXERCISE_MEDIA.md
+├── NUTRITION_DATA.md
+├── ASSET_PROVENANCE.md
 └── logos-icons/
 ```
+
+`NUTRITION_DATA.md` registra a origem e o tratamento do catálogo de alimentos.
 
 `TRAINING_CATALOG_2.md` registra a curadoria do catálogo abdominal, decisões de compatibilidade, presets e o manifesto de mídia ainda necessária.
 
