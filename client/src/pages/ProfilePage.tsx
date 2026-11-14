@@ -226,11 +226,11 @@ export function ProfilePage() {
           </button>
           <button type="button" onClick={() => setTab('amigos')}>
             <strong><Users size={15} aria-hidden /> {friendsCount ?? '—'}</strong>
-            <span>amigos</span>
+            <span>{friendsCount === 1 ? 'amigo' : 'amigos'}</span>
           </button>
           <button type="button" onClick={() => setTab('conquistas')}>
             <strong><Trophy size={15} aria-hidden /> {stats ? unlocked : '—'}</strong>
-            <span>conquistas</span>
+            <span>{stats && unlocked === 1 ? 'conquista' : 'conquistas'}</span>
           </button>
         </nav>
       </Card>

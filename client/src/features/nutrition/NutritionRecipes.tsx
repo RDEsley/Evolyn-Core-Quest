@@ -354,7 +354,7 @@ export function NutritionRecipes({
                         </span>
                       ) : null}
                       {recipe.tags.includes('preparar_antes') ? <span>Preparar antes</span> : null}
-                      {recipe.tags.includes('componentes_ja_cozidos') ? <span>Usa ingredientes ja cozidos</span> : null}
+                      {recipe.tags.includes('componentes_ja_cozidos') ? <span>Usa ingredientes já cozidos</span> : null}
                       {subtitle ? <span>{subtitle}</span> : null}
                     </span>
                   </button>
