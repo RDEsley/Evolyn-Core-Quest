@@ -13,7 +13,7 @@
 .game-xp-bar__values {
   font-family: 'Press Start 2P', monospace;
   font-size: 0.38rem;
-  color: #57534e;
+  color: var(--ev-ink-2);
 }
 
 .game-xp-bar__hint {
@@ -21,14 +21,14 @@
   font-size: 0.58rem;
   font-weight: 700;
   line-height: 1.35;
-  color: #78716c;
+  color: var(--ev-ink-2);
 }
 
 .game-xp-bar {
   height: 12px;
   overflow: hidden;
-  background: #d6d3d1;
-  border: 2px solid var(--game-ink);
+  background: var(--ev-surface-2);
+  border: 2px solid var(--ev-line-strong);
   border-radius: 999px;
   box-shadow: inset 2px 2px 0 rgba(0, 0, 0, 0.12);
 }
@@ -53,8 +53,7 @@
 }
 
 .game-xp-bar--capped {
-  box-shadow:
-    inset 2px 2px 0 rgba(0, 0, 0, 0.12),
+  box-shadow: inset 2px 2px 0 rgba(0, 0, 0, 0.12),
     0 0 0 1px rgb(192 132 252 / 55%);
 }
 
@@ -106,25 +105,24 @@
   padding: 0.7rem 0.85rem;
   font-size: 0.8rem;
   font-weight: 800;
-  color: #57534e;
+  color: var(--ev-ink-2);
   text-decoration: none;
   border: 2px solid transparent;
-  transition:
-    transform 0.08s,
+  transition: transform 0.08s,
     background 0.08s;
 }
 
 .game-nav-item:hover {
-  color: var(--game-ink);
-  background: #ecfdf5;
-  border-color: var(--game-ink);
+  color: var(--ev-ink);
+  background: color-mix(in srgb, #ecfdf5 12%, var(--ev-surface-1));
+  border-color: var(--ev-line-strong);
 }
 
 .game-nav-item--active {
-  color: var(--game-ink);
-  background: #bbf7d0;
-  border: 2px solid var(--game-ink);
-  box-shadow: 2px 2px 0 var(--game-ink);
+  color: var(--ev-ink);
+  background: color-mix(in srgb, #bbf7d0 12%, var(--ev-surface-1));
+  border: 2px solid var(--ev-line-strong);
+  box-shadow: 2px 2px 0 color-mix(in srgb, var(--ev-bg-deep) 70%, black);
 }
 
 .game-bottom-nav--locked {
@@ -149,7 +147,7 @@
   max-width: 100%;
   z-index: var(--z-navigation, 40);
   box-sizing: border-box;
-  background: linear-gradient(180deg, rgba(255, 253, 247, 0.96) 0%, #fffdf7 100%);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--ev-surface-1) 96%, transparent) 0%, var(--ev-surface-1) 100%);
   border-top: 1px solid rgba(120, 113, 108, 0.18);
   box-shadow: 0 -8px 28px rgba(28, 25, 23, 0.08);
   padding-bottom: env(safe-area-inset-bottom, 0);
@@ -180,26 +178,25 @@
   font-size: 0.62rem;
   font-weight: 700;
   line-height: 1.2;
-  color: #78716c;
+  color: var(--ev-ink-2);
   text-decoration: none;
   border: 1px solid transparent;
   border-radius: 0.9rem;
-  transition:
-    color 0.15s ease,
+  transition: color 0.15s ease,
     background 0.15s ease,
     transform 0.15s ease,
     box-shadow 0.15s ease;
 }
 
 .game-bottom-nav__item:hover {
-  color: var(--game-ink);
-  background: rgba(236, 253, 245, 0.85);
+  color: var(--ev-ink);
+  background: color-mix(in srgb, color-mix(in srgb, rgba(236, 253, 245, 0.85) 12%, var(--ev-surface-1)) 85%, transparent);
 }
 
 .game-bottom-nav__item--active {
-  color: #047857;
-  background: #d1fae5;
-  border-color: #a7f3d0;
+  color: color-mix(in srgb, #047857 20%, white);
+  background: color-mix(in srgb, #d1fae5 12%, var(--ev-surface-1));
+  border-color: color-mix(in srgb, #a7f3d0 40%, transparent);
   box-shadow: inset 0 0 0 1px rgba(16, 185, 129, 0.08);
 }
 
@@ -222,7 +219,7 @@
   font-weight: 700;
   font-size: 0.75rem;
   text-transform: uppercase;
-  color: var(--game-green-dark);
+  color: var(--ev-brand-tint);
   letter-spacing: 0.04em;
 }
 
@@ -232,7 +229,7 @@
   font-weight: 800;
   font-size: clamp(1.35rem, 3vw + 1rem, 1.75rem);
   line-height: 1.2;
-  color: var(--game-ink);
+  color: var(--ev-ink);
 }
 
 .game-page-header__back {
@@ -243,13 +240,12 @@
   width: 2.75rem;
   height: 2.75rem;
   margin-top: 0.1rem;
-  color: var(--game-ink);
-  background: #fff;
-  border: 1px solid rgba(28, 25, 23, 0.16);
+  color: var(--ev-ink);
+  background: var(--ev-surface-1);
+  border: 1px solid var(--ev-line);
   border-radius: 0.6rem;
   box-shadow: 2px 2px 0 rgba(28, 25, 23, 0.35);
-  transition:
-    transform 0.1s ease,
+  transition: transform 0.1s ease,
     box-shadow 0.1s ease;
 }
 
@@ -281,7 +277,7 @@
   background: linear-gradient(
     135deg,
     rgba(16, 185, 129, 0.06) 0%,
-    #fff 45%,
+    var(--ev-surface-1) 45%,
     rgba(217, 119, 6, 0.06) 100%
   );
   border: var(--border-card);
@@ -308,11 +304,11 @@
   font-weight: 800;
   font-size: 0.95rem;
   line-height: 1.35;
-  color: var(--game-ink);
+  color: var(--ev-ink);
 }
 
 .game-quest-card--done {
-  background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), #fff);
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), var(--ev-surface-1));
 }
 
 .game-quest-card--done .game-quest-card__badge {

@@ -56,7 +56,7 @@
   height: 2rem;
   border-width: 2px;
   border-style: solid;
-  border-color: var(--game-ink);
+  border-color: var(--ev-line-strong);
 }
 
 .game-cosmetic-avatar--md {
@@ -64,7 +64,7 @@
   height: 2.75rem;
   border-width: 3px;
   border-style: solid;
-  border-color: var(--game-ink);
+  border-color: var(--ev-line-strong);
 }
 
 .game-cosmetic-avatar--lg {
@@ -72,11 +72,11 @@
   height: 4rem;
   border-width: 4px;
   border-style: solid;
-  border-color: var(--game-ink);
+  border-color: var(--ev-line-strong);
 }
 
 .game-cosmetic-avatar--border-basica {
-  border: 3px solid #1c1917;
+  border: 3px solid var(--ev-line-strong);
   border-radius: 999px;
   box-shadow: 3px 3px 0 #1c1917;
 }
@@ -85,7 +85,7 @@
   content: '';
   position: absolute;
   inset: -6px;
-  border: 2px dashed rgba(28, 25, 23, 0.35);
+  border: 2px dashed var(--ev-line);
   border-radius: 999px;
   pointer-events: none;
   z-index: -1;
@@ -94,8 +94,7 @@
 .game-cosmetic-avatar--border-bronze {
   border: 3px solid #b45309;
   border-radius: 999px;
-  box-shadow:
-    inset 0 0 0 1px rgba(252, 211, 77, 0.55),
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 8%),
     0 0 10px rgba(180, 83, 9, 0.35),
     3px 3px 0 #78350f;
 }
@@ -104,18 +103,17 @@
   content: '';
   position: absolute;
   inset: -5px;
-  border: 2px solid #fcd34d;
+  border: 2px solid color-mix(in srgb, #fcd34d 40%, transparent);
   border-radius: 999px;
   pointer-events: none;
   z-index: -1;
 }
 
 .game-cosmetic-avatar--border-prata {
-  border: 3px solid #cbd5e1;
+  border: 3px solid var(--ev-line);
   border-radius: 999px;
-  box-shadow:
-    0 0 12px rgba(148, 163, 184, 0.55),
-    inset 0 0 8px rgba(255, 255, 255, 0.35),
+  box-shadow: 0 0 12px rgba(148, 163, 184, 0.55),
+    inset 0 0 8px rgb(255 255 255 / 8%),
     3px 3px 0 #475569;
   animation: game-border-prata-shine 2.8s ease-in-out infinite;
 }
@@ -133,9 +131,8 @@
 .game-cosmetic-avatar--border-ouro {
   border: 3px solid #fbbf24;
   border-radius: 999px;
-  box-shadow:
-    0 0 14px rgba(251, 191, 36, 0.55),
-    inset 0 0 6px rgba(255, 251, 235, 0.45),
+  box-shadow: 0 0 14px rgba(251, 191, 36, 0.55),
+    inset 0 0 6px rgb(255 255 255 / 8%),
     3px 3px 0 #a16207;
   animation: game-border-glow 2.4s ease-in-out infinite;
 }
@@ -143,9 +140,8 @@
 .game-cosmetic-avatar--border-esmeralda {
   border: 3px solid #34d399;
   border-radius: 999px;
-  box-shadow:
-    0 0 16px rgba(16, 185, 129, 0.5),
-    inset 0 0 8px rgba(167, 243, 208, 0.35),
+  box-shadow: 0 0 16px rgba(16, 185, 129, 0.5),
+    inset 0 0 8px rgb(255 255 255 / 8%),
     3px 3px 0 #047857;
   animation: game-border-esmeralda-pulse 2.2s ease-in-out infinite;
 }
@@ -163,9 +159,8 @@
 .game-cosmetic-avatar--border-ametista {
   border: 3px solid #a78bfa;
   border-radius: 999px;
-  box-shadow:
-    0 0 18px rgba(139, 92, 246, 0.55),
-    inset 0 0 10px rgba(221, 214, 254, 0.25),
+  box-shadow: 0 0 18px rgba(139, 92, 246, 0.55),
+    inset 0 0 10px rgb(255 255 255 / 8%),
     3px 3px 0 #5b21b6;
   animation: game-border-ametista-twinkle 3s ease-in-out infinite;
 }
@@ -183,9 +178,8 @@
 .game-cosmetic-avatar--border-fogo {
   border: 3px solid #fb923c;
   border-radius: 999px;
-  box-shadow:
-    0 0 16px rgba(249, 115, 22, 0.55),
-    inset 0 0 8px rgba(254, 243, 199, 0.2),
+  box-shadow: 0 0 16px rgba(249, 115, 22, 0.55),
+    inset 0 0 8px rgb(255 255 255 / 8%),
     3px 3px 0 #c2410c;
   animation: game-border-fogo 1.4s ease-in-out infinite;
 }
@@ -193,9 +187,8 @@
 .game-cosmetic-avatar--border-lendario {
   border: 3px solid #c084fc;
   border-radius: 999px;
-  box-shadow:
-    0 0 20px rgba(168, 85, 247, 0.65),
-    inset 0 0 8px rgba(250, 232, 255, 0.35),
+  box-shadow: 0 0 20px rgba(168, 85, 247, 0.65),
+    inset 0 0 8px rgb(255 255 255 / 8%),
     3px 3px 0 #6b21a8;
   animation: game-border-glow 2s ease-in-out infinite;
 }
@@ -203,19 +196,17 @@
 .game-cosmetic-avatar--border-imparavel {
   border: 3px solid transparent;
   border-radius: 999px;
-  background:
-    linear-gradient(#0f172a, #0f172a) padding-box,
+  background: linear-gradient(#0f172a, #0f172a) padding-box,
     linear-gradient(120deg, #f97316, #fbbf24, #a855f7, #22d3ee, #f97316) border-box;
   box-shadow: 3px 3px 0 #6b21a8;
 }
 
 /* Moldura exclusiva de admin — dourado-real com brilho pulsante */
 .game-cosmetic-avatar--border-admin {
-  border: 3px solid #fde047;
+  border: 3px solid color-mix(in srgb, #fde047 40%, transparent);
   border-radius: 999px;
-  box-shadow:
-    0 0 18px rgba(250, 204, 21, 0.6),
-    inset 0 0 8px rgba(255, 251, 235, 0.5),
+  box-shadow: 0 0 18px rgba(250, 204, 21, 0.6),
+    inset 0 0 8px rgb(255 255 255 / 8%),
     3px 3px 0 #a16207;
   animation: game-border-admin-glow 2.4s ease-in-out infinite;
 }
@@ -233,40 +224,38 @@
 .game-cosmetic-avatar--border-caminho_esmeralda {
   border: 3px solid transparent;
   border-radius: 999px;
-  background: linear-gradient(#ecfdf5, #ecfdf5) padding-box,
-    conic-gradient(from 20deg, #064e3b, #34d399, #a7f3d0, #059669, #064e3b) border-box;
+  background: linear-gradient(color-mix(in srgb, #ecfdf5 12%, var(--ev-surface-1)), color-mix(in srgb, #ecfdf5 12%, var(--ev-surface-1))) padding-box,
+    conic-gradient(from 20deg, #064e3b, #34d399, color-mix(in srgb, #a7f3d0 12%, var(--ev-surface-1)), #059669, #064e3b) border-box;
   box-shadow: 0 0 20px rgb(16 185 129 / .46), 3px 3px 0 #065f46;
 }
 
 .game-cosmetic-avatar--border-arvore_ancestral {
   border: 4px solid transparent;
   border-radius: 999px;
-  background: linear-gradient(#f0fdf4, #f0fdf4) padding-box,
+  background: linear-gradient(var(--ev-surface-1), var(--ev-surface-1)) padding-box,
     conic-gradient(from 0deg, #3f6212, #ca8a04, #14532d, #84cc16, #3f6212) border-box;
-  box-shadow: 0 0 0 2px rgb(217 249 157 / .5), 0 0 24px rgb(63 98 18 / .52), 3px 3px 0 #365314;
+  box-shadow: 0 0 0 2px rgb(255 255 255 / 8%), 0 0 24px rgb(63 98 18 / .52), 3px 3px 0 #365314;
 }
 
 .game-cosmetic-avatar--border-evolucao_plena {
   border: 4px solid transparent;
   border-radius: 999px;
-  background: linear-gradient(#fffbeb, #ecfdf5) padding-box,
-    conic-gradient(from 0deg, #fef08a, #10b981, #fff, #f59e0b, #047857, #fef08a) border-box;
-  box-shadow: 0 0 0 2px rgb(255 255 255 / .7), 0 0 30px rgb(251 191 36 / .68), 0 0 48px rgb(16 185 129 / .32);
+  background: linear-gradient(color-mix(in srgb, #fffbeb 12%, var(--ev-surface-1)), color-mix(in srgb, #ecfdf5 12%, var(--ev-surface-1))) padding-box,
+    conic-gradient(from 0deg, color-mix(in srgb, #fef08a 12%, var(--ev-surface-1)), #10b981, var(--ev-surface-1), #f59e0b, #047857, color-mix(in srgb, #fef08a 12%, var(--ev-surface-1))) border-box;
+  box-shadow: 0 0 0 2px rgb(255 255 255 / 8%), 0 0 30px rgb(251 191 36 / .68), 0 0 48px rgb(16 185 129 / .32);
   animation: game-border-glow 2.4s ease-in-out infinite;
 }
 
 @keyframes game-border-admin-glow {
   0%,
   100% {
-    box-shadow:
-      0 0 14px rgba(250, 204, 21, 0.5),
-      inset 0 0 8px rgba(255, 251, 235, 0.45),
+    box-shadow: 0 0 14px rgba(250, 204, 21, 0.5),
+      inset 0 0 8px rgb(255 255 255 / 8%),
       3px 3px 0 #a16207;
   }
   50% {
-    box-shadow:
-      0 0 26px rgba(253, 224, 71, 0.85),
-      inset 0 0 12px rgba(255, 251, 235, 0.6),
+    box-shadow: 0 0 26px rgb(255 255 255 / 8%),
+      inset 0 0 12px rgb(255 255 255 / 8%),
       3px 3px 0 #a16207;
   }
 }
@@ -284,15 +273,13 @@
 @keyframes game-border-esmeralda-pulse {
   0%,
   100% {
-    box-shadow:
-      0 0 12px rgba(16, 185, 129, 0.4),
-      inset 0 0 8px rgba(167, 243, 208, 0.35),
+    box-shadow: 0 0 12px rgba(16, 185, 129, 0.4),
+      inset 0 0 8px rgb(255 255 255 / 8%),
       3px 3px 0 #047857;
   }
   50% {
-    box-shadow:
-      0 0 22px rgba(52, 211, 153, 0.75),
-      inset 0 0 12px rgba(167, 243, 208, 0.5),
+    box-shadow: 0 0 22px rgba(52, 211, 153, 0.75),
+      inset 0 0 12px rgb(255 255 255 / 8%),
       3px 3px 0 #047857;
   }
 }
@@ -326,15 +313,13 @@
 @keyframes game-border-fogo {
   0%,
   100% {
-    box-shadow:
-      0 0 14px rgba(249, 115, 22, 0.5),
-      inset 0 0 8px rgba(254, 243, 199, 0.2),
+    box-shadow: 0 0 14px rgba(249, 115, 22, 0.5),
+      inset 0 0 8px rgb(255 255 255 / 8%),
       3px 3px 0 #c2410c;
   }
   50% {
-    box-shadow:
-      0 0 26px rgba(251, 146, 60, 0.85),
-      inset 0 0 12px rgba(253, 224, 71, 0.35),
+    box-shadow: 0 0 26px rgba(251, 146, 60, 0.85),
+      inset 0 0 12px rgb(255 255 255 / 8%),
       3px 3px 0 #ea580c;
   }
 }
@@ -375,9 +360,9 @@
   gap: 1rem;
   margin: 1rem 0;
   padding: 0.85rem;
-  border: 2px solid var(--game-ink);
+  border: 2px solid var(--ev-line-strong);
   border-radius: 1rem;
-  background: linear-gradient(135deg, #ecfdf5, #fff9e8);
+  background: linear-gradient(135deg, color-mix(in srgb, #ecfdf5 12%, var(--ev-surface-1)), color-mix(in srgb, #fff9e8 12%, var(--ev-surface-1)));
 }
 
 .game-cosmetics-summary__name {
@@ -390,14 +375,14 @@
   margin: 0.15rem 0 0.35rem;
   font-size: 0.75rem;
   font-weight: 700;
-  color: #57534e;
+  color: var(--ev-ink-2);
 }
 
 .game-cosmetics-summary__title {
   margin: 0.1rem 0 0;
   font-size: 0.72rem;
   font-weight: 800;
-  color: #b45309;
+  color: color-mix(in srgb, #b45309 20%, white);
   text-transform: uppercase;
   letter-spacing: 0.03em;
 }
@@ -409,9 +394,9 @@
   padding: 0.2rem 0.5rem;
   font-size: 0.7rem;
   font-weight: 900;
-  color: #854d0e;
-  background: #fef9c3;
-  border: 2px solid var(--game-ink);
+  color: color-mix(in srgb, #854d0e 20%, white);
+  background: color-mix(in srgb, #fef9c3 12%, var(--ev-surface-1));
+  border: 2px solid var(--ev-line-strong);
   border-radius: 999px;
 }
 
@@ -452,7 +437,7 @@
   flex-direction: column;
   border: var(--border-card);
   border-radius: var(--radius-card);
-  background: #fff;
+  background: var(--ev-surface-1);
   box-shadow: var(--shadow-resting);
   overflow: hidden;
 }
@@ -467,16 +452,16 @@
 }
 
 .game-cosmetic-card--comum {
-  background: linear-gradient(180deg, #fff, #fafaf9);
+  background: linear-gradient(180deg, var(--ev-surface-1), var(--ev-surface-1));
 }
 .game-cosmetic-card--raro {
-  background: linear-gradient(180deg, #eff6ff, #fff);
+  background: linear-gradient(180deg, color-mix(in srgb, #eff6ff 12%, var(--ev-surface-1)), var(--ev-surface-1));
 }
 .game-cosmetic-card--epico {
-  background: linear-gradient(180deg, #faf5ff, #fff);
+  background: linear-gradient(180deg, var(--ev-surface-2), var(--ev-surface-1));
 }
 .game-cosmetic-card--lendario {
-  background: linear-gradient(180deg, #fff7ed, #fef3c7);
+  background: linear-gradient(180deg, color-mix(in srgb, #fff7ed 12%, var(--ev-surface-1)), color-mix(in srgb, #fef3c7 12%, var(--ev-surface-1)));
 }
 
 .game-cosmetic-card__preview {
@@ -485,7 +470,7 @@
   align-items: center;
   justify-content: center;
   min-height: 4.5rem;
-  border-bottom: 2px solid rgba(28, 25, 23, 0.08);
+  border-bottom: 2px solid var(--ev-line);
 }
 
 .game-cosmetic-card__preview-inner {
@@ -505,7 +490,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #ecfdf5;
+  background: color-mix(in srgb, #ecfdf5 12%, var(--ev-surface-1));
 }
 
 .game-cosmetic-card__preview-dot {
@@ -521,8 +506,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(255, 255, 255, 0.55);
-  color: #57534e;
+  background: color-mix(in srgb, var(--ev-surface-1) 55%, transparent);
+  color: var(--ev-ink-2);
 }
 
 .game-cosmetic-card__body {
@@ -546,7 +531,7 @@
   font-size: 0.55rem;
   font-weight: 800;
   text-transform: uppercase;
-  color: #78716c;
+  color: var(--ev-ink-2);
 }
 
 .game-cosmetic-card__desc,
@@ -555,7 +540,7 @@
   font-size: 0.62rem;
   font-weight: 600;
   line-height: 1.35;
-  color: #57534e;
+  color: var(--ev-ink-2);
 }
 
 .game-cosmetic-card .game-achievement__icon {
@@ -600,7 +585,7 @@
 .game-daily-celebration__flash {
   position: absolute;
   inset: 0;
-  background: radial-gradient(circle at 50% 45%, rgba(255, 255, 255, 0.95), transparent 68%);
+  background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--ev-surface-1) 95%, transparent), transparent 68%);
 }
 
 .game-daily-celebration__particle {
@@ -630,8 +615,8 @@
   font-weight: 900;
   text-align: center;
   line-height: 1.35;
-  color: #166534;
-  background: rgba(255, 255, 255, 0.92);
+  color: color-mix(in srgb, #166534 20%, white);
+  background: color-mix(in srgb, var(--ev-surface-1) 92%, transparent);
   border: 2px solid #166534;
   border-radius: 0.55rem;
   box-shadow: 2px 2px 0 rgba(22, 101, 52, 0.25);
@@ -648,10 +633,10 @@
   padding: 0 0 1rem;
   overflow: hidden;
   text-align: center;
-  background: linear-gradient(180deg, #fff, #fafaf9);
-  border: 4px solid var(--game-ink);
+  background: linear-gradient(180deg, var(--ev-surface-1), var(--ev-surface-1));
+  border: 4px solid var(--ev-line-strong);
   border-radius: 1.1rem;
-  box-shadow: 6px 6px 0 var(--game-ink);
+  box-shadow: 6px 6px 0 color-mix(in srgb, var(--ev-bg-deep) 70%, black);
 }
 
 .game-gift-reward-card__banner {
@@ -677,7 +662,7 @@
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: #0369a1;
+  color: color-mix(in srgb, #0369a1 20%, white);
 }
 
 .game-gift-reward-card__title {
@@ -685,7 +670,7 @@
   font-family: 'Press Start 2P', monospace;
   font-size: 0.72rem;
   line-height: 1.55;
-  color: var(--game-ink);
+  color: var(--ev-ink);
 }
 
 .game-gift-reward-card__message {
@@ -693,7 +678,7 @@
   font-size: 0.72rem;
   font-weight: 700;
   line-height: 1.45;
-  color: #57534e;
+  color: var(--ev-ink-2);
 }
 
 .game-gift-reward-list {
@@ -711,34 +696,34 @@
   gap: 0.65rem;
   padding: 0.65rem 0.7rem;
   text-align: left;
-  background: rgba(255, 255, 255, 0.92);
-  border: 3px solid rgba(28, 25, 23, 0.12);
+  background: color-mix(in srgb, var(--ev-surface-1) 92%, transparent);
+  border: 3px solid var(--ev-line);
   border-radius: 0.85rem;
 }
 
 .game-gift-reward-list__item--xp {
   border-color: rgba(245, 158, 11, 0.35);
-  background: linear-gradient(180deg, #fffbeb, #fff);
+  background: linear-gradient(180deg, color-mix(in srgb, #fffbeb 12%, var(--ev-surface-1)), var(--ev-surface-1));
 }
 
 .game-gift-reward-list__item--abdoria {
   border-color: rgba(217, 119, 6, 0.35);
-  background: linear-gradient(180deg, #fff7ed, #fff);
+  background: linear-gradient(180deg, color-mix(in srgb, #fff7ed 12%, var(--ev-surface-1)), var(--ev-surface-1));
 }
 
 .game-gift-reward-list__item--cosmetico {
   border-color: rgba(147, 51, 234, 0.35);
-  background: linear-gradient(180deg, #faf5ff, #fff);
+  background: linear-gradient(180deg, var(--ev-surface-2), var(--ev-surface-1));
 }
 
 .game-gift-reward-list__item--frozen_streak {
   border-color: rgba(2, 132, 199, 0.35);
-  background: linear-gradient(180deg, #f0f9ff, #fff);
+  background: linear-gradient(180deg, var(--ev-surface-1), var(--ev-surface-1));
 }
 
 .game-gift-reward-list__item--gems {
   border-color: rgba(3, 105, 161, 0.35);
-  background: linear-gradient(180deg, #ecfeff, #fff);
+  background: linear-gradient(180deg, color-mix(in srgb, #ecfeff 12%, var(--ev-surface-1)), var(--ev-surface-1));
 }
 
 .game-gift-reward-list__icon {
@@ -749,9 +734,9 @@
   height: 2.6rem;
   color: #fff;
   background: linear-gradient(180deg, #34d399, #059669);
-  border: 3px solid var(--game-ink);
+  border: 3px solid var(--ev-line-strong);
   border-radius: 999px;
-  box-shadow: 2px 2px 0 var(--game-ink);
+  box-shadow: 2px 2px 0 color-mix(in srgb, var(--ev-bg-deep) 70%, black);
 }
 
 .game-gift-reward-list__item--xp .game-gift-reward-list__icon {
@@ -779,18 +764,18 @@
   font-family: 'Press Start 2P', monospace;
   font-size: 0.58rem;
   line-height: 1.55;
-  color: var(--game-ink);
+  color: var(--ev-ink);
 }
 
 .game-gift-reward-list__hint {
   margin: 0.2rem 0 0;
   font-size: 0.62rem;
   font-weight: 700;
-  color: #78716c;
+  color: var(--ev-ink-2);
 }
 
 .game-gift-reward-list__mark {
-  color: #059669;
+  color: color-mix(in srgb, #059669 20%, white);
 }
 
 .game-gift-reward-card__cta {
@@ -820,11 +805,10 @@
   grid-template-rows: minmax(0, 1fr) auto;
   overflow: hidden;
   padding: 1rem 1rem 0;
-  background: linear-gradient(180deg, #fffdf7 0%, #f8fafc 42%, #eef2ff 100%);
-  border: 4px solid #1c1917;
+  background: linear-gradient(180deg, var(--ev-surface-1) 0%, var(--ev-surface-1) 42%, color-mix(in srgb, #eef2ff 12%, var(--ev-surface-1)) 100%);
+  border: 4px solid var(--ev-line-strong);
   border-radius: 0;
-  box-shadow:
-    0 0 0 2px #fbbf24,
+  box-shadow: 0 0 0 2px #fbbf24,
     8px 8px 0 #1c1917;
 }
 
@@ -845,8 +829,8 @@
   flex-shrink: 0;
   margin: 0 -1rem;
   padding: 0.65rem 1rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
-  background: linear-gradient(180deg, rgba(255, 253, 247, 0.96), #fffdf7 42%);
-  border-top: 2px solid rgba(28, 25, 23, 0.1);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--ev-surface-1) 96%, transparent), var(--ev-surface-1) 42%);
+  border-top: 2px solid var(--ev-line);
   box-shadow: 0 -8px 18px rgba(15, 23, 42, 0.08);
 }
 
@@ -873,7 +857,7 @@
   font-family: 'Press Start 2P', monospace;
   font-size: clamp(0.62rem, 2.8vw, 0.78rem);
   line-height: 1.55;
-  color: #1c1917;
+  color: var(--ev-ink);
   text-shadow: 2px 2px 0 rgba(251, 191, 36, 0.35);
 }
 
@@ -881,7 +865,7 @@
   margin: 0.45rem 0 0;
   font-size: 0.72rem;
   font-weight: 700;
-  color: #57534e;
+  color: var(--ev-ink-2);
 }
 
 .game-shop-header__coins {
@@ -893,20 +877,19 @@
   font-size: 0.72rem;
   font-weight: 900;
   font-family: inherit;
-  color: #854d0e;
-  background: linear-gradient(180deg, #fef9c3, #fde68a);
-  border: 2px solid #1c1917;
+  color: color-mix(in srgb, #854d0e 20%, white);
+  background: linear-gradient(180deg, color-mix(in srgb, #fef9c3 12%, var(--ev-surface-1)), color-mix(in srgb, #fde68a 12%, var(--ev-surface-1)));
+  border: 2px solid var(--ev-line-strong);
   border-radius: 0;
   box-shadow: 2px 2px 0 #92400e;
   cursor: pointer;
-  transition:
-    transform 0.12s ease,
+  transition: transform 0.12s ease,
     box-shadow 0.12s ease,
     background 0.12s ease;
 }
 
 .game-shop-header__coins:hover {
-  background: linear-gradient(180deg, #fef08a, #fcd34d);
+  background: linear-gradient(180deg, color-mix(in srgb, #fef08a 12%, var(--ev-surface-1)), color-mix(in srgb, #fcd34d 12%, var(--ev-surface-1)));
   transform: translateY(-1px);
   box-shadow: 3px 3px 0 #92400e;
 }
@@ -941,9 +924,9 @@
   top: 0.5rem;
   right: 0.5rem;
   z-index: 6;
-  color: #0f172a;
-  background: rgba(255, 255, 255, 0.85);
-  border: 1.5px solid var(--game-ink);
+  color: var(--ev-ink);
+  background: color-mix(in srgb, var(--ev-surface-1) 85%, transparent);
+  border: 1.5px solid var(--ev-line-strong);
   border-radius: 999px;
 }
 
@@ -954,14 +937,12 @@
 .game-shop-preview__frame {
   position: relative;
   padding: 0.85rem 0.9rem 0.9rem;
-  background:
-    radial-gradient(circle at 50% 0%, rgba(251, 191, 36, 0.18), transparent 55%),
+  background: radial-gradient(circle at 50% 0%, rgba(251, 191, 36, 0.18), transparent 55%),
     linear-gradient(180deg, #0f172a, #1e293b 55%, #312e81);
-  border: 3px solid var(--game-ink);
+  border: 3px solid var(--ev-line-strong);
   border-radius: 0;
-  box-shadow:
-    inset 0 0 24px rgba(251, 191, 36, 0.12),
-    4px 4px 0 var(--game-ink);
+  box-shadow: inset 0 0 24px rgba(251, 191, 36, 0.12),
+    4px 4px 0 color-mix(in srgb, var(--ev-bg-deep) 70%, black);
 }
 
 .game-shop-preview__frame-corner {
@@ -995,8 +976,8 @@
   font-size: 0.62rem;
   font-weight: 800;
   color: #e2e8f0;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: color-mix(in srgb, var(--ev-surface-1) 8%, transparent);
+  border: 1px solid var(--ev-line);
   border-radius: 0;
   cursor: pointer;
 }
@@ -1011,8 +992,7 @@
   padding: 0.55rem 0.35rem;
   overflow: visible;
   border-radius: 0;
-  background:
-    radial-gradient(circle at 50% 58%, rgba(15, 23, 42, 0.55), transparent 68%),
+  background: radial-gradient(circle at 50% 58%, rgba(15, 23, 42, 0.55), transparent 68%),
     radial-gradient(circle at 50% 100%, rgba(251, 191, 36, 0.08), transparent 55%);
 }
 
@@ -1077,7 +1057,7 @@
   margin: 0.25rem 0 0;
   font-size: 0.68rem;
   font-weight: 700;
-  color: #cbd5e1;
+  color: var(--ev-ink-3);
 }
 
 .game-shop-preview__tags {
@@ -1094,7 +1074,7 @@
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: #0f172a;
+  color: var(--ev-ink);
   background: #67e8f9;
   border-radius: 0;
 }
@@ -1107,35 +1087,33 @@
   margin: 0.65rem 0 0;
   font-size: 0.62rem;
   font-weight: 700;
-  color: #94a3b8;
+  color: var(--ev-ink-3);
 }
 
 /* Prévia ao vivo com banners claros — contraste legível */
 .game-shop-preview__frame.game-card-banner--padrao,
 .game-shop-preview__frame.game-card-banner--praia {
-  border: 3px solid var(--game-ink);
-  box-shadow:
-    inset 0 0 20px rgba(255, 255, 255, 0.45),
-    4px 4px 0 var(--game-ink);
-  color: #0f172a;
+  border: 3px solid var(--ev-line-strong);
+  box-shadow: inset 0 0 20px rgb(255 255 255 / 8%),
+    4px 4px 0 color-mix(in srgb, var(--ev-bg-deep) 70%, black);
+  color: var(--ev-ink);
 }
 
 .game-shop-preview__frame.game-card-banner--padrao {
-  background:
-    radial-gradient(circle at 18% 22%, rgba(56, 189, 248, 0.42), transparent 42%),
+  background: radial-gradient(circle at 18% 22%, rgba(56, 189, 248, 0.42), transparent 42%),
     radial-gradient(circle at 82% 78%, rgba(52, 211, 153, 0.38), transparent 48%),
-    linear-gradient(145deg, #dbeafe 0%, #a7f3d0 48%, #bae6fd 100%);
+    linear-gradient(145deg, color-mix(in srgb, #dbeafe 12%, var(--ev-surface-1)) 0%, color-mix(in srgb, #a7f3d0 12%, var(--ev-surface-1)) 48%, color-mix(in srgb, #bae6fd 12%, var(--ev-surface-1)) 100%);
 }
 
 .game-shop-preview__frame.game-card-banner--padrao .game-shop-preview__eyebrow,
 .game-shop-preview__frame.game-card-banner--praia .game-shop-preview__eyebrow {
-  color: #047857;
+  color: color-mix(in srgb, #047857 20%, white);
 }
 
 .game-shop-preview__frame.game-card-banner--padrao .game-shop-preview__reset,
 .game-shop-preview__frame.game-card-banner--praia .game-shop-preview__reset {
-  color: #0f172a;
-  background: rgba(255, 255, 255, 0.55);
+  color: var(--ev-ink);
+  background: color-mix(in srgb, var(--ev-surface-1) 55%, transparent);
   border-color: rgba(5, 150, 105, 0.35);
 }
 
@@ -1146,23 +1124,22 @@
 
 .game-shop-preview__frame.game-card-banner--padrao .game-shop-preview__name,
 .game-shop-preview__frame.game-card-banner--praia .game-shop-preview__name {
-  color: #0f172a;
+  color: var(--ev-ink);
 }
 
 .game-shop-preview__frame.game-card-banner--padrao .game-shop-preview__title,
 .game-shop-preview__frame.game-card-banner--praia .game-shop-preview__title {
-  color: #047857;
+  color: color-mix(in srgb, #047857 20%, white);
 }
 
 .game-shop-preview__frame.game-card-banner--padrao .game-shop-preview__title--preview,
 .game-shop-preview__frame.game-card-banner--praia .game-shop-preview__title--preview {
-  color: #0369a1;
+  color: color-mix(in srgb, #0369a1 20%, white);
 }
 
 .game-shop-preview__frame.game-card-banner--padrao .game-shop-preview__stage,
 .game-shop-preview__frame.game-card-banner--praia .game-shop-preview__stage {
-  background:
-    radial-gradient(circle at 50% 58%, rgba(255, 255, 255, 0.55), transparent 68%),
+  background: radial-gradient(circle at 50% 58%, color-mix(in srgb, var(--ev-surface-1) 55%, transparent), transparent 68%),
     radial-gradient(circle at 50% 100%, rgba(16, 185, 129, 0.12), transparent 55%);
 }
 
@@ -1189,8 +1166,8 @@
   height: 6.4rem;
   margin: 0.75rem auto 0.35rem;
   border-radius: 1.2rem;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.95) 0%, rgba(231, 229, 228, 0.9) 100%);
-  border: 2px solid rgba(28, 25, 23, 0.08);
+  background: radial-gradient(circle, color-mix(in srgb, var(--ev-surface-1) 95%, transparent) 0%, color-mix(in srgb, var(--ev-surface-2) 90%, transparent) 100%);
+  border: 2px solid var(--ev-line);
   box-shadow: 0 6px 22px rgba(28, 25, 23, 0.12);
 }
 
@@ -1201,13 +1178,12 @@
 
 .cosmetic-unlock-card__stage--mitico {
   border-color: transparent;
-  background:
-    linear-gradient(#fff, #fff) padding-box,
+  background: linear-gradient(var(--ev-surface-1), var(--ev-surface-1)) padding-box,
     conic-gradient(#ef4444, #f59e0b, #22c55e, #3b82f6, #a855f7, #ef4444) border-box;
 }
 
 .cosmetic-unlock-card__stage--secreto {
-  border-color: #1c1917;
+  border-color: var(--ev-line-strong);
   background: radial-gradient(circle, #292524 0%, #0c0a09 100%);
 }
 
@@ -1219,5 +1195,5 @@
   border-radius: 999px;
   border-width: 4px;
   border-style: solid;
-  background: #fafaf9;
+  background: var(--ev-surface-1);
 }

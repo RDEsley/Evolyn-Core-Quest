@@ -21,15 +21,15 @@
 }
 
 .currency-icon--leaf .currency-icon__leaf {
-  stroke: #036b52;
+  stroke: color-mix(in srgb, #036b52 20%, white);
 }
 
 .currency-icon--golden .currency-icon__leaf {
-  stroke: #8d4707;
+  stroke: color-mix(in srgb, #8d4707 20%, white);
 }
 
 .currency-icon__highlight {
-  fill: rgba(255, 255, 255, 0.24);
+  fill: color-mix(in srgb, var(--ev-surface-1) 24%, transparent);
 }
 
 .currency-icon__vein {
@@ -41,8 +41,8 @@
 }
 
 .currency-icon__facet {
-  fill: rgba(255, 255, 255, 0.2);
-  stroke: rgba(146, 64, 14, 0.18);
+  fill: color-mix(in srgb, var(--ev-surface-1) 20%, transparent);
+  stroke: color-mix(in srgb, rgba(146, 64, 14, 0.18) 45%, white);
   stroke-width: 0.45;
 }
 
@@ -55,7 +55,7 @@
 }
 
 .currency-icon__dew {
-  fill: rgba(236, 253, 245, 0.88);
+  fill: color-mix(in srgb, color-mix(in srgb, rgba(236, 253, 245, 0.88) 12%, var(--ev-surface-1)) 88%, transparent);
 }
 
 .currency-icon--leaf {

@@ -465,7 +465,6 @@ export function SettingsPage() {
           title="Plano de Core"
           description={planSummary}
           onClick={() => setShowTrainingProfile(true)}
-          chevron
           trailing={
             <span className="settings-row__action-label">
               {user?.ab_training_profile_v2 ? 'Ajustar' : 'Montar'}

@@ -65,20 +65,20 @@ body:has(> .app-surface-layer--cover-navigation) .game-app :is(.top-navbar, nav,
 .activity-creator-workspace {
   --activity-chip-ink: #234c41;
   --activity-chip-fill: #f2faf5;
-  background: #f4f8f5;
+  background: var(--ev-surface-2);
 }
 
 /* The creator is a body portal: do not depend on .game-app theme inheritance. */
 .activity-creator-workspace .activity-category {
   min-height: 44px;
   padding: 10px 16px;
-  border: 2px solid #bdd6c6;
+  border: 2px solid var(--ev-line);
   border-radius: 14px;
   background: var(--activity-chip-fill);
   color: var(--activity-chip-ink);
   font-size: 0.85rem;
   font-weight: 800;
-  box-shadow: 0 2px 0 #d5e5da;
+  box-shadow: 0 2px 0 rgb(255 255 255 / 8%);
 }
 .activity-creator-workspace .activity-category--selected {
   background: #17664d;
@@ -118,11 +118,11 @@ body:has(> .app-surface-layer--cover-navigation) .game-app :is(.top-navbar, nav,
 
 .activity-creator-error {
   margin: 0;
-  border: 1px solid #f1c6bc;
+  border: 1px solid color-mix(in srgb, #f1c6bc 40%, transparent);
   border-radius: .85rem;
   padding: .65rem .75rem;
-  color: #9a3412;
-  background: #fff7f4;
+  color: color-mix(in srgb, #9a3412 20%, white);
+  background: var(--ev-surface-1);
   font-size: .8rem;
   font-weight: 700;
 }
@@ -133,7 +133,7 @@ body:has(> .app-surface-layer--cover-navigation) .game-app :is(.top-navbar, nav,
   bottom: 0;
   margin-top: auto;
   padding: 1rem .1rem calc(.25rem + env(safe-area-inset-bottom, 0px));
-  background: linear-gradient(180deg, rgb(244 248 245 / 0%) 0%, #f4f8f5 24%);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--ev-surface-2) 0%, transparent) 0%, var(--ev-surface-2) 24%);
 }
 
 .activity-creator-footer__actions {
@@ -150,17 +150,17 @@ body:has(> .app-surface-layer--cover-navigation) .game-app :is(.top-navbar, nav,
   display: grid;
   gap: 1rem;
   padding: 1rem;
-  border: 1px solid #d7e9dd;
+  border: 1px solid var(--ev-line);
   border-radius: 1.15rem;
-  background: #fff;
+  background: var(--ev-surface-1);
   box-shadow: 0 8px 28px rgb(24 65 40 / 5%);
 }
 
 .personal-notifications__header > div > p:last-child { max-width: 40rem; }
-.personal-notifications__create { color: #15583f; border-color: #a8d2b6; background: #e9f6ec; }
-.personal-notifications__create:hover { background: #d9efdf; }
-.personal-notification-card__action { display: grid; width: 2.75rem; height: 2.75rem; place-items: center; border: 1px solid #c9ddcf; border-radius: .85rem; color: #155d43; background: #eaf6ee; }
-.personal-notification-card__action:hover { background: #d9efdf; border-color: #94c8a6; }
+.personal-notifications__create { color: color-mix(in srgb, #15583f 20%, white); border-color: #a8d2b6; background: var(--ev-surface-2); }
+.personal-notifications__create:hover { background: color-mix(in srgb, #d9efdf 12%, var(--ev-surface-1)); }
+.personal-notification-card__action { display: grid; width: 2.75rem; height: 2.75rem; place-items: center; border: 1px solid var(--ev-line); border-radius: .85rem; color: color-mix(in srgb, #155d43 20%, white); background: var(--ev-surface-2); }
+.personal-notification-card__action:hover { background: color-mix(in srgb, #d9efdf 12%, var(--ev-surface-1)); border-color: #94c8a6; }
 .personal-notification-card__action:focus-visible { outline: 3px solid #70c895; outline-offset: 2px; }
 .personal-notifications .personal-notification-card { grid-template-columns: minmax(0, 1fr) auto auto; gap: .4rem; }
 
@@ -188,7 +188,7 @@ body:has(> .app-surface-layer--cover-navigation) .game-app :is(.top-navbar, nav,
 
 .personal-notification-editor__heading h2 {
   margin: 0;
-  color: #20372d;
+  color: var(--ev-ink);
   font-size: 1.2rem;
 }
 
@@ -198,7 +198,7 @@ body:has(> .app-surface-layer--cover-navigation) .game-app :is(.top-navbar, nav,
   bottom: 0;
   margin: .3rem -.2rem -.2rem;
   padding: .85rem .2rem calc(.25rem + env(safe-area-inset-bottom, 0px));
-  background: linear-gradient(180deg, rgb(255 255 255 / 0%) 0%, #fff 24%);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--ev-surface-1) 0%, transparent) 0%, var(--ev-surface-1) 24%);
 }
 
 .notification-source-workspace .notification-source-editor {
@@ -224,14 +224,14 @@ body:has(> .app-surface-layer--cover-navigation) .game-app :is(.top-navbar, nav,
 
 .evolyn-notifications {
   padding: 1rem;
-  border: 1px solid #d7e9dd;
+  border: 1px solid var(--ev-line);
   border-radius: 1.15rem;
-  background: #fff;
+  background: var(--ev-surface-1);
   box-shadow: 0 8px 28px rgb(24 65 40 / 5%);
 }
 
 .evolyn-notifications__heading h2 {
-  color: #244237;
+  color: color-mix(in srgb, #244237 20%, white);
   font-size: 1.05rem;
 }
 
@@ -239,9 +239,9 @@ body:has(> .app-surface-layer--cover-navigation) .game-app :is(.top-navbar, nav,
   grid-template-columns: minmax(0, 1fr) auto auto;
   gap: .4rem .55rem;
   padding: .72rem .75rem;
-  border-color: #e4ebe5;
+  border-color: var(--ev-line);
   border-radius: 1rem;
-  background: #fbfdfb;
+  background: var(--ev-surface-1);
 }
 
 .evolyn-notifications .personal-notification-card__hit--static {
@@ -287,7 +287,7 @@ body:has(> .app-surface-layer--cover-navigation) .game-app :is(.top-navbar, nav,
 .notification-source-editor .game-switch:hover { background: transparent; }
 .notification-source-editor .game-switch__track { width: 2.55rem; height: 1.55rem; }
 .notification-source-editor .game-switch__thumb { width: 1.2rem; height: 1.2rem; }
-.notification-source-editor select { border-color: #bfd5c5; border-radius: .85rem; color: #254333; font-size: .875rem; font-weight: 700; }
+.notification-source-editor select { border-color: var(--ev-line); border-radius: .85rem; color: color-mix(in srgb, #254333 20%, white); font-size: .875rem; font-weight: 700; }
 .notification-source-editor :is(input, select):focus-visible { border-color: #16835b; outline: 3px solid rgb(22 131 91 / 18%); outline-offset: 1px; }
 
 .personal-notification-card__derived-head {
@@ -298,16 +298,16 @@ body:has(> .app-surface-layer--cover-navigation) .game-app :is(.top-navbar, nav,
   flex: 0 0 auto;
   border-radius: 999px;
   padding: .12rem .42rem;
-  background: #f1f3f2;
-  color: #66716a;
+  background: var(--ev-surface-2);
+  color: var(--ev-ink-2);
   font-size: .57rem;
   font-weight: 800;
   line-height: 1.2;
 }
 
 .notification-status-badge.is-on {
-  background: #e9f7ef;
-  color: #21734f;
+  background: var(--ev-surface-2);
+  color: color-mix(in srgb, #21734f 20%, white);
 }
 
 @media (max-width: 359px) {
@@ -352,15 +352,15 @@ body:has(> .app-surface-layer--cover-navigation) .game-app :is(.top-navbar, nav,
   .activity-creator-sheet {
     min-height: calc(100dvh - var(--top-navbar-height, 4.85rem) - 2rem);
     padding: 1rem;
-    border: 1px solid #e2ebe4;
+    border: 1px solid var(--ev-line);
     border-radius: 1.4rem;
-    background: #fff;
+    background: var(--ev-surface-1);
     box-shadow: 0 16px 48px rgb(29 59 41 / 8%);
   }
 
   .activity-creator-footer {
     margin-inline: -.1rem;
-    background: linear-gradient(180deg, rgb(255 255 255 / 0%) 0%, #fff 24%);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--ev-surface-1) 0%, transparent) 0%, var(--ev-surface-1) 24%);
   }
 }
 
@@ -375,13 +375,13 @@ body:has(> .app-surface-layer--cover-navigation) .game-app :is(.top-navbar, nav,
   margin: .65rem 1rem -3.25rem auto;
   border: 1px solid var(--ev-line);
   border-radius: 50%;
-  color: color-mix(in srgb, #175941 45%, white);
+  color: color-mix(in srgb, #175941 20%, white);
   background: var(--ev-surface-2);
   box-shadow: 0 4px 12px rgb(26 66 48 / 12%);
   cursor: pointer;
 }
 
-.app-surface__close:hover { background: color-mix(in srgb, #d9efdf 16%, var(--ev-surface-1)); }
+.app-surface__close:hover { background: color-mix(in srgb, #d9efdf 12%, var(--ev-surface-1)); }
 .app-surface__close:active { transform: scale(.95); }
 .app-surface__close:focus-visible { outline: 3px solid #70c895; outline-offset: 2px; }
 
@@ -489,7 +489,7 @@ body:has(> .app-surface-layer--cover-navigation) .game-app :is(.top-navbar, nav,
   align-items: center;
   gap: 0.48rem;
   margin: 0;
-  color: #244237;
+  color: color-mix(in srgb, #244237 20%, white);
   font-size: 1.02rem;
   font-weight: 850;
   line-height: 1.3;
@@ -501,8 +501,8 @@ body:has(> .app-surface-layer--cover-navigation) .game-app :is(.top-navbar, nav,
   min-height: 2.75rem;
   place-self: center;
   border-radius: 50%;
-  color: #146b51;
-  background: #f1faf5;
+  color: color-mix(in srgb, #146b51 20%, white);
+  background: var(--ev-surface-1);
   box-shadow: 0 2px 6px rgb(24 65 40 / 6%);
 }
 
