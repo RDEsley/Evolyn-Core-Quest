@@ -9,7 +9,7 @@ import {
 } from '@/lib/api/admin';
 import { getErrorMessage } from '@/lib/api-errors';
 import { showGameToast } from '@/lib/game-toast';
-import { AdminListSkeleton, AdminSectionError } from './AdminCommon';
+import { AdminFilterSearch, AdminListSkeleton, AdminSectionError, adminMatches } from './AdminCommon';
 
 const EMPTY = { code: '', leaves: '', golden: '', xp: '', frozen: '', max_uses: '', expires_at: '', note: '' };
 type Draft = typeof EMPTY;
@@ -33,6 +33,7 @@ export function AdminCodesTab() {
   const [draft, setDraft] = useState<Draft>(EMPTY);
   const [saving, setSaving] = useState(false);
   const [busyCode, setBusyCode] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
 
   const load = useCallback(async () => {
     setError(null);
@@ -120,8 +121,11 @@ export function AdminCodesTab() {
         <p className="admin-empty-state"><Ticket size={20} aria-hidden />Nenhum código criado ainda.</p>
       ) : null}
 
+      {codes && codes.length > 0 ? (
+        <AdminFilterSearch value={query} onChange={setQuery} placeholder="Buscar código ou nota" label="Buscar códigos" />
+      ) : null}
       <div className="admin-card-list">
-        {codes?.map((code) => (
+        {codes?.filter((code) => adminMatches(query, code.code, code.note, rewardLabel(code))).map((code) => (
           <article key={code.code} className={`admin-code-card${code.active ? '' : ' is-paused'}`}>
             <div className="admin-inbox-card__top">
               <strong>{code.code}</strong>

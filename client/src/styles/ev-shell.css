@@ -84,6 +84,11 @@
 .ev-pill.is-dormant svg { color: var(--ev-ink-3); }
 
 .ev-pill--wallet { position: relative; }
+/* A carteira abre a loja. */
+button.ev-pill--wallet { cursor: pointer; transition: transform var(--ev-dur-1, 120ms) var(--ev-ease-out); }
+button.ev-pill--wallet:hover { border-color: var(--ev-line-strong); }
+button.ev-pill--wallet:active { transform: scale(0.95); }
+button.ev-pill--wallet:focus-visible { outline: 3px solid var(--tone-tint); outline-offset: 2px; }
 .ev-pill--wallet.is-hit { animation: ev-pill-hit 420ms var(--ev-ease-spring); }
 
 .ev-pill__pulse {

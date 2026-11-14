@@ -33,6 +33,7 @@
   ],
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api" },
+    { "source": "/u/:id", "destination": "/api" },
     { "source": "/((?!api/|version\\.json).*)", "destination": "/index.html" }
   ]
 }

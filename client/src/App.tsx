@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useState, type ComponentType } from 'react';
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { MotionConfig } from 'framer-motion';
 import { AuthProvider } from '@/context/AuthContext';
 import { BootReadinessProvider } from '@/context/boot-readiness';
@@ -17,6 +17,8 @@ import { NotificationPermissionProvider } from '@/context/NotificationPermission
 import { lazyWithRecovery } from '@/lib/lazy-with-recovery';
 import { ConfirmationDialogProvider } from '@/context/ConfirmationDialogContext';
 import { RANKINGS_ENABLED } from '@shared/feature-flags';
+import { useAuth } from '@/hooks/useAuth';
+import { setCurrentPet } from '@/lib/pet-store';
 
 function recoverLazy<T extends ComponentType<unknown>>(
   moduleId: string,
@@ -76,6 +78,22 @@ function RedirectKeepingQuery({ to }: { to: string }) {
   return <Navigate to={`${to}${search}${hash}`} state={state} replace />;
 }
 
+/** O pet escolhido vale para o app inteiro (loading, avisos, Player, tutorial), em qualquer rota. */
+function PetSync() {
+  const { user } = useAuth();
+  const pet = user?.cosmeticos?.pet_equipado;
+  useEffect(() => {
+    if (user) setCurrentPet(pet);
+  }, [user, pet]);
+  return null;
+}
+
+/** Link de convite `/u/<id>` aberto dentro do app instalado: vai direto ao perfil. */
+function ShareLinkRedirect() {
+  const { userId } = useParams();
+  return <Navigate to={userId ? `/perfil/${userId}` : '/'} replace />;
+}
+
 /** Cada destino começa no topo, inclusive quando o navegador restaura a posição anterior. */
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -101,6 +119,7 @@ export default function App() {
         <ConfirmationDialogProvider>
         <ScrollToTop />
         <AuthProvider>
+          <PetSync />
           <NotificationPermissionProvider>
           <BootReadinessProvider>
           <AppBootGate>
@@ -229,6 +248,7 @@ export default function App() {
                             </LazyPage>
                           }
                         />
+                        <Route path="u/:userId" element={<ShareLinkRedirect />} />
                         <Route path="amigos" element={<Navigate to="/perfil?tab=amigos" replace />} />
                         <Route
                           path="configuracoes"

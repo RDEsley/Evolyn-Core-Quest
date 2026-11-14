@@ -2,14 +2,11 @@ import { useReducedMotion } from 'framer-motion';
 import { ArrowLeft, Clock3, Dumbbell, Layers3, ListMusic, Timer } from 'lucide-react';
 import { useState } from 'react';
 import { GameButton } from '@/components/ui/GameButton';
-import { LottieView } from '@/components/ui/LottieView';
+import { Broto } from '@/components/ui/Broto';
 import { TrainingPlaylistSheet } from '@/features/training-music/TrainingPlaylistSheet';
-import { useLottieAsset } from '@/hooks/useLottieAsset';
 import { formatTime } from '@/lib/utils';
 import type { ActiveWorkout } from '@/types';
 import { MUSCULO_TAG_LABELS } from '@/types';
-
-const RITMO_LOTTIE_URL = '/assets/monte-seu-ritmo.json';
 
 interface Props {
   workout: ActiveWorkout;
@@ -20,11 +17,10 @@ interface Props {
   onBack: () => void;
 }
 
-/** Visão geral compacta antes do timer — Lottie lazy. */
+/** Visão geral compacta antes do timer, com o pet de halter nas mãos. */
 export function PreWorkoutOverview({ workout, intensityLabel, soundEnabled, musicVolume, onStart, onBack }: Props) {
   const [showPlaylist, setShowPlaylist] = useState(false);
   const reduceMotion = Boolean(useReducedMotion());
-  const ritmo = useLottieAsset(RITMO_LOTTIE_URL, !reduceMotion);
   const exerciseCount = workout.queue.length;
   const setCount = workout.queue.reduce((total, item) => total + item.series, 0);
   const restSec = workout.config.descanso_padrao_seg;
@@ -63,13 +59,9 @@ export function PreWorkoutOverview({ workout, intensityLabel, soundEnabled, musi
       </header>
 
       <div className="relative z-10 flex flex-1 flex-col gap-4 overflow-y-auto px-4 pb-4 pt-2">
-        {!reduceMotion && ritmo ? (
-          <div className="preworkout__lottie mx-auto" aria-hidden>
-            <LottieView data={ritmo} loop contain />
-          </div>
-        ) : (
-          <div className="preworkout__lottie preworkout__lottie--still mx-auto" aria-hidden />
-        )}
+        <div className="preworkout__pet mx-auto" aria-hidden>
+          <Broto accessory="dumbbell" mood="party" size={132} animated={!reduceMotion} className="broto--hop" />
+        </div>
 
         <div className="preworkout__stats" aria-label="Resumo da sessão">
           <span>

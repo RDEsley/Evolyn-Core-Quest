@@ -20,7 +20,13 @@ export async function shareContent(
       await navigator.share(payload);
       return 'shared';
     }
-    await navigator.clipboard.writeText(payload.url);
+  } catch (error) {
+    // A pessoa fechou a folha de compartilhar: não copia nada por conta própria.
+    if (error instanceof DOMException && error.name === 'AbortError') return 'cancelled';
+  }
+  try {
+    // Sem folha nativa: copia a mensagem completa, pronta para colar.
+    await navigator.clipboard.writeText(`${payload.text}\n${payload.url}`);
     return 'copied';
   } catch {
     return 'cancelled';

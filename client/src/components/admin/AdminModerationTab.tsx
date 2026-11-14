@@ -7,7 +7,7 @@ import { showGameToast } from '@/lib/game-toast';
 import { getAdminReports, resolveAdminReport, type AdminReportEntry } from '@/lib/api/admin';
 import { useAuth } from '@/hooks/useAuth';
 import { REPORT_MOTIVO_LABELS } from '@/types';
-import { AdminListSkeleton, AdminSectionError } from './AdminCommon';
+import { AdminFilterSearch, AdminListSkeleton, AdminSectionError, adminMatches } from './AdminCommon';
 import { useAdminPagedList } from './useAdminPagedList';
 
 const FILTERS = [
@@ -22,6 +22,7 @@ export function AdminModerationTab({ onPendingDelta }: { onPendingDelta: (delta:
   const [filter, setFilter] = useState<(typeof FILTERS)[number]['id']>('pendente');
   const [moderating, setModerating] = useState<AdminReportEntry['reported_user']>(null);
   const [busyIds, setBusyIds] = useState<Set<string>>(() => new Set());
+  const [query, setQuery] = useState('');
   const busyRef = useRef(new Set<string>());
   const loadPage = useCallback(async (page: number) => {
     const result = await getAdminReports(filter, page);
@@ -50,6 +51,7 @@ export function AdminModerationTab({ onPendingDelta }: { onPendingDelta: (delta:
 
   return (
     <section className="admin-tab-content" aria-label="Moderação">
+      <AdminFilterSearch value={query} onChange={setQuery} placeholder="Buscar nome, e-mail, tag ou motivo" label="Buscar denúncias" />
       <div className="admin-filter-row" aria-label="Filtrar denúncias">
         {FILTERS.map((option) => <button type="button" key={option.id} aria-pressed={filter === option.id} className={filter === option.id ? 'is-selected' : ''} onClick={() => setFilter(option.id)}>{option.label}</button>)}
       </div>
@@ -60,7 +62,9 @@ export function AdminModerationTab({ onPendingDelta }: { onPendingDelta: (delta:
       {!list.loading && !list.error && list.items.length === 0 ? <p className="admin-empty-state"><Flag size={20} aria-hidden />Nenhuma denúncia {filter === 'pendente' ? 'pendente' : 'neste filtro'}.</p> : null}
 
       <div className="admin-card-list" aria-busy={list.loading || list.refreshing || list.loadingMore}>
-        {list.items.map((report) => {
+        {list.items
+          .filter((report) => adminMatches(query, report.reported_nome, report.reporter_nome, report.descricao, REPORT_MOTIVO_LABELS[report.motivo], report.reported_user?.email, report.reported_user?.tag))
+          .map((report) => {
           const target = report.reported_user;
           const canModerate = Boolean(target && target.role !== 'admin' && target.id !== user?.id);
           return (

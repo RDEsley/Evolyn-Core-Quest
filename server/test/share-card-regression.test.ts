@@ -13,13 +13,14 @@ describe('share card identity', () => {
 
     expect(card).toContain('resolveEquippedTitle');
     expect(card).toContain('xpLevelFromTotal');
-    expect(card).toContain('CosmeticAvatar');
-    expect(card).toContain('Plantando a sua evolução');
+    // O pet da pessoa é o herói da arte.
+    expect(card).toContain('<Broto pet={pet}');
+    expect(card).toContain('resolvePetId');
     expect(victory).toContain('user={user}');
     expect(card).toContain('resolveCosmeticos');
     expect(victory).toContain('leavesGained: abdoriaGained');
     expect(victory).toContain('durationLabel');
-    expect(css).toContain('linear-gradient(156deg, #f8fffc');
+    expect(css).toContain('linear-gradient(165deg, #3a3f7d');
     expect(css).not.toMatch(/Press Start 2P|#1e1b4b|#312e81/);
   });
 
@@ -27,7 +28,7 @@ describe('share card identity', () => {
     const exporter = readSrc('client/src/lib/share-card.ts');
     expect(exporter).toContain("querySelectorAll('img')");
     expect(exporter).toContain('image.decode');
-    expect(exporter).toContain("backgroundColor: '#f8fffc'");
+    expect(exporter).toContain("backgroundColor: '#2d3166'");
     expect(exporter).not.toContain('ofensiva');
   });
 });

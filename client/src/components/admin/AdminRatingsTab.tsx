@@ -1,9 +1,9 @@
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { Star } from 'lucide-react';
 import { GameButton } from '@/components/ui/GameButton';
 import type { AdminOverviewResponse } from '@/lib/api/admin';
 import { getAdminRatings } from '@/lib/api/admin';
-import { AdminListSkeleton, AdminSectionError } from './AdminCommon';
+import { AdminFilterSearch, AdminListSkeleton, AdminSectionError, adminMatches } from './AdminCommon';
 import { useAdminPagedList } from './useAdminPagedList';
 
 export function AdminRatingsTab({ overview }: { overview: AdminOverviewResponse | null }) {
@@ -12,10 +12,11 @@ export function AdminRatingsTab({ overview }: { overview: AdminOverviewResponse 
     return { items: result.ratings, hasMore: result.hasMore };
   }, []);
   const list = useAdminPagedList('ratings', loadPage);
+  const [query, setQuery] = useState('');
 
   return (
     <section className="admin-tab-content" aria-label="Avaliações">
-      <div className="admin-rating-summary admin-rating-summary--tab glass-card">
+      <div className="admin-rating-summary admin-rating-summary--tab">
         <div><span>Média geral</span><strong>{overview?.media_estrelas == null ? '—' : `${overview.media_estrelas.toFixed(1)}★`}</strong></div>
         <div><span>Avaliações recebidas</span><strong>{overview?.ratings_count.toLocaleString('pt-BR') ?? '—'}</strong></div>
       </div>
@@ -27,6 +28,7 @@ export function AdminRatingsTab({ overview }: { overview: AdminOverviewResponse 
         })}
       </div>
 
+      <AdminFilterSearch value={query} onChange={setQuery} placeholder="Buscar nome ou comentário" label="Buscar avaliações" />
       {list.error && list.items.length === 0 ? <AdminSectionError message={list.error} onRetry={list.reload} /> : null}
       {list.loading && list.items.length === 0 ? <AdminListSkeleton /> : null}
       {list.refreshing ? <p className="admin-stale-note" role="status">Atualizando comentários…</p> : null}
@@ -34,7 +36,7 @@ export function AdminRatingsTab({ overview }: { overview: AdminOverviewResponse 
       {!list.loading && !list.error && list.items.length === 0 ? <p className="admin-empty-state"><Star size={20} aria-hidden />Nenhuma avaliação ainda.</p> : null}
 
       <div className="admin-card-list" aria-busy={list.loading || list.refreshing || list.loadingMore}>
-        {list.items.map((rating) => (
+        {list.items.filter((rating) => adminMatches(query, rating.nome, rating.comentario, ``)).map((rating) => (
           <article className="admin-rating-card" key={rating.id}>
             <div className="admin-inbox-card__top">
               <strong>{rating.nome}</strong>

@@ -1,0 +1,129 @@
+/* Loja do jogo: pets, Folhas douradas e pacotes. */
+
+.store-sheet.app-surface { background: var(--ev-bg-deep); color: var(--ev-ink); }
+.store { position: relative; display: flex; flex-direction: column; gap: 0.9rem; padding: 0.25rem 0.1rem 1rem; }
+.store__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem; padding-right: 3rem; }
+.store__head h2 { display: inline-flex; align-items: center; gap: 0.45rem; margin: 0; }
+.store__wallet { display: flex; gap: 0.4rem; }
+.store__hint { margin: 0; color: var(--ev-ink-2); font-size: 0.86rem; }
+.store__section { display: flex; flex-direction: column; gap: 0.75rem; }
+.store__subtitle { margin: 0.25rem 0 0; color: var(--ev-ink-2); font-size: 0.76rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+
+.store-price {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.18rem 0.55rem;
+  border-radius: var(--ev-radius-pill);
+  background: color-mix(in srgb, var(--ev-brand) 22%, var(--ev-bg-deep));
+  color: var(--ev-brand-tint);
+  font: 800 0.82rem var(--ev-font-display);
+  white-space: nowrap;
+}
+
+.store-price--golden { background: color-mix(in srgb, var(--ev-dourada) 24%, var(--ev-bg-deep)); color: var(--ev-dourada-tint); }
+.ev-btn .store-price { margin-left: 0.2rem; background: rgb(0 0 0 / 0.16); color: inherit; }
+
+/* Pets */
+.store__pets { display: flex; flex-direction: column; gap: 0.9rem; }
+.store-pet-hero {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.9rem;
+  border: 1px solid color-mix(in srgb, var(--tone) 45%, transparent);
+  border-radius: var(--ev-radius-lg);
+  background:
+    radial-gradient(circle at 18% 40%, color-mix(in srgb, var(--tone) 30%, transparent), transparent 60%),
+    var(--ev-surface-1);
+}
+.store-pet-hero__text { display: flex; flex-direction: column; align-items: flex-start; gap: 0.4rem; min-width: 0; }
+.store-pet-hero__text h3 { margin: 0; }
+.store-pet-hero__text p { margin: 0; color: var(--ev-ink-2); font-size: 0.84rem; line-height: 1.4; }
+.store-lock { display: inline-flex; align-items: center; gap: 0.35rem; margin: 0.2rem 0 0; color: var(--ev-xp-tint); font-size: 0.84rem; font-weight: 800; }
+
+@media (max-width: 360px) {
+  .store-pet-hero { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; }
+  .store-pet-hero__text { align-items: center; }
+}
+
+.store-pet-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.4rem, 1fr)); gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.store-pet {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  width: 100%;
+  min-height: 8.4rem;
+  padding: 0.55rem 0.35rem;
+  border: 2px solid transparent;
+  border-radius: var(--ev-radius-md);
+  background: var(--ev-surface-1);
+  color: var(--ev-ink);
+  cursor: pointer;
+  transition: transform var(--ev-dur-2) var(--ev-ease-spring), border-color var(--ev-dur-2) linear;
+}
+.store-pet:active { transform: scale(0.96); }
+.store-pet strong { font: 800 0.8rem var(--ev-font-display); line-height: 1.1; text-align: center; }
+.store-pet.is-selected { border-color: var(--tone); background: color-mix(in srgb, var(--tone) 18%, var(--ev-surface-1)); }
+.store-pet:not(.is-owned) .broto { filter: saturate(0.85); }
+.store-pet__state { display: inline-flex; align-items: center; gap: 0.2rem; color: var(--ev-ink-2); font-size: 0.72rem; font-weight: 800; }
+.store-pet__state.is-on { color: var(--ev-brand-tint); }
+
+/* Douradas */
+.store-info {
+  display: flex;
+  gap: 0.7rem;
+  padding: 0.85rem;
+  border-radius: var(--ev-radius-lg);
+  background: color-mix(in srgb, var(--tone) 14%, var(--ev-surface-1));
+  color: var(--tone-tint);
+}
+.store-info > svg { flex: none; width: 1.6rem; height: 1.6rem; }
+.store-info strong { color: var(--ev-ink); }
+.store-info p { margin: 0.2rem 0 0; color: var(--ev-ink-2); font-size: 0.84rem; line-height: 1.4; }
+
+.store-offers { display: flex; flex-direction: column; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.store-offer { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.65rem 0.75rem; border-radius: var(--ev-radius-md); background: var(--ev-surface-1); }
+.store-offer > div { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
+.store-offer__arrow { color: var(--ev-ink-2); font-weight: 800; }
+
+/* Pacotes */
+.store-packs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; margin: 0.4rem 0 0; padding: 0; list-style: none; }
+.store-pack {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  width: 100%;
+  padding: 1.1rem 0.3rem 0.6rem;
+  border: 0;
+  border-radius: var(--ev-radius-md);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--ev-brand) 22%, var(--ev-surface-1)), var(--ev-surface-1));
+  color: var(--ev-ink);
+  cursor: pointer;
+}
+.store-pack--golden { background: linear-gradient(180deg, color-mix(in srgb, var(--ev-dourada) 26%, var(--ev-surface-1)), var(--ev-surface-1)); }
+.store-pack strong { font: 800 1.05rem var(--ev-font-display); }
+.store-pack small { color: var(--ev-ink-2); font-size: 0.7rem; font-weight: 700; text-align: center; }
+.store-pack__icon { display: grid; place-items: center; width: 2.6rem; height: 2.6rem; color: var(--ev-brand-tint); }
+.store-pack--golden .store-pack__icon { color: var(--ev-dourada-tint); }
+.store-pack__price { margin-top: 0.3rem; padding: 0.25rem 0.6rem; border-radius: var(--ev-radius-pill); background: var(--ev-brand); color: var(--ev-brand-ink); font: 800 0.78rem var(--ev-font-display); }
+.store-pack__badge { position: absolute; top: -0.45rem; padding: 0.1rem 0.45rem; border-radius: var(--ev-radius-pill); background: var(--ev-treino); color: var(--ev-treino-ink); font-size: 0.62rem; font-weight: 800; white-space: nowrap; }
+
+.store-checkout { position: fixed; inset: 0; z-index: 2; display: grid; place-items: center; padding: 1rem; background: var(--ev-scrim); }
+.store-checkout__card { display: flex; flex-direction: column; align-items: center; gap: 0.6rem; width: min(100%, 22rem); padding: 1.2rem; text-align: center; }
+.store-checkout__card h3, .store-checkout__card p { margin: 0; }
+.store-checkout__card .store-pack__icon { color: var(--ev-dourada-tint); }
+
+/* Seu assistente (Perfil) e convite do Início */
+.pet-card { display: flex; align-items: center; gap: 0.8rem; }
+.pet-card__text { display: flex; flex: 1 1 auto; flex-direction: column; gap: 0.15rem; min-width: 0; }
+.pet-card__text p { margin: 0; color: var(--ev-ink-2); font-size: 0.84rem; }
+
+.pet-nudge { position: relative; display: flex; align-items: center; gap: 0.75rem; padding: 0.8rem 2.6rem 0.8rem 0.8rem; }
+.pet-nudge__text { display: flex; flex-direction: column; gap: 0.35rem; min-width: 0; }
+.pet-nudge__text p { margin: 0; font-size: 0.88rem; font-weight: 700; line-height: 1.35; }
+.pet-nudge__close { position: absolute; top: 0.4rem; right: 0.4rem; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border: 0; border-radius: 50%; background: none; color: var(--ev-ink-2); cursor: pointer; }

@@ -60,3 +60,19 @@ Revise visualmente:
 - splash iOS.
 
 Não mantenha versões antigas sem consumidor apenas por histórico. O histórico de código e assets já é preservado pelo Git.
+
+## Pets e imagens de compartilhamento
+
+Os 12 pets (Broto e variações) são desenhados em código: `client/src/components/ui/PetArt.tsx`, catálogo em `shared/pets.ts`. As imagens estáticas saem do mesmo desenho:
+
+```bash
+# na pasta client: SVGs em client/public/media/pets/<id>.svg
+npx tsx scripts/render-pet-svgs.tsx
+# na raiz (precisa do Google Chrome e do puppeteer-core):
+# PNGs dos avisos (media/pets/<id>-192.png e -512.png) e Open Graph (media/og/*.jpg)
+npx --yes -p puppeteer-core@24 node scripts/render-pet-images.mjs
+```
+
+- `media/og/og-default.jpg` (1200×630) é a prévia do site (`client/index.html`).
+- `media/og/pet-<id>.jpg` é a prévia do convite `/u/<id>`, com o pet de quem compartilhou.
+- Ao mudar o desenho de um pet, gere tudo de novo e confira a prévia num colador de links (WhatsApp, Telegram).

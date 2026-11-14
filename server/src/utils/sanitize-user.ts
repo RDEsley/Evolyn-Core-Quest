@@ -2,6 +2,7 @@ import type { UserRecord } from '../types/user-record.js';
 import { DEFAULT_PREFERENCIAS, resolveCosmeticos, xpLevelFromTotal } from '../types/index.js';
 import type { PublicProfile } from '../types/index.js';
 import { resolveDadosSalvosForUser } from './user-dados.js';
+import { resolvePetId } from '../../../shared/pets.js';
 
 /** Resposta JSON segura do usuário para o client (sem senha). */
 export function sanitizeUser(user: UserRecord | Record<string, unknown>) {
@@ -81,6 +82,7 @@ export function sanitizePublicProfile(
     borda_perfil_fonte: cosmeticos.borda_perfil_fonte,
     titulo_equipado: cosmeticos.titulo_equipado,
     banner_equipado: cosmeticos.banner_equipado,
+    pet_equipado: resolvePetId(cosmeticos.pet_equipado),
     podio,
     tempo_jogo_minutos: user.gamificacao.total_minutos,
     ...extras,

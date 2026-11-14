@@ -53,7 +53,9 @@ export function HowItWorksSection({ weeklyGoal }: { weeklyGoal: number }) {
       lines: [
         `Todo dia tem uma colheita de ${HARVEST_MIN_LEAVES} a ${HARVEST_MAX_LEAVES} Folhas no Início. Às vezes ela vem com ${HARVEST_JACKPOT_LEAVES} ou com Folhas douradas.`,
         `A colheita espera por você até ${HARVEST_KEEP_DAYS} dias.`,
-        'Use Folhas na loja: molduras, títulos, efeitos e Folgas.',
+        'Toque nas suas Folhas, no alto da tela, para abrir a Loja: lá ficam os pets e as trocas.',
+        'Folhas douradas compram os pets mais raros e podem virar Folhas (1 dourada = 100 Folhas, com bônus nos pacotes maiores).',
+        'Folhas também compram Folgas, em Configurações › Sequência.',
       ],
     },
     {
