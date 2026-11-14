@@ -1819,10 +1819,9 @@
   text-align: center;
 }
 
-.ab-plan-intro__lottie {
-  width: min(100%, 15.5rem);
-  max-height: 13rem;
-  aspect-ratio: 1;
+.ab-plan-intro__pet {
+  display: grid;
+  place-items: center;
   margin-top: 0.35rem;
 }
 
@@ -1880,11 +1879,9 @@
 }
 
 .ab-plan-summary__lesgo {
-  width: min(100%, 22rem);
+  display: grid;
+  place-items: center;
   margin: 0 auto;
-  aspect-ratio: 16 / 9;
-  max-height: 9.5rem;
-  min-height: 6.5rem;
 }
 
 .ab-plan-summary__grid--five {

@@ -5,6 +5,8 @@ import { adminRouter } from './routes/admin.js';
 import { authRouter } from './routes/auth.js';
 import { cosmeticsRouter } from './routes/cosmetics.js';
 import { shopRouter } from './routes/shop.js';
+import { storeRouter } from './routes/store.js';
+import { shareRouter } from './routes/share.js';
 import { exercisesRouter } from './routes/exercises.js';
 import { leaderboardRouter } from './routes/leaderboard.js';
 import { notificationsRouter } from './routes/notifications.js';
@@ -98,9 +100,11 @@ export function createApp() {
     }
   });
 
+  app.use(shareRouter);
   app.use('/api/auth', authRouter);
   app.use('/api/cosmetics', cosmeticsRouter);
   app.use('/api/shop', shopRouter);
+  app.use('/api/store', storeRouter);
   app.use('/api/exercises', exercisesRouter);
   app.use('/api/users', usersRouter);
   app.use('/api/workouts', workoutsRouter);

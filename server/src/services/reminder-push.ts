@@ -16,6 +16,7 @@ import {
   type PersonalizedReminder,
 } from '../../../shared/reminders.js';
 import { signRoutineActionToken } from '../middleware/auth.js';
+import { petNotificationIcon, resolvePetId } from '../../../shared/pets.js';
 import { getTodaySaoPaulo } from '../../../shared/utils/timezone.js';
 import { loadRoutineReminderState } from './routine.js';
 import { getSupabase } from '../db.js';
@@ -59,10 +60,13 @@ async function sendPush(
   reminder: PersonalizedReminder,
   occurrenceKey: string,
   now: Date,
+  petId: string,
 ): Promise<void> {
   assertReminderPushConfigured();
 
   const payload = buildWebPushNotificationPayload(reminder, occurrenceKey);
+  // O aviso mostra o pet escolhido pela pessoa.
+  payload.icon = petNotificationIcon(petId);
   // Tarefa da rotina: o "Concluir" da notificação funciona sem abrir o app.
   const blockId = routineBlockIdFromReminderId(reminder.id);
   if (blockId && reminder.id.startsWith(ROUTINE_TASK_REMINDER_PREFIX)) {
@@ -227,7 +231,7 @@ export async function dispatchDuePersonalReminders(now = new Date()): Promise<{
       }
 
       try {
-        await sendPush(subscription, occurrence.reminder, occurrence.occurrenceKey, now);
+        await sendPush(subscription, occurrence.reminder, occurrence.occurrenceKey, now, resolvePetId(user?.cosmeticos?.pet_equipado));
         await PushDeliveryLog.markSent(subscription.id, occurrence.occurrenceKey, now);
         sent += 1;
         if (onceDelivery) onceDelivery.confirmed = true;

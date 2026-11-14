@@ -18,6 +18,8 @@ import { PRIMARY_NAV_ITEMS, primaryNavIndex } from '@/lib/primary-nav';
 import { PrimaryBottomNav } from '@/components/layout/PrimaryBottomNav';
 import { DonationInvite } from '@/components/legal/DonationInvite';
 import { OfflineBanner } from '@/components/layout/OfflineBanner';
+import { StoreSheet } from '@/features/store/StoreSheet';
+import { OPEN_STORE_EVENT, type StoreTab } from '@/lib/api/store';
 import {
   OUTBOX_DONE_EVENT,
   OUTBOX_FAILED_EVENT,
@@ -87,6 +89,17 @@ function OfflineSync() {
   return null;
 }
 
+/** Loja aberta de qualquer tela pelo evento `evolyn:open-store`. */
+function StoreHost() {
+  const [store, setStore] = useState<{ open: boolean; tab: StoreTab }>({ open: false, tab: 'pets' });
+  useEffect(() => {
+    const onOpen = (event: Event) => setStore({ open: true, tab: (event as CustomEvent<StoreTab>).detail ?? 'pets' });
+    window.addEventListener(OPEN_STORE_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_STORE_EVENT, onOpen);
+  }, []);
+  return <StoreSheet open={store.open} initialTab={store.tab} onClose={() => setStore((current) => ({ ...current, open: false }))} />;
+}
+
 export function AppLayout() {
   const { user, refreshUser } = useAuth();
   const navItems = PRIMARY_NAV_ITEMS;
@@ -127,6 +140,7 @@ export function AppLayout() {
     <MidnightRefreshProvider>
       <MidnightRefreshListener />
       <OfflineSync />
+      <StoreHost />
       <div className="game-app ev relative flex min-h-screen flex-col md:flex-row">
         <div className="ev-bg pointer-events-none fixed inset-0 -z-10" aria-hidden />
 

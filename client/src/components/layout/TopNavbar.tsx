@@ -1,4 +1,4 @@
-﻿import type { ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { useEffect, useRef } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Flame, Leaf, Sparkles } from 'lucide-react';
@@ -6,6 +6,7 @@ import { ProgressRing } from '@/components/ui/ProgressRing';
 import type { EvTone } from '@/components/ui/tone';
 import { formatWalletAmount } from '@/lib/format-wallet-amount';
 import { registerXpBarTarget, XP_BAR_TARGET_PRIORITY } from '@/lib/xp-bar-target-registry';
+import { openStore } from '@/lib/api/store';
 
 export interface TopNavbarProps {
   level: number;
@@ -38,7 +39,7 @@ interface WalletPillProps {
 }
 
 function WalletPill({ tone, pulseTone, icon, amount, label, pulse }: WalletPillProps) {
-  const ref = useRef<HTMLSpanElement>(null);
+  const ref = useRef<HTMLButtonElement>(null);
   const reduceMotion = Boolean(useReducedMotion());
 
   useEffect(() => {
@@ -59,12 +60,13 @@ function WalletPill({ tone, pulseTone, icon, amount, label, pulse }: WalletPillP
   }, [pulseTone, reduceMotion]);
 
   return (
-    <span
+    <button
       ref={ref}
+      type="button"
       className="ev-pill ev-pill--wallet"
       data-tone={tone}
-      role="group"
-      aria-label={`${formatWalletAmount(amount)} ${label}`}
+      aria-label={`${formatWalletAmount(amount)} ${label}. Abrir a loja`}
+      onClick={() => openStore(pulseTone === 'leaf' ? 'pets' : 'douradas')}
       {...(pulseTone === 'leaf' ? { 'data-leaf-target': '' } : { 'data-golden-leaf-target': '' })}
     >
       {icon}
@@ -84,7 +86,7 @@ function WalletPill({ tone, pulseTone, icon, amount, label, pulse }: WalletPillP
           </motion.span>
         ) : null}
       </AnimatePresence>
-    </span>
+    </button>
   );
 }
 

@@ -146,6 +146,9 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
 - `ev-bridge.css` é temporário: adapta peças das telas antigas ao fundo novo. Remover quando a última tela antiga for refeita.
 - Menu: Início · Rotina · Treino · Alimentação · Perfil (`lib/primary-nav.ts`). Perfil saiu da barra superior.
 - Perfil e Amigos usam o tom `lilas` (decisão do mantenedor em 2026-11-14: nada de rosa no perfil). O tom `social` continua existindo como cor de bloco ("Rosa").
+- Pets: catálogo e regras em `shared/pets.ts`; desenho único em `components/ui/PetArt.tsx` (o `Broto` usa o pet escolhido via `lib/pet-store.ts`, salvo em `localStorage evolyn:pet`). Escolha em `cosmeticos.pet_equipado`; posse = grátis ∪ conquista ∪ `pet_<id>` em `cosmeticos.desbloqueados`. Compra por `purchase_pet_atomic` (preço vem do servidor). Imagens estáticas (avisos, Open Graph) são geradas — ver docs/BRANDING.md; ao mudar o desenho, gere de novo.
+- Loja (`/api/store`, `features/store/StoreSheet.tsx`) abre pelo evento `evolyn:open-store` (carteira da barra superior, Perfil, convite do Início). Troca de douradas por `exchange_golden_leaves_atomic` com ofertas fixas em `shared/economy/store.ts`. Pacotes pagos: só vitrine; `POST /store/checkout` responde 503 até existir provedor. **Nunca creditar pacote sem confirmação do provedor (webhook)**. Antes de ativar: termos de uso, e Google Play/App Store exigem o faturamento deles para bens digitais nos apps nativos.
+- Convite `/u/<id>`: rota do Express (rewrite no `vercel.json`) devolve HTML com Open Graph (nome, nível, semanas e imagem do pet) e redireciona para `/perfil/<id>`. Links compartilhados usam `lib/share-links.ts` (no app nativo a origem é o site público).
 - ADM não ganha conquistas de graça: `syncUserGamification` recalcula as do ADM do zero (progresso real e "% dos jogadores" sem inflar). Cosméticos e exercícios continuam todos liberados.
 
 ## Economia 1.0

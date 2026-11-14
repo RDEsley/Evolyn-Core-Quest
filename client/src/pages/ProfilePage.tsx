@@ -25,6 +25,11 @@ import { EvolutionSparkline } from '@/components/profile/EvolutionSparkline';
 import { AchievementCard } from '@/components/gamification/AchievementCard';
 import { AnimatedTitleText } from '@/components/ui/AnimatedTitleText';
 import { Card } from '@/components/ui/Card';
+import { Broto } from '@/components/ui/Broto';
+import { Button } from '@/components/ui/Button';
+import { openStore } from '@/lib/api/store';
+import { PET_BY_ID, resolvePetId } from '@shared/pets';
+import '@/styles/ev-store.css';
 import { PageLoader } from '@/components/ui/PageLoader';
 import { FriendsPanel } from '@/features/profile/FriendsPanel';
 import { useApp } from '@/hooks/useApp';
@@ -38,6 +43,7 @@ import { resolveEquippedTitle } from '@/lib/cosmetic-title';
 import { showGameToast } from '@/lib/game-toast';
 import { resolveIdentityBorder } from '@/lib/identity-border';
 import { shareContent } from '@/lib/platform/share';
+import { profileShareUrl } from '@/lib/share-links';
 import { playTabSwitch } from '@/lib/sounds';
 import { formatTrainingDuration } from '@/lib/utils';
 import { MAX_ACCOUNT_LEVEL, resolveCosmeticos, xpProgressFromTotal } from '@/types';
@@ -92,9 +98,10 @@ export function ProfilePage() {
   const levelPct = progress.isMaxLevel ? 100 : Math.round((progress.xpInLevel / Math.max(1, progress.xpToNext)) * 100);
 
   const shareProfile = async () => {
-    const url = `${window.location.origin}/perfil/${profile.id}`;
-    const text = `Vem evoluir comigo no Evolyn! Estou no nível ${progress.level}${profile.tag ? `. Me adiciona: #${profile.tag}` : ''}.`;
-    const result = await shareContent({ title: 'Evolyn', text, url });
+    const url = profileShareUrl(profile.id);
+    const weeksText = weeks > 0 ? ` e ${weeks} ${weeks === 1 ? 'semana seguida' : 'semanas seguidas'}` : '';
+    const text = `Bora evoluir junto? Tô no nível ${progress.level}${weeksText} no Evolyn.${profile.tag ? ` Me adiciona: #${profile.tag}` : ''}`;
+    const result = await shareContent({ title: `${profile.nome} no Evolyn`, text, url });
     if (result === 'copied') showGameToast('Link do perfil copiado!', { variant: 'success' });
   };
 
@@ -256,6 +263,17 @@ export function ProfilePage() {
 
       {tab === 'resumo' && (
         <div className="profile1__panel" role="tabpanel" aria-label="Resumo">
+          <Card tone="lilas" className="pet-card">
+            <Broto size={76} mood="wink" />
+            <div className="pet-card__text">
+              <span className="ev-eyebrow">Seu assistente</span>
+              <strong className="ev-title-sm">{PET_BY_ID[resolvePetId(profile.cosmeticos?.pet_equipado)].nome}</strong>
+              <p>Ele aparece nos avisos, carregamentos e convites.</p>
+            </div>
+            <Button size="sm" tone="lilas" onClick={() => openStore('pets')}>
+              Trocar
+            </Button>
+          </Card>
           <div className="profile1__tiles">
             <Card tone="treino" variant="tinted" className="profile1__tile">
               <Flame size={18} aria-hidden />

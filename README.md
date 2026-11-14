@@ -66,6 +66,13 @@ O projeto combina uma interface colorida, inspirada em jogos, com ferramentas pr
 - Colheita diária de Folhas, metas do dia com presentes e missões automáticas
 - Conquistas, molduras, títulos e efeitos
 
+### 🌱 Pets e Loja
+
+- 12 pets assistentes que aparecem no app inteiro: Início, carregamentos, avisos, tutorial e convites
+- Loja aberta pela carteira: pets por Folhas, Folhas douradas ou conquistas, e troca de douradas por Folhas
+- Vitrine de pacotes pagos pronta (cobrança ainda não ativa)
+- Convites com prévia (Open Graph) mostrando o pet, o nível e as semanas de quem compartilhou
+
 ### 👥 Amigos
 
 - Busca por nome ou #tag, pedidos e convite por link ou QR

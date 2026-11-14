@@ -5,6 +5,7 @@ import { showGameToast } from '@/lib/game-toast';
 import { getErrorMessage } from '@/lib/api-errors';
 import { buildShareMessage, exportShareCardBlob, shareOrDownloadImage } from '@/lib/share-card';
 import { useAuth } from '@/hooks/useAuth';
+import { profileShareUrl } from '@/lib/share-links';
 import { ShareCard, type ShareCardData } from '@/components/share/ShareCard';
 import type { IUserDocument } from '@/types';
 
@@ -37,7 +38,7 @@ export function ShareCardTrigger({
       await shareOrDownloadImage(
         blob,
         `evolyn-${data.kind}-${Date.now()}.png`,
-        buildShareMessage(data),
+        buildShareMessage(data, resolvedUser?.id ? profileShareUrl(resolvedUser.id) : undefined),
       );
     } catch (err) {
       showGameToast(getErrorMessage(err, 'Não foi possível gerar a imagem.'), {

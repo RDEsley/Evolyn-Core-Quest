@@ -5,6 +5,8 @@ import {
   reminderSoundChannelId,
   type ReminderSoundId,
 } from '@shared/reminder-sounds';
+import { petNotificationIcon } from '@shared/pets';
+import { getCurrentPet } from '@/lib/pet-store';
 
 const DEFAULT_CHANNEL_ID = 'evolyn_reminders_v1';
 
@@ -40,11 +42,13 @@ export function getDefaultChannelId(): string {
   return DEFAULT_CHANNEL_ID;
 }
 
+/** Ícone grande do aviso: o pet escolhido pela pessoa. */
 export function resolveNativeLargeIconPath(): string {
+  const icon = petNotificationIcon(getCurrentPet());
   if (Capacitor.getPlatform() === 'android') {
-    return 'file:///android_asset/public/media/notifications/icons/evolyn-192.png';
+    return `file:///android_asset/public${icon}`;
   }
-  return '/media/notifications/icons/evolyn-192.png';
+  return icon;
 }
 
 function channelSpecForSound(sound: ReminderSoundId): AndroidChannelSpec {
