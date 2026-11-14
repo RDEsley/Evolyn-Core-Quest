@@ -171,7 +171,7 @@ export function ProfilePage() {
       <SupportModal open={showSupport} onClose={() => setShowSupport(false)} />
       <ProfileEditModal open={showEdit} profile={profile} onClose={() => setShowEdit(false)} onChanged={refresh} />
 
-      <Card as="section" variant="solid" tone="social" art="aurora" className="profile1__hero" aria-label="Seu perfil">
+      <Card as="section" variant="solid" tone="lilas" art="aurora" className="profile1__hero" aria-label="Seu perfil">
         <div className="profile1__identity">
           <button
             type="button"
@@ -235,7 +235,7 @@ export function ProfilePage() {
         </nav>
       </Card>
 
-      <div className="ev-seg profile1__tabs" role="tablist" aria-label="Seções do perfil" data-tone="social">
+      <div className="ev-seg profile1__tabs" role="tablist" aria-label="Seções do perfil" data-tone="lilas">
         {PROFILE_TABS.map((id) => (
           <button
             key={id}

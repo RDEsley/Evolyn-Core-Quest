@@ -14,6 +14,8 @@ export interface SocialUserEntry {
   streak_atual: number;
   /** Semanas seguidas com a meta de dias ativos (1.0). */
   semanas_atual?: number;
+  /** Dias ativos na semana atual (só na lista de amigos). */
+  dias_semana?: number;
   tag?: string | null;
   is_me: boolean;
   /** Você segue essa pessoa. */

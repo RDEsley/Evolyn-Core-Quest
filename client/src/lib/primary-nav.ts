@@ -14,7 +14,7 @@ export const PRIMARY_NAV_ITEMS: readonly PrimaryNavItem[] = [
   { to: '/rotina', icon: CalendarDays, label: 'Rotina', tone: 'rotina' },
   { to: '/treino', icon: Dumbbell, label: 'Treino', tone: 'treino' },
   { to: '/alimentacao', icon: Utensils, label: 'Alimentação', tone: 'alimentacao' },
-  { to: '/perfil', icon: UserRound, label: 'Perfil', tone: 'social' },
+  { to: '/perfil', icon: UserRound, label: 'Perfil', tone: 'lilas' },
 ];
 
 /** Item do menu ativo para a rota atual (subpáginas contam para o item pai). */
