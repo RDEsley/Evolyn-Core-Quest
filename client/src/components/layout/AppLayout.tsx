@@ -26,6 +26,9 @@ import {
   type OutboxFailedDetail,
 } from '@/offline/outbox';
 import { NUTRITION_OUTBOX_KIND } from '@/lib/api/nutrition';
+import { WORKOUT_OUTBOX_KIND } from '@/lib/api/workouts';
+import { emitXpEarned } from '@/lib/xp-orbs';
+import type { CompleteWorkoutResponse } from '@/types';
 import { showGameToast } from '@/lib/game-toast';
 import { bindRoutineUserUpdater } from '@/features/routine/routine-store';
 
@@ -42,23 +45,37 @@ function MidnightRefreshListener() {
 
 /** Fila offline e confirmação de XP da Rotina enquanto o app autenticado está aberto. */
 function OfflineSync() {
-  const { applyUser } = useApp();
+  const { applyUser, refresh } = useApp();
   useEffect(() => {
     startOutbox();
     bindRoutineUserUpdater(applyUser);
     return () => bindRoutineUserUpdater(null);
   }, [applyUser]);
 
-  // Refeições guardadas sem internet: avisa quando chegam ou se o servidor recusar.
+  // Refeições e treinos guardados sem internet: avisa quando chegam ou se o servidor recusar.
   useEffect(() => {
     const onDone = (event: Event) => {
-      if ((event as CustomEvent<OutboxDoneDetail>).detail.entry.kind !== NUTRITION_OUTBOX_KIND) return;
-      showGameToast('Refeição guardada sem internet foi registrada.', { variant: 'success' });
+      const { entry, result } = (event as CustomEvent<OutboxDoneDetail>).detail;
+      if (entry.kind === NUTRITION_OUTBOX_KIND) {
+        showGameToast('Refeição guardada sem internet foi registrada.', { variant: 'success' });
+        return;
+      }
+      if (entry.kind === WORKOUT_OUTBOX_KIND) {
+        const outcome = result as CompleteWorkoutResponse | undefined;
+        if (outcome?.user) applyUser(outcome.user);
+        const xp = outcome?.xp_ganho ?? 0;
+        if (xp > 0) emitXpEarned(xp);
+        showGameToast(xp > 0 ? `Treino guardado sem internet foi registrado: +${xp} XP` : 'Treino guardado sem internet foi registrado.', { variant: 'success' });
+        void refresh();
+      }
     };
     const onFailed = (event: Event) => {
       const { entry, message } = (event as CustomEvent<OutboxFailedDetail>).detail;
-      if (entry.kind !== NUTRITION_OUTBOX_KIND) return;
-      showGameToast(`Uma refeição guardada não pôde ser registrada: ${message}`, { variant: 'warn' });
+      if (entry.kind === NUTRITION_OUTBOX_KIND) {
+        showGameToast(`Uma refeição guardada não pôde ser registrada: ${message}`, { variant: 'warn' });
+      } else if (entry.kind === WORKOUT_OUTBOX_KIND) {
+        showGameToast(`O treino guardado não pôde ser registrado: ${message}`, { variant: 'warn' });
+      }
     };
     window.addEventListener(OUTBOX_DONE_EVENT, onDone);
     window.addEventListener(OUTBOX_FAILED_EVENT, onFailed);
@@ -66,7 +83,7 @@ function OfflineSync() {
       window.removeEventListener(OUTBOX_DONE_EVENT, onDone);
       window.removeEventListener(OUTBOX_FAILED_EVENT, onFailed);
     };
-  }, []);
+  }, [applyUser, refresh]);
   return null;
 }
 

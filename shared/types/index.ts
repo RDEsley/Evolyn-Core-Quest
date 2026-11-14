@@ -1209,6 +1209,8 @@ export interface CompleteWorkoutPayload {
   plano_dia_indice?: number;
   /** Chave idempotente da sessão restaurável. */
   completion_id?: string;
+  /** Quando o treino terminou no aparelho (ISO). Usado se ele chegar depois, sem internet na hora. */
+  concluido_em?: string;
 }
 
 export interface WorkoutQueueItem {

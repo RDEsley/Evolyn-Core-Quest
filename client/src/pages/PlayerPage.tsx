@@ -55,6 +55,7 @@ import { getErrorMessage } from '@/lib/api-errors';
 import { queueStreakUpCelebration } from '@/lib/home-celebrations';
 import { showGameToast } from '@/lib/game-toast';
 import { getRecommendWorkout, saveWorkoutFeedback, updateMe } from '@/lib/api';
+import { isOfflineError, queueWorkoutCompletion } from '@/lib/api/workouts';
 import {
   clearWorkoutDurationSession,
   computeWorkoutElapsedSeconds,
@@ -152,6 +153,7 @@ export function PlayerPage() {
   const [showRodadaModal, setShowRodadaModal] = useState(false);
   const [rodadaBusy, setRodadaBusy] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [queuedOffline, setQueuedOffline] = useState(false);
   const [workoutHistoryId, setWorkoutHistoryId] = useState<string | null>(null);
   const [muted, setMuted] = useState(() => !(authUser?.preferencias?.som_habilitado ?? true));
   const [countdownEnabled, setCountdownEnabled] = useState(
@@ -716,14 +718,29 @@ export function PlayerPage() {
         showGameToast('Conclua ao menos uma série para registrar o treino.', { variant: 'warn' });
         return;
       }
-      const result = await saveWorkout({
+      const payload = {
         completion_id: sessionIdRef.current,
         treino_nome: workout.treino_nome,
         treino_tipo: workout.treino_tipo,
         plano_dia_indice: workout.plano_dia_indice,
         exercicios: performedExercises,
         duracao_total_segundos: Math.max(duration, 1),
-      });
+        concluido_em: new Date(endTimeRef.current || Date.now()).toISOString(),
+      };
+      let result: Awaited<ReturnType<typeof saveWorkout>>;
+      try {
+        result = await saveWorkout(payload);
+      } catch (error) {
+        if (!isOfflineError(error)) throw error;
+        // Sem internet: guarda o treino na fila e mostra a vitória; o XP chega ao reconectar.
+        await queueWorkoutCompletion(payload);
+        setQueuedOffline(true);
+        setFirstWorkoutToday(false);
+        webWorkoutSessionStorage.clear();
+        clearWorkoutDurationSession();
+        setSaved(true);
+        return;
+      }
       setXpGained(result.xp_ganho ?? 0);
       setWorkoutHistoryId(result.history_id);
       setLeavesGained(result.abdoria_ganha ?? 0);
@@ -855,6 +872,7 @@ export function PlayerPage() {
         saving={saving}
         saved={saved}
         firstWorkoutToday={firstWorkoutToday}
+        footnote={queuedOffline ? 'Sem internet agora: o treino foi guardado e conta, com o XP, assim que a conexão voltar.' : undefined}
         onFinish={() => void handleFinish()}
         onContinue={continueAfterWorkout}
         showRodadaModal={showRodadaModal}
