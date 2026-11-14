@@ -72,6 +72,7 @@ export function HowItWorksSection({ weeklyGoal }: { weeklyGoal: number }) {
       lines: [
         `A semana conta quando você fica ativo em ${weeklyGoal} ${weeklyGoal === 1 ? 'dia' : 'dias'} (sua meta). Dia ativo é qualquer bloco, treino ou refeição registrada.`,
         'Uma Folga protege uma semana que não deu certo.',
+        'Selo da semana: bronze ao bater a meta, prata com 2 dias a mais e ouro com os 7 dias.',
       ],
     },
     {

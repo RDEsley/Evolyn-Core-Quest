@@ -145,6 +145,8 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
 - Cor por área via `data-tone` (brand, rotina, treino, alimentacao, xp, social, dourada, lilas, perigo). Texto colorido sobre superfície usa `--tone-tint`, nunca a cor de preenchimento.
 - `ev-bridge.css` é temporário: adapta peças das telas antigas ao fundo novo. Remover quando a última tela antiga for refeita.
 - Menu: Início · Rotina · Treino · Alimentação · Perfil (`lib/primary-nav.ts`). Perfil saiu da barra superior.
+- Perfil e Amigos usam o tom `lilas` (decisão do mantenedor em 2026-11-14: nada de rosa no perfil). O tom `social` continua existindo como cor de bloco ("Rosa").
+- ADM não ganha conquistas de graça: `syncUserGamification` recalcula as do ADM do zero (progresso real e "% dos jogadores" sem inflar). Cosméticos e exercícios continuam todos liberados.
 
 ## Economia 1.0
 
@@ -162,6 +164,8 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
 - Toda conclusão passa por `complete_routine_block_atomic` (XP, teto do dia, dia perfeito) e depois por `recordValidDailyAction(..., 'routine_completed')` com o horário da conclusão. Os números de XP vivem em `shared/economy/xp-rules.ts` e no SQL; o teste `routine-blocks-sql.test.ts` exige paridade. Mudar valores = migration nova + constantes.
 - Só tarefas contam para progresso e XP; blocos "só aviso" nunca rendem XP.
 - XP da rotina é **por dia** (desde 2026-11-14): pago uma vez, quando todas as tarefas daquele dia estão feitas, e registrado em `routine_day_bonuses`. Desmarcar não tira o XP; marcar de novo não paga outra vez. O cliente comemora uma vez por dia (`awarded_days` + localStorage), nunca a cada ✓.
+- Bloco de dia anterior marcado hoje conta como dia ativo **naquele dia** (`logRoutineBlock` usa meio-dia de `day_key`), não hoje.
+- "Concluir" na notificação do PWA: o push de tarefa leva `data.actionToken` (JWT com chave derivada `JWT_SECRET:routine-action-v1`, um bloco + um dia, 36 h). O SW chama `POST /api/routine/notification-done` sem sessão; o `op_id` sai do hash do token (idempotente). Esse token nunca vale como sessão e vice-versa — não trocar a derivação da chave.
 - A importação de atividades antigas depende do índice único completo `idx_routine_blocks_user_legacy_ref` (o upsert não usa índice parcial). Ela nunca pode derrubar a listagem de blocos.
 - Escritas do cliente vão pela fila `offline/outbox.ts` (PUT de bloco por id gerado no aparelho, DELETE idempotente, POST de log com `op_id`). Não chamar a API de rotina direto da tela.
 - Avisos dos blocos: ids `block:<id>:start|end|follow` (tarefa, ação Concluir) e `block-notice:<id>:...` (aviso). Derivados na hora (`deriveRoutineBlockReminders`), nunca salvos em preferências. Horários que passam da meia-noite não geram aviso.
@@ -173,7 +177,7 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
 - Sessão: só resposta 401 encerra o login. Falha de rede ou 5xx mantém o token. `evolyn:last-user-id` diz de quem é o cache antes de `/users/me` responder; logout apaga o cache da conta.
 - Estado da rede: `offline/network-status.ts` (resultado real das requisições + eventos do navegador). Não usar `navigator.onLine` direto.
 - Service worker: guarda o app no install (lista injetada por `scripts/build-sw.mjs`), sem `skipWaiting` automático — o build novo assume quando o app fecha ou no "Atualizar". `/api` e `/version.json` nunca passam pelo cache do SW. Mídia entra no cache no primeiro uso.
-- Gravações offline: Rotina e refeições usam a fila; outras áreas sem rede mostram erro até entrarem nela.
+- Gravações offline: Rotina, refeições e conclusão de treino (`workout.complete`, idempotente por `completion_id`, com `concluido_em` do aparelho aceito até 7 dias) usam a fila; outras áreas sem rede mostram erro até entrarem nela.
 - Voo de Folhas até a barra superior: o saldo fica segurado durante o voo e é solto no pouso por `WALLET_CHANGED` ou, se ninguém emitir, pelo próprio `useWalletLandingTweens`.
 
 ## QA local

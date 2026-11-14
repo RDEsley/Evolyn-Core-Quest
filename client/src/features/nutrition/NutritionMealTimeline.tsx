@@ -1,6 +1,7 @@
 import { Utensils } from 'lucide-react';
 import {
   MEAL_TYPE_LABELS,
+  resolvePlannedMealSlots,
   type DayNutritionSummary,
   type MealType,
   type NutritionMealReminder,
@@ -48,6 +49,8 @@ export function NutritionMealTimeline({
 }) {
   const reminders = enabledMealReminders(profile);
   const skippedSet = new Set(skippedMeals ?? []);
+  // Refeições fora do plano (ex.: lanche) não contam para a meta do dia: a lista diz isso.
+  const planned = new Set(resolvePlannedMealSlots(profile?.preferences));
   const rows: NutritionMealReminder[] =
     reminders.length > 0
       ? reminders
@@ -76,9 +79,11 @@ export function NutritionMealTimeline({
           const hasLogs = (block?.logs.length ?? 0) > 0;
           const skipped = skippedSet.has(mealType);
           const status = resolveMealTimelineStatus(reminder, hasLogs, { skipped });
+          const optional = planned.size > 0 && !planned.has(mealType);
           const metaParts = [
             reminder.time || null,
             hasLogs ? `${Math.round(block!.totals.calories)} kcal` : null,
+            optional ? 'Opcional' : null,
           ].filter(Boolean);
           return (
             <li

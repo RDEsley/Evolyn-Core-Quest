@@ -30,8 +30,12 @@ interface Lists {
 /** Amizade = seguir um ao outro. Pedido = alguém que segue você e você ainda não segue. */
 function splitLists(friends: SocialUserEntry[], followers: SocialUserEntry[], following: SocialUserEntry[]): Lists {
   return {
+    // Ranking da semana: quem teve mais dias ativos de segunda até hoje.
     friends: [...friends].sort(
-      (a, b) => (b.semanas_atual ?? 0) - (a.semanas_atual ?? 0) || b.level - a.level,
+      (a, b) =>
+        (b.dias_semana ?? 0) - (a.dias_semana ?? 0) ||
+        (b.semanas_atual ?? 0) - (a.semanas_atual ?? 0) ||
+        b.level - a.level,
     ),
     requests: followers.filter((entry) => !entry.seguindo),
     sent: following.filter((entry) => !entry.segue_voce),
@@ -165,6 +169,11 @@ export function FriendsPanel({ myTag, myId }: { myTag?: string | null; myId?: st
             </small>
           </span>
         </button>
+        {options.rank != null && entry.dias_semana != null ? (
+          <span className="friends1__week" aria-label={`${entry.dias_semana} ${entry.dias_semana === 1 ? 'dia ativo' : 'dias ativos'} nesta semana`}>
+            <b>{entry.dias_semana}</b>/7
+          </span>
+        ) : null}
         {options.request ? (
           <span className="friends1__actions">
             <button type="button" className="friends1__btn" disabled={busyId === entry.user_id}
@@ -214,7 +223,7 @@ export function FriendsPanel({ myTag, myId }: { myTag?: string | null; myId?: st
       ) : (
         <>
           {lists && lists.requests.length > 0 ? (
-            <section className="ev-card ev-card--tinted friends1__card" data-tone="social" aria-label="Pedidos de amizade">
+            <section className="ev-card ev-card--tinted friends1__card" data-tone="lilas" aria-label="Pedidos de amizade">
               <h3 className="ev-title-sm">Pedidos <span className="ev-chip ev-chip--solid">{lists.requests.length}</span></h3>
               <ul className="friends1__list">{lists.requests.map((entry) => row(entry, { request: true }))}</ul>
             </section>
@@ -233,7 +242,7 @@ export function FriendsPanel({ myTag, myId }: { myTag?: string | null; myId?: st
               </div>
             ) : (
               <>
-                <p className="friends1__hint">Ordenados pelas semanas seguidas.</p>
+                <p className="friends1__hint">Ranking da semana: dias ativos de segunda até hoje.</p>
                 <ol className="friends1__list">{lists.friends.map((entry, index) => row(entry, { rank: index + 1 }))}</ol>
               </>
             )}
@@ -248,7 +257,7 @@ export function FriendsPanel({ myTag, myId }: { myTag?: string | null; myId?: st
         </>
       )}
 
-      <section className="ev-card ev-card--solid ev-art ev-art--confetti friends1__invite" data-tone="social">
+      <section className="ev-card ev-card--solid ev-art ev-art--confetti friends1__invite" data-tone="lilas">
         <div>
           <strong>Treinar junto é melhor</strong>
           <p>Mande um convite{myTag ? ' ou passe sua tag' : ''}.</p>
@@ -259,7 +268,7 @@ export function FriendsPanel({ myTag, myId }: { myTag?: string | null; myId?: st
               #{myTag} <Copy size={14} aria-hidden />
             </button>
           ) : null}
-          <Button size="sm" tone="social" className="friends1__share" onClick={() => void invite()}>
+          <Button size="sm" tone="lilas" className="friends1__share" onClick={() => void invite()}>
             <Share2 size={16} aria-hidden /> Convidar
           </Button>
           <button

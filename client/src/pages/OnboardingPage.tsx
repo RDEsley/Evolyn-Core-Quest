@@ -23,7 +23,7 @@ const FEATURES: { icon: LucideIcon; tone: EvTone; title: string; text: string }[
   { icon: Dumbbell, tone: 'treino', title: 'Treino', text: 'Sessões guiadas que cabem no seu dia.' },
   { icon: UtensilsCrossed, tone: 'alimentacao', title: 'Alimentação', text: 'Plano do dia e registro com um toque.' },
   { icon: Gift, tone: 'dourada', title: 'Recompensas', text: 'XP, Folhas, presentes e sequência de semanas.' },
-  { icon: Users, tone: 'social', title: 'Amigos', text: 'Evoluam juntos e acompanhem a semana.' },
+  { icon: Users, tone: 'lilas', title: 'Amigos', text: 'Evoluam juntos e acompanhem a semana.' },
 ];
 
 type Step = 'welcome' | 'rotina' | 'avisos';

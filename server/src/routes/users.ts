@@ -89,13 +89,10 @@ function adminMolduraNeedsSync(user: {
 function adminUnlockNeedsSync(user: {
   role?: string | null;
   cosmeticos?: { desbloqueados?: string[] } | null;
-  gamificacao?: { conquistas?: string[] } | null;
 }): boolean {
   if (user.role !== 'admin') return false;
-
-  const cosmeticsOk = (user.cosmeticos?.desbloqueados?.length ?? 0) >= COSMETICS.length;
-  const achievementsOk = (user.gamificacao?.conquistas?.length ?? 0) >= ACHIEVEMENTS.length;
-  return !cosmeticsOk || !achievementsOk;
+  // Conquistas ficam de fora: o ADM tem o próprio progresso real.
+  return (user.cosmeticos?.desbloqueados?.length ?? 0) < COSMETICS.length;
 }
 
 usersRouter.get('/me', async (req: AuthRequest, res) => {

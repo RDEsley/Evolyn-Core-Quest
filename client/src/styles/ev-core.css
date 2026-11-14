@@ -222,6 +222,49 @@
   color: var(--tone-tint);
 }
 
+/* Convite de doação (Início e Perfil): discreto, no tema escuro. */
+.donation-invite {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+  padding: 0.7rem 0.5rem 0.7rem 0.8rem;
+  border: 1px solid var(--ev-line);
+  border-radius: var(--ev-radius-lg);
+  background: var(--ev-surface-1);
+  color: var(--ev-ink);
+}
+
+.donation-invite__text { flex: 1 1 auto; min-width: 0; }
+.donation-invite__text p { margin: 0; font-size: 0.9rem; font-weight: 800; }
+
+.donation-invite__text button {
+  min-height: 2rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ev-brand-tint);
+  font: 700 0.88rem var(--ev-font-body);
+  cursor: pointer;
+}
+
+.donation-invite__text button:hover { text-decoration: underline; }
+
+.donation-invite__close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border: 0;
+  border-radius: var(--ev-radius-sm);
+  background: none;
+  color: var(--ev-ink-2);
+  cursor: pointer;
+}
+
+.donation-invite__close:hover { background: var(--ev-surface-2); }
+
 /* Barra de progresso */
 .ev-bar {
   position: relative;
