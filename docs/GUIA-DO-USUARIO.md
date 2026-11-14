@@ -32,7 +32,7 @@ O menu de baixo tem **Início, Rotina, Treino, Alimentação e Perfil**.
 ## Rotina
 
 - Toque em **+ Bloco** e dê um nome. O Evolyn sugere ícone, cor e duração.
-- **Tarefa** tem ✓ e rende XP. **Só aviso** apenas lembra (ex.: "Trabalho", "Acabou o expediente").
+- **Tarefa** tem ✓ e conta para o XP do dia. **Só aviso** apenas lembra (ex.: "Trabalho", "Acabou o expediente").
 - Escolha horário, duração, dias da semana ou uma data única.
 - O aviso pode tocar na hora, alguns minutos antes, no fim e lembrar de novo se a tarefa não foi feita.
 - Na aba **Avisos** ficam os avisos da rotina e os fixos de treino e refeições.
@@ -65,7 +65,7 @@ O plano (intensidade, dias e descanso) é ajustado em **Configurações → Plan
 
 ## XP, Folhas e sequência
 
-- **XP:** cada bloco concluído rende XP (mais um pouco se for no horário), o primeiro treino do dia também, e um dia perfeito na rotina dá bônus. O nível vai até o 100.
+- **XP:** concluir todas as tarefas do dia paga o XP da rotina (com bônus pelas feitas no horário e por dia perfeito), e o primeiro treino do dia também rende XP. O nível vai até o 100.
 - **Colheita:** todo dia há uma colheita de Folhas no Início, às vezes com Folhas douradas. Ela espera até 3 dias.
 - **Metas do dia:** rotina, treino e alimentação. Cada meta cumprida abre um presente.
 - **Missões:** diárias, semanais e mensais. Elas se completam e pagam sozinhas.

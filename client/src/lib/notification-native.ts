@@ -30,7 +30,7 @@ export function getDefaultAndroidChannel(): AndroidChannelSpec {
   return {
     id: DEFAULT_CHANNEL_ID,
     name: 'Notificações Evolyn',
-    description: 'Notificações de treino, alimentação, atividades e avisos personalizados.',
+    description: 'Avisos da rotina, do treino, da alimentação e os seus avisos personalizados.',
     importance: 3,
     vibration: true,
   };

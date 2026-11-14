@@ -81,18 +81,18 @@ describe('HomeCelebrationHost', () => {
       </MemoryRouter>,
     );
 
-    expect(screen.queryByRole('status', { name: 'Sequência 8' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('status', { name: 'Sequência: 8 semanas' })).not.toBeInTheDocument();
     expect(peekNextHomeCelebration()?.id).toBe(eventId);
 
     fireEvent.click(screen.getByRole('link', { name: 'Abrir Home' }));
-    const overlay = await screen.findByRole('status', { name: 'Sequência 8' });
+    const overlay = await screen.findByRole('status', { name: 'Sequência: 8 semanas' });
     expect(screen.getByText('7')).toBeInTheDocument();
     expect(peekNextHomeCelebration()).toBeNull();
     await waitFor(() => expect(isCelebrationNavLocked()).toBe(true));
 
     fireEvent.click(overlay);
     queueStreakUpCelebration(event, 'isolated-test-user', eventId);
-    expect(screen.getByRole('status', { name: 'Sequência 8' })).toBeInTheDocument();
+    expect(screen.getByRole('status', { name: 'Sequência: 8 semanas' })).toBeInTheDocument();
     expect(peekNextHomeCelebration()).toBeNull();
   });
 
@@ -112,7 +112,7 @@ describe('HomeCelebrationHost', () => {
       await Promise.resolve();
       await Promise.resolve();
     });
-    expect(screen.getByRole('status', { name: 'Sequência 8' })).toBeInTheDocument();
+    expect(screen.getByRole('status', { name: 'Sequência: 8 semanas' })).toBeInTheDocument();
     expect(screen.getByText('7')).toHaveClass('streak-cinema__number--quiet-from');
     expect(screen.queryByTestId('fire-streak')).not.toBeInTheDocument();
 
@@ -126,7 +126,7 @@ describe('HomeCelebrationHost', () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(5000);
     });
-    expect(screen.queryByRole('status', { name: 'Sequência 8' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('status', { name: 'Sequência: 8 semanas' })).not.toBeInTheDocument();
     expect(isCelebrationNavLocked()).toBe(false);
   });
 
@@ -155,6 +155,6 @@ describe('HomeCelebrationHost', () => {
     expect(fire).toHaveAttribute('data-loop', 'false');
     expect(fire.compareDocumentPosition(number) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
     await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
-    expect(screen.queryByRole('status', { name: 'Sequência 8' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('status', { name: 'Sequência: 8 semanas' })).not.toBeInTheDocument();
   });
 });
