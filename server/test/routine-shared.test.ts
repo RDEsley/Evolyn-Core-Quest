@@ -44,7 +44,7 @@ describe('Rotina: agenda', () => {
   it('progresso conta só tarefas', () => {
     const blocks = [block(), block({ id: 'n', kind: 'notice' })];
     const logs = [{ id: 'l', block_id: ID, day_key: '2026-11-09', status: 'done' as const, completed_at: 'x', on_time: true, xp_awarded: 20 }];
-    expect(dayProgress(blocks, logs, '2026-11-09')).toEqual({ tasks: 1, done: 1 });
+    expect(dayProgress(blocks, logs, '2026-11-09')).toEqual({ tasks: 1, done: 1, onTime: 1 });
   });
   it('semana começa na segunda', () => {
     expect(weekStartOf('2026-11-15')).toBe('2026-11-09');

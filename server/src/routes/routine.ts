@@ -2,6 +2,7 @@ import { Router, type Response } from 'express';
 import { requireAuth, type AuthRequest } from '../middleware/auth.js';
 import {
   archiveRoutineBlock,
+  listRoutineAwardedDays,
   listRoutineBlocks,
   listRoutineLogs,
   logRoutineBlock,
@@ -45,7 +46,13 @@ routineRouter.delete('/blocks/:id', async (req: AuthRequest, res) => {
 
 routineRouter.get('/logs', async (req: AuthRequest, res) => {
   try {
-    res.json({ items: await listRoutineLogs(req.userId!, String(req.query.from ?? ''), String(req.query.to ?? '')) });
+    const from = String(req.query.from ?? '');
+    const to = String(req.query.to ?? '');
+    const [items, awarded_days] = await Promise.all([
+      listRoutineLogs(req.userId!, from, to),
+      listRoutineAwardedDays(req.userId!, from, to),
+    ]);
+    res.json({ items, awarded_days });
   } catch (error) {
     fail(res, 'GET /api/routine/logs', error);
   }

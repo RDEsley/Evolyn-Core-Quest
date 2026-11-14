@@ -13,10 +13,12 @@ import { emitXpEarned, type XpEarnedOriginRect } from '@/lib/xp-orbs';
 import { emitProgressionFeedback } from '@/lib/progression-feedback';
 import { showGameToast } from '@/lib/game-toast';
 import { playRoutineCheck, playSuccess } from '@/lib/sounds';
+import { routineDayXp } from '@shared/economy/xp-rules';
 import { successHaptic } from '@/lib/platform/native-runtime';
 import { getTodaySaoPaulo } from '@shared/utils/timezone';
 import {
   addDays,
+  dayProgress,
   isOnTime,
   type RoutineBlock,
   type RoutineBlockLog,
@@ -45,8 +47,43 @@ interface RoutineState {
 let state: RoutineState = { userId: null, blocks: [], logs: [], loading: false, loaded: false, error: false };
 const listeners = new Set<() => void>();
 let loadSeq = 0;
-/** Origem da animação de XP por operação (só na sessão atual). */
-const xpOrigins = new Map<string, XpEarnedOriginRect | null>();
+let lastLoadedAt = 0;
+/** Ao voltar para a Rotina ou para o Início, recarrega se a cópia tiver mais que isso. */
+const STALE_AFTER_MS = 60_000;
+/**
+ * Dias em que o XP da rotina já foi pago ou comemorado. Vem do servidor e também fica
+ * guardado no aparelho, para não comemorar duas vezes (nem offline, nem ao reabrir o app).
+ */
+let awardedDays = new Set<string>();
+const AWARDED_KEY = 'evolyn:routine-awarded-days';
+
+function readStoredAwardedDays(userId: string): string[] {
+  try {
+    const stored = JSON.parse(localStorage.getItem(`${AWARDED_KEY}:${userId}`) ?? '[]') as unknown;
+    return Array.isArray(stored) ? stored.filter((day): day is string => typeof day === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+function markDayAwarded(dayKey: string) {
+  if (awardedDays.has(dayKey)) return;
+  awardedDays.add(dayKey);
+  if (!state.userId) return;
+  try {
+    localStorage.setItem(`${AWARDED_KEY}:${state.userId}`, JSON.stringify([...awardedDays].sort().slice(-LOG_WINDOW_DAYS - 1)));
+  } catch {
+    // Sem armazenamento: vale só nesta sessão.
+  }
+}
+
+/** Fecha o dia na tela: som, XP voando e aviso. O servidor confirma o valor depois. */
+function celebrateDayComplete(dayKey: string, xp: number, origin: XpEarnedOriginRect | null) {
+  markDayAwarded(dayKey);
+  playSuccess();
+  if (xp > 0) emitXpEarned(xp, origin, 'navbar', { showAmount: true });
+  showGameToast(xp > 0 ? `Rotina do dia completa! +${xp} XP` : 'Rotina do dia completa!', { variant: 'success' });
+}
 let applyUserRef: ((user: IUserDocument) => void) | null = null;
 
 function setState(patch: Partial<RoutineState>) {
@@ -85,6 +122,7 @@ function upsertLog(logs: RoutineBlockLog[], log: RoutineBlockLog | undefined): R
 export async function loadRoutine(userId: string): Promise<void> {
   const seq = ++loadSeq;
   if (state.userId !== userId) {
+    awardedDays = new Set();
     setState({ userId, blocks: [], logs: [], loaded: false, error: false });
   }
   setState({ loading: true });
@@ -92,10 +130,14 @@ export async function loadRoutine(userId: string): Promise<void> {
   try {
     const [blocks, logs, pending] = await Promise.all([
       fetchJson<{ items: RoutineBlock[] }>('/routine/blocks'),
-      fetchJson<{ items: RoutineBlockLog[] }>(`/routine/logs?from=${addDays(today, -LOG_WINDOW_DAYS)}&to=${today}`),
+      fetchJson<{ items: RoutineBlockLog[]; awarded_days?: string[] }>(
+        `/routine/logs?from=${addDays(today, -LOG_WINDOW_DAYS)}&to=${today}`,
+      ),
       loadOutbox(),
     ]);
     if (seq !== loadSeq) return;
+    lastLoadedAt = Date.now();
+    awardedDays = new Set([...readStoredAwardedDays(userId), ...awardedDays, ...(logs.awarded_days ?? [])]);
     setState({ ...applyPending(blocks.items, logs.items, pending), loading: false, loaded: true, error: false });
   } catch {
     if (seq !== loadSeq) return;
@@ -112,7 +154,9 @@ export function useRoutine(userId: string | undefined): RoutineState {
     () => state,
   );
   useEffect(() => {
-    if (userId && (state.userId !== userId || (!state.loaded && !state.loading))) void loadRoutine(userId);
+    if (!userId || (state.userId === userId && state.loading)) return;
+    const stale = state.loaded && Date.now() - lastLoadedAt > STALE_AFTER_MS;
+    if (state.userId !== userId || !state.loaded || stale) void loadRoutine(userId);
   }, [userId]);
   return snapshot;
 }
@@ -168,11 +212,19 @@ export async function setRoutineLog(
     on_time: onTime,
     xp_awarded: 0,
   };
-  setState({ logs: upsertLog(state.logs, log) });
+  const nextLogs = upsertLog(state.logs, log);
+  setState({ logs: nextLogs });
   if (status === 'done') {
-    playRoutineCheck();
     void successHaptic();
-    xpOrigins.set(opId, origin ?? null);
+    const progress = dayProgress(state.blocks, nextLogs, dayKey);
+    const closesDay =
+      block.kind === 'task' && progress.tasks > 0 && progress.done >= progress.tasks && !awardedDays.has(dayKey);
+    if (closesDay) {
+      // O XP da rotina é do dia inteiro: aparece na hora em que a última tarefa é marcada.
+      celebrateDayComplete(dayKey, routineDayXp({ tasks: progress.tasks, onTime: progress.onTime }), origin ?? null);
+    } else {
+      playRoutineCheck(block.kind === 'task' ? progress.done - 1 : 0);
+    }
   }
   await enqueueOutbox({
     // Uma entrada por bloco/dia: tocar de novo antes de sincronizar substitui a anterior.
@@ -196,14 +248,11 @@ function onOutboxDone(event: Event) {
   const outcome = result as RoutineLogResult & { user?: IUserDocument; streak_celebration?: unknown };
   if (outcome?.log) setState({ logs: upsertLog(state.logs, outcome.log) });
   if (outcome?.user) applyUserRef?.(outcome.user);
-  const opId = String(entry.meta?.opId ?? '');
-  const origin = xpOrigins.get(opId);
-  xpOrigins.delete(opId);
   if (!outcome || outcome.duplicate) return;
-  if (outcome.xp_ganho > 0) emitXpEarned(outcome.xp_ganho, origin ?? null, 'navbar', { showAmount: true });
-  if (outcome.perfect_day_bonus > 0) {
-    playSuccess();
-    showGameToast(`Dia perfeito! +${outcome.perfect_day_bonus} XP`, { variant: 'success' });
+  // Normalmente a tela já comemorou ao marcar a última tarefa; isto cobre o caso em que
+  // só o servidor sabia que o dia fechou (outra aba, bloco criado em outro aparelho).
+  if (outcome.day_complete && outcome.log && !awardedDays.has(outcome.log.day_key)) {
+    celebrateDayComplete(outcome.log.day_key, outcome.xp_ganho, null);
   }
   emitProgressionFeedback({
     level_up: outcome.level_up ?? null,

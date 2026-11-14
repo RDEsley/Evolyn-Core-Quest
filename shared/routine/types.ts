@@ -65,7 +65,8 @@ export interface RoutineBlockLog {
 export interface RoutineLogResult {
   log: RoutineBlockLog;
   xp_ganho: number;
-  perfect_day_bonus: number;
+  /** true quando esta conclusão fechou o dia e pagou o XP da rotina. */
+  day_complete: boolean;
   duplicate: boolean;
   level_up?: { level_anterior: number; level_novo: number } | null;
 }
