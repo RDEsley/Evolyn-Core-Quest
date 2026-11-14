@@ -190,7 +190,8 @@
   min-height: 1.6rem;
   padding: 0 0.6rem;
   border-radius: var(--ev-radius-pill);
-  background: color-mix(in srgb, var(--tone) var(--ev-soft-mix), transparent);
+  /* Base escura (não transparente): sobre cartões claros o texto tingido perdia contraste. */
+  background: color-mix(in srgb, var(--tone) var(--ev-soft-mix), var(--ev-bg-deep));
   color: var(--tone-tint);
   font-size: 0.76rem;
   font-weight: 800;
@@ -248,7 +249,9 @@
   place-items: center;
 }
 
-.ev-ring svg { display: block; transform: rotate(-90deg); }
+/* Só o anel gira; ícones no centro (✓, talheres) ficam na posição normal. */
+.ev-ring > svg { display: block; transform: rotate(-90deg); }
+.ev-ring__label svg { display: block; }
 .ev-ring__track { fill: none; stroke: color-mix(in srgb, var(--ev-bg-deep) 62%, transparent); }
 .ev-ring__value {
   fill: none;
@@ -297,7 +300,15 @@
   transition: background var(--ev-dur-2) var(--ev-ease-out), color var(--ev-dur-2) linear;
 }
 
-.ev-seg__item[aria-selected='true'] {
+.ev-seg__item > svg { flex-shrink: 0; }
+
+/* Em telas estreitas o ícone espremido virava um ponto: fica só o texto. */
+@media (max-width: 360px) {
+  .ev-seg__item > svg { display: none; }
+}
+
+.ev-seg__item[aria-selected='true'],
+.ev-seg__item[aria-checked='true'] {
   background: var(--tone);
   box-shadow: 0 2px 0 var(--tone-edge);
   color: var(--tone-ink);

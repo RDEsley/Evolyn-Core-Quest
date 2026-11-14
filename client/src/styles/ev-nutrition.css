@@ -4,3 +4,10 @@
 .nutrition1::before, .nutrition1::after { display: none; }
 .nutrition1__head { display: flex; align-items: center; justify-content: space-between; }
 .nutrition1__tabs .ev-seg__item { font-size: 0.88rem; padding: 0 0.35rem; }
+
+/* Filtros das receitas: a opção escolhida ficava só com texto verde, fácil de não notar. */
+.nutrition1 :is(.nutrition-recipes-scope, .nutrition-recipes-filters, .nutrition-recipes-quick-filters) button.is-on {
+  border-color: var(--ev-alimentacao);
+  background: var(--ev-alimentacao);
+  color: var(--ev-alimentacao-ink);
+}

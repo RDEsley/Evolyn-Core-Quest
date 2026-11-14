@@ -9,14 +9,20 @@ import { useEnsureReminderPermission } from '@/hooks/useEnsureReminderPermission
 import type { RoutineBlock } from '@shared/routine';
 import { BlockIcon } from './BlockIcon';
 
-const DAY_LETTERS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
+const DAY_NAMES = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+
+/** "Todo dia", "Seg a sex", "Fim de semana" ou "Seg, Qua, Sex" (letras soltas como "S T Q" eram ambíguas). */
+function describeDays(weekdays: number[]): string {
+  const set = new Set(weekdays);
+  if (set.size === 7) return 'Todo dia';
+  if (set.size === 5 && [1, 2, 3, 4, 5].every((d) => set.has(d))) return 'Seg a sex';
+  if (set.size === 2 && set.has(0) && set.has(6)) return 'Fim de semana';
+  // Semana começando na segunda, como no resto do app.
+  return [1, 2, 3, 4, 5, 6, 0].filter((d) => set.has(d)).map((d) => DAY_NAMES[d]).join(', ');
+}
 
 function describe(block: RoutineBlock): string {
-  const days = block.once_date
-    ? block.once_date.split('-').reverse().join('/')
-    : block.weekdays.length === 7
-      ? 'Todo dia'
-      : block.weekdays.map((d) => DAY_LETTERS[d]).join(' ');
+  const days = block.once_date ? block.once_date.split('-').reverse().join('/') : describeDays(block.weekdays);
   const offset = block.reminder.offset_min ? ` · ${block.reminder.offset_min} min antes` : '';
   return `${days} · ${block.start_time}${offset}`;
 }
