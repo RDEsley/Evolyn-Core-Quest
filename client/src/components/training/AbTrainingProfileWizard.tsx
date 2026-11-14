@@ -65,8 +65,8 @@ import { Modal } from '@/components/ui/Modal';
 import { GameButton } from '@/components/ui/GameButton';
 import { showGameToast } from '@/lib/game-toast';
 import { LottieView } from '@/components/ui/LottieView';
+import { Broto } from '@/components/ui/Broto';
 import { useLottieAsset } from '@/hooks/useLottieAsset';
-import { BrandMark } from '@/components/brand/BrandMark';
 import {
   reminderPermissionHint,
   useEnsureReminderPermission,
@@ -254,10 +254,7 @@ export function AbTrainingProfileWizard({
   const maxHapticOnce = useRef<Partial<Record<FieldTipKey, boolean>>>({});
   const lastHapticAt = useRef(0);
   const finalStep = step === TOTAL_STEPS - 1;
-  const showIntro = open && phase === 'intro';
   const confetti = useLottieAsset('/assets/Confetti.json', open && finalStep);
-  const lesgo = useLottieAsset('/assets/lesgo.json', open && (finalStep || step === 2));
-  const ritmoIntro = useLottieAsset('/assets/monte-seu-ritmo.json', showIntro);
   const customScreen = draft.mode === 'custom' && step === 0;
   const evolynMaxAll =
     customScreen &&
@@ -410,13 +407,9 @@ export function AbTrainingProfileWizard({
             <button type="button" className="game-icon-btn ab-plan-intro__close" onClick={close} aria-label="Fechar">
               <X size={18} aria-hidden />
             </button>
-            {ritmoIntro ? (
-              <div className="ab-plan-intro__lottie" aria-hidden>
-                <LottieView data={ritmoIntro} loop={!reduceMotion} contain />
-              </div>
-            ) : (
-              <BrandMark size={120} alt="" />
-            )}
+            <div className="ab-plan-intro__pet" aria-hidden>
+              <Broto accessory="dumbbell" size={128} animated={!reduceMotion} />
+            </div>
             <h2 id="ab-plan-title">Monte seu ritmo</h2>
             <p className="ab-plan-intro__tag">Um plano que cresce com você.</p>
             <p>
@@ -818,7 +811,7 @@ export function AbTrainingProfileWizard({
                   transition={{ duration: 0.24 }}
                 >
                   <div className="ab-plan-summary__lesgo" aria-hidden>
-                    {lesgo ? <LottieView data={lesgo} loop={!reduceMotion} contain /> : null}
+                    <Broto accessory="dumbbell" mood="party" size={104} animated={!reduceMotion} className="broto--hop" />
                   </div>
                   <p className="ab-plan-summary__eyebrow">
                     <Sparkles size={13} /> Tudo preparado
