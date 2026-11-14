@@ -9,6 +9,7 @@ import { resolveIdentityBorder } from '@/lib/identity-border';
 import { getErrorMessage } from '@/lib/api-errors';
 import { showGameToast } from '@/lib/game-toast';
 import { shareContent } from '@/lib/platform/share';
+import { profileShareUrl, publicAppUrl } from '@/lib/share-links';
 import { playSuccess } from '@/lib/sounds';
 import {
   followUser,
@@ -45,7 +46,7 @@ function splitLists(friends: SocialUserEntry[], followers: SocialUserEntry[], fo
 export function FriendsPanel({ myTag, myId }: { myTag?: string | null; myId?: string }) {
   const navigate = useNavigate();
   const [showQr, setShowQr] = useState(false);
-  const inviteUrl = myId ? `${window.location.origin}/perfil/${myId}` : window.location.origin;
+  const inviteUrl = myId ? profileShareUrl(myId) : publicAppUrl();
   const [lists, setLists] = useState<Lists | null>(null);
   const [error, setError] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
