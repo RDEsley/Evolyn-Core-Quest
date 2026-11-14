@@ -73,18 +73,13 @@ export function DonationInvite({ showCard }: { showCard: boolean }) {
   return (
     <>
       {card && showCard && (
-        <aside
-          aria-label="Apoiar o Evolyn"
-          className="mt-6 flex items-center gap-3 rounded-2xl border border-stone-200 bg-white/90 p-3 pl-4 text-stone-700"
-        >
-          <HeartHandshake size={22} className="shrink-0 text-emerald-700" aria-hidden />
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-extrabold text-stone-900">O Evolyn te ajuda?</p>
-            <button
-              type="button"
-              onClick={() => setSupport(true)}
-              className="min-h-8 cursor-pointer text-sm font-bold text-emerald-700 hover:underline"
-            >
+        <aside aria-label="Apoiar o Evolyn" className="ev donation-invite" data-tone="brand">
+          <span className="ev-icon-badge ev-icon-badge--sm ev-icon-badge--soft" aria-hidden>
+            <HeartHandshake size={18} />
+          </span>
+          <div className="donation-invite__text">
+            <p>O Evolyn te ajuda?</p>
+            <button type="button" onClick={() => setSupport(true)}>
               Ajudar com uma doação
             </button>
           </div>
@@ -92,7 +87,7 @@ export function DonationInvite({ showCard }: { showCard: boolean }) {
             type="button"
             aria-label="Dispensar o convite de apoio"
             onClick={dismissCard}
-            className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-xl text-stone-500 hover:bg-stone-100"
+            className="donation-invite__close"
           >
             <X size={18} />
           </button>
