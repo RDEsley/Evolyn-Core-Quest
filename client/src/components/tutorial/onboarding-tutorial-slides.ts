@@ -12,7 +12,7 @@ export const ONBOARDING_TUTORIAL_SLIDES: readonly TutorialSlide[] = [
     icon: CalendarClock,
     tone: 'rotina',
     title: 'Sua semana em blocos',
-    body: 'Em Rotina, crie blocos com horário, duração e dias. Veja em Agenda, Semana ou Quadro e toque no ✓ quando fizer. Cada bloco concluído rende XP.',
+    body: 'Em Rotina, crie blocos com horário, duração e dias. Veja em Agenda, Semana ou Quadro e toque no ✓ quando fizer. Feche todas as tarefas do dia para ganhar o XP da rotina.',
   },
   {
     icon: BellRing,

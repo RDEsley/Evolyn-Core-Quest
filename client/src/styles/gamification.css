@@ -16,7 +16,7 @@
      cada card ficava numa altura diferente (não alinhados entre si). */
   height: 100%;
   padding: var(--space-2);
-  background: var(--game-paper);
+  background: var(--ev-surface-1);
   border: var(--border-card);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-resting);
@@ -26,8 +26,7 @@
   width: 100%;
   text-align: center;
   cursor: pointer;
-  transition:
-    transform 0.1s ease,
+  transition: transform 0.1s ease,
     box-shadow 0.1s ease;
 }
 
@@ -54,7 +53,7 @@
   letter-spacing: 0.02em;
   text-transform: uppercase;
   line-height: 1.3;
-  color: #78716c;
+  color: var(--ev-ink-2);
 }
 
 .game-stat__label {
@@ -62,7 +61,7 @@
   font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
   font-weight: 700;
   font-size: 0.75rem;
-  color: #78716c;
+  color: var(--ev-ink-2);
 }
 
 .game-stat__value {
@@ -77,7 +76,7 @@
      ascendentes ("d") em negrito. 1.2 dá folga sem re-empurrar o layout. */
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
-  color: var(--game-ink);
+  color: var(--ev-ink);
   white-space: normal;
   overflow-wrap: anywhere;
   max-width: 100%;
@@ -92,7 +91,7 @@
   font-size: 0.75rem;
   font-weight: 700;
   line-height: 1.35;
-  color: #78716c;
+  color: var(--ev-ink-2);
   /* Fixo numa linha só — sem isso, hints mais longos ("Soma de todos os
      treinos") quebravam de forma diferente conforme a largura do card,
      deixando os tiles de uma mesma grade com alturas inconsistentes. */
@@ -126,11 +125,9 @@
   font-weight: 800;
   border: 1px solid var(--achievement-soft);
   border-radius: 1rem;
-  box-shadow:
-    0 6px 16px rgb(15 23 42 / 6%),
-    inset 0 1px 0 rgba(255, 255, 255, 0.85);
-  transition:
-    border-color 180ms ease,
+  box-shadow: 0 6px 16px rgb(15 23 42 / 6%),
+    inset 0 1px 0 rgb(255 255 255 / 8%);
+  transition: border-color 180ms ease,
     box-shadow 180ms ease,
     background 180ms ease;
 }
@@ -161,9 +158,8 @@
 
 .game-achievement:hover {
   border-color: var(--achievement-accent);
-  box-shadow:
-    0 10px 24px rgb(15 23 42 / 10%),
-    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  box-shadow: 0 10px 24px rgb(15 23 42 / 10%),
+    inset 0 1px 0 rgb(255 255 255 / 8%);
 }
 
 .game-achievement__ambient {
@@ -189,7 +185,7 @@
   width: 22%;
   height: 190%;
   pointer-events: none;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.82), transparent);
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--ev-surface-1) 82%, transparent), transparent);
   filter: blur(1px);
   transform: rotate(16deg);
   animation: achievement-card-shine 4.8s var(--achievement-delay, 0ms) ease-in-out infinite;
@@ -207,7 +203,7 @@
 
 .game-achievement__title {
   overflow: hidden;
-  color: #18332c;
+  color: var(--ev-ink);
   font-size: 0.74rem;
   font-weight: 900;
   line-height: 1.25;
@@ -240,7 +236,7 @@
   height: 1rem;
   place-items: center;
   color: white;
-  border: 2px solid white;
+  border: 2px solid var(--ev-line);
   border-radius: 50%;
   background: var(--achievement-accent-deep);
   box-shadow: 0 2px 5px rgba(15, 23, 42, 0.2);
@@ -252,7 +248,7 @@
   align-items: center;
   gap: 0.32rem;
   min-width: 0;
-  color: #72817d;
+  color: var(--ev-ink-2);
   font-size: 0.57rem;
   font-weight: 750;
   line-height: 1.2;
@@ -302,12 +298,11 @@
   width: 3.75rem;
   height: 3.75rem;
   border-radius: 50%;
-  background: radial-gradient(circle at 38% 30%, #fef9c3 0%, #fbbf24 55%, #d97706 100%);
+  background: radial-gradient(circle at 38% 30%, color-mix(in srgb, #fef9c3 12%, var(--ev-surface-1)) 0%, #fbbf24 55%, #d97706 100%);
   border: 1px solid rgba(180, 83, 9, 0.22);
-  box-shadow:
-    0 8px 18px rgba(180, 83, 9, 0.2),
+  box-shadow: 0 8px 18px rgba(180, 83, 9, 0.2),
     0 0 0 4px rgba(251, 191, 36, 0.09),
-    inset 0 2px 3px rgba(255, 255, 255, 0.75),
+    inset 0 2px 3px rgb(255 255 255 / 8%),
     inset 0 -4px 7px rgba(146, 64, 14, 0.4);
 }
 
@@ -319,7 +314,7 @@
   width: 0.85rem;
   height: 0.4rem;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.7);
+  background: color-mix(in srgb, var(--ev-surface-1) 70%, transparent);
   filter: blur(1px);
   transform: rotate(-30deg);
 }
@@ -335,14 +330,14 @@
   --achievement-accent: #94a3b8;
   --achievement-accent-deep: #64748b;
   --achievement-soft: #e2e8f0;
-  color: #7b8784;
+  color: var(--ev-ink-2);
   border-color: rgba(148, 163, 184, 0.18);
-  background: linear-gradient(125deg, rgba(248, 250, 252, 0.96), rgba(241, 245, 249, 0.88));
+  background: linear-gradient(125deg, color-mix(in srgb, var(--ev-surface-1) 96%, transparent), color-mix(in srgb, var(--ev-surface-2) 88%, transparent));
   box-shadow: 0 4px 12px rgba(51, 65, 85, 0.045);
 }
 
 .game-achievement--unlocked {
-  color: var(--game-green-dark);
+  color: var(--ev-brand-tint);
   background: linear-gradient(
     125deg,
     rgba(255, 255, 255, 0.98) 0%,
@@ -361,7 +356,7 @@
 }
 
 .game-achievement__desc {
-  color: #5f6f6a;
+  color: var(--ev-ink-2);
   font-size: 0.64rem;
   font-weight: 650;
   line-height: 1.4;
@@ -380,22 +375,21 @@
   overflow: hidden;
   border: 1px solid rgba(15, 23, 42, 0.16);
   border-radius: 50%;
-  background: radial-gradient(circle at 32% 28%, #f5f5f4 0%, #d6d3d1 75%);
-  color: #9c9691;
-  box-shadow:
-    inset 0 -2px 3px rgba(28, 25, 23, 0.15),
-    inset 0 1px 1px rgba(255, 255, 255, 0.6),
+  background: radial-gradient(circle at 32% 28%, var(--ev-surface-2) 0%, var(--ev-surface-2) 75%);
+  color: var(--ev-ink-2);
+  box-shadow: inset 0 -2px 3px rgba(28, 25, 23, 0.15),
+    inset 0 1px 1px rgb(255 255 255 / 8%),
     0 3px 8px rgba(15, 23, 42, 0.12);
 }
 
 .game-achievement__icon--lit {
   background: radial-gradient(
     circle at 32% 28%,
-    #fffbeb 0%,
+    color-mix(in srgb, #fffbeb 12%, var(--ev-surface-1)) 0%,
     var(--medal-mid, var(--game-gold)) 55%,
     var(--medal-dark, var(--game-gold-dark)) 100%
   );
-  color: var(--game-ink);
+  color: var(--ev-ink);
   box-shadow:
     inset 0 -3px 4px rgba(28, 25, 23, 0.3),
     inset 0 1px 1px rgba(255, 255, 255, 0.75),
@@ -411,7 +405,7 @@
   width: 34%;
   height: 24%;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.65);
+  background: color-mix(in srgb, var(--ev-surface-1) 65%, transparent);
   filter: blur(1px);
 }
 
@@ -446,10 +440,9 @@
   padding: 1rem;
   overflow: hidden;
   border-color: rgba(245, 158, 11, 0.16);
-  background:
-    radial-gradient(circle at 95% 0%, rgba(251, 191, 36, 0.2), transparent 8.5rem),
+  background: radial-gradient(circle at 95% 0%, rgba(251, 191, 36, 0.2), transparent 8.5rem),
     radial-gradient(circle at 0% 100%, rgba(16, 185, 129, 0.11), transparent 9rem),
-    linear-gradient(145deg, rgba(255, 251, 235, 0.97), rgba(255, 255, 255, 0.98) 56%, #f0fdfa);
+    linear-gradient(145deg, color-mix(in srgb, color-mix(in srgb, rgba(255, 251, 235, 0.97) 12%, var(--ev-surface-1)) 97%, transparent), color-mix(in srgb, var(--ev-surface-1) 98%, transparent) 56%, var(--ev-surface-1));
 }
 
 .achievements-preview::before {
@@ -461,8 +454,7 @@
   height: 8.5rem;
   border: 1px solid rgba(245, 158, 11, 0.12);
   border-radius: 50%;
-  box-shadow:
-    0 0 0 1rem rgba(245, 158, 11, 0.035),
+  box-shadow: 0 0 0 1rem rgba(245, 158, 11, 0.035),
     0 0 0 2rem rgba(245, 158, 11, 0.022);
 }
 
@@ -492,18 +484,17 @@
   height: 2.45rem;
   flex-shrink: 0;
   place-items: center;
-  color: #b45309;
+  color: color-mix(in srgb, #b45309 20%, white);
   border: 1px solid rgba(245, 158, 11, 0.18);
   border-radius: 0.85rem;
-  background: linear-gradient(145deg, #fff7d6, #fde68a);
-  box-shadow:
-    0 5px 12px rgba(180, 83, 9, 0.11),
-    inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  background: linear-gradient(145deg, color-mix(in srgb, #fff7d6 12%, var(--ev-surface-1)), color-mix(in srgb, #fde68a 12%, var(--ev-surface-1)));
+  box-shadow: 0 5px 12px rgba(180, 83, 9, 0.11),
+    inset 0 1px 0 rgb(255 255 255 / 8%);
 }
 
 .achievements-preview__eyebrow {
   margin-bottom: 0.08rem;
-  color: #9a6507;
+  color: color-mix(in srgb, #9a6507 20%, white);
   font-size: 0.55rem;
   font-weight: 900;
   letter-spacing: 0.08em;
@@ -515,14 +506,14 @@
   align-items: baseline;
   gap: 0.18rem;
   padding: 0.42rem 0.58rem;
-  color: #7c5a13;
+  color: color-mix(in srgb, #7c5a13 20%, white);
   border: 1px solid rgba(245, 158, 11, 0.18);
   border-radius: 0.75rem;
-  background: rgba(255, 255, 255, 0.7);
+  background: color-mix(in srgb, var(--ev-surface-1) 70%, transparent);
 }
 
 .achievements-preview__score strong {
-  color: #8a5905;
+  color: color-mix(in srgb, #8a5905 20%, white);
   font-size: 0.88rem;
   font-weight: 950;
 }
@@ -573,22 +564,22 @@
   width: 100%;
   margin-top: 0.78rem;
   border-color: rgba(5, 150, 105, 0.18);
-  background: rgba(255, 255, 255, 0.72);
+  background: color-mix(in srgb, var(--ev-surface-1) 72%, transparent);
   box-shadow: 0 4px 12px rgba(5, 150, 105, 0.06);
 }
 
 .game-app .achievements-preview__button.game-btn {
   min-height: 2.7rem;
-  color: #047857;
+  color: color-mix(in srgb, #047857 20%, white);
   border: 1px solid rgba(5, 150, 105, 0.2);
   border-radius: 0.9rem;
-  background: rgba(255, 255, 255, 0.76);
+  background: color-mix(in srgb, var(--ev-surface-1) 76%, transparent);
   box-shadow: 0 5px 14px rgba(5, 150, 105, 0.08);
 }
 
 .game-app .achievements-preview__button.game-btn:hover {
   border-color: rgba(5, 150, 105, 0.32);
-  background: #fff;
+  background: var(--ev-surface-1);
   box-shadow: 0 7px 18px rgba(5, 150, 105, 0.12);
 }
 
@@ -597,9 +588,8 @@
   gap: 0.8rem;
   overflow: hidden;
   border-color: rgba(245, 158, 11, 0.2);
-  background:
-    radial-gradient(circle at 100% 0%, rgba(251, 191, 36, 0.2), transparent 9rem),
-    linear-gradient(135deg, #fffbeb, #ffffff 60%, #ecfdf5);
+  background: radial-gradient(circle at 100% 0%, rgba(251, 191, 36, 0.2), transparent 9rem),
+    linear-gradient(135deg, color-mix(in srgb, #fffbeb 12%, var(--ev-surface-1)), var(--ev-surface-1) 60%, color-mix(in srgb, #ecfdf5 12%, var(--ev-surface-1)));
 }
 
 .achievements-hero__copy {
@@ -613,7 +603,7 @@
 }
 
 .achievements-hero__percentage {
-  color: #a16207;
+  color: color-mix(in srgb, #a16207 20%, white);
   font-size: 0.85rem;
   font-weight: 950;
 }
@@ -622,20 +612,19 @@
   position: relative;
   padding: 1rem;
   overflow: hidden;
-  background:
-    radial-gradient(circle at 100% 0%, rgba(167, 243, 208, 0.16), transparent 11rem),
-    rgba(255, 255, 255, 0.9);
+  background: radial-gradient(circle at 100% 0%, color-mix(in srgb, color-mix(in srgb, rgba(167, 243, 208, 0.16) 12%, var(--ev-surface-1)) 16%, transparent), transparent 11rem),
+    color-mix(in srgb, var(--ev-surface-1) 90%, transparent);
 }
 
 .achievements-collection__heading {
   justify-content: space-between;
   gap: 1rem;
   margin-bottom: 0.9rem;
-  color: #059669;
+  color: color-mix(in srgb, #059669 20%, white);
 }
 
 .achievements-collection__heading p {
-  color: #059669;
+  color: color-mix(in srgb, #059669 20%, white);
   font-size: 0.55rem;
   font-weight: 900;
   letter-spacing: 0.08em;
@@ -643,7 +632,7 @@
 }
 
 .achievements-collection__heading h2 {
-  color: #1c332d;
+  color: var(--ev-ink);
   font-size: 1rem;
   font-weight: 950;
 }
@@ -651,7 +640,7 @@
 .game-link-btn {
   font-size: 0.72rem;
   font-weight: 800;
-  color: var(--game-green-dark);
+  color: var(--ev-brand-tint);
   text-decoration: none;
 }
 
@@ -667,26 +656,26 @@
   padding: 0.45rem 0.65rem;
   text-align: left;
   cursor: pointer;
-  border: 2px solid var(--game-ink);
-  background: #fff;
-  box-shadow: 2px 2px 0 var(--game-ink);
+  border: 2px solid var(--ev-line-strong);
+  background: var(--ev-surface-1);
+  box-shadow: 2px 2px 0 color-mix(in srgb, var(--ev-bg-deep) 70%, black);
 }
 
 .game-scheme-chip--active {
-  background: #ecfdf5;
+  background: color-mix(in srgb, #ecfdf5 12%, var(--ev-surface-1));
   border-color: #059669;
 }
 
 .game-scheme-chip__label {
   font-size: 0.75rem;
   font-weight: 900;
-  color: var(--game-ink);
+  color: var(--ev-ink);
 }
 
 .game-scheme-chip__hint {
   font-size: 0.58rem;
   font-weight: 700;
-  color: #78716c;
+  color: var(--ev-ink-2);
   line-height: 1.2;
 }
 
@@ -703,14 +692,14 @@
   flex: 0 0 auto;
   width: 9.5rem;
   scroll-snap-align: start;
-  border: 2px solid var(--game-ink);
-  background: #fff;
-  box-shadow: 3px 3px 0 var(--game-ink);
+  border: 2px solid var(--ev-line-strong);
+  background: var(--ev-surface-1);
+  box-shadow: 3px 3px 0 color-mix(in srgb, var(--ev-bg-deep) 70%, black);
 }
 
 .game-scheme-card--active {
   border-color: #059669;
-  background: linear-gradient(180deg, #ecfdf5, #fff);
+  background: linear-gradient(180deg, color-mix(in srgb, #ecfdf5 12%, var(--ev-surface-1)), var(--ev-surface-1));
   box-shadow: 3px 3px 0 #047857;
 }
 
@@ -725,17 +714,17 @@
   width: 1.35rem;
   height: 1.35rem;
   padding: 0;
-  color: #78716c;
-  background: #fff;
-  border: 2px solid var(--game-ink);
+  color: var(--ev-ink-2);
+  background: var(--ev-surface-1);
+  border: 2px solid var(--ev-line-strong);
   border-radius: 999px;
   cursor: pointer;
 }
 
 .game-scheme-card__delete:hover {
-  color: #b91c1c;
+  color: color-mix(in srgb, #b91c1c 20%, white);
   border-color: #b91c1c;
-  background: #fef2f2;
+  background: var(--ev-surface-2);
 }
 
 .game-scheme-card__body {
@@ -759,7 +748,7 @@
 .game-scheme-card__label {
   font-size: 0.95rem;
   font-weight: 900;
-  color: var(--game-ink);
+  color: var(--ev-ink);
 }
 
 .game-scheme-card__tempo {
@@ -767,10 +756,10 @@
   align-items: center;
   gap: 0.2rem;
   padding-left: 0.45rem;
-  border-left: 2px solid rgba(28, 25, 23, 0.14);
+  border-left: 2px solid var(--ev-line);
   font-size: 0.68rem;
   font-weight: 800;
-  color: #0369a1;
+  color: color-mix(in srgb, #0369a1 20%, white);
   white-space: nowrap;
 }
 
@@ -778,7 +767,7 @@
   font-size: 0.62rem;
   font-weight: 700;
   line-height: 1.35;
-  color: #78716c;
+  color: var(--ev-ink-2);
 }
 
 .game-scheme-card__badge {
@@ -789,8 +778,8 @@
   font-weight: 900;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: #047857;
-  background: #bbf7d0;
+  color: color-mix(in srgb, #047857 20%, white);
+  background: color-mix(in srgb, #bbf7d0 12%, var(--ev-surface-1));
   border-radius: 999px;
 }
 
@@ -806,8 +795,8 @@
   padding: 0.75rem;
   font-size: 0.72rem;
   font-weight: 900;
-  color: #047857;
-  background: linear-gradient(180deg, #f0fdf4, #fff);
+  color: color-mix(in srgb, #047857 20%, white);
+  background: linear-gradient(180deg, var(--ev-surface-1), var(--ev-surface-1));
   border: 2px dashed #059669;
   border-radius: 0.5rem;
   cursor: pointer;
@@ -815,7 +804,7 @@
 }
 
 .game-scheme-create-card:hover {
-  background: #ecfdf5;
+  background: color-mix(in srgb, #ecfdf5 12%, var(--ev-surface-1));
 }
 
 .game-scheme-create-card--solo {
@@ -839,8 +828,8 @@
   font-size: 0.62rem;
   font-weight: 800;
   line-height: 1.35;
-  color: #92400e;
-  background: linear-gradient(180deg, #fffbeb, #fff);
+  color: color-mix(in srgb, #92400e 20%, white);
+  background: linear-gradient(180deg, color-mix(in srgb, #fffbeb 12%, var(--ev-surface-1)), var(--ev-surface-1));
   border: 2px dashed #d97706;
   border-radius: 0.5rem;
   scroll-snap-align: start;
@@ -849,8 +838,8 @@
 .game-scheme-empty {
   padding: 1rem;
   text-align: center;
-  background: linear-gradient(180deg, #fafaf9, #fff);
-  border: 2px dashed rgba(28, 25, 23, 0.15);
+  background: linear-gradient(180deg, var(--ev-surface-1), var(--ev-surface-1));
+  border: 2px dashed var(--ev-line);
   border-radius: 1rem;
 }
 
@@ -858,7 +847,7 @@
   margin: 0;
   font-size: 0.85rem;
   font-weight: 900;
-  color: var(--game-ink);
+  color: var(--ev-ink);
 }
 
 .game-scheme-empty__text {
@@ -866,7 +855,7 @@
   font-size: 0.68rem;
   font-weight: 600;
   line-height: 1.45;
-  color: #78716c;
+  color: var(--ev-ink-2);
 }
 
 .game-scheme-pick {
@@ -877,26 +866,26 @@
   padding: 0.65rem 0.75rem;
   text-align: left;
   cursor: pointer;
-  border: 2px solid var(--game-ink);
-  background: #fff;
-  box-shadow: 2px 2px 0 var(--game-ink);
+  border: 2px solid var(--ev-line-strong);
+  background: var(--ev-surface-1);
+  box-shadow: 2px 2px 0 color-mix(in srgb, var(--ev-bg-deep) 70%, black);
 }
 
 .game-scheme-pick:hover {
   border-color: #059669;
-  background: #ecfdf5;
+  background: color-mix(in srgb, #ecfdf5 12%, var(--ev-surface-1));
 }
 
 .game-scheme-pick__label {
   font-size: 0.85rem;
   font-weight: 900;
-  color: var(--game-ink);
+  color: var(--ev-ink);
 }
 
 .game-scheme-pick__hint {
   font-size: 0.62rem;
   font-weight: 700;
-  color: #78716c;
+  color: var(--ev-ink-2);
 }
 
 .game-scheme-divider {
@@ -908,7 +897,7 @@
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  color: #a8a29e;
+  color: var(--ev-ink-3);
 }
 
 .game-scheme-divider::before,
@@ -916,13 +905,13 @@
   content: '';
   flex: 1;
   height: 1px;
-  background: rgba(28, 25, 23, 0.12);
+  background: rgb(255 255 255 / 12%);
 }
 
 /* Item card (biblioteca) */
 .game-item-card {
   padding: 0.65rem;
-  background: var(--game-paper);
+  background: var(--ev-surface-1);
   border: var(--border-card);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-resting);
@@ -941,8 +930,8 @@
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  background: #e7e5e4;
-  border: 1px solid rgba(28, 25, 23, 0.12);
+  background: var(--ev-surface-2);
+  border: 1px solid var(--ev-line);
   border-radius: 0.75rem;
 }
 
@@ -955,8 +944,8 @@
   font-weight: 800;
   letter-spacing: 0.03em;
   text-transform: uppercase;
-  color: var(--game-green-dark);
-  background: #d1fae5;
+  color: var(--ev-brand-tint);
+  background: color-mix(in srgb, #d1fae5 12%, var(--ev-surface-1));
   border-radius: var(--radius-chip);
 }
 
@@ -987,8 +976,8 @@
   align-items: center;
   justify-content: center;
   gap: 0.15rem;
-  color: #78716c;
-  background: repeating-linear-gradient(135deg, #e7e5e4 0, #e7e5e4 6px, #d6d3d1 6px, #d6d3d1 12px);
+  color: var(--ev-ink-2);
+  background: repeating-linear-gradient(135deg, var(--ev-surface-2) 0, var(--ev-surface-2) 6px, var(--ev-surface-2) 6px, var(--ev-surface-2) 12px);
   animation: game-item-shake 3.2s ease-in-out infinite;
 }
 
@@ -999,19 +988,19 @@
 .game-item-card__mystery {
   font-family: 'Press Start 2P', monospace;
   font-size: 0.55rem;
-  color: #57534e;
+  color: var(--ev-ink-2);
 }
 
 .game-item-card__hidden-title {
   font-family: 'Press Start 2P', monospace;
   font-size: 0.55rem;
-  color: #a8a29e;
+  color: var(--ev-ink-3);
   letter-spacing: 0.08em;
 }
 
 .game-item-card__rarity--locked {
-  color: #57534e;
-  background: #f5f5f4;
+  color: var(--ev-ink-2);
+  background: var(--ev-surface-2);
 }
 
 .game-item-card--unlocked {
@@ -1030,7 +1019,7 @@
   color: #fff;
   cursor: pointer;
   background: var(--game-green);
-  border: 2px solid var(--game-ink);
+  border: 2px solid var(--ev-line-strong);
   box-shadow: 2px 2px 0 var(--game-green-dark);
   transition: transform 0.08s;
 }
@@ -1073,10 +1062,9 @@
   color: #fff;
   cursor: pointer;
   background: var(--game-green);
-  border: 2px solid var(--game-ink);
+  border: 2px solid var(--ev-line-strong);
   box-shadow: 2px 2px 0 var(--game-green-dark);
-  transition:
-    transform 0.08s,
+  transition: transform 0.08s,
     background 0.12s,
     box-shadow 0.08s;
 }
@@ -1094,9 +1082,8 @@
 .game-item-card__action-icon--pin.game-item-card__action-icon--pin-active {
   color: #fff;
   background: #15803d;
-  box-shadow:
-    2px 2px 0 #14532d,
-    inset 0 0 0 2px rgba(255, 255, 255, 0.55);
+  box-shadow: 2px 2px 0 #14532d,
+    inset 0 0 0 2px rgb(255 255 255 / 8%);
 }
 
 .game-item-card__action-icon--pin.game-item-card__action-icon--pin-active svg {
@@ -1156,7 +1143,7 @@
   text-align: left;
   pointer-events: auto;
   background: rgba(28, 25, 23, 0.94);
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1px solid var(--ev-line);
   border-radius: 1rem;
   box-shadow: 0 10px 28px rgba(28, 25, 23, 0.2);
   transform: translateX(-50%);
@@ -1180,7 +1167,7 @@
   min-height: 2.75rem;
   padding: 0.5rem 0.65rem;
   border-radius: 0.55rem;
-  background: rgba(255, 255, 255, 0.16);
+  background: color-mix(in srgb, var(--ev-surface-1) 16%, transparent);
   color: #fff;
   font-size: 0.875rem;
   font-weight: 800;
@@ -1189,7 +1176,7 @@
 }
 
 .game-toast__action:focus-visible {
-  outline: 3px solid #fff;
+  outline: 3px solid var(--ev-line);
   outline-offset: -3px;
 }
 
@@ -1279,30 +1266,29 @@
   padding: 0.35rem 0.55rem;
   font-size: 0.62rem;
   font-weight: 800;
-  color: #57534e;
+  color: var(--ev-ink-2);
   cursor: pointer;
-  background: rgba(255, 255, 255, 0.85);
-  border: 2px solid rgba(28, 25, 23, 0.15);
+  background: color-mix(in srgb, var(--ev-surface-1) 85%, transparent);
+  border: 2px solid var(--ev-line);
   border-radius: 0.45rem;
-  transition:
-    background 0.12s,
+  transition: background 0.12s,
     color 0.12s;
 }
 
 .game-item-card__pref--active {
-  color: #047857;
-  background: #ecfdf5;
+  color: color-mix(in srgb, #047857 20%, white);
+  background: color-mix(in srgb, #ecfdf5 12%, var(--ev-surface-1));
   border-color: #6ee7b7;
 }
 
 .game-item-card__pref--block.game-item-card__pref--active {
-  color: #b91c1c;
-  background: #fef2f2;
+  color: color-mix(in srgb, #b91c1c 20%, white);
+  background: var(--ev-surface-2);
   border-color: #fca5a5;
 }
 
 .game-item-card__pref:hover {
-  background: #fafaf9;
+  background: var(--ev-surface-1);
 }
 
 @keyframes game-item-shake {
@@ -1352,8 +1338,8 @@
   padding: 0.15rem 0.5rem;
   border: 1.5px solid rgba(217, 119, 6, 0.35);
   border-radius: 999px;
-  background: #fffbeb;
-  color: #b45309;
+  background: color-mix(in srgb, #fffbeb 12%, var(--ev-surface-1));
+  color: color-mix(in srgb, #b45309 20%, white);
   font-size: 0.68rem;
   font-weight: 800;
 }

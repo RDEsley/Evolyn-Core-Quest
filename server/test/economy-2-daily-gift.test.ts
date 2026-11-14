@@ -142,7 +142,8 @@ describe('Economy 2.0 — presente diário RNG', () => {
     expect(dailyGiftTypeFromRoll(5499)).toBe('xp');
     expect(dailyGiftTypeFromRoll(5500)).toBe('leaves');
     expect(dailyGiftTypeFromRoll(9099)).toBe('leaves');
-    expect(dailyGiftTypeFromRoll(9100)).toBe('frozen');
+    expect(dailyGiftTypeFromRoll(9100)).toBe('leaves');
+    expect(dailyGiftTypeFromRoll(9400)).toBe('frozen');
     expect(dailyGiftTypeFromRoll(9599)).toBe('frozen');
     expect(dailyGiftTypeFromRoll(9600)).toBe('golden');
     expect(dailyGiftTypeFromRoll(9799)).toBe('golden');

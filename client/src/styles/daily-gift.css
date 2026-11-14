@@ -5,11 +5,9 @@
   overflow: hidden;
   border-color: rgb(22 51 46 / 22%);
   border-radius: 1.4rem;
-  background:
-    radial-gradient(circle at 92% 8%, rgb(244 114 182 / 22%), transparent 36%),
-    linear-gradient(145deg, rgb(255 255 255 / 98%), rgb(250 245 255 / 92%));
-  box-shadow:
-    0 4px 0 rgb(22 51 46 / 16%),
+  background: radial-gradient(circle at 92% 8%, rgb(244 114 182 / 22%), transparent 36%),
+    linear-gradient(145deg, color-mix(in srgb, var(--ev-surface-1) 98%, transparent), color-mix(in srgb, var(--ev-surface-2) 92%, transparent));
+  box-shadow: 0 4px 0 rgb(22 51 46 / 16%),
     0 12px 28px rgb(15 118 110 / 8%);
 }
 
@@ -25,14 +23,14 @@
   margin: 0;
   font-size: 0.95rem;
   font-weight: 800;
-  color: #1c1917;
+  color: var(--ev-ink);
 }
 
 .daily-activity-meta__sub {
   margin: 0.15rem 0 0;
   font-size: 0.72rem;
   font-weight: 600;
-  color: #78716c;
+  color: var(--ev-ink-2);
   line-height: 1.35;
 }
 
@@ -44,28 +42,28 @@
   width: 1.75rem;
   height: 1.75rem;
   border-radius: 999px;
-  border: 1px solid rgb(214 211 209);
-  background: #fff;
-  color: #78716c;
+  border: 1px solid var(--ev-line);
+  background: var(--ev-surface-1);
+  color: var(--ev-ink-2);
 }
 
 .daily-activity-meta__info:hover,
 .daily-activity-meta__info[aria-expanded='true'] {
-  color: #0f766e;
-  border-color: rgb(153 246 228);
-  background: rgb(240 253 250);
+  color: color-mix(in srgb, #0f766e 20%, white);
+  border-color: color-mix(in srgb, rgb(153 246 228) 40%, transparent);
+  background: var(--ev-surface-1);
 }
 
 .daily-activity-meta__tip {
   margin: 0 0 0.75rem;
   padding: 0.55rem 0.7rem;
   border-radius: 0.75rem;
-  background: rgb(240 253 250);
-  border: 1px solid rgb(167 243 208 / 70%);
+  background: var(--ev-surface-1);
+  border: 1px solid color-mix(in srgb, rgb(167 243 208 / 70%) 40%, transparent);
   font-size: 0.7rem;
   font-weight: 600;
   line-height: 1.4;
-  color: #115e59;
+  color: color-mix(in srgb, #115e59 20%, white);
 }
 
 .daily-activity-meta__cta {
@@ -100,7 +98,7 @@
   width: 1.65rem;
   height: 1.65rem;
   border-radius: 0.45rem;
-  background: linear-gradient(135deg, rgb(237 233 254), rgb(250 245 255));
+  background: linear-gradient(135deg, color-mix(in srgb, rgb(237 233 254) 12%, var(--ev-surface-1)), var(--ev-surface-2));
   box-shadow: inset 0 0 0 1px rgb(196 181 253 / 45%);
 }
 
@@ -119,7 +117,7 @@
 .daily-activity-meta__ratio {
   align-self: flex-end;
   margin-right: 0.15rem;
-  color: #292524;
+  color: var(--ev-ink);
   font-size: 0.72rem;
   font-weight: 800;
   letter-spacing: 0.01em;
@@ -129,7 +127,7 @@
 }
 
 .daily-activity-meta__ratio.is-ready {
-  color: #7e22ce;
+  color: color-mix(in srgb, #7e22ce 20%, white);
 }
 
 .daily-activity-meta__ratio.is-pulse {
@@ -140,7 +138,7 @@
   font-size: 0.72rem;
   font-weight: 800;
   letter-spacing: 0.02em;
-  color: #6b21a8;
+  color: color-mix(in srgb, #6b21a8 20%, white);
 }
 
 .daily-activity-meta__gift-cta {
@@ -174,10 +172,8 @@
   min-width: 48px;
   min-height: 48px;
   border: 0;
-  background:
-    radial-gradient(circle at 50% 45%, rgb(255 255 255 / 0.95), rgb(250 245 255 / 0.55) 58%, transparent 72%);
-  box-shadow:
-    0 0 0 2px rgb(255 255 255 / 0.9),
+  background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--ev-surface-1) 95%, transparent), color-mix(in srgb, var(--ev-surface-2) 55%, transparent) 58%, transparent 72%);
+  box-shadow: 0 0 0 2px rgb(255 255 255 / 8%),
     0 0 12px 2px rgb(232 121 249 / 0.42),
     0 0 22px 6px rgb(168 85 247 / 0.28),
     0 8px 18px rgb(147 51 234 / 0.2);
@@ -189,8 +185,7 @@
 
 .daily-activity-meta__gift-cta.is-focus-pulse {
   animation: daily-activity-meta-gift-focus-pulse 0.9s ease-out 2;
-  box-shadow:
-    0 0 0 3px rgb(255 255 255 / 0.95),
+  box-shadow: 0 0 0 3px rgb(255 255 255 / 8%),
     0 0 0 6px rgb(250 204 21 / 0.55),
     0 0 18px 4px rgb(232 121 249 / 0.45);
 }
@@ -201,8 +196,7 @@
   border-radius: 999px;
   pointer-events: none;
   z-index: 0;
-  background:
-    radial-gradient(circle, rgb(250 204 21 / 0.38) 0%, rgb(244 114 182 / 0.22) 42%, transparent 70%),
+  background: radial-gradient(circle, rgb(250 204 21 / 0.38) 0%, rgb(244 114 182 / 0.22) 42%, transparent 70%),
     conic-gradient(from 120deg, rgb(168 85 247 / 0.28), rgb(244 114 182 / 0.32), rgb(250 204 21 / 0.28), rgb(168 85 247 / 0.28));
   filter: blur(0.8px);
   opacity: 0.85;
@@ -214,10 +208,9 @@
   position: absolute;
   inset: 22%;
   border-radius: inherit;
-  border: 1.5px solid rgb(255 255 255 / 0.5);
-  box-shadow:
-    0 0 8px rgb(250 204 21 / 0.5),
-    inset 0 0 8px rgb(255 255 255 / 0.3);
+  border: 1.5px solid var(--ev-line);
+  box-shadow: 0 0 8px rgb(250 204 21 / 0.5),
+    inset 0 0 8px rgb(255 255 255 / 8%);
   animation: daily-activity-meta-gift-ring 1.8s ease-out infinite;
 }
 
@@ -287,12 +280,12 @@
 /* Home NextUp — card opcional quando o presente está pronto */
 .next-up-card--gift {
   border-color: rgb(217 119 6 / 35%);
-  background: linear-gradient(135deg, rgb(255 251 235 / 96%), rgb(255 255 255 / 96%));
+  background: linear-gradient(135deg, color-mix(in srgb, color-mix(in srgb, rgb(255 251 235 / 96%) 12%, var(--ev-surface-1)) 96%, transparent), color-mix(in srgb, var(--ev-surface-1) 96%, transparent));
 }
 
 .next-up-card--gift .next-up-card__icon {
-  background: rgb(254 243 199);
-  color: #b45309;
+  background: color-mix(in srgb, rgb(254 243 199) 12%, var(--ev-surface-1));
+  color: color-mix(in srgb, #b45309 20%, white);
 }
 
 .next-up-gift {
@@ -369,10 +362,9 @@
   width: 6.5rem;
   height: 6.5rem;
   border-radius: 1.35rem;
-  background: linear-gradient(145deg, #fff7ed, #fdba74);
-  color: #9a3412;
-  box-shadow:
-    0 8px 0 rgb(154 52 18 / 22%),
+  background: linear-gradient(145deg, color-mix(in srgb, #fff7ed 12%, var(--ev-surface-1)), #fdba74);
+  color: color-mix(in srgb, #9a3412 20%, white);
+  box-shadow: 0 8px 0 rgb(154 52 18 / 22%),
     0 18px 40px rgb(0 0 0 / 25%);
 }
 
@@ -401,7 +393,7 @@
   position: absolute;
   inset: -40%;
   border-radius: 50%;
-  border: 3px solid rgb(253 224 71 / 80%);
+  border: 3px solid color-mix(in srgb, rgb(253 224 71 / 80%) 40%, transparent);
   pointer-events: none;
   animation: daily-gift-burst-ring 0.7s ease-out forwards;
 }
@@ -410,10 +402,9 @@
   width: 100%;
   padding: 1.25rem 1.15rem 1rem;
   border-radius: 1.35rem;
-  background: linear-gradient(165deg, #fff, #fffbeb);
+  background: linear-gradient(165deg, var(--ev-surface-1), color-mix(in srgb, #fffbeb 12%, var(--ev-surface-1)));
   border: 2.5px solid rgb(22 51 46 / 18%);
-  box-shadow:
-    0 4px 0 rgb(22 51 46 / 12%),
+  box-shadow: 0 4px 0 rgb(22 51 46 / 12%),
     0 20px 48px rgb(0 0 0 / 22%);
   text-align: center;
   animation: daily-gift-reveal-in 0.45s ease-out;
@@ -425,14 +416,14 @@
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #b45309;
+  color: color-mix(in srgb, #b45309 20%, white);
 }
 
 .daily-gift-reveal__title {
   margin: 0.35rem 0 0.9rem;
   font-size: 1.35rem;
   font-weight: 900;
-  color: #1c1917;
+  color: var(--ev-ink);
 }
 
 .daily-gift-reveal__reward {
@@ -443,8 +434,8 @@
   gap: 0.65rem;
   padding: 0.85rem 1rem;
   border-radius: 1rem;
-  background: rgb(255 251 235);
-  border: 1px solid rgb(253 230 138);
+  background: color-mix(in srgb, rgb(255 251 235) 12%, var(--ev-surface-1));
+  border: 1px solid color-mix(in srgb, rgb(253 230 138) 40%, transparent);
   animation: daily-gift-reward-pop 0.55s cubic-bezier(0.22, 1.2, 0.36, 1);
   overflow: visible;
 }
@@ -452,13 +443,13 @@
 .daily-gift-reveal__reward strong {
   font-size: 1.2rem;
   font-weight: 900;
-  color: #1c1917;
+  color: var(--ev-ink);
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.01em;
 }
 
 .daily-gift-reveal__reward--xp strong {
-  color: #6d28d9;
+  color: color-mix(in srgb, #6d28d9 20%, white);
   font-size: 1.35rem;
 }
 
@@ -470,14 +461,14 @@
 
 .daily-gift-reveal__icon {
   display: inline-flex;
-  color: #b45309;
+  color: color-mix(in srgb, #b45309 20%, white);
 }
 
 .daily-gift-reveal__hint {
   margin: 0.65rem 0 0;
   font-size: 0.68rem;
   font-weight: 600;
-  color: #a8a29e;
+  color: var(--ev-ink-3);
 }
 
 @keyframes daily-gift-shake {
@@ -638,7 +629,7 @@
   width: 1.55rem;
   height: 1.55rem;
   border-radius: 999px;
-  border: 2px solid #fff;
+  border: 2px solid var(--ev-line);
   background: #0f766e;
   color: #fff;
   box-shadow: 0 2px 8px rgb(15 118 110 / 35%);
@@ -657,7 +648,7 @@
   align-items: center;
   justify-content: center;
   border-radius: 999px;
-  border: 2px solid #fff;
+  border: 2px solid var(--ev-line);
   background: #dc2626;
   color: #fff;
   font-size: 0.62rem;

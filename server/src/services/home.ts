@@ -13,11 +13,23 @@ export async function getHomeSnapshot(userId: string) {
   const user = await User.findById(userId, { lean: true });
   if (!user) throw Object.assign(new Error('Usuário não encontrado.'), { status: 404 });
   const weekStart = weekStartOf(today);
+  // Cada parte do painel é independente: uma falha não esconde as outras.
   const [activeDays, harvest, goals, quests] = await Promise.all([
     ActiveDays.listSince(userId, addDays(weekStart, -7 * 12)),
-    getHarvestStatus(userId),
-    getDailyGoals(userId),
-    buildQuestContext(userId).then((ctx) => listQuestsForUser(userId, ctx)),
+    getHarvestStatus(userId).catch((error) => {
+      console.error('home: harvest error:', error);
+      return { ready: false, pending_days: 0 };
+    }),
+    getDailyGoals(userId).catch((error) => {
+      console.error('home: goals error:', error);
+      return { day_key: today, goals: [] };
+    }),
+    buildQuestContext(userId)
+      .then((ctx) => listQuestsForUser(userId, ctx))
+      .catch((error) => {
+        console.error('home: quests error:', error);
+        return [];
+      }),
   ]);
   const goal = normalizeWeeklyGoal(user.preferencias?.meta_semanal_dias);
   const keys = activeDays.map((day) => day.day_key);

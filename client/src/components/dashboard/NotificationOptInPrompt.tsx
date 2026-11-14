@@ -86,7 +86,7 @@ export function NotificationOptInPrompt() {
           Deixe o Evolyn te acompanhar
         </h2>
         <p className="mt-1 text-sm font-medium text-stone-500">
-          Avisos na hora certa para atividades, rotinas e lembretes — sem spam.
+          Avisos na hora certa para a sua rotina, sem spam.
         </p>
 
         <ul className="mt-4 flex flex-col gap-2.5 text-left">
@@ -95,7 +95,7 @@ export function NotificationOptInPrompt() {
               <ListChecks size={14} />
             </span>
             <span className="text-xs font-semibold text-stone-600">
-              Lembretes de atividades e rotinas no seu ritmo
+              Cada bloco da rotina avisa no horário que você marcou
             </span>
           </li>
           <li className="flex items-start gap-2.5">
@@ -103,7 +103,7 @@ export function NotificationOptInPrompt() {
               <Flame size={14} />
             </span>
             <span className="text-xs font-semibold text-stone-600">
-              Avisos importantes da sua sequência e do dia
+              Lembretes de treino e de refeições
             </span>
           </li>
           <li className="flex items-start gap-2.5">
@@ -111,7 +111,7 @@ export function NotificationOptInPrompt() {
               <Sparkles size={14} />
             </span>
             <span className="text-xs font-semibold text-stone-600">
-              Toques do Evolyn quando fizer sentido
+              Você escolhe quais avisos recebe em Rotina › Avisos
             </span>
           </li>
         </ul>

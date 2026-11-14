@@ -25,8 +25,9 @@ export function HowItWorksSection({ weeklyGoal }: { weeklyGoal: number }) {
       tone: 'rotina',
       title: 'Rotina',
       lines: [
-        `Cada bloco concluído rende ${ROUTINE_BLOCK_XP} XP, mais ${ROUTINE_ON_TIME_BONUS_XP} se você fizer no horário.`,
-        `Concluir todos os blocos do dia (a partir de ${ROUTINE_PERFECT_DAY_MIN_TASKS}) vale um dia perfeito: +${ROUTINE_PERFECT_DAY_XP} XP.`,
+        `O XP da rotina chega quando você conclui todas as tarefas do dia: ${ROUTINE_BLOCK_XP} XP por tarefa, mais ${ROUTINE_ON_TIME_BONUS_XP} por cada uma feita no horário.`,
+        `Com ${ROUTINE_PERFECT_DAY_MIN_TASKS} tarefas ou mais no dia, fechar tudo é um dia perfeito: +${ROUTINE_PERFECT_DAY_XP} XP.`,
+        'O XP do dia é pago uma vez. Desmarcar e marcar de novo não muda nada.',
         'Blocos "só aviso" lembram você, mas não entram no progresso.',
       ],
     },

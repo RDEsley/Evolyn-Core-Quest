@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Wifi, WifiOff } from 'lucide-react';
 import { getNetworkState, subscribeNetworkState } from '@/offline/network-status';
+import { probeConnection } from '@/lib/api/client';
 
 const BACK_ONLINE_MS = 2500;
+const PROBE_INTERVAL_MS = 15_000;
 const SCROLL_THRESHOLD_PX = 8;
 
 /** true enquanto a página rola para baixo; volta a false ao rolar para cima ou no topo. */
@@ -34,6 +36,13 @@ export function OfflineBanner() {
   const scrollingDown = useScrollingDown();
   const [justReconnected, setJustReconnected] = useState(false);
   const wasOffline = useRef(network === 'offline');
+
+  // Offline e parado, nenhuma requisição acontece: sem esta sonda a faixa ficaria presa.
+  useEffect(() => {
+    if (network !== 'offline') return undefined;
+    const timer = window.setInterval(() => void probeConnection(), PROBE_INTERVAL_MS);
+    return () => window.clearInterval(timer);
+  }, [network]);
 
   useEffect(() => {
     if (network === 'offline') {

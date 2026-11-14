@@ -15,6 +15,16 @@ const REQUEST_TIMEOUT_MS = 20_000;
 /** Disparado quando uma leitura veio do cache local porque a rede falhou. */
 export const SERVED_FROM_CACHE_EVENT = 'evolyn:served-from-cache';
 
+/** Confere se o servidor voltou a responder. Usado enquanto o app está marcado como offline. */
+export async function probeConnection(): Promise<void> {
+  try {
+    await fetch(`${API_BASE}/health`, { cache: 'no-store' });
+    reportRequestOutcome('reached-server');
+  } catch {
+    // Continua offline; a próxima tentativa decide.
+  }
+}
+
 function isGet(options?: RequestInit): boolean {
   return !options?.method || options.method.toUpperCase() === 'GET';
 }

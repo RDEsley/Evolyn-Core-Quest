@@ -7,7 +7,7 @@
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  background: rgba(255, 249, 232, 0.92);
+  background: color-mix(in srgb, color-mix(in srgb, rgba(255, 249, 232, 0.92) 12%, var(--ev-surface-1)) 92%, transparent);
 }
 
 .unlock-celebration__burst {
@@ -22,7 +22,7 @@
   position: absolute;
   width: 8px;
   height: 8px;
-  border: 1px solid rgba(28, 25, 23, 0.25);
+  border: 1px solid var(--ev-line);
   border-radius: 1px;
 }
 
@@ -33,8 +33,8 @@
   font-family: 'Press Start 2P', monospace;
   font-size: 0.42rem;
   line-height: 1.5;
-  color: var(--game-green-dark);
-  text-shadow: 2px 2px 0 #bbf7d0;
+  color: var(--ev-brand-tint);
+  text-shadow: 2px 2px 0 rgb(255 255 255 / 8%);
 }
 
 @keyframes unlock-burst {
@@ -66,7 +66,7 @@
   position: relative;
   flex-shrink: 0;
   padding: 1rem 1.15rem 0.75rem;
-  border-bottom: 3px solid var(--game-ink);
+  border-bottom: 3px solid var(--ev-line-strong);
 }
 
 .game-swap-modal__header .game-modal__title {
@@ -89,8 +89,8 @@
 .game-swap-modal__footer {
   flex-shrink: 0;
   padding: 0.75rem 1.15rem calc(0.85rem + env(safe-area-inset-bottom, 0px));
-  border-top: 3px solid var(--game-ink);
-  background: var(--game-paper);
+  border-top: 3px solid var(--ev-line-strong);
+  background: var(--ev-surface-1);
 }
 
 .game-swap-list {
@@ -108,12 +108,11 @@
   align-items: center;
   gap: 0.7rem;
   padding: 0.55rem;
-  border: 2px solid var(--game-ink);
+  border: 2px solid var(--ev-line-strong);
   border-radius: 0.75rem;
-  background: #fff;
+  background: var(--ev-surface-1);
   box-shadow: 2px 2px 0 rgba(28, 25, 23, 0.14);
-  transition:
-    transform 0.1s ease,
+  transition: transform 0.1s ease,
     box-shadow 0.1s ease;
 }
 
@@ -129,15 +128,15 @@
   width: 3.4rem;
   height: 3.4rem;
   overflow: hidden;
-  border: 2px solid var(--game-ink);
+  border: 2px solid var(--ev-line-strong);
   border-radius: 0.55rem;
-  background: #f5f5f4;
+  background: var(--ev-surface-2);
 }
 
 .game-swap-option__thumb-fallback {
   font-size: 1.1rem;
   font-weight: 800;
-  color: #a8a29e;
+  color: var(--ev-ink-3);
 }
 
 .game-swap-option__info {
@@ -149,7 +148,7 @@
   font-size: 0.82rem;
   font-weight: 800;
   line-height: 1.2;
-  color: #1c1917;
+  color: var(--ev-ink);
 }
 
 .game-swap-option__meta {
@@ -163,7 +162,7 @@
 .game-swap-option__prescription {
   font-size: 0.65rem;
   font-weight: 700;
-  color: #78716c;
+  color: var(--ev-ink-2);
 }
 
 .game-swap-option__btn {
@@ -177,9 +176,9 @@
   display: flex;
   padding: 0.25rem;
   cursor: pointer;
-  color: #57534e;
-  background: #fff;
-  border: 2px solid var(--game-ink);
+  color: var(--ev-ink-2);
+  background: var(--ev-surface-1);
+  border: 2px solid var(--ev-line-strong);
 }
 
 .game-modal__desc {
@@ -187,7 +186,7 @@
   font-size: 0.8rem;
   font-weight: 600;
   line-height: 1.45;
-  color: #57534e;
+  color: var(--ev-ink-2);
 }
 
 .game-video-frame {
@@ -195,8 +194,8 @@
   aspect-ratio: 1;
   overflow: hidden;
   background: #1c1917;
-  border: 3px solid var(--game-ink);
-  box-shadow: 3px 3px 0 var(--game-ink);
+  border: 3px solid var(--ev-line-strong);
+  box-shadow: 3px 3px 0 color-mix(in srgb, var(--ev-bg-deep) 70%, black);
 }
 
 .game-video-frame__placeholder {

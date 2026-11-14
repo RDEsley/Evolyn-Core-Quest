@@ -10,6 +10,7 @@ import { HARVEST_KEEP_DAYS, rollHarvest, type HarvestRoll } from '../../../share
 import { dayProgress, addDays, weekdayOfDayKey } from '../../../shared/routine/index.js';
 import { getTodaySaoPaulo } from '../../../shared/utils/timezone.js';
 import { FOLGA_MAX_STOCK, FOLGA_PRICE_LEAVES } from '../../../shared/economy/folga.js';
+import { DAILY_GIFT_FROZEN_FALLBACK_LEAVES } from '../../../shared/economy/daily-gift.js';
 import { xpLevelFromTotal } from '../types/index.js';
 
 function httpError(status: number, message: string) {
@@ -17,6 +18,12 @@ function httpError(status: number, message: string) {
 }
 
 const secureRandom = () => randomInt(0, 1_000_000) / 1_000_000;
+
+function folgaCount(user: { inventario?: { itens?: Array<{ item_id: string; quantidade?: number }> } | null }): number {
+  return (user.inventario?.itens ?? [])
+    .filter((item) => item.item_id === 'frozen_streak' || item.item_id === 'energy_drink')
+    .reduce((sum, item) => sum + Math.max(0, item.quantidade ?? 0), 0);
+}
 
 // ——— Colheita diária ———
 
@@ -36,14 +43,13 @@ export async function getHarvestStatus(userId: string) {
   const createdDay = user.createdAt ? getTodaySaoPaulo(new Date(user.createdAt)) : from;
   const pending = Array.from({ length: HARVEST_KEEP_DAYS }, (_, i) => addDays(today, -i))
     .filter((day) => day >= createdDay && !claimed.has(day));
-  return { pending_days: pending.length, ready: pending.length > 0 };
+  return { pending_days: pending.length, ready: pending.length > 0, days: pending };
 }
 
 /** Colhe todos os dias pendentes (até 3). Cada dia tem seu próprio sorteio. */
 export async function claimHarvest(userId: string) {
-  const status = await getHarvestStatus(userId);
-  const today = getTodaySaoPaulo();
-  const days = Array.from({ length: HARVEST_KEEP_DAYS }, (_, i) => addDays(today, -i)).slice(0, status.pending_days);
+  // Só os dias realmente pendentes: hoje pode já ter sido colhido e ontem não.
+  const { days } = await getHarvestStatus(userId);
   const results: Array<HarvestRoll & { day_key: string }> = [];
   for (const day of days) {
     const roll = rollHarvest(secureRandom);
@@ -131,7 +137,10 @@ export async function claimDailyGoal(userId: string, goalId: string) {
   if (!goal.complete) throw httpError(409, 'Meta ainda não concluída.');
   const before = await User.findById(userId, { lean: true });
   if (!before) throw httpError(404, 'Usuário não encontrado.');
-  const reward = rollDailyGiftReward(before);
+  let reward = rollDailyGiftReward(before);
+  if (reward.type === 'frozen' && folgaCount(before) >= FOLGA_MAX_STOCK) {
+    reward = { type: 'leaves', leaves: DAILY_GIFT_FROZEN_FALLBACK_LEAVES, fallback: true };
+  }
   const { data, error } = await getSupabase().rpc('claim_daily_goal_atomic', {
     p_user_id: userId,
     p_day_key: day_key,

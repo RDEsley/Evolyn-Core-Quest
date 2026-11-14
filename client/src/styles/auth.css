@@ -12,24 +12,22 @@
 .game-login__sky {
   position: absolute;
   inset: 0;
-  background:
-    radial-gradient(circle 1.5px at 8% 15%, #fff, transparent),
-    radial-gradient(circle 1px at 22% 9%, #fff, transparent),
-    radial-gradient(circle 1.5px at 35% 20%, rgba(255, 255, 255, 0.85), transparent),
-    radial-gradient(circle 1px at 48% 6%, #fff, transparent),
-    radial-gradient(circle 1.5px at 61% 16%, rgba(255, 255, 255, 0.8), transparent),
-    radial-gradient(circle 1px at 18% 28%, rgba(255, 255, 255, 0.6), transparent),
-    radial-gradient(circle 1.5px at 40% 32%, rgba(255, 255, 255, 0.55), transparent),
-    radial-gradient(circle 1px at 6% 24%, rgba(255, 255, 255, 0.6), transparent),
-    radial-gradient(ellipse 70% 40% at 78% 8%, rgba(191, 219, 254, 0.14) 0%, transparent 60%),
+  background: radial-gradient(circle 1.5px at 8% 15%, var(--ev-surface-1), transparent),
+    radial-gradient(circle 1px at 22% 9%, var(--ev-surface-1), transparent),
+    radial-gradient(circle 1.5px at 35% 20%, color-mix(in srgb, var(--ev-surface-1) 85%, transparent), transparent),
+    radial-gradient(circle 1px at 48% 6%, var(--ev-surface-1), transparent),
+    radial-gradient(circle 1.5px at 61% 16%, color-mix(in srgb, var(--ev-surface-1) 80%, transparent), transparent),
+    radial-gradient(circle 1px at 18% 28%, color-mix(in srgb, var(--ev-surface-1) 60%, transparent), transparent),
+    radial-gradient(circle 1.5px at 40% 32%, color-mix(in srgb, var(--ev-surface-1) 55%, transparent), transparent),
+    radial-gradient(circle 1px at 6% 24%, color-mix(in srgb, var(--ev-surface-1) 60%, transparent), transparent),
+    radial-gradient(ellipse 70% 40% at 78% 8%, color-mix(in srgb, color-mix(in srgb, rgba(191, 219, 254, 0.14) 12%, var(--ev-surface-1)) 14%, transparent) 0%, transparent 60%),
     linear-gradient(180deg, #060a16 0%, #0b1130 32%, #172352 62%, #223269 100%);
 }
 
 /* ---- Céu de dia (login) — o padrão do arquivo é a noite (cadastro) ---- */
 .game-login--day .game-login__sky {
-  background:
-    radial-gradient(ellipse 70% 45% at 20% 0%, rgba(255, 255, 255, 0.5) 0%, transparent 60%),
-    linear-gradient(180deg, #60a5fa 0%, #7dd3fc 35%, #bae6fd 70%, #e0f2fe 100%);
+  background: radial-gradient(ellipse 70% 45% at 20% 0%, color-mix(in srgb, var(--ev-surface-1) 50%, transparent) 0%, transparent 60%),
+    linear-gradient(180deg, #60a5fa 0%, #7dd3fc 35%, color-mix(in srgb, #bae6fd 12%, var(--ev-surface-1)) 70%, color-mix(in srgb, #e0f2fe 12%, var(--ev-surface-1)) 100%);
 }
 
 .game-login--day .game-cloud {
@@ -74,23 +72,19 @@
 
 /* Sol nasce à direita (o form fica no centro): entra vindo do lado da lua. */
 .game-celestial--sun {
-  background: radial-gradient(circle at 38% 32%, #fef9c3 0%, #fde047 55%, #f59e0b 100%);
-  box-shadow:
-    0 0 36px 10px rgba(253, 224, 71, 0.45),
-    0 0 90px 30px rgba(253, 224, 71, 0.16);
-  animation:
-    game-celestial-cross-right 1.2s cubic-bezier(0.3, 1.05, 0.5, 1) both,
+  background: radial-gradient(circle at 38% 32%, color-mix(in srgb, #fef9c3 12%, var(--ev-surface-1)) 0%, color-mix(in srgb, #fde047 12%, var(--ev-surface-1)) 55%, #f59e0b 100%);
+  box-shadow: 0 0 36px 10px rgb(255 255 255 / 8%),
+    0 0 90px 30px rgb(255 255 255 / 8%);
+  animation: game-celestial-cross-right 1.2s cubic-bezier(0.3, 1.05, 0.5, 1) both,
     game-celestial-glow 5s ease-in-out 1.2s infinite;
 }
 
 /* Lua nasce à esquerda — lado oposto ao sol. */
 .game-celestial--moon {
-  background: radial-gradient(circle at 35% 32%, #fefce8 0%, #fde68a 55%, #fcd34d 100%);
-  box-shadow:
-    0 0 32px 8px rgba(253, 230, 138, 0.35),
-    0 0 80px 26px rgba(253, 230, 138, 0.12);
-  animation:
-    game-celestial-cross-left 1.2s cubic-bezier(0.3, 1.05, 0.5, 1) both,
+  background: radial-gradient(circle at 35% 32%, color-mix(in srgb, #fefce8 12%, var(--ev-surface-1)) 0%, color-mix(in srgb, #fde68a 12%, var(--ev-surface-1)) 55%, color-mix(in srgb, #fcd34d 12%, var(--ev-surface-1)) 100%);
+  box-shadow: 0 0 32px 8px rgb(255 255 255 / 8%),
+    0 0 80px 26px rgb(255 255 255 / 8%);
+  animation: game-celestial-cross-left 1.2s cubic-bezier(0.3, 1.05, 0.5, 1) both,
     game-celestial-glow 5s ease-in-out 1.2s infinite;
 }
 
@@ -121,7 +115,7 @@
   inset: -22px;
   display: block;
   border-radius: 50%;
-  background: repeating-conic-gradient(rgba(253, 224, 71, 0.55) 0deg 7deg, transparent 7deg 30deg);
+  background: repeating-conic-gradient(color-mix(in srgb, color-mix(in srgb, rgba(253, 224, 71, 0.55) 12%, var(--ev-surface-1)) 55%, transparent) 0deg 7deg, transparent 7deg 30deg);
   -webkit-mask: radial-gradient(circle, transparent 54%, #fff 56% 74%, transparent 76%);
   mask: radial-gradient(circle, transparent 54%, #fff 56% 74%, transparent 76%);
   animation: game-celestial-spin 26s linear infinite;
@@ -142,8 +136,7 @@
   height: 14px;
   border-radius: 999px;
   background: #78350f;
-  transition:
-    height 0.18s ease,
+  transition: height 0.18s ease,
     transform 0.18s ease;
 }
 
@@ -274,15 +267,13 @@
   }
 
   .game-celestial--sun {
-    box-shadow:
-      0 0 20px 6px rgba(253, 224, 71, 0.4),
-      0 0 46px 14px rgba(253, 224, 71, 0.14);
+    box-shadow: 0 0 20px 6px rgb(255 255 255 / 8%),
+      0 0 46px 14px rgb(255 255 255 / 8%);
   }
 
   .game-celestial--moon {
-    box-shadow:
-      0 0 18px 5px rgba(253, 230, 138, 0.32),
-      0 0 42px 12px rgba(253, 230, 138, 0.1);
+    box-shadow: 0 0 18px 5px rgb(255 255 255 / 8%),
+      0 0 42px 12px rgb(255 255 255 / 8%);
   }
 
   .game-celestial__rays {
@@ -384,8 +375,7 @@
   position: absolute;
   background: #94a3b8;
   border-radius: 999px;
-  box-shadow:
-    10px 0 0 #94a3b8,
+  box-shadow: 10px 0 0 #94a3b8,
     20px 3px 0 #94a3b8,
     -10px 3px 0 #94a3b8;
   animation: game-cloud-drift 28s linear infinite;
@@ -605,14 +595,13 @@
   max-width: 340px;
   padding: 1.75rem 1.5rem 1.5rem;
   text-align: center;
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.86) 100%);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--ev-surface-1) 95%, transparent) 0%, color-mix(in srgb, var(--ev-surface-1) 86%, transparent) 100%);
   backdrop-filter: blur(14px) saturate(1.3);
   -webkit-backdrop-filter: blur(14px) saturate(1.3);
-  border: 2px solid var(--game-ink, #1c1917);
+  border: 2px solid var(--ev-line-strong);
   border-radius: var(--radius-card);
-  box-shadow:
-    var(--shadow-raised),
-    inset 0 1px 0 rgba(255, 255, 255, 0.75);
+  box-shadow: var(--shadow-raised),
+    inset 0 1px 0 rgb(255 255 255 / 8%);
 }
 
 /* Login usa o céu claro do dia (variant="day") — fundo translúcido mais
@@ -621,7 +610,7 @@
    da opacidade alta que o cadastro precisa. Cadastro fica com o valor
    base acima (var(--game-login__panel), sem override). */
 .game-login__panel--login {
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.68) 0%, rgba(255, 255, 255, 0.5) 100%);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--ev-surface-1) 68%, transparent) 0%, color-mix(in srgb, var(--ev-surface-1) 50%, transparent) 100%);
   backdrop-filter: blur(16px) saturate(1.4);
   -webkit-backdrop-filter: blur(16px) saturate(1.4);
 }
@@ -660,7 +649,7 @@
   font-weight: 800;
   font-size: clamp(1.15rem, 3.5vw, 1.4rem);
   line-height: 1.3;
-  color: #047857;
+  color: color-mix(in srgb, #047857 20%, white);
 }
 
 .game-login__form {
@@ -675,16 +664,16 @@
   font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
   font-weight: 600;
   font-size: 0.85rem;
-  color: #1c1917;
-  background: #fff;
-  border: 1.5px solid rgba(28, 25, 23, 0.16);
+  color: var(--ev-ink);
+  background: var(--ev-surface-1);
+  border: 1.5px solid var(--ev-line);
   border-radius: 0.65rem;
   outline: none;
   box-shadow: var(--shadow-resting);
 }
 
 .game-input::placeholder {
-  color: #a8a29e;
+  color: var(--ev-ink-3);
 }
 
 .game-input:focus {
@@ -755,43 +744,43 @@
 }
 
 .game-toast-banner--error {
-  color: #991b1b;
-  background: linear-gradient(180deg, #fef2f2, #fee2e2);
+  color: color-mix(in srgb, #991b1b 20%, white);
+  background: linear-gradient(180deg, var(--ev-surface-2), color-mix(in srgb, #fee2e2 12%, var(--ev-surface-1)));
   border-color: #f87171;
 }
 
 .game-toast-banner--error .game-toast-banner__icon {
-  color: #dc2626;
+  color: color-mix(in srgb, #dc2626 20%, white);
 }
 
 .game-toast-banner--warn {
-  color: #92400e;
-  background: linear-gradient(180deg, #fffbeb, #fef3c7);
+  color: color-mix(in srgb, #92400e 20%, white);
+  background: linear-gradient(180deg, color-mix(in srgb, #fffbeb 12%, var(--ev-surface-1)), color-mix(in srgb, #fef3c7 12%, var(--ev-surface-1)));
   border-color: #fbbf24;
 }
 
 .game-toast-banner--warn .game-toast-banner__icon {
-  color: #d97706;
+  color: color-mix(in srgb, #d97706 20%, white);
 }
 
 .game-toast-banner--success {
-  color: #166534;
-  background: linear-gradient(180deg, #f0fdf4, #dcfce7);
+  color: color-mix(in srgb, #166534 20%, white);
+  background: linear-gradient(180deg, var(--ev-surface-1), color-mix(in srgb, #dcfce7 12%, var(--ev-surface-1)));
   border-color: #4ade80;
 }
 
 .game-toast-banner--success .game-toast-banner__icon {
-  color: #16a34a;
+  color: color-mix(in srgb, #16a34a 20%, white);
 }
 
 .game-toast-banner--info {
-  color: #1e40af;
-  background: linear-gradient(180deg, #eff6ff, #dbeafe);
+  color: color-mix(in srgb, #1e40af 20%, white);
+  background: linear-gradient(180deg, color-mix(in srgb, #eff6ff 12%, var(--ev-surface-1)), color-mix(in srgb, #dbeafe 12%, var(--ev-surface-1)));
   border-color: #60a5fa;
 }
 
 .game-toast-banner--info .game-toast-banner__icon {
-  color: #2563eb;
+  color: color-mix(in srgb, #2563eb 20%, white);
 }
 
 /* Campos do formulário de auth */
@@ -826,7 +815,7 @@
   font-weight: 600;
   padding: 0.7rem 0.75rem;
   background: color-mix(in srgb, var(--ev-surface-1) 92%, transparent);
-  border: 2px solid var(--game-ink, #1c1917);
+  border: 2px solid var(--ev-line-strong);
   box-shadow: 0 1px 2px rgba(28, 25, 23, 0.1);
   transition: border-color 0.15s,
     background 0.15s,
@@ -905,7 +894,7 @@
 
 .game-auth-field__password-toggle:hover {
   color: var(--ev-ink);
-  background: rgb(255 255 255 / 7%);
+  background: color-mix(in srgb, var(--ev-surface-1) 7%, transparent);
 }
 
 .game-auth-field--invalid .game-auth-field__input.game-input {
@@ -947,7 +936,7 @@
   flex: 1;
   height: 0.3rem;
   border-radius: 999px;
-  background: rgba(28, 25, 23, 0.12);
+  background: rgb(255 255 255 / 12%);
   transition: background 0.2s ease;
 }
 
@@ -976,19 +965,19 @@
 }
 
 .game-password-strength__label--weak {
-  color: #dc2626;
+  color: color-mix(in srgb, #dc2626 20%, white);
 }
 
 .game-password-strength__label--fair {
-  color: #d97706;
+  color: color-mix(in srgb, #d97706 20%, white);
 }
 
 .game-password-strength__label--good {
-  color: #65a30d;
+  color: color-mix(in srgb, #65a30d 20%, white);
 }
 
 .game-password-strength__label--strong {
-  color: #059669;
+  color: color-mix(in srgb, #059669 20%, white);
 }
 
 .game-auth-field__error {
@@ -1000,7 +989,7 @@
   font-size: 0.68rem;
   font-weight: 700;
   line-height: 1.4;
-  color: color-mix(in srgb, #b91c1c 45%, white);
+  color: color-mix(in srgb, #b91c1c 20%, white);
   background: var(--ev-surface-2);
   border: 1px solid color-mix(in srgb, #fecaca 40%, transparent);
   border-radius: 0.45rem;
@@ -1047,11 +1036,10 @@
   line-height: 1.4;
   color: #fff;
   cursor: pointer;
-  border: 2px solid var(--game-ink, #1c1917);
+  border: 2px solid var(--ev-line-strong);
   border-radius: 0.75rem;
-  box-shadow: 2px 2px 0 var(--game-ink, #1c1917);
-  transition:
-    transform 0.08s ease,
+  box-shadow: 2px 2px 0 color-mix(in srgb, var(--ev-bg-deep) 70%, black);
+  transition: transform 0.08s ease,
     box-shadow 0.15s ease,
     background 0.15s ease;
 }
@@ -1073,19 +1061,19 @@
 }
 
 .game-btn--secondary {
-  background: #fff;
-  color: #1c1917;
+  background: var(--ev-surface-1);
+  color: var(--ev-ink);
 }
 
 .game-btn--secondary:hover:not(:disabled) {
-  background: #f5f5f4;
+  background: var(--ev-surface-2);
   transform: translate(-1px, -1px);
-  box-shadow: 3px 3px 0 var(--game-ink, #1c1917);
+  box-shadow: 3px 3px 0 color-mix(in srgb, var(--ev-bg-deep) 70%, black);
 }
 
 .game-btn--secondary:active:not(:disabled) {
   transform: translate(1px, 1px);
-  box-shadow: 1px 1px 0 var(--game-ink, #1c1917);
+  box-shadow: 1px 1px 0 color-mix(in srgb, var(--ev-bg-deep) 70%, black);
 }
 
 .game-btn:disabled {
@@ -1104,14 +1092,14 @@ a.game-btn {
 }
 
 .game-btn--outline {
-  background: #fff;
-  color: #047857;
+  background: var(--ev-surface-1);
+  color: color-mix(in srgb, #047857 20%, white);
   border-color: #10b981;
   box-shadow: 2px 2px 0 #10b981;
 }
 
 .game-btn--outline:hover:not(:disabled) {
-  background: #ecfdf5;
+  background: color-mix(in srgb, #ecfdf5 12%, var(--ev-surface-1));
   transform: translate(-1px, -1px);
   box-shadow: 3px 3px 0 #10b981;
 }
@@ -1127,12 +1115,12 @@ a.game-btn {
   font-family: 'Press Start 2P', monospace;
   font-size: 0.5rem;
   line-height: 1.6;
-  color: #0369a1;
+  color: color-mix(in srgb, #0369a1 20%, white);
   text-decoration: none;
 }
 
 .game-login__link:hover {
-  color: #0284c7;
+  color: color-mix(in srgb, #0284c7 20%, white);
   text-decoration: underline;
 }
 
@@ -1151,7 +1139,7 @@ a.game-btn {
   font-family: 'Press Start 2P', monospace;
   font-size: 0.42rem;
   line-height: 1.4;
-  color: #44403c;
+  color: var(--ev-ink);
   cursor: pointer;
 }
 
@@ -1170,7 +1158,7 @@ a.game-btn {
   font-family: 'Press Start 2P', monospace;
   font-size: 0.42rem;
   line-height: 1.4;
-  color: #0369a1;
+  color: color-mix(in srgb, #0369a1 20%, white);
   background: none;
   border: none;
   cursor: pointer;
@@ -1179,7 +1167,7 @@ a.game-btn {
 }
 
 .game-text-link:hover {
-  color: #0284c7;
+  color: color-mix(in srgb, #0284c7 20%, white);
   text-decoration: underline;
 }
 
@@ -1199,7 +1187,7 @@ a.game-btn {
   content: '';
   flex: 1;
   height: 1px;
-  background: rgb(255 255 255 / 12%);
+  background: color-mix(in srgb, var(--ev-surface-1) 12%, transparent);
 }
 
 .game-auth-guest-link {
@@ -1258,7 +1246,7 @@ a.game-btn {
   scrollbar-gutter: stable;
   scroll-padding-block: 0.75rem;
   padding: 1.25rem 1.15rem 1.15rem;
-  background: #fff;
+  background: var(--ev-surface-1);
   border: var(--border-card);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-raised);
@@ -1308,8 +1296,8 @@ a.game-btn {
   padding: 0.3rem 0.65rem;
   font-size: 0.65rem;
   font-weight: 800;
-  color: color-mix(in srgb, #047857 45%, white);
-  background: color-mix(in srgb, #d1fae5 16%, var(--ev-surface-1));
+  color: color-mix(in srgb, #047857 20%, white);
+  background: color-mix(in srgb, #d1fae5 12%, var(--ev-surface-1));
   border-radius: 999px;
   animation: terms-hint-bounce 1.6s ease-in-out infinite;
 }
@@ -1330,14 +1318,14 @@ a.game-btn {
   font-weight: 800;
   font-size: 1rem;
   line-height: 1.3;
-  color: #047857;
+  color: color-mix(in srgb, #047857 20%, white);
 }
 
 .game-modal__text {
   margin: 0 0 1rem;
   font-size: 0.75rem;
   font-weight: 600;
-  color: #57534e;
+  color: var(--ev-ink-2);
 }
 
 .game-economy-rules {
@@ -1347,8 +1335,8 @@ a.game-btn {
   display: flex;
   flex-direction: column;
   gap: 0.55rem;
-  background: linear-gradient(180deg, #fafaf9, #fff);
-  border: 2px solid rgba(28, 25, 23, 0.12);
+  background: linear-gradient(180deg, var(--ev-surface-1), var(--ev-surface-1));
+  border: 2px solid var(--ev-line);
   border-radius: 0.85rem;
 }
 
@@ -1358,7 +1346,7 @@ a.game-btn {
   font-size: 0.72rem;
   font-weight: 700;
   line-height: 1.45;
-  color: #57534e;
+  color: var(--ev-ink-2);
 }
 
 .game-economy-rules li::before {
@@ -1397,10 +1385,10 @@ a.game-btn {
 .game-purchase-confirm__card {
   margin-bottom: 1rem;
   padding: 0.75rem 0.8rem;
-  background: linear-gradient(180deg, #fff 0%, #fafaf9 100%);
-  border: 2px solid rgba(28, 25, 23, 0.12);
+  background: linear-gradient(180deg, var(--ev-surface-1) 0%, var(--ev-surface-1) 100%);
+  border: 2px solid var(--ev-line);
   border-radius: 0.75rem;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 8%);
 }
 
 .game-purchase-confirm__name {
@@ -1408,7 +1396,7 @@ a.game-btn {
   font-size: 0.82rem;
   font-weight: 900;
   line-height: 1.35;
-  color: #0f172a;
+  color: var(--ev-ink);
 }
 
 .game-purchase-confirm__desc {
@@ -1416,7 +1404,7 @@ a.game-btn {
   font-size: 0.68rem;
   font-weight: 600;
   line-height: 1.45;
-  color: #57534e;
+  color: var(--ev-ink-2);
 }
 
 .game-purchase-confirm__price {
@@ -1425,17 +1413,17 @@ a.game-btn {
   gap: 0.35rem;
   margin: 0.55rem 0 0;
   padding-top: 0.55rem;
-  border-top: 1px dashed rgba(28, 25, 23, 0.12);
+  border-top: 1px dashed var(--ev-line);
   font-size: 0.78rem;
   font-weight: 900;
-  color: #b45309;
+  color: color-mix(in srgb, #b45309 20%, white);
 }
 
 .game-purchase-confirm__balance {
   margin: 0.35rem 0 0;
   font-size: 0.62rem;
   font-weight: 700;
-  color: #78716c;
+  color: var(--ev-ink-2);
 }
 
 .game-purchase-confirm__actions {
@@ -1507,7 +1495,7 @@ a.game-btn {
   left: 11px;
   width: 14px;
   height: 10px;
-  background: rgba(191, 219, 254, 0.25);
+  background: color-mix(in srgb, color-mix(in srgb, rgba(191, 219, 254, 0.25) 12%, var(--ev-surface-1)) 25%, transparent);
   border-radius: 50%;
 }
 
@@ -1582,9 +1570,8 @@ a.game-btn {
   z-index: 1;
   height: 52px;
   background: linear-gradient(180deg, #4ade80 0%, #22c55e 22%, #16a34a 55%, #0f6b32 100%);
-  border-top: 4px solid #0b0a08;
-  box-shadow:
-    inset 0 10px 0 rgba(191, 219, 254, 0.12),
+  border-top: 4px solid var(--ev-line-strong);
+  box-shadow: inset 0 10px 0 rgb(255 255 255 / 8%),
     inset 0 -6px 0 #0b4a24;
 }
 
