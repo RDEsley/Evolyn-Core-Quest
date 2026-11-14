@@ -5,11 +5,13 @@
  */
 
 export const DAILY_GIFT_XP_AMOUNTS = [25, 35, 50] as const;
-export const DAILY_GIFT_LEAVES_MIN = 10;
-export const DAILY_GIFT_LEAVES_MAX = 30;
+export const DAILY_GIFT_LEAVES_MIN = 40;
+export const DAILY_GIFT_LEAVES_MAX = 120;
 export const DAILY_GIFT_GOLDEN_MIN = 1;
 export const DAILY_GIFT_GOLDEN_MAX = 3;
 export const DAILY_GIFT_FROZEN_COUNT = 1;
+/** Quem já está com o estoque de Folgas cheio recebe isto no lugar. */
+export const DAILY_GIFT_FROZEN_FALLBACK_LEAVES = 300;
 /** Fallback quando o pool secreto está vazio (tudo já possuído). */
 export const DAILY_GIFT_SECRET_FALLBACK_GOLDEN = 100;
 /** Fallback quando o pool mítico de títulos está vazio. */
@@ -27,8 +29,8 @@ export type DailyGiftRewardType =
 /** Faixas cumulativas em basis points [0, 10000). */
 export const DAILY_GIFT_BANDS: ReadonlyArray<{ type: DailyGiftRewardType; endBp: number }> = [
   { type: 'xp', endBp: 5500 }, // 55%
-  { type: 'leaves', endBp: 9100 }, // +36%
-  { type: 'frozen', endBp: 9600 }, // +5%
+  { type: 'leaves', endBp: 9400 }, // +39%
+  { type: 'frozen', endBp: 9600 }, // +2% (uma Folga vale 1.500 Folhas na loja)
   { type: 'golden', endBp: 9800 }, // +2%
   { type: 'legendary_border', endBp: 9900 }, // +1%
   { type: 'mythic_title', endBp: 9990 }, // +0.9%

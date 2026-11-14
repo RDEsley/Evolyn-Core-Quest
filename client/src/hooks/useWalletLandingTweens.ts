@@ -24,10 +24,16 @@ interface ChannelState {
   authoritative: number | null;
   holdingFlight: boolean;
   pendingDelta: number;
+  /** Último aumento do saldo vindo do servidor: o voo pode começar antes ou depois dele. */
+  lastRise?: { from: number; at: number };
   animFrame?: number;
+  releaseTimer?: number;
   pulseTimer?: number;
   queueTimer?: number;
 }
+
+/** Tempo até as folhas pousarem na pill (o voo leva ~0,8 s). */
+const FLIGHT_RELEASE_MS = 1100;
 
 function createChannel(prop: number): ChannelState {
   return {
@@ -71,20 +77,24 @@ export function useWalletLandingTweens(options: {
 
   useEffect(() => {
     const ch = leavesCh.current;
+    if (leaves > ch.prop) ch.lastRise = { from: ch.prop, at: performance.now() };
     ch.prop = leaves;
     if (ch.animFrame != null || ch.holdingFlight || ch.authoritative == null) return;
     const matches = ch.authoritative === leaves;
     ch.displayed = matches ? null : ch.authoritative;
     setLeavesOverride(matches ? null : ch.authoritative);
+    if (matches) ch.authoritative = null;
   }, [leaves]);
 
   useEffect(() => {
     const ch = goldenCh.current;
+    if (golden > ch.prop) ch.lastRise = { from: ch.prop, at: performance.now() };
     ch.prop = golden;
     if (ch.animFrame != null || ch.holdingFlight || ch.authoritative == null) return;
     const matches = ch.authoritative === golden;
     ch.displayed = matches ? null : ch.authoritative;
     setGoldenOverride(matches ? null : ch.authoritative);
+    if (matches) ch.authoritative = null;
   }, [golden]);
 
   useEffect(() => {
@@ -116,18 +126,38 @@ export function useWalletLandingTweens(options: {
       const currency = currencyForTone(tone);
       const ch = channelFor(currency);
       clearAnim(ch);
-      const visual = ch.displayed ?? ch.prop;
-      // Prop pode já estar no saldo novo (applyUser); hold visual ≈ anterior.
-      const heldSafe = visual < ch.prop ? visual : Math.max(0, ch.prop - amount);
+      // Se o saldo novo já chegou (applyUser renderizou antes do voo), segura o anterior;
+      // se ainda não chegou, o saldo atual já é o anterior.
+      const risenJustNow = ch.lastRise != null && performance.now() - ch.lastRise.at < 2500;
+      const heldSafe = ch.displayed ?? (risenJustNow ? ch.lastRise!.from : ch.prop);
       ch.holdingFlight = true;
       ch.displayed = heldSafe;
       setOverride(currency, heldSafe);
+      // Nem todo voo é seguido de WALLET_CHANGED (colheita, missões): no pouso, solta o saldo
+      // segurado e anima até o valor que o servidor já devolveu.
+      if (ch.releaseTimer) window.clearTimeout(ch.releaseTimer);
+      ch.releaseTimer = window.setTimeout(() => {
+        ch.releaseTimer = undefined;
+        if (!ch.holdingFlight) return;
+        const held = ch.displayed ?? ch.prop;
+        if (ch.prop > held) {
+          runTween(currency, { currency, delta: ch.prop - held, balanceAfter: ch.prop, source: 'reward' });
+          return;
+        }
+        ch.holdingFlight = false;
+        ch.displayed = null;
+        setOverride(currency, null);
+      }, reduceMotion ? 0 : FLIGHT_RELEASE_MS);
     };
 
     const runTween = (currency: Currency, detail: WalletChangedDetail) => {
       if (!enabledRef.current) return;
       const ch = channelFor(currency);
       clearAnim(ch);
+      if (ch.releaseTimer) {
+        window.clearTimeout(ch.releaseTimer);
+        ch.releaseTimer = undefined;
+      }
       ch.holdingFlight = false;
       const from = ch.displayed ?? ch.prop;
       const target = resolveAuthoritativeWalletTarget(ch.authoritative, detail);
@@ -138,6 +168,7 @@ export function useWalletLandingTweens(options: {
         setOverride(currency, target);
         if (ch.prop === target) {
           ch.displayed = null;
+          ch.authoritative = null;
           setOverride(currency, null);
         }
       } else {
@@ -154,7 +185,10 @@ export function useWalletLandingTweens(options: {
           ch.animFrame = undefined;
           ch.displayed = target;
           setOverride(currency, ch.prop === target ? null : target);
-          if (ch.prop === target) ch.displayed = null;
+          if (ch.prop === target) {
+            ch.displayed = null;
+            ch.authoritative = null;
+          }
         };
         ch.animFrame = window.requestAnimationFrame(animate);
       }
@@ -218,6 +252,7 @@ export function useWalletLandingTweens(options: {
       window.removeEventListener('abdoria:coins-earned', onCoinsEarned);
       for (const ch of [leavesChannel, goldenChannel]) {
         clearAnim(ch);
+        if (ch.releaseTimer) window.clearTimeout(ch.releaseTimer);
         if (ch.pulseTimer) window.clearTimeout(ch.pulseTimer);
         if (ch.queueTimer) window.clearTimeout(ch.queueTimer);
       }
