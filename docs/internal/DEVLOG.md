@@ -4,6 +4,16 @@ Memória curta de desenvolvimento para continuidade entre agentes e sessões.
 
 O Git continua sendo a fonte de verdade do histórico detalhado.
 
+## 2026-11-14 — Revisão pós-0.9.0
+
+- Produção: a importação de atividades antigas fazia `upsert ... on conflict (user_id, legacy_ref)` contra um índice parcial e dava 400, derrubando Rotina e o painel do Início. Novo índice único completo (`20261113093317_routine_legacy_unique.sql`); a importação também deixou de ser fatal. `/api/home` isola colheita, metas e missões (uma falha não esconde o painel).
+- XP da rotina passou a ser **por dia**: pago uma vez quando todas as tarefas do dia ficam feitas (`routineDayXp`, `20261113213052_routine_day_xp.sql`); desmarcar e marcar de novo não paga outra vez. O app comemora uma vez por dia (`awarded_days` em `GET /routine/logs`). Som de ✓ sobe pela posição da tarefa no dia, não por cliques seguidos.
+- Colheita usava os N dias mais recentes em vez dos dias pendentes reais; corrigido. Presente "Folga" com estoque cheio vira 300 Folhas.
+- HUD: o saldo de Folhas ficava preso (às vezes em 0) depois de colheita e missões, que não emitem `WALLET_CHANGED`; `useWalletLandingTweens` agora solta o voo sozinho no pouso.
+- Tema: todos os CSS antigos passaram por `scripts/theme-codemod.py "*"`; `ev-bridge.css` mapeia utilitários Tailwind para tokens em qualquer lugar (cartão de doação, textos claros). Acentos de texto convertidos clareados (20% da cor + branco).
+- QA local: `start-local-qa.ps1` agora recusa porta da API ocupada. Antes, um `npm run dev` com `.env` de produção na 3001 fazia o app de QA criar contas de teste em produção (6 contas `@example.test`, já apagadas pelo `DELETE /api/users/me`).
+- Gates: lint sem erros, 279 testes do cliente, 628 do servidor, build, encoding e `cap:sync` verdes; conferido por capturas.
+
 ## 2026-11-12 — Reconstrução 1.0: pendências da Fase 10
 
 - Splash Android/iOS no fundo `#2D3166` (`scripts/update-brand-assets.ps1 -SplashOnly`); status bar com texto claro.
@@ -11,6 +21,7 @@ O Git continua sendo a fonte de verdade do histórico detalhado.
 - Perfil público refeito no tema: Adicionar / Aceitar pedido / Pendente / Amigos, semanas, nível, tempo de treino, conquistas e recordes. Curtidas e visualizações saíram da tela (API mantida). Público ganhou `semanas_atual` e `tag`.
 - Refeição sem internet: `logMealBatch` (lib/api/nutrition.ts) manda o lote com chave de idempotência e, se a rede falhar, guarda na fila offline (`kind: nutrition.batch`); a página atualiza e um aviso confirma quando chega.
 - Gates: lint sem erros, 279 testes do cliente, 628 do servidor, build, encoding e `cap:sync` verdes.
+
 ## 2026-11-12 — Reconstrução 1.0: preparação do lançamento
 
 - Conquistas `streak_*` medem semanas seguidas (ids mantidos; quem já tinha continua com elas): 2, 3, 4, 8, 12, 26, 52, 78 e 104 semanas. `atividades_25/100` contam blocos da rotina concluídos + atividades antigas; `freeze_streak_10x` conta Folgas usadas.
@@ -22,6 +33,7 @@ O Git continua sendo a fonte de verdade do histórico detalhado.
 - Marca: manifest, `theme-color`, descrições e cores nativas (Capacitor e status bar) em `#2d3166`; `cap:sync` feito.
 - README e `docs/GUIA-DO-USUARIO.md` reescritos para a 1.0.
 - Gates: lint sem erros, 276 testes do cliente, 628 do servidor, build e encoding verdes. Sem conferência visual do `/admin` (Docker parado).
+
 ## 2026-11-12 — Reconstrução 1.0: Alimentação, entrada e onboarding
 
 - Alimentação no tema: os tokens `--nutrition-*` apontam para `--ev-*`, e as cores fixas das regras `nutrition*` (nutrition.css, home-polish.css) foram convertidas por `scripts/theme-codemod.py`. Casca nova (`styles/ev-nutrition.css`, abas `ev-seg`).

@@ -160,6 +160,8 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
 - Fonte: `routine_blocks` (um bloco = horário + dias ou data única) e `routine_block_logs` (uma linha por bloco/dia, status `done|skipped|undone`, idempotente por `last_op_id`). Atividades/Rotinas antigas são só histórico.
 - Toda conclusão passa por `complete_routine_block_atomic` (XP, teto do dia, dia perfeito) e depois por `recordValidDailyAction(..., 'routine_completed')` com o horário da conclusão. Os números de XP vivem em `shared/economy/xp-rules.ts` e no SQL; o teste `routine-blocks-sql.test.ts` exige paridade. Mudar valores = migration nova + constantes.
 - Só tarefas contam para progresso e XP; blocos "só aviso" nunca rendem XP.
+- XP da rotina é **por dia** (desde 2026-11-14): pago uma vez, quando todas as tarefas daquele dia estão feitas, e registrado em `routine_day_bonuses`. Desmarcar não tira o XP; marcar de novo não paga outra vez. O cliente comemora uma vez por dia (`awarded_days` + localStorage), nunca a cada ✓.
+- A importação de atividades antigas depende do índice único completo `idx_routine_blocks_user_legacy_ref` (o upsert não usa índice parcial). Ela nunca pode derrubar a listagem de blocos.
 - Escritas do cliente vão pela fila `offline/outbox.ts` (PUT de bloco por id gerado no aparelho, DELETE idempotente, POST de log com `op_id`). Não chamar a API de rotina direto da tela.
 - Avisos dos blocos: ids `block:<id>:start|end|follow` (tarefa, ação Concluir) e `block-notice:<id>:...` (aviso). Derivados na hora (`deriveRoutineBlockReminders`), nunca salvos em preferências. Horários que passam da meia-noite não geram aviso.
 - Android: alarme exato só com `checkExactNotificationSetting` autorizado (`isExactNotification` por notificação); sem isso o plugin abriria os ajustes sozinho a cada sincronização.
@@ -170,7 +172,12 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
 - Sessão: só resposta 401 encerra o login. Falha de rede ou 5xx mantém o token. `evolyn:last-user-id` diz de quem é o cache antes de `/users/me` responder; logout apaga o cache da conta.
 - Estado da rede: `offline/network-status.ts` (resultado real das requisições + eventos do navegador). Não usar `navigator.onLine` direto.
 - Service worker: guarda o app no install (lista injetada por `scripts/build-sw.mjs`), sem `skipWaiting` automático — o build novo assume quando o app fecha ou no "Atualizar". `/api` e `/version.json` nunca passam pelo cache do SW. Mídia entra no cache no primeiro uso.
-- Gravações offline: só a Rotina usa a fila por enquanto; outras áreas sem rede mostram erro até entrarem nela.
+- Gravações offline: Rotina e refeições usam a fila; outras áreas sem rede mostram erro até entrarem nela.
+- Voo de Folhas até a barra superior: o saldo fica segurado durante o voo e é solto no pouso por `WALLET_CHANGED` ou, se ninguém emitir, pelo próprio `useWalletLandingTweens`.
+
+## QA local
+
+- `scripts/start-local-qa.ps1` sobe Supabase local + API + app. A API de QA precisa de porta livre (o script recusa porta ocupada; use `-ApiPort`). Um `npm run dev` comum lê `server/.env`, que aponta para **produção**: nunca rode capturas ou contas de teste contra ele.
 
 ## Economia anterior (até a 0.8)
 
