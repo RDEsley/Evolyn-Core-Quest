@@ -1,4 +1,4 @@
-import { ACHIEVEMENT_BY_ID, ACHIEVEMENTS } from '../data/achievements.js';
+import { ACHIEVEMENT_BY_ID } from '../data/achievements.js';
 import {
   COSMETIC_BY_ID,
   COSMETICS,
@@ -375,9 +375,10 @@ export async function equipShopItem(userId: string, kind: CosmeticKind, itemId: 
 }
 
 /**
- * Desbloqueia cosméticos, exercícios e conquistas. Não salva — quem chama decide quando dar `user.save()`.
+ * Desbloqueia cosméticos e exercícios. Não salva — quem chama decide quando dar `user.save()`.
  * Usado exclusivamente pela promoção a ADM; nunca passa pelo fluxo público
- * de códigos-presente.
+ * de códigos-presente. Conquistas não entram: o ADM vê o próprio progresso real
+ * e não infla o "% dos jogadores" de cada conquista.
  */
 export function unlockEverythingForUser(user: UserMutable): {
   cosmeticCount: number;
@@ -391,12 +392,6 @@ export function unlockEverythingForUser(user: UserMutable): {
   user.dados_salvos = mergeUserDadosSalvos(resolveUserDadosSalvos(user.dados_salvos), {
     exercicios_desbloqueados: todosExercicios,
   });
-
-  // Sem isso, a própria página de Conquistas mostrava "0/N desbloqueadas"
-  // pro ADM mesmo com todos os cosméticos de recompensa já liberados — as
-  // duas listas são independentes (uma não implica a outra).
-  const todasConquistas = ACHIEVEMENTS.map((a) => a.id);
-  user.gamificacao.conquistas = [...new Set([...user.gamificacao.conquistas, ...todasConquistas])];
 
   return {
     cosmeticCount: todosCosmeticos.length,

@@ -46,7 +46,7 @@ export const ONBOARDING_TUTORIAL_SLIDES: readonly TutorialSlide[] = [
   },
   {
     icon: UserRound,
-    tone: 'social',
+    tone: 'lilas',
     broto: 'party',
     title: 'Seu perfil e amigos',
     body: 'No Perfil ficam sua evolução e suas conquistas. Adicione amigos pela #tag e acompanhem a semana juntos.',

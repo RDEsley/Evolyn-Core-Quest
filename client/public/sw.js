@@ -103,6 +103,7 @@ self.addEventListener('push', (event) => {
       waterAmountMl: Number.isFinite(Number(incoming.data?.waterAmountMl))
         ? Number(incoming.data.waterAmountMl)
         : undefined,
+      actionToken: typeof incoming.data?.actionToken === 'string' ? incoming.data.actionToken : '',
     },
   };
 
@@ -126,11 +127,48 @@ self.addEventListener('push', (event) => {
   );
 });
 
+/** Conclui a tarefa da rotina direto do aviso. Devolve false se precisar abrir o app. */
+async function completeFromNotification(data) {
+  try {
+    const response = await fetch('/api/routine/notification-done', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token: data.actionToken }),
+    });
+    if (!response.ok) return false;
+    const result = await response.json().catch(() => ({}));
+    const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const client of clients) client.postMessage({ type: 'evolyn:routine-changed' });
+    await self.registration.showNotification(result.day_complete ? 'Rotina do dia completa!' : 'Feito!', {
+      body: result.day_complete && result.xp ? `+${result.xp} XP no Evolyn.` : 'Marcado na sua rotina.',
+      tag: `${data.reminderId || 'evolyn'}:done`,
+      icon: '/media/notifications/icons/evolyn-192.png',
+      badge: '/media/notifications/icons/evolyn-96.png',
+      silent: true,
+      data: { source: 'evolyn', url: '/rotina' },
+    });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const targetUrl = event.notification.data?.url || '/';
   const action = event.action;
   const data = event.notification.data || {};
+  if (action === 'complete' && data.actionToken) {
+    // Sem abrir o app; se falhar (sem rede, token vencido), cai no caminho antigo e abre a Rotina.
+    event.waitUntil(
+      completeFromNotification(data).then((ok) => (ok ? undefined : openTarget(targetUrl, action, data))),
+    );
+    return;
+  }
+  event.waitUntil(openTarget(targetUrl, action, data));
+});
+
+function openTarget(targetUrl, action, data) {
   const target = new URL(targetUrl, self.location.origin);
   if (action === 'complete' || action === 'water') {
     target.searchParams.set('notification_action', action);
@@ -138,16 +176,14 @@ self.addEventListener('notificationclick', (event) => {
     if (data.occurrenceKey) target.searchParams.set('occurrence_key', data.occurrenceKey);
     if (data.waterAmountMl) target.searchParams.set('amount_ml', String(data.waterAmountMl));
   }
-  event.waitUntil(
-    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
-      for (const client of clients) {
-        if ('focus' in client) {
-          client.navigate(target.toString());
-          return client.focus();
-        }
+  return self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
+    for (const client of clients) {
+      if ('focus' in client) {
+        client.navigate(target.toString());
+        return client.focus();
       }
-      if (self.clients.openWindow) return self.clients.openWindow(target.toString());
-      return undefined;
-    }),
-  );
-});
+    }
+    if (self.clients.openWindow) return self.clients.openWindow(target.toString());
+    return undefined;
+  });
+}

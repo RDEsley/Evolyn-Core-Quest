@@ -41,8 +41,8 @@ O projeto combina uma interface colorida, inspirada em jogos, com ferramentas pr
 ### 🗓️ Rotina e avisos
 
 - Blocos semanais com horário, duração e dias (ou data única)
-- Visões Agenda, Semana e Quadro
-- Avisos na hora exata, antes do bloco ou no fim, e concluir pela notificação
+- Visões Agenda, Semana e Quadro (arraste para "Feito" para concluir)
+- Avisos na hora exata, antes do bloco ou no fim, e concluir pela notificação sem abrir o app
 - Modo foco com cronômetro do bloco
 - Modelos prontos no primeiro acesso (trabalho, estudante, home office)
 
@@ -52,6 +52,7 @@ O projeto combina uma interface colorida, inspirada em jogos, com ferramentas pr
 - Criação e salvamento de treinos personalizados e biblioteca de exercícios
 - Player guiado sem rolagem, por tempo ou repetições
 - Recuperação de sessão interrompida, histórico e recordes
+- Treino concluído sem internet fica guardado e conta quando a conexão volta
 
 ### 🥗 Alimentação
 
@@ -61,14 +62,14 @@ O projeto combina uma interface colorida, inspirada em jogos, com ferramentas pr
 ### 🎮 Progressão
 
 - XP e nível (até o 100); a rotina rende XP uma vez por dia, quando todas as tarefas do dia estão feitas
-- Sequência de semanas com meta de dias ativos e Folga para semanas difíceis
+- Sequência de semanas com meta de dias ativos, selo da semana (bronze, prata e ouro) e Folga para semanas difíceis
 - Colheita diária de Folhas, metas do dia com presentes e missões automáticas
 - Conquistas, molduras, títulos e efeitos
 
 ### 👥 Amigos
 
 - Busca por nome ou #tag, pedidos e convite por link ou QR
-- Amigos ordenados pelas semanas seguidas, perfis públicos e "Incentivar 👏"
+- Ranking da semana entre amigos (dias ativos), perfis públicos e "Incentivar 👏"
 
 ---
 
@@ -279,10 +280,7 @@ Produção:
 O Evolyn está em desenvolvimento ativo. Entre os focos atuais estão:
 
 - Google Agenda a partir dos blocos da rotina;
-- concluir um bloco pela notificação sem abrir o app (PWA);
-- selo da semana e ranking semanal entre amigos;
-- arrastar blocos no Quadro e "Copiar dia para…";
-- treino concluído sem internet pela fila offline;
+- "Copiar dia para…" na rotina;
 - melhoria contínua da experiência mobile e dos apps nativos.
 
 ---

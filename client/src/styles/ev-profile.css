@@ -143,6 +143,7 @@
 }
 .spark1__days li.is-on i { background: var(--ev-treino); box-shadow: 0 2px 0 var(--ev-treino-edge); color: var(--ev-treino-ink); }
 .spark1__days li.is-today i { outline: 2px solid var(--ev-ink); outline-offset: 2px; }
+.spark1__days li.is-future i { opacity: 0.45; }
 
 .records1 { display: flex; flex-direction: column; gap: 0.45rem; }
 .records1__head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
@@ -195,7 +196,7 @@
 }
 .friends1__search input { flex: 1 1 auto; min-width: 0; height: 2.9rem; border: 0; background: none; color: var(--ev-ink); font: 700 0.98rem var(--ev-font-body); outline: none; }
 .friends1__search input::placeholder { color: var(--ev-ink-3); }
-.friends1__search:focus-within { outline: 3px solid color-mix(in srgb, var(--ev-social) 60%, transparent); outline-offset: 1px; }
+.friends1__search:focus-within { outline: 3px solid color-mix(in srgb, var(--ev-lilas) 60%, transparent); outline-offset: 1px; }
 .friends1__search button { display: inline-grid; place-items: center; width: 2.5rem; height: 2.5rem; border: 0; border-radius: 50%; background: none; color: var(--ev-ink-2); cursor: pointer; }
 
 .friends1__card { display: flex; flex-direction: column; gap: 0.5rem; }
@@ -203,7 +204,9 @@
 .friends1__hint { margin: 0; color: var(--ev-ink-3); font-size: 0.82rem; font-weight: 600; }
 .friends1__list { display: flex; flex-direction: column; gap: 0.15rem; margin: 0; padding: 0; list-style: none; }
 .friends1__row { display: flex; align-items: center; gap: 0.5rem; min-height: 3.4rem; }
-.friends1__row.is-me .friends1__name strong { color: var(--ev-social-tint); }
+.friends1__week { flex: none; padding: 0.2rem 0.5rem; border-radius: var(--ev-radius-pill); background: color-mix(in srgb, var(--ev-treino) 22%, var(--ev-bg-deep)); color: var(--ev-treino-tint); font: 700 0.78rem var(--ev-font-display); }
+.friends1__week b { color: var(--ev-ink); font-size: 0.92rem; }
+.friends1__row.is-me .friends1__name strong { color: var(--ev-lilas-tint); }
 .friends1__rank { flex: none; width: 1.4rem; color: var(--ev-ink-3); font: 800 0.9rem var(--ev-font-display); text-align: center; }
 .friends1__who { display: flex; flex: 1 1 auto; align-items: center; gap: 0.6rem; min-width: 0; padding: 0.2rem 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
 .friends1__name { display: flex; flex-direction: column; min-width: 0; }
@@ -220,9 +223,9 @@
   padding: 0 0.8rem;
   border: 0;
   border-radius: var(--ev-radius-pill);
-  background: var(--ev-social);
-  box-shadow: 0 3px 0 var(--ev-social-edge);
-  color: var(--ev-social-ink);
+  background: var(--ev-lilas);
+  box-shadow: 0 3px 0 var(--ev-lilas-edge);
+  color: var(--ev-lilas-ink);
   font: 800 0.82rem var(--ev-font-display);
   cursor: pointer;
 }
@@ -249,7 +252,7 @@
   font: 800 0.9rem var(--ev-font-display);
   cursor: pointer;
 }
-.friends1__share { --btn-bg: #fff; --btn-ink: var(--ev-social-edge); --btn-edge: color-mix(in srgb, var(--ev-social-edge) 70%, black); }
+.friends1__share { --btn-bg: #fff; --btn-ink: var(--ev-lilas-ink); --btn-edge: color-mix(in srgb, var(--ev-lilas-edge) 70%, black); }
 
 /* Cartões de conquista (componente antigo) no tema */
 .profile1 .game-achievement {
@@ -289,8 +292,8 @@
   border: 0;
   border-radius: var(--ev-radius-pill);
   background: #fff;
-  box-shadow: 0 3px 0 color-mix(in srgb, var(--ev-social-edge) 70%, black);
-  color: var(--ev-social-edge);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--ev-lilas-edge) 70%, black);
+  color: var(--ev-lilas-ink);
   font: 800 0.92rem var(--ev-font-display);
   cursor: pointer;
 }

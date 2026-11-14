@@ -146,7 +146,7 @@ export function PublicProfilePage() {
         </div>
       </header>
 
-      <Card as="section" variant="solid" tone="social" art="aurora" className="profile1__hero" aria-label={`Perfil de ${profile.nome}`}>
+      <Card as="section" variant="solid" tone="lilas" art="aurora" className="profile1__hero" aria-label={`Perfil de ${profile.nome}`}>
         <div className="profile1__identity">
           <span className="profile1__avatar">
             <UserAvatar

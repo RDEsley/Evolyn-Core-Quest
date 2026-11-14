@@ -384,8 +384,12 @@ export async function syncUserGamification(userId: string): Promise<UserMutable 
       distinctRecipeIds: 0,
     })),
   ]);
+  // ADM já recebeu todas as conquistas de graça no passado: recalcula do zero para
+  // mostrar o progresso real e não inflar o "% dos jogadores".
+  const baseUser =
+    user.role === 'admin' ? { ...user, gamificacao: { ...user.gamificacao, conquistas: [] } } : user;
   user.gamificacao.conquistas = evaluateAchievementsFromHistories(
-    user,
+    baseUser as typeof user,
     histories,
     atividadesLegado + blocosConcluidos,
     nutritionStats,

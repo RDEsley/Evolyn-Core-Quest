@@ -59,12 +59,14 @@ export interface WebPushNotificationPayload {
   tag: string;
   icon: string;
   badge: string;
-  data?: {
+  data: {
     url?: string;
     reminderId?: string;
     occurrenceKey?: string;
     actionKind?: string;
     waterAmountMl?: number;
+    /** Token de uso único para concluir a tarefa da rotina pela notificação (PWA). */
+    actionToken?: string;
   };
   actions?: Array<{ action: string; title: string }>;
 }

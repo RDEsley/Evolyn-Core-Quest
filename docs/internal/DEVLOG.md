@@ -4,6 +4,14 @@ Memória curta de desenvolvimento para continuidade entre agentes e sessões.
 
 O Git continua sendo a fonte de verdade do histórico detalhado.
 
+## 2026-11-14 — Recomendações da vistoria
+
+- Início: o cartão "Agora/A seguir" prioriza tarefas; um aviso em andamento aparece como pílula ("Agora: Trabalho até 17:00"). Selo da semana (bronze/prata/ouro, `shared/streak/week-seal.ts`) no cartão "Sua semana".
+- Rotina: Quadro com arrastar (dnd-kit; segurar ~0,2 s no toque) — soltar em "Feito" conclui, de volta em "A fazer" desfaz. "Concluir" da notificação do PWA conclui sem abrir o app (token de ação, ver NOTES). Bloco de dia anterior conta como dia ativo no próprio dia.
+- Treino concluído sem internet vai para a fila (`workout.complete`) e a vitória avisa que o XP chega ao reconectar.
+- Amigos: ranking da semana por dias ativos (`dias_semana` em `/social/friends`). Perfil em lilás. Resumo do Perfil mostra "Esta semana" (seg–dom, dia de São Paulo — antes usava o dia UTC do treino).
+- Alimentação: refeições fora do plano aparecem como "Opcional". ADM passa a ter conquistas reais. Convite de doação do Início no tema (antes ficava branco).
+
 ## 2026-11-14 — Vistoria de detalhes (320/390/1280 px + axe)
 
 - `ProgressRing` girava também os ícones do centro (✓ das metas virava "›", talheres e o Broto do modo foco tortos): a rotação vale só para o `> svg` do anel.

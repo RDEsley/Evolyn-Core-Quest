@@ -341,7 +341,16 @@ workoutsRouter.post('/complete', async (req: AuthRequest, res) => {
       duracao_total_segundos,
       plano_dia_indice,
       completion_id,
+      concluido_em: concluidoEmRaw,
     } = req.body;
+
+    // Treino feito sem internet chega depois: aceita o horário do aparelho (até 7 dias, nunca no futuro).
+    const nowMs = Date.now();
+    const clientCompletedMs = typeof concluidoEmRaw === 'string' ? Date.parse(concluidoEmRaw) : Number.NaN;
+    const concluidoEm =
+      Number.isFinite(clientCompletedMs) && clientCompletedMs <= nowMs && clientCompletedMs >= nowMs - 7 * 24 * 60 * 60 * 1000
+        ? new Date(clientCompletedMs)
+        : new Date(nowMs);
 
     const completionId = typeof completion_id === 'string' ? completion_id.trim() : '';
     if (!treino_nome || !Array.isArray(exercicios) || exercicios.length === 0 || !completionId) {
@@ -481,7 +490,7 @@ workoutsRouter.post('/complete', async (req: AuthRequest, res) => {
       exercicios: resolvedExercises,
       duracao_total_segundos: duracao_total_segundos ?? exercicios.length * 45,
       musculos_estimulados: musculos,
-      concluido_em: new Date(),
+      concluido_em: concluidoEm,
       xp_ganho: 0,
       plano_dia_indice: planoDiaIndice,
       completion_id: completionId,

@@ -1,5 +1,6 @@
+import { createHash } from 'node:crypto';
 import { Router, type Response } from 'express';
-import { requireAuth, type AuthRequest } from '../middleware/auth.js';
+import { requireAuth, verifyRoutineActionToken, type AuthRequest } from '../middleware/auth.js';
 import {
   archiveRoutineBlock,
   listRoutineAwardedDays,
@@ -10,6 +11,38 @@ import {
 } from '../services/routine.js';
 
 export const routineRouter = Router();
+
+/** op_id estável por token: tocar duas vezes em "Concluir" não conta duas vezes. */
+function opIdFromToken(token: string): string {
+  const hex = createHash('sha256').update(token).digest('hex');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
+}
+
+/**
+ * "Concluir" na notificação do PWA: o service worker não tem a sessão, então usa o token
+ * de uso restrito que veio no próprio aviso (um bloco, um dia, 36 h).
+ */
+routineRouter.post('/notification-done', async (req, res) => {
+  const token = typeof req.body?.token === 'string' ? req.body.token : '';
+  let claims;
+  try {
+    claims = verifyRoutineActionToken(token);
+  } catch {
+    res.status(401).json({ error: 'Aviso expirado. Abra o app para concluir.' });
+    return;
+  }
+  try {
+    const result = await logRoutineBlock(claims.userId, claims.blockId, {
+      op_id: opIdFromToken(token),
+      day_key: claims.dayKey,
+      status: 'done',
+    });
+    res.json({ ok: true, day_complete: result.day_complete, xp: result.xp_ganho });
+  } catch (error) {
+    fail(res, 'POST /api/routine/notification-done', error);
+  }
+});
+
 routineRouter.use(requireAuth);
 
 function fail(res: Response, label: string, error: unknown) {

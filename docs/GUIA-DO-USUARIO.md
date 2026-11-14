@@ -37,6 +37,8 @@ O menu de baixo tem **Início, Rotina, Treino, Alimentação e Perfil**.
 - O aviso pode tocar na hora, alguns minutos antes, no fim e lembrar de novo se a tarefa não foi feita.
 - Na aba **Avisos** ficam os avisos da rotina e os fixos de treino e refeições.
 - Em **Modo foco**, um cronômetro acompanha o bloco e conclui sozinho ao terminar.
+- No **Quadro**, segure um cartão e arraste para **Feito** para concluir (ou de volta para **A fazer** para desfazer).
+- No aviso de uma tarefa, **Concluir** marca o bloco sem abrir o app.
 
 Sem internet, você continua criando, editando e concluindo blocos. Tudo é enviado quando a conexão volta.
 
@@ -49,6 +51,7 @@ Sem internet, você continua criando, editando e concluindo blocos. Tudo é envi
 - Na **Biblioteca**, escolha exercícios e adicione ao treino.
 - O Player mostra a demonstração, o cronômetro ou as repetições e o descanso, sem rolar a tela.
 - Sessões interrompidas podem ser retomadas.
+- Terminou sem internet? O treino fica guardado e conta, com o XP, quando a conexão voltar.
 
 O plano (intensidade, dias e descanso) é ajustado em **Configurações → Plano de Core**.
 
@@ -70,6 +73,7 @@ O plano (intensidade, dias e descanso) é ajustado em **Configurações → Plan
 - **Metas do dia:** rotina, treino e alimentação. Cada meta cumprida abre um presente.
 - **Missões:** diárias, semanais e mensais. Elas se completam e pagam sozinhas.
 - **Sequência:** a semana conta quando você fica ativo na quantidade de dias da sua meta (3 por padrão, ajustável em Configurações). Uma **Folga** protege uma semana difícil; dá para guardar até 2.
+- **Selo da semana:** bronze ao bater a meta, prata com 2 dias a mais e ouro com os 7 dias.
 - **Folhas:** use em molduras, títulos, efeitos e Folgas.
 
 Os detalhes estão em **Configurações → Como funciona**.
@@ -78,8 +82,8 @@ Os detalhes estão em **Configurações → Como funciona**.
 
 ## Perfil e amigos
 
-- **Resumo:** semanas seguidas, dias ativos, exercícios, tempo de treino, últimos 7 dias e recordes.
-- **Amigos:** busque pelo nome ou pela #tag, aceite pedidos e convide alguém. A lista mostra quem está há mais semanas seguidas.
+- **Resumo:** semanas seguidas, dias ativos, exercícios, tempo de treino, treinos desta semana (seg–dom) e recordes.
+- **Amigos:** busque pelo nome ou pela #tag, aceite pedidos e convide alguém. A lista é o ranking da semana: quem teve mais dias ativos de segunda até hoje.
 - **Conquistas:** todas as conquistas e quais você já tem.
 
 Toque na sua foto para trocar foto, nome, moldura, título e efeito.
