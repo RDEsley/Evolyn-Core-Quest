@@ -55,8 +55,7 @@
   overflow: hidden;
   border-width: 1.5px;
   border-style: solid;
-  transition:
-    transform 0.15s ease,
+  transition: transform 0.15s ease,
     box-shadow 0.15s ease;
 }
 
@@ -89,9 +88,8 @@
 /* Mesmo chrome de borda do card Nível & XP (glass-card cartoon). */
 .game-app .glass-card--treino {
   border-color: rgb(22 51 46 / 22%);
-  background: linear-gradient(145deg, rgb(255 255 255 / 98%), rgb(240 253 248 / 88%));
-  box-shadow:
-    0 4px 0 rgb(22 51 46 / 16%),
+  background: linear-gradient(145deg, color-mix(in srgb, var(--ev-surface-1) 98%, transparent), color-mix(in srgb, var(--ev-surface-1) 88%, transparent));
+  box-shadow: 0 4px 0 rgb(22 51 46 / 16%),
     0 12px 28px rgb(15 118 110 / 8%);
 }
 .game-app .glass-card--treino::after {
@@ -101,17 +99,15 @@
 .game-app .glass-card--treino.is-active,
 .game-app .glass-card--treino.is-selected {
   border-color: rgb(13 150 121 / 42%);
-  box-shadow:
-    0 4px 0 rgb(6 95 70 / 18%),
+  box-shadow: 0 4px 0 rgb(6 95 70 / 18%),
     0 12px 28px rgb(13 150 121 / 10%);
 }
 
 /* -- Rotina -------------------------------------------------------- */
 .game-app .glass-card--rotina {
   border-color: rgb(124 58 237 / 22%);
-  background: linear-gradient(145deg, rgb(255 255 255 / 96%), rgb(245 243 255 / 92%));
-  box-shadow:
-    var(--shadow-resting),
+  background: linear-gradient(145deg, color-mix(in srgb, var(--ev-surface-1) 96%, transparent), color-mix(in srgb, var(--ev-surface-2) 92%, transparent));
+  box-shadow: var(--shadow-resting),
     0 3px 0 rgb(124 58 237 / 10%);
 }
 .game-app .glass-card--rotina::after {
@@ -121,9 +117,8 @@
 /* -- Streak -------------------------------------------------------- */
 .game-app .glass-card--streak {
   border-color: rgb(245 158 11 / 28%);
-  background: linear-gradient(145deg, rgb(255 255 255 / 96%), rgb(254 243 199 / 88%));
-  box-shadow:
-    var(--shadow-resting),
+  background: linear-gradient(145deg, color-mix(in srgb, var(--ev-surface-1) 96%, transparent), color-mix(in srgb, color-mix(in srgb, rgb(254 243 199 / 88%) 12%, var(--ev-surface-1)) 88%, transparent));
+  box-shadow: var(--shadow-resting),
     0 3px 0 rgb(245 158 11 / 12%);
 }
 .game-app .glass-card--streak::after {
@@ -133,9 +128,8 @@
 /* -- XP ------------------------------------------------------------ */
 .game-app .glass-card--xp {
   border-color: rgb(6 182 212 / 24%);
-  background: linear-gradient(145deg, rgb(255 255 255 / 96%), rgb(207 250 254 / 88%));
-  box-shadow:
-    var(--shadow-resting),
+  background: linear-gradient(145deg, color-mix(in srgb, var(--ev-surface-1) 96%, transparent), color-mix(in srgb, color-mix(in srgb, rgb(207 250 254 / 88%) 12%, var(--ev-surface-1)) 88%, transparent));
+  box-shadow: var(--shadow-resting),
     0 3px 0 rgb(6 182 212 / 10%);
 }
 .game-app .glass-card--xp::after {
@@ -145,9 +139,8 @@
 /* -- Conquista ----------------------------------------------------- */
 .game-app .glass-card--conquista {
   border-color: rgb(217 119 6 / 24%);
-  background: linear-gradient(145deg, rgb(255 255 255 / 96%), rgb(254 249 195 / 88%));
-  box-shadow:
-    var(--shadow-resting),
+  background: linear-gradient(145deg, color-mix(in srgb, var(--ev-surface-1) 96%, transparent), color-mix(in srgb, color-mix(in srgb, rgb(254 249 195 / 88%) 12%, var(--ev-surface-1)) 88%, transparent));
+  box-shadow: var(--shadow-resting),
     0 3px 0 rgb(217 119 6 / 10%);
 }
 .game-app .glass-card--conquista::after {
@@ -160,9 +153,8 @@
 
 .game-app .game-stat--tone-treino {
   border-color: rgb(13 150 121 / 22%);
-  background: linear-gradient(145deg, #fff 0%, #ecfdf5 100%);
-  box-shadow:
-    var(--shadow-resting),
+  background: linear-gradient(145deg, var(--ev-surface-1) 0%, color-mix(in srgb, #ecfdf5 12%, var(--ev-surface-1)) 100%);
+  box-shadow: var(--shadow-resting),
     0 3px 0 rgb(13 150 121 / 10%);
 }
 .game-app .game-stat--tone-treino::after {
@@ -174,9 +166,8 @@
 
 .game-app .game-stat--tone-rotina {
   border-color: rgb(124 58 237 / 18%);
-  background: linear-gradient(145deg, #fff 0%, #f5f3ff 100%);
-  box-shadow:
-    var(--shadow-resting),
+  background: linear-gradient(145deg, var(--ev-surface-1) 0%, var(--ev-surface-2) 100%);
+  box-shadow: var(--shadow-resting),
     0 3px 0 rgb(124 58 237 / 8%);
 }
 .game-app .game-stat--tone-rotina::after {
@@ -189,9 +180,8 @@
 .game-app .game-stat--tone-streak {
   border: 2.5px solid rgb(22 51 46 / 22%);
   border-radius: 1.4rem;
-  background: linear-gradient(145deg, #fff 0%, #fef3c7 100%);
-  box-shadow:
-    0 4px 0 rgb(22 51 46 / 16%),
+  background: linear-gradient(145deg, var(--ev-surface-1) 0%, color-mix(in srgb, #fef3c7 12%, var(--ev-surface-1)) 100%);
+  box-shadow: 0 4px 0 rgb(22 51 46 / 16%),
     0 12px 28px rgb(15 118 110 / 8%);
 }
 .game-app .game-stat--tone-streak::after {
@@ -205,23 +195,22 @@
 .game-app .game-stat--streak-dormant {
   border: 2.5px solid rgb(22 51 46 / 22%);
   border-radius: 1.4rem;
-  background: linear-gradient(145deg, #fafaf9 0%, #f5f5f4 100%);
-  box-shadow:
-    0 4px 0 rgb(22 51 46 / 16%),
+  background: linear-gradient(145deg, var(--ev-surface-1) 0%, var(--ev-surface-2) 100%);
+  box-shadow: 0 4px 0 rgb(22 51 46 / 16%),
     0 12px 28px rgb(15 118 110 / 8%);
 }
 .game-app .game-stat--streak-dormant::after {
   background: transparent;
 }
 .game-app .game-stat--streak-dormant .game-stat__value {
-  color: #44403c;
+  color: var(--ev-ink);
 }
 .game-app .game-stat--streak-dormant .game-stat__title,
 .game-app .game-stat--streak-dormant .game-stat__hint {
-  color: #78716c;
+  color: var(--ev-ink-2);
 }
 .game-stat__flame--dormant {
-  color: #a8a29e !important;
+  color: var(--ev-ink-3) !important;
   filter: grayscale(1) saturate(0.2);
 }
 
@@ -231,11 +220,9 @@
   overflow: hidden;
   border: 2.5px solid rgb(22 51 46 / 22%);
   border-radius: 1.4rem;
-  background:
-    radial-gradient(circle at 18% 0%, rgb(251 191 36 / 22%), transparent 42%),
-    linear-gradient(145deg, #fffbeb 0%, #ffedd5 55%, #fff 100%);
-  box-shadow:
-    0 4px 0 rgb(22 51 46 / 16%),
+  background: radial-gradient(circle at 18% 0%, rgb(251 191 36 / 22%), transparent 42%),
+    linear-gradient(145deg, color-mix(in srgb, #fffbeb 12%, var(--ev-surface-1)) 0%, color-mix(in srgb, #ffedd5 12%, var(--ev-surface-1)) 55%, var(--ev-surface-1) 100%);
+  box-shadow: 0 4px 0 rgb(22 51 46 / 16%),
     0 12px 28px rgb(15 118 110 / 8%);
 }
 .game-app .game-stat--streak-lit::before {
@@ -280,9 +267,8 @@
 .game-app .game-stat--tone-xp {
   border: 2.5px solid rgb(22 51 46 / 22%);
   border-radius: 1.4rem;
-  background: linear-gradient(145deg, #fff 0%, #cffafe 100%);
-  box-shadow:
-    0 4px 0 rgb(22 51 46 / 16%),
+  background: linear-gradient(145deg, var(--ev-surface-1) 0%, color-mix(in srgb, #cffafe 12%, var(--ev-surface-1)) 100%);
+  box-shadow: 0 4px 0 rgb(22 51 46 / 16%),
     0 12px 28px rgb(15 118 110 / 8%);
 }
 .game-app .game-stat--tone-xp::after {
@@ -294,9 +280,8 @@
 
 .game-app .game-stat--tone-conquista {
   border-color: rgb(217 119 6 / 20%);
-  background: linear-gradient(145deg, #fff 0%, #fef9c3 100%);
-  box-shadow:
-    var(--shadow-resting),
+  background: linear-gradient(145deg, var(--ev-surface-1) 0%, color-mix(in srgb, #fef9c3 12%, var(--ev-surface-1)) 100%);
+  box-shadow: var(--shadow-resting),
     0 3px 0 rgb(217 119 6 / 8%);
 }
 .game-app .game-stat--tone-conquista::after {
@@ -309,16 +294,15 @@
 /* xp-deep: darker variant for Level tile */
 .game-app .game-stat--tone-xp-deep {
   border-color: rgb(6 182 212 / 26%);
-  background: linear-gradient(145deg, rgb(240 253 255) 0%, rgb(207 250 254 / 94%) 100%);
-  box-shadow:
-    var(--shadow-resting),
+  background: linear-gradient(145deg, var(--ev-surface-1) 0%, color-mix(in srgb, color-mix(in srgb, rgb(207 250 254 / 94%) 12%, var(--ev-surface-1)) 94%, transparent) 100%);
+  box-shadow: var(--shadow-resting),
     0 3px 0 rgb(6 182 212 / 12%);
 }
 .game-app .game-stat--tone-xp-deep::after {
   background: rgb(6 182 212 / 11%);
 }
 .game-app .game-stat--tone-xp-deep .game-stat__value {
-  color: #0e7490;
+  color: color-mix(in srgb, #0e7490 20%, white);
 }
 
 /* ------------------------------------------------------------------ */
@@ -337,7 +321,7 @@
 }
 
 .game-progress-dot--todo {
-  background: #d1ddd9 !important;
+  background: var(--ev-surface-2) !important;
 }
 
 @keyframes progress-dot-pulse {
@@ -402,8 +386,7 @@
   color: var(--evolyn-text);
   box-shadow: var(--shadow-resting);
   cursor: pointer;
-  transition:
-    transform 0.12s ease,
+  transition: transform 0.12s ease,
     box-shadow 0.12s ease;
 }
 
@@ -430,9 +413,8 @@
   margin-inline: auto;
   border: 2.5px solid #16332e;
   border-radius: 1.55rem 1.35rem 1.7rem 1.45rem;
-  background: linear-gradient(180deg, #ffffff 0%, #eefaf6 100%);
-  box-shadow:
-    0 5px 0 #16332e,
+  background: linear-gradient(180deg, var(--ev-surface-1) 0%, var(--ev-surface-2) 100%);
+  box-shadow: 0 5px 0 #16332e,
     0 -10px 28px rgb(15 118 110 / 10%);
 }
 
@@ -469,13 +451,11 @@
   height: 2.35rem;
   margin-left: -1.275rem;
   border-radius: 58% 42% 55% 45% / 48% 55% 45% 52%;
-  background:
-    radial-gradient(circle at 30% 25%, rgb(167 243 208 / 95%), transparent 55%),
+  background: radial-gradient(circle at 30% 25%, color-mix(in srgb, color-mix(in srgb, rgb(167 243 208 / 95%) 12%, var(--ev-surface-1)) 95%, transparent), transparent 55%),
     linear-gradient(165deg, #34d399 0%, #059669 58%, #047857 100%);
   border: 2.5px solid #16332e;
-  box-shadow:
-    0 3px 0 #16332e,
-    inset 0 1px 0 rgb(255 255 255 / 35%);
+  box-shadow: 0 3px 0 #16332e,
+    inset 0 1px 0 rgb(255 255 255 / 8%);
   z-index: 0;
 }
 
@@ -486,7 +466,7 @@
   place-items: center;
   width: 2.55rem;
   height: 2.1rem;
-  color: #66736f;
+  color: var(--ev-ink-2);
 }
 
 .game-bottom-nav__item--active .game-bottom-nav__icon-wrap {
@@ -520,11 +500,10 @@
   inset: 0.15rem 0.35rem;
   overflow: hidden;
   border-radius: 1rem 1.2rem 0.9rem 1.15rem;
-  background: linear-gradient(135deg, #ecfdf5 0%, #bbf7d0 55%, #6ee7b7 100%);
+  background: linear-gradient(135deg, color-mix(in srgb, #ecfdf5 12%, var(--ev-surface-1)) 0%, color-mix(in srgb, #bbf7d0 12%, var(--ev-surface-1)) 55%, #6ee7b7 100%);
   border: 1px solid rgb(6 95 70 / 24%);
-  box-shadow:
-    0 2px 6px rgb(6 95 70 / 16%),
-    inset 0 1px 0 rgb(255 255 255 / 55%);
+  box-shadow: 0 2px 6px rgb(6 95 70 / 16%),
+    inset 0 1px 0 rgb(255 255 255 / 8%);
   z-index: 0;
 }
 
@@ -543,7 +522,7 @@
 }
 
 .game-nav-item--active {
-  color: #065f46;
+  color: color-mix(in srgb, #065f46 20%, white);
   background: transparent;
   border-color: transparent;
   box-shadow: none;
@@ -574,12 +553,12 @@
 }
 
 .game-nav-item--system {
-  color: #78716c;
+  color: var(--ev-ink-2);
   font-weight: 700;
 }
 
 .game-nav-item--system:hover {
-  color: var(--game-ink);
+  color: var(--ev-ink);
 }
 
 /* ------------------------------------------------------------------ */
@@ -747,7 +726,7 @@
 .game-app .app-surface {
   border: var(--border-card);
   border-radius: var(--radius-card);
-  background: var(--evolyn-surface, #fff);
+  background: var(--evolyn-surface, var(--ev-surface-1));
   box-shadow: var(--shadow-resting);
 }
 
@@ -757,44 +736,38 @@
 
 .game-app .glass-card--treino {
   border-color: rgb(22 51 46 / 22%);
-  box-shadow:
-    0 4px 0 rgb(22 51 46 / 16%),
+  box-shadow: 0 4px 0 rgb(22 51 46 / 16%),
     0 12px 28px rgb(15 118 110 / 8%);
 }
 .game-app .glass-card--treino.is-active,
 .game-app .glass-card--treino.is-selected,
 .game-app .glass-card--treino:focus-within {
   border-color: rgb(6 95 70 / 42%);
-  box-shadow:
-    0 4px 0 rgb(6 95 70 / 18%),
+  box-shadow: 0 4px 0 rgb(6 95 70 / 18%),
     0 12px 28px rgb(13 150 121 / 10%);
 }
 
 .game-app .glass-card--rotina {
   border-color: rgb(76 29 149 / 42%);
-  box-shadow:
-    0 4px 0 rgb(76 29 149 / 22%),
+  box-shadow: 0 4px 0 rgb(76 29 149 / 22%),
     0 12px 28px rgb(124 58 237 / 10%);
 }
 
 .game-app .glass-card--streak {
   border-color: rgb(146 64 14 / 42%);
-  box-shadow:
-    0 4px 0 rgb(146 64 14 / 22%),
+  box-shadow: 0 4px 0 rgb(146 64 14 / 22%),
     0 12px 28px rgb(245 158 11 / 12%);
 }
 
 .game-app .glass-card--xp {
   border-color: rgb(21 94 117 / 45%);
-  box-shadow:
-    0 4px 0 rgb(21 94 117 / 22%),
+  box-shadow: 0 4px 0 rgb(21 94 117 / 22%),
     0 12px 28px rgb(6 182 212 / 12%);
 }
 
 .game-app .glass-card--conquista {
   border-color: rgb(120 53 15 / 42%);
-  box-shadow:
-    0 4px 0 rgb(120 53 15 / 22%),
+  box-shadow: 0 4px 0 rgb(120 53 15 / 22%),
     0 12px 28px rgb(217 119 6 / 12%);
 }
 
@@ -807,8 +780,8 @@
   min-height: 2.75rem;
   border: 1px solid var(--evolyn-line, rgb(15 23 42 / 9%));
   border-radius: 0.75rem;
-  color: var(--evolyn-muted, #61706c);
-  background: rgb(255 255 255 / 88%);
+  color: var(--evolyn-muted, var(--ev-ink-2));
+  background: color-mix(in srgb, var(--ev-surface-1) 88%, transparent);
   box-shadow: none;
   font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
   font-size: 0.875rem;
@@ -819,7 +792,7 @@
 @media (hover: hover) and (pointer: fine) {
   .game-app .game-tab:hover:not(.game-tab--active) {
     border-color: rgb(8 124 102 / 28%);
-    background: #f4faf8;
+    background: var(--ev-surface-1);
   }
 }
 
@@ -843,9 +816,9 @@
 
 .game-app .game-tab:disabled,
 .game-app .game-tab[aria-disabled='true'] {
-  color: #8b9692;
+  color: var(--ev-ink-2);
   border-color: rgb(15 23 42 / 8%);
-  background: #f3f5f4;
+  background: var(--ev-surface-2);
   box-shadow: none;
   cursor: not-allowed;
 }
@@ -859,8 +832,8 @@
   padding: 0 0.28rem;
   border-radius: 999px;
   border: 1px solid rgb(15 23 42 / 12%);
-  background: #fef3c7;
-  color: #713f12;
+  background: color-mix(in srgb, #fef3c7 12%, var(--ev-surface-1));
+  color: color-mix(in srgb, #713f12 20%, white);
   font-size: 0.75rem;
   font-weight: 900;
   line-height: 1;
@@ -870,7 +843,7 @@
 .game-app .activity-quick-card {
   border: 2.5px solid rgb(22 51 46 / 28%);
   border-radius: 1.25rem;
-  background: linear-gradient(145deg, #fff, #f4fbf8);
+  background: linear-gradient(145deg, var(--ev-surface-1), var(--ev-surface-1));
   box-shadow: 0 3px 0 rgb(22 51 46 / 14%);
 }
 

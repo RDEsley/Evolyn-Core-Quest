@@ -49,8 +49,8 @@
   justify-content: center;
   width: 2.75rem;
   height: 2.75rem;
-  color: color-mix(in srgb, #0f766e 45%, white);
-  background: linear-gradient(160deg, color-mix(in srgb, #ccfbf1 16%, var(--ev-surface-1)), color-mix(in srgb, #99f6e4 16%, var(--ev-surface-1)));
+  color: color-mix(in srgb, #0f766e 20%, white);
+  background: linear-gradient(160deg, color-mix(in srgb, #ccfbf1 12%, var(--ev-surface-1)), color-mix(in srgb, #99f6e4 12%, var(--ev-surface-1)));
   border: 2px solid #0f766e;
   border-radius: 0.9rem;
   box-shadow: 2px 2px 0 rgba(15, 118, 110, 0.18);
@@ -112,12 +112,12 @@
 
 .onb-option--recommended:not(.onb-option--selected) {
   border-color: color-mix(in srgb, #fde68a 40%, transparent);
-  background: color-mix(in srgb, #fffbeb 16%, var(--ev-surface-1));
+  background: color-mix(in srgb, #fffbeb 12%, var(--ev-surface-1));
 }
 
 .onb-option--selected {
   border-color: #10b981;
-  background: color-mix(in srgb, #ecfdf5 16%, var(--ev-surface-1));
+  background: color-mix(in srgb, #ecfdf5 12%, var(--ev-surface-1));
   box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.12);
 }
 
@@ -153,8 +153,8 @@
 }
 
 .onb-option--selected .onb-option__icon {
-  color: color-mix(in srgb, #047857 45%, white);
-  background: color-mix(in srgb, #d1fae5 16%, var(--ev-surface-1));
+  color: color-mix(in srgb, #047857 20%, white);
+  background: color-mix(in srgb, #d1fae5 12%, var(--ev-surface-1));
 }
 
 .onb-option__icon img {
@@ -201,8 +201,8 @@
   font-weight: 800;
   letter-spacing: 0.03em;
   text-transform: uppercase;
-  color: color-mix(in srgb, #92400e 45%, white);
-  background: color-mix(in srgb, #fde68a 16%, var(--ev-surface-1));
+  color: color-mix(in srgb, #92400e 20%, white);
+  background: color-mix(in srgb, #fde68a 12%, var(--ev-surface-1));
   border-radius: 999px;
 }
 
@@ -243,8 +243,8 @@
 }
 
 .onb-chip--selected {
-  color: color-mix(in srgb, #047857 45%, white);
-  background: color-mix(in srgb, #ecfdf5 16%, var(--ev-surface-1));
+  color: color-mix(in srgb, #047857 20%, white);
+  background: color-mix(in srgb, #ecfdf5 12%, var(--ev-surface-1));
   border-color: #10b981;
 }
 
@@ -318,7 +318,7 @@
 }
 
 .onb-weapon-card--selected {
-  background: color-mix(in srgb, #ecfdf5 16%, var(--ev-surface-1));
+  background: color-mix(in srgb, #ecfdf5 12%, var(--ev-surface-1));
   border-color: #10b981;
   box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.12);
 }
@@ -424,8 +424,8 @@
   padding: 0.3rem 0.7rem;
   font-size: 0.65rem;
   font-weight: 800;
-  color: color-mix(in srgb, #047857 45%, white);
-  background: color-mix(in srgb, #d1fae5 16%, var(--ev-surface-1));
+  color: color-mix(in srgb, #047857 20%, white);
+  background: color-mix(in srgb, #d1fae5 12%, var(--ev-surface-1));
   border-radius: 999px;
 }
 
@@ -471,8 +471,8 @@
   height: 5.5rem;
   align-items: center;
   justify-content: center;
-  color: color-mix(in srgb, #b45309 45%, white);
-  background: linear-gradient(160deg, color-mix(in srgb, #fef9c3 16%, var(--ev-surface-1)), color-mix(in srgb, #fde047 16%, var(--ev-surface-1)) 55%, #f59e0b);
+  color: color-mix(in srgb, #b45309 20%, white);
+  background: linear-gradient(160deg, color-mix(in srgb, #fef9c3 12%, var(--ev-surface-1)), color-mix(in srgb, #fde047 12%, var(--ev-surface-1)) 55%, #f59e0b);
   border: 3px solid #92400e;
   border-radius: 999px;
   box-shadow: 3px 3px 0 rgba(146, 64, 14, 0.25);
@@ -520,13 +520,13 @@
 }
 
 .onb-welcome-list__icon--xp {
-  color: color-mix(in srgb, #0f766e 45%, white);
-  background: color-mix(in srgb, #ccfbf1 16%, var(--ev-surface-1));
+  color: color-mix(in srgb, #0f766e 20%, white);
+  background: color-mix(in srgb, #ccfbf1 12%, var(--ev-surface-1));
 }
 
 .onb-welcome-list__icon--streak {
-  color: color-mix(in srgb, #c2410c 45%, white);
-  background: color-mix(in srgb, #ffedd5 16%, var(--ev-surface-1));
+  color: color-mix(in srgb, #c2410c 20%, white);
+  background: color-mix(in srgb, #ffedd5 12%, var(--ev-surface-1));
 }
 
 /* Modal "Ajustar plano de treino" (Configurações) — precisa rolar por
@@ -582,7 +582,7 @@
   display: grid;
   place-items: center;
   padding: max(24px, env(safe-area-inset-top)) 18px max(24px, env(safe-area-inset-bottom));
-  background: radial-gradient(circle at 50% 0%, color-mix(in srgb, #d8fff3 16%, var(--ev-surface-1)) 0, var(--ev-surface-1) 44%, var(--ev-surface-2) 100%);
+  background: radial-gradient(circle at 50% 0%, color-mix(in srgb, #d8fff3 12%, var(--ev-surface-1)) 0, var(--ev-surface-1) 44%, var(--ev-surface-2) 100%);
 }
 .onb-v2-card {
   width: min(100%, 440px);
@@ -596,7 +596,7 @@
 .onb-v2-copy h1 {
   margin: 8px 0;
   font: 800 clamp(1.8rem, 8vw, 2.5rem)/1.05 var(--font-sans, sans-serif);
-  color: color-mix(in srgb, #142c27 45%, white);
+  color: color-mix(in srgb, #142c27 20%, white);
 }
 .onb-v2-copy p {
   color: var(--ev-ink-2);
@@ -604,7 +604,7 @@
   line-height: 1.55;
 }
 .onb-v2-eyebrow {
-  color: color-mix(in srgb, #087c66 45%, white);
+  color: color-mix(in srgb, #087c66 20%, white);
   font-size: 0.75rem;
   font-weight: 800;
   letter-spacing: 0.08em;
@@ -632,15 +632,15 @@
   min-width: 36px;
   height: 36px;
   border-radius: 12px;
-  color: color-mix(in srgb, #087c66 45%, white);
-  background: color-mix(in srgb, #e5faf3 16%, var(--ev-surface-1));
+  color: color-mix(in srgb, #087c66 20%, white);
+  background: color-mix(in srgb, #e5faf3 12%, var(--ev-surface-1));
 }
 .onb-v2-feature strong,
 .onb-v2-feature small {
   display: block;
 }
 .onb-v2-feature strong {
-  color: color-mix(in srgb, #1b352f 45%, white);
+  color: color-mix(in srgb, #1b352f 20%, white);
   font-size: 0.82rem;
 }
 .onb-v2-feature small {
@@ -655,7 +655,7 @@
 }
 .onb-v2-terms {
   min-height: 44px;
-  color: color-mix(in srgb, #52716a 45%, white);
+  color: color-mix(in srgb, #52716a 20%, white);
   font-size: 0.8rem;
   text-decoration: underline;
   text-underline-offset: 3px;
@@ -683,12 +683,12 @@
   padding: 22px 22px 14px;
 }
 .ab-plan-wizard__header small {
-  color: color-mix(in srgb, #087c66 45%, white);
+  color: color-mix(in srgb, #087c66 20%, white);
   font-weight: 800;
 }
 .ab-plan-wizard__header h2 {
   margin-top: 4px;
-  color: color-mix(in srgb, #17332c 45%, white);
+  color: color-mix(in srgb, #17332c 20%, white);
   font-size: 1.35rem;
   font-weight: 850;
   line-height: 1.15;
@@ -760,13 +760,13 @@
   padding: 0.85rem;
   border: 1px solid rgba(72, 102, 93, 0.16);
   border-radius: 1.2rem;
-  color: color-mix(in srgb, #537068 45%, white);
+  color: color-mix(in srgb, #537068 20%, white);
   background: var(--ev-surface-1);
   box-shadow: 0 5px 18px rgba(23, 51, 44, 0.04);
 }
 
 .ab-plan-rest-options button > strong {
-  color: color-mix(in srgb, #173c33 45%, white);
+  color: color-mix(in srgb, #173c33 20%, white);
   font-size: 1.35rem;
   font-weight: 900;
 }
@@ -782,9 +782,9 @@
 }
 
 .ab-plan-rest-options button.is-selected {
-  color: color-mix(in srgb, #078665 45%, white);
+  color: color-mix(in srgb, #078665 20%, white);
   border-color: #10b981;
-  background: linear-gradient(145deg, color-mix(in srgb, #eafbf5 16%, var(--ev-surface-1)), var(--ev-surface-1));
+  background: linear-gradient(145deg, color-mix(in srgb, #eafbf5 12%, var(--ev-surface-1)), var(--ev-surface-1));
   box-shadow: 0 0 0 2px rgb(16 185 129 / 12%),
     0 10px 25px rgb(5 150 105 / 10%);
 }
@@ -804,7 +804,7 @@
   padding: 0.2rem 0.55rem;
   border: 1px solid rgb(15 118 110 / 16%);
   border-radius: 999px;
-  color: color-mix(in srgb, #087c66 45%, white);
+  color: color-mix(in srgb, #087c66 20%, white);
   background: var(--ev-surface-1);
   font-size: 0.72rem;
   font-weight: 800;
@@ -819,9 +819,9 @@
   min-height: 2.2rem;
   padding: 0.35rem 0.75rem;
   border-radius: 999px;
-  color: color-mix(in srgb, #9f1239 45%, white);
+  color: color-mix(in srgb, #9f1239 20%, white);
   background: radial-gradient(circle at 12% 40%, rgb(251 146 60 / 22%), transparent 55%),
-    linear-gradient(135deg, var(--ev-surface-2), color-mix(in srgb, #ffedd5 16%, var(--ev-surface-1)));
+    linear-gradient(135deg, var(--ev-surface-2), color-mix(in srgb, #ffedd5 12%, var(--ev-surface-1)));
   font-size: 0.78rem;
   font-weight: 900;
   letter-spacing: 0.02em;
@@ -844,7 +844,7 @@
   align-items: center;
   gap: 0.35rem;
   min-width: 0;
-  color: color-mix(in srgb, #315d53 45%, white);
+  color: color-mix(in srgb, #315d53 20%, white);
   font-size: 0.78rem;
   font-weight: 800;
 }
@@ -855,7 +855,7 @@
   width: 1.55rem;
   height: 1.55rem;
   flex: none;
-  color: color-mix(in srgb, #087c66 45%, white);
+  color: color-mix(in srgb, #087c66 20%, white);
   border: 1px solid rgb(15 118 110 / 18%);
   border-radius: 999px;
   background: var(--ev-surface-1);
@@ -866,17 +866,17 @@
   align-items: center;
   justify-content: flex-end;
   gap: 0.25rem;
-  color: color-mix(in srgb, #087c66 45%, white);
+  color: color-mix(in srgb, #087c66 20%, white);
   font-size: 0.9rem;
   font-weight: 900;
 }
 
 .ab-plan-custom-control__value.is-light {
-  color: color-mix(in srgb, #2563eb 45%, white);
+  color: color-mix(in srgb, #2563eb 20%, white);
 }
 
 .ab-plan-custom-control__value.is-moderate {
-  color: color-mix(in srgb, #059669 45%, white);
+  color: color-mix(in srgb, #059669 20%, white);
 }
 
 .ab-plan-custom-control__value.is-transition {
@@ -884,11 +884,11 @@
 }
 
 .ab-plan-custom-control__value.is-high {
-  color: color-mix(in srgb, #ea580c 45%, white);
+  color: color-mix(in srgb, #ea580c 20%, white);
 }
 
 .ab-plan-custom-control__value.is-max {
-  color: color-mix(in srgb, #e11d48 45%, white);
+  color: color-mix(in srgb, #e11d48 20%, white);
 }
 
 .ab-plan-custom-slider {
@@ -1003,7 +1003,7 @@
 
 .ab-plan-field-tip h3 {
   margin: 0;
-  color: color-mix(in srgb, #17332c 45%, white);
+  color: color-mix(in srgb, #17332c 20%, white);
   font-size: 1rem;
   font-weight: 850;
 }
@@ -1074,7 +1074,7 @@
   width: 1px;
   height: 14px;
   border-radius: 999px;
-  background: color-mix(in srgb, color-mix(in srgb, rgba(235, 255, 246, 0.72) 16%, var(--ev-surface-1)) 72%, transparent);
+  background: color-mix(in srgb, color-mix(in srgb, rgba(235, 255, 246, 0.72) 12%, var(--ev-surface-1)) 72%, transparent);
   transform: rotate(27deg);
   transform-origin: bottom;
 }
@@ -1147,7 +1147,7 @@
   place-items: center;
   width: 44px;
   height: 44px;
-  color: color-mix(in srgb, #087c66 45%, white);
+  color: color-mix(in srgb, #087c66 20%, white);
   border-radius: 14px;
   background: color-mix(in srgb, var(--ev-surface-1) 72%, transparent);
   box-shadow: 0 1px 0 rgb(255 255 255 / 8%);
@@ -1185,7 +1185,7 @@
   min-height: 48px;
   border-radius: 15px;
   font-weight: 850;
-  color: color-mix(in srgb, #49625b 45%, white);
+  color: color-mix(in srgb, #49625b 20%, white);
   background: var(--ev-surface-2);
 }
 .ab-plan-days button[aria-pressed='true'] {
@@ -1219,7 +1219,7 @@
   padding: 26px 18px;
   text-align: center;
   border-radius: 24px;
-  background: linear-gradient(145deg, color-mix(in srgb, #e4faf3 16%, var(--ev-surface-1)), var(--ev-surface-1));
+  background: linear-gradient(145deg, color-mix(in srgb, #e4faf3 12%, var(--ev-surface-1)), var(--ev-surface-1));
 }
 .ab-plan-summary > span {
   display: grid;
@@ -1227,20 +1227,20 @@
   width: 64px;
   height: 64px;
   margin: auto;
-  color: color-mix(in srgb, #087c66 45%, white);
+  color: color-mix(in srgb, #087c66 20%, white);
   border-radius: 22px;
   background: var(--ev-surface-1);
   box-shadow: 0 10px 30px rgba(9, 116, 89, 0.12);
 }
 .ab-plan-summary h3 {
   margin-top: 16px;
-  color: color-mix(in srgb, #17332c 45%, white);
+  color: color-mix(in srgb, #17332c 20%, white);
   font-size: 1.15rem;
   font-weight: 850;
 }
 .ab-plan-summary p {
   margin: 6px 0 12px;
-  color: color-mix(in srgb, #42685e 45%, white);
+  color: color-mix(in srgb, #42685e 20%, white);
   font-weight: 700;
 }
 .ab-plan-summary small {
@@ -1392,21 +1392,21 @@
   top: 0.75rem;
   right: 0.75rem;
   z-index: 2;
-  color: color-mix(in srgb, #0a9875 45%, white);
+  color: color-mix(in srgb, #0a9875 20%, white);
   transform-origin: center;
   animation: intensity-check-in 0.28s ease-out;
 }
 
 .ab-plan-option--leve .ab-plan-option__check {
-  color: color-mix(in srgb, #2563eb 45%, white);
+  color: color-mix(in srgb, #2563eb 20%, white);
 }
 
 .ab-plan-option--moderado .ab-plan-option__check {
-  color: color-mix(in srgb, #059669 45%, white);
+  color: color-mix(in srgb, #059669 20%, white);
 }
 
 .ab-plan-option--evolyn .ab-plan-option__check {
-  color: color-mix(in srgb, #e11d48 45%, white);
+  color: color-mix(in srgb, #e11d48 20%, white);
 }
 
 .ab-plan-option--evolyn.is-selected .ab-plan-option__check {
@@ -1414,7 +1414,7 @@
 }
 
 .ab-plan-option--custom .ab-plan-option__check {
-  color: color-mix(in srgb, #7c3aed 45%, white);
+  color: color-mix(in srgb, #7c3aed 20%, white);
 }
 
 .ab-plan-days-step {
@@ -1446,7 +1446,7 @@
 .ab-plan-days-step__count {
   margin-top: 1rem;
   text-align: center;
-  color: color-mix(in srgb, #087c66 45%, white);
+  color: color-mix(in srgb, #087c66 20%, white);
   font-size: 0.75rem;
   font-weight: 800;
 }
@@ -1456,8 +1456,8 @@
   gap: 0.75rem;
   margin-top: 1rem;
   padding: 0.9rem;
-  color: color-mix(in srgb, #29463e 45%, white);
-  background: linear-gradient(145deg, color-mix(in srgb, color-mix(in srgb, rgba(235, 252, 247, 0.96) 16%, var(--ev-surface-1)) 96%, transparent), color-mix(in srgb, var(--ev-surface-1) 98%, transparent));
+  color: color-mix(in srgb, #29463e 20%, white);
+  background: linear-gradient(145deg, color-mix(in srgb, color-mix(in srgb, rgba(235, 252, 247, 0.96) 12%, var(--ev-surface-1)) 96%, transparent), color-mix(in srgb, var(--ev-surface-1) 98%, transparent));
   border: 1px solid rgba(10, 152, 117, 0.18);
   border-radius: 1rem;
 }
@@ -1496,8 +1496,8 @@
   height: 2.35rem;
   flex: 0 0 auto;
   place-items: center;
-  color: color-mix(in srgb, #07846a 45%, white);
-  background: color-mix(in srgb, #d8f8ed 16%, var(--ev-surface-1));
+  color: color-mix(in srgb, #07846a 20%, white);
+  background: color-mix(in srgb, #d8f8ed 12%, var(--ev-surface-1));
   border-radius: 0.8rem;
 }
 
@@ -1520,7 +1520,7 @@
 .ab-plan-week-organizer__time input {
   min-height: 2.5rem;
   padding: 0.45rem 0.7rem;
-  color: color-mix(in srgb, #153b31 45%, white);
+  color: color-mix(in srgb, #153b31 20%, white);
   background: var(--ev-surface-1);
   border: 1px solid rgba(50, 89, 78, 0.16);
   border-radius: 0.75rem;
@@ -1528,7 +1528,7 @@
 
 .ab-plan-week-organizer__hint {
   margin: 0;
-  color: color-mix(in srgb, #a16207 45%, white);
+  color: color-mix(in srgb, #a16207 20%, white);
   font-size: 0.68rem;
   font-weight: 700;
 }
@@ -1541,7 +1541,7 @@
   min-height: 5.25rem;
   padding: 0.85rem;
   text-align: left;
-  color: color-mix(in srgb, #2f4b43 45%, white);
+  color: color-mix(in srgb, #2f4b43 20%, white);
   background: var(--ev-surface-1);
   border: 1px solid rgba(72, 102, 93, 0.16);
   border-radius: 1.1rem;
@@ -1559,8 +1559,8 @@
   width: 2.75rem;
   height: 2.75rem;
   place-items: center;
-  color: color-mix(in srgb, #087c66 45%, white);
-  background: color-mix(in srgb, #e5faf3 16%, var(--ev-surface-1));
+  color: color-mix(in srgb, #087c66 20%, white);
+  background: color-mix(in srgb, #e5faf3 12%, var(--ev-surface-1));
   border-radius: 0.85rem;
 }
 
@@ -1601,7 +1601,7 @@
   overflow: hidden;
   padding: 1.3rem 1rem;
   background: radial-gradient(circle at 10% 5%, rgba(16, 185, 129, 0.16), transparent 30%),
-    linear-gradient(145deg, color-mix(in srgb, #e8fbf5 16%, var(--ev-surface-1)), var(--ev-surface-1) 65%);
+    linear-gradient(145deg, color-mix(in srgb, #e8fbf5 12%, var(--ev-surface-1)), var(--ev-surface-1) 65%);
   border: 1px solid rgba(10, 152, 117, 0.14);
 }
 
@@ -1625,7 +1625,7 @@
   justify-content: center;
   gap: 0.3rem;
   margin-top: 1rem;
-  color: color-mix(in srgb, #087c66 45%, white);
+  color: color-mix(in srgb, #087c66 20%, white);
   font-size: 0.68rem;
   font-weight: 850;
   letter-spacing: 0.06em;
@@ -1651,7 +1651,7 @@
   gap: 0.15rem 0.4rem;
   min-width: 0;
   padding: 0.65rem;
-  color: color-mix(in srgb, #087c66 45%, white);
+  color: color-mix(in srgb, #087c66 20%, white);
   background: color-mix(in srgb, var(--ev-surface-1) 82%, transparent);
   border: 1px solid rgba(10, 152, 117, 0.1);
   border-radius: 0.85rem;
@@ -1670,7 +1670,7 @@
 
 .ab-plan-summary__grid strong {
   overflow: hidden;
-  color: color-mix(in srgb, #28463e 45%, white);
+  color: color-mix(in srgb, #28463e 20%, white);
   font-size: 0.68rem;
   line-height: 1.25;
   text-overflow: ellipsis;
@@ -1834,14 +1834,14 @@
 
 .ab-plan-intro h2 {
   margin: 0.2rem 0 0;
-  color: color-mix(in srgb, #17332c 45%, white);
+  color: color-mix(in srgb, #17332c 20%, white);
   font-size: 1.45rem;
   font-weight: 850;
 }
 
 .ab-plan-intro__tag {
   margin: 0;
-  color: color-mix(in srgb, #087c66 45%, white);
+  color: color-mix(in srgb, #087c66 20%, white);
   font-weight: 800;
 }
 
@@ -1875,8 +1875,8 @@
 }
 
 .ab-plan-custom__effort button.is-selected {
-  background: color-mix(in srgb, #ecfdf5 16%, var(--ev-surface-1));
-  color: color-mix(in srgb, #047857 45%, white);
+  background: color-mix(in srgb, #ecfdf5 12%, var(--ev-surface-1));
+  color: color-mix(in srgb, #047857 20%, white);
 }
 
 .ab-plan-summary__lesgo {
@@ -1920,7 +1920,7 @@
 
 .ab-plan-wizard__hint {
   margin: 0.75rem 0 0;
-  color: color-mix(in srgb, #b45309 45%, white);
+  color: color-mix(in srgb, #b45309 20%, white);
   font-size: 0.8rem;
   font-weight: 750;
 }

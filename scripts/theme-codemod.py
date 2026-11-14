@@ -1,7 +1,8 @@
 """Converte cores fixas claras de regras CSS para os tokens do tema Evolyn 1.0.
 
 Uso: python scripts/theme-codemod.py <padrao-do-seletor> <arquivo.css> [...]
-Só mexe em regras cujo seletor contém o padrão. Imprime um resumo.
+Só mexe em regras cujo seletor contém o padrão ("*" = todas). Declarações que já usam
+tokens --ev-* são puladas, então rodar de novo é seguro. Imprime um resumo.
 """
 import re
 import sys
@@ -67,7 +68,7 @@ def map_color(prop, raw):
         return None
     if is_bg:
         if L > 0.82:
-            base = 'var(--ev-surface-2)' if S < 0.06 else f"color-mix(in srgb, {raw} 16%, var(--ev-surface-1))"
+            base = 'var(--ev-surface-2)' if S < 0.06 else f"color-mix(in srgb, {raw} 12%, var(--ev-surface-1))"
             if S < 0.06 and L > 0.97:
                 base = 'var(--ev-surface-1)'
             if a < 0.999:
@@ -80,6 +81,8 @@ def map_color(prop, raw):
     if is_border:
         if L < 0.3 and S < 0.45 and a < 0.5:
             return 'var(--ev-line)'
+        if L < 0.3 and S < 0.45:
+            return 'var(--ev-line-strong)'
         if L > 0.8:
             return 'var(--ev-line)' if S < 0.15 else f"color-mix(in srgb, {raw} 40%, transparent)"
         return None
@@ -92,10 +95,33 @@ def map_color(prop, raw):
             if L < 0.85:
                 return 'var(--ev-ink-3)'
             return None
+        if L < 0.2:
+            return 'var(--ev-ink)'
         if L < 0.55:
             # acento escuro (verde/âmbar/roxo de texto) clareado para fundo escuro
-            return f"color-mix(in srgb, {raw} 45%, white)"
+            return f"color-mix(in srgb, {raw} 20%, white)"
         return None
+    return None
+
+
+LEGACY_VAR_RE = re.compile(r"var\(--(game-ink|game-paper|color-stone-100|game-green-dark)(?:,\s*[^()]*)?\)")
+
+
+def map_legacy_var(prop, name):
+    """Variáveis do tema antigo, traduzidas conforme a propriedade."""
+    is_text = prop in ('color', 'stroke', 'fill', 'caret-color')
+    if name == 'game-ink':
+        if is_text:
+            return 'var(--ev-ink)'
+        if prop.startswith('border') or prop.startswith('outline'):
+            return 'var(--ev-line-strong)'
+        if 'shadow' in prop:
+            return 'color-mix(in srgb, var(--ev-bg-deep) 70%, black)'
+        return None
+    if name in ('game-paper', 'color-stone-100'):
+        return 'var(--ev-ink)' if is_text else 'var(--ev-surface-1)' if prop.startswith('background') else None
+    if name == 'game-green-dark':
+        return 'var(--ev-brand-tint)' if is_text else None
     return None
 
 
@@ -110,14 +136,26 @@ for path in files:
         global changed
         sel, body = m.group(1), m.group(2)
         clean_sel = re.sub(r"/\*.*?\*/", "", sel, flags=re.S)
-        if pattern not in clean_sel or clean_sel.strip().startswith('@'):
+        if (pattern != '*' and pattern not in clean_sel) or clean_sel.strip().startswith('@'):
             return m.group(0)
 
         def fix_decl(d):
             global changed
             prop, value, semi = d.group(1), d.group(2), d.group(3)
-            if prop.startswith('--'):
+            if prop.startswith('--') or 'var(--ev-' in value or 'color-mix(' in value:
                 return d.group(0)
+
+            def fix_var(v):
+                global changed
+                new = map_legacy_var(prop, v.group(1))
+                if new is None:
+                    return v.group(0)
+                changed += 1
+                return new
+
+            value = LEGACY_VAR_RE.sub(fix_var, value)
+            if 'var(--ev-' in value and not COLOR_RE.search(value):
+                return f"{prop}: {value}{semi}"
 
             def fix_color(c):
                 global changed
