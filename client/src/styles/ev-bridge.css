@@ -18,7 +18,7 @@ body {
 }
 /* Cabeçalho de página */
 .game-app .game-page-header__eyebrow {
-  color: var(--ev-ink-3);
+  color: var(--ev-ink-2);
   font-family: var(--ev-font-body);
   font-weight: 800;
   letter-spacing: 0.09em;
@@ -59,6 +59,13 @@ body {
   background: var(--ev-brand);
   box-shadow: 0 2px 0 var(--ev-brand-edge);
   color: var(--ev-brand-ink);
+}
+
+/* Abas segmentadas seguem a cor da área (Treino coral, Alimentação lima), como Rotina e Perfil. */
+.game-app .ev-seg .ev-seg__item.game-tab--active {
+  background: var(--tone);
+  box-shadow: 0 2px 0 var(--tone-edge);
+  color: var(--tone-ink);
 }
 
 /* Avisos rápidos */

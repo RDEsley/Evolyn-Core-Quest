@@ -203,6 +203,18 @@
   white-space: nowrap;
 }
 
+/* Telas de 320–360 px: "Alimentação" não cabe na coluna; o rótulo pode passar um pouco
+   para os vizinhos (que são curtos) em vez de virar "Alimenta…". */
+@media (max-width: 360px) {
+  .ev-bottomnav { padding-inline: 0.15rem; gap: 0; }
+  .ev-bottomnav__label {
+    max-width: none;
+    overflow: visible;
+    font-size: 0.64rem;
+    letter-spacing: -0.01em;
+  }
+}
+
 .ev-bottomnav__item.is-active { color: var(--tone-tint); }
 
 .ev-bottomnav__item.is-active .ev-bottomnav__icon {
