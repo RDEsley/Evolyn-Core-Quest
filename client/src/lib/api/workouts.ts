@@ -8,6 +8,8 @@ import type {
   TreinoSugerido,
 } from '@/types';
 import { fetchJson } from './client';
+import { ApiError } from '@/lib/api-errors';
+import { enqueueOutbox } from '@/offline/outbox';
 
 export function getDashboardStats(): Promise<DashboardStats> {
   return fetchJson('/workouts/stats');
@@ -25,6 +27,27 @@ export function getWorkoutHistory(): Promise<IWorkoutHistoryDocument[]> {
 
 export function completeWorkout(payload: CompleteWorkoutPayload): Promise<CompleteWorkoutResponse> {
   return fetchJson('/workouts/complete', { method: 'POST', body: JSON.stringify(payload) });
+}
+
+export const WORKOUT_OUTBOX_KIND = 'workout.complete';
+
+/**
+ * Sem internet, o treino concluído vai para a fila e é registrado quando a rede voltar
+ * (`completion_id` torna o envio idempotente; `concluido_em` mantém o dia certo).
+ */
+export async function queueWorkoutCompletion(payload: CompleteWorkoutPayload): Promise<void> {
+  if (!payload.completion_id) throw new Error('Treino sem identificador de conclusão.');
+  await enqueueOutbox({
+    id: `workout:${payload.completion_id}`,
+    kind: WORKOUT_OUTBOX_KIND,
+    method: 'POST',
+    path: '/workouts/complete',
+    body: { ...payload, concluido_em: payload.concluido_em ?? new Date().toISOString() },
+  });
+}
+
+export function isOfflineError(error: unknown): boolean {
+  return error instanceof ApiError && (error.code === 'NETWORK' || error.code === 'TIMEOUT');
 }
 
 export function saveWorkoutFeedback(payload: {
