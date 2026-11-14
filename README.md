@@ -60,17 +60,18 @@ O projeto combina uma interface colorida, inspirada em jogos, com ferramentas pr
 
 ### 🎮 Progressão
 
-- XP e nível (até o 100)
+- XP e nível (até o 100); a rotina rende XP uma vez por dia, quando todas as tarefas do dia estão feitas
 - Sequência de semanas com meta de dias ativos e Folga para semanas difíceis
 - Colheita diária de Folhas, metas do dia com presentes e missões automáticas
 - Conquistas, molduras, títulos e efeitos
 
 ### 👥 Amigos
 
-- Busca por nome ou #tag, pedidos e convite
-- Amigos ordenados pelas semanas seguidas e perfis públicos
+- Busca por nome ou #tag, pedidos e convite por link ou QR
+- Amigos ordenados pelas semanas seguidas, perfis públicos e "Incentivar 👏"
 
 ---
+
 ## 🧩 Tecnologias
 
 <div align="center">
@@ -113,8 +114,8 @@ Evolyn-Core-Quest/
 ├── ios/                    # Projeto iOS via Capacitor
 ├── scripts/                # Automação e manutenção
 ├── docs/                   # Documentação pública
-│   ├── assets/             # Imagens usadas na documentação
 │   └── internal/           # Memória técnica e referências internas versionadas
+├── trash/                  # Recursos retirados na 1.0 (fora de build, lint, testes e deploy)
 └── .github/                # CI, templates e governança do repositório
 ```
 
@@ -199,6 +200,14 @@ npm run dev
 | API | `http://localhost:3001` |
 | Health check | `http://localhost:3001/api/health` |
 
+> ⚠️ `npm run dev` usa o banco configurado em `server/.env`. Para testar sem tocar dados reais, use o ambiente local isolado (Docker Desktop + Supabase CLI):
+>
+> ```powershell
+> powershell -ExecutionPolicy Bypass -File scripts/start-local-qa.ps1 -ApiPort 3011
+> ```
+>
+> O script sobe um Supabase local com todas as migrations, a API e o app, e recusa porta de API já ocupada. Pare com `-Stop`.
+
 ---
 
 ## 📜 Scripts principais
@@ -209,7 +218,8 @@ npm run dev
 | `npm run build` | Gera o build de produção |
 | `npm run build:vercel` | Gera o build usado pela Vercel |
 | `npm run lint` | Executa análise estática |
-| `npm test` | Executa os testes do servidor |
+| `npm test` | Valida a mídia e executa os testes do cliente e do servidor |
+| `npm run check:text-encoding` | Confere a codificação dos textos |
 | `npm run cap:sync` | Sincroniza projetos nativos |
 | `npm run seed` | Popula dados iniciais |
 | `npm run setup` | Executa o assistente de configuração |
@@ -269,9 +279,10 @@ Produção:
 O Evolyn está em desenvolvimento ativo. Entre os focos atuais estão:
 
 - Google Agenda a partir dos blocos da rotina;
-- convites por QR e incentivos entre amigos;
-- expansão de conquistas e personalizações;
-- refinamento dos sistemas sociais e de ranking;
+- concluir um bloco pela notificação sem abrir o app (PWA);
+- selo da semana e ranking semanal entre amigos;
+- arrastar blocos no Quadro e "Copiar dia para…";
+- treino concluído sem internet pela fila offline;
 - melhoria contínua da experiência mobile e dos apps nativos.
 
 ---
