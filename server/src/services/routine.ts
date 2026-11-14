@@ -38,7 +38,12 @@ function toLog(row: Record<string, unknown>): RoutineBlockLog {
 }
 
 export async function listRoutineBlocks(userId: string): Promise<RoutineBlock[]> {
-  await importLegacyRoutineOnce(userId);
+  // A importação é um bônus para contas antigas: se falhar, a Rotina continua abrindo.
+  try {
+    await importLegacyRoutineOnce(userId);
+  } catch (error) {
+    console.error('importLegacyRoutineOnce error:', error);
+  }
   const { data, error } = await getSupabase()
     .from('routine_blocks')
     .select(BLOCK_COLUMNS)
@@ -101,6 +106,19 @@ export async function listRoutineLogs(userId: string, from: string, to: string):
   return (data ?? []).map((row) => toLog(row as Record<string, unknown>));
 }
 
+/** Dias do período em que o XP da rotina já foi pago (o app não comemora de novo). */
+export async function listRoutineAwardedDays(userId: string, from: string, to: string): Promise<string[]> {
+  if (!isDayKey(from) || !isDayKey(to)) throw httpError(400, 'Período inválido.');
+  const { data, error } = await getSupabase()
+    .from('routine_day_bonuses')
+    .select('day_key')
+    .eq('user_id', userId)
+    .gte('day_key', from)
+    .lte('day_key', to);
+  if (error) throw error;
+  return (data ?? []).map((row) => String(row.day_key).slice(0, 10));
+}
+
 export interface RoutineLogInput {
   op_id: string;
   day_key: string;
@@ -121,7 +139,8 @@ export async function logRoutineBlock(userId: string, blockId: string, input: Ro
   const before = await User.findById(userId, { lean: true });
   if (!before) throw httpError(404, 'Usuário não encontrado.');
   const levelBefore = xpLevelFromTotal(before.gamificacao.nivel_xp);
-  const streakBefore = before.gamificacao.streak_atual;
+  // Sequência 1.0 é semanal: a comemoração acontece quando a semana é garantida.
+  const streakBefore = Number(before.gamificacao.semanas_atual ?? 0);
 
   const { data, error } = await getSupabase().rpc('complete_routine_block_atomic', {
     p_user_id: userId,
@@ -137,25 +156,25 @@ export async function logRoutineBlock(userId: string, blockId: string, input: Ro
     if (error.message?.includes('invalid_routine_day')) throw httpError(422, 'Esse dia já não pode ser alterado.');
     throw error;
   }
-  const result = data as { duplicate: boolean; log: Record<string, unknown>; xp: number; perfect_day_bonus: number };
+  const result = data as { duplicate: boolean; log: Record<string, unknown>; xp: number; day_complete?: boolean };
 
-  let activeDay: { created_day?: boolean } | null = null;
   if (!result.duplicate && input.status === 'done') {
-    activeDay = await recordValidDailyAction(userId, 'routine_completed', completedAt);
+    await recordValidDailyAction(userId, 'routine_completed', completedAt);
   }
   const user = (await syncUserGamification(userId)) ?? (await User.findById(userId));
   if (!user) throw httpError(404, 'Usuário não encontrado.');
   const levelAfter = xpLevelFromTotal(user.gamificacao.nivel_xp);
-  const streakAfter = user.gamificacao.streak_atual;
+  const streakAfter = Number(user.gamificacao.semanas_atual ?? 0);
 
   return {
     duplicate: result.duplicate,
     log: toLog(result.log),
     xp_ganho: Number(result.xp ?? 0),
-    perfect_day_bonus: Number(result.perfect_day_bonus ?? 0),
+    /** true quando esta conclusão fechou o dia e pagou o XP da rotina. */
+    day_complete: result.day_complete === true,
     level_up: levelAfter > levelBefore ? { level_anterior: levelBefore, level_novo: levelAfter } : null,
     streak_celebration:
-      activeDay?.created_day === true && streakAfter > streakBefore
+      streakAfter > streakBefore
         ? { streak_atual: streakAfter, streak_anterior: streakBefore }
         : null,
     user: sanitizeUser(user),

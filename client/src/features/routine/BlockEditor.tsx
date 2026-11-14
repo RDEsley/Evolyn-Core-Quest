@@ -157,7 +157,7 @@ export function BlockEditor({ block, isNew, onClose, onSave, onDelete }: Props) 
           </div>
           <p className="block-editor__hint">
             {draft.kind === 'task'
-              ? 'Você marca quando fizer e ganha XP.'
+              ? 'Você marca quando fizer. Conta para o XP do dia.'
               : 'Só lembra na hora. Bom para "Trabalhar" ou "Acabou o expediente".'}
           </p>
         </fieldset>

@@ -454,7 +454,8 @@ workoutsRouter.post('/complete', async (req: AuthRequest, res) => {
     );
 
     const musculos = [...musculosSet];
-    const streakBefore = user.gamificacao.streak_atual;
+    // Sequência 1.0 é semanal: a comemoração acontece quando a semana é garantida.
+    const streakBefore = Number(user.gamificacao.semanas_atual ?? 0);
 
     const previousHistories = await WorkoutHistory.find({ usuario_id: user.id });
     const previousRecords = computePersonalRecords(
@@ -521,11 +522,8 @@ workoutsRouter.post('/complete', async (req: AuthRequest, res) => {
     const levelUp = finalized.levelUp;
     const abdoriaGanha = workoutReward.leaves;
 
-    const streakAfter = updatedUser.gamificacao.streak_atual;
-    const streakExtended =
-      finalized.activeDayCreated &&
-      !updatedUser.gamificacao.streak_freeze_notice_pending &&
-      streakAfter > streakBefore;
+    const streakAfter = Number(updatedUser.gamificacao.semanas_atual ?? 0);
+    const streakExtended = streakAfter > streakBefore;
 
     res.status(201).json({
       history: { ...history, xp_ganho: xpAwarded },
