@@ -6,6 +6,7 @@ import { syncUserGamification } from './gamification.js';
 import { User, sanitizeUser } from '../domain/User.js';
 import { xpLevelFromTotal } from '../types/index.js';
 import { normalizeActivitySchedule } from '../../../shared/activities/schedule.js';
+import { getTodaySaoPaulo } from '../../../shared/utils/timezone.js';
 import {
   isDayKey,
   normalizeRoutineBlock,
@@ -159,7 +160,9 @@ export async function logRoutineBlock(userId: string, blockId: string, input: Ro
   const result = data as { duplicate: boolean; log: Record<string, unknown>; xp: number; day_complete?: boolean };
 
   if (!result.duplicate && input.status === 'done') {
-    await recordValidDailyAction(userId, 'routine_completed', completedAt);
+    // Marcar um bloco de dias anteriores conta como dia ativo naquele dia, não hoje.
+    const activeAt = getTodaySaoPaulo(completedAt) === input.day_key ? completedAt : new Date(`${input.day_key}T12:00:00-03:00`);
+    await recordValidDailyAction(userId, 'routine_completed', activeAt);
   }
   const user = (await syncUserGamification(userId)) ?? (await User.findById(userId));
   if (!user) throw httpError(404, 'Usuário não encontrado.');

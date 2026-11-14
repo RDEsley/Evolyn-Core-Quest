@@ -11,8 +11,11 @@ import {
   isPersonalReminderId,
   listReminderOccurrencesInLookback,
   normalizePersonalizedReminders,
+  ROUTINE_TASK_REMINDER_PREFIX,
+  routineBlockIdFromReminderId,
   type PersonalizedReminder,
 } from '../../../shared/reminders.js';
+import { signRoutineActionToken } from '../middleware/auth.js';
 import { getTodaySaoPaulo } from '../../../shared/utils/timezone.js';
 import { loadRoutineReminderState } from './routine.js';
 import { getSupabase } from '../db.js';
@@ -55,10 +58,20 @@ async function sendPush(
   subscription: PushSubscriptionRow,
   reminder: PersonalizedReminder,
   occurrenceKey: string,
+  now: Date,
 ): Promise<void> {
   assertReminderPushConfigured();
 
   const payload = buildWebPushNotificationPayload(reminder, occurrenceKey);
+  // Tarefa da rotina: o "Concluir" da notificação funciona sem abrir o app.
+  const blockId = routineBlockIdFromReminderId(reminder.id);
+  if (blockId && reminder.id.startsWith(ROUTINE_TASK_REMINDER_PREFIX)) {
+    payload.data.actionToken = signRoutineActionToken({
+      userId: subscription.user_id,
+      blockId,
+      dayKey: getTodaySaoPaulo(now),
+    });
+  }
 
   await webpush.sendNotification(
     {
@@ -214,7 +227,7 @@ export async function dispatchDuePersonalReminders(now = new Date()): Promise<{
       }
 
       try {
-        await sendPush(subscription, occurrence.reminder, occurrence.occurrenceKey);
+        await sendPush(subscription, occurrence.reminder, occurrence.occurrenceKey, now);
         await PushDeliveryLog.markSent(subscription.id, occurrence.occurrenceKey, now);
         sent += 1;
         if (onceDelivery) onceDelivery.confirmed = true;
