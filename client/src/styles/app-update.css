@@ -44,7 +44,7 @@
   height: 2.1rem;
   margin-top: 0.1rem;
   border-radius: 999px;
-  color: #166534;
+  color: color-mix(in srgb, #166534 20%, white);
   background: color-mix(in srgb, #bbf7d0 70%, white);
 }
 
@@ -59,13 +59,13 @@
 .app-update-banner__copy strong {
   font-size: 0.88rem;
   line-height: 1.25;
-  color: #14532d;
+  color: color-mix(in srgb, #14532d 20%, white);
 }
 
 .app-update-banner__copy small {
   font-size: 0.72rem;
   line-height: 1.35;
-  color: #3f6212;
+  color: color-mix(in srgb, #3f6212 20%, white);
 }
 
 .app-update-banner__actions {
@@ -98,7 +98,7 @@
   border: 0;
   border-radius: 999px;
   background: color-mix(in srgb, white 55%, transparent);
-  color: #3f6212;
+  color: color-mix(in srgb, #3f6212 20%, white);
   cursor: pointer;
 }
 
@@ -128,13 +128,13 @@
   margin: 0;
   font-size: 0.82rem;
   font-weight: 700;
-  color: #44403c;
+  color: var(--ev-ink);
 }
 
 .app-about-release__meta {
   margin: 0.15rem 0 0.65rem;
   font-size: 0.72rem;
-  color: #78716c;
+  color: var(--ev-ink-2);
 }
 
 .app-about-release__actions .game-btn {

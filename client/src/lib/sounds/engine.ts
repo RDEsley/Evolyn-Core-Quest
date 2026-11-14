@@ -507,16 +507,12 @@ export function playCompleteSet() {
   playStep(getPack().complete, 'triangle');
 }
 
-let comboCount = 0;
-let comboAt = 0;
-const COMBO_WINDOW_MS = 90_000;
-
-/** ✓ da rotina: cada conclusão seguida (até 90 s) sobe meio tom, como uma sequência. */
-export function playRoutineCheck() {
-  const now = Date.now();
-  comboCount = now - comboAt < COMBO_WINDOW_MS ? Math.min(comboCount + 1, 7) : 0;
-  comboAt = now;
-  const base = 523.25 * 2 ** (comboCount * 2 / 12);
+/**
+ * ✓ da rotina. O tom sobe conforme a posição da tarefa no dia (step = tarefas já
+ * concluídas antes desta), então marcar e desmarcar a mesma tarefa repete o mesmo som.
+ */
+export function playRoutineCheck(step = 0) {
+  const base = 523.25 * 2 ** ((Math.min(Math.max(0, step), 7) * 2) / 12);
   playSequence(
     [
       { freq: base, dur: 0.09, gain: 0.07, harmonic: 2, gap: 70 },

@@ -127,6 +127,12 @@ if (-not $localValues.API_URL -or -not $localValues.SERVICE_ROLE_KEY) {
   throw 'Local QA API URL or service role key is missing.'
 }
 
+# Se outra API (por exemplo `npm run dev` com o .env de produção) já ocupa a porta, o app de QA
+# falaria com ela e criaria contas de teste no banco errado. Pare antes disso.
+if (Get-NetTCPConnection -LocalPort $ApiPort -State Listen -ErrorAction SilentlyContinue) {
+  throw "Port $ApiPort is already in use by another process. Stop it or pass -ApiPort <free port>."
+}
+
 $randomBytes = New-Object byte[] 48
 $random = [System.Security.Cryptography.RandomNumberGenerator]::Create()
 $random.GetBytes($randomBytes)

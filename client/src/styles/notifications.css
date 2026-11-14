@@ -7,14 +7,13 @@
   width: 2.75rem;
   height: 2.75rem;
   padding: 0;
-  color: #57534e;
-  background: #fff;
-  border: 1px solid rgba(28, 25, 23, 0.14);
+  color: var(--ev-ink-2);
+  background: var(--ev-surface-1);
+  border: 1px solid var(--ev-line);
   border-radius: 0.9rem;
   box-shadow: 0 2px 8px rgba(28, 25, 23, 0.06);
   cursor: pointer;
-  transition:
-    background 0.15s ease,
+  transition: background 0.15s ease,
     transform 0.08s ease;
 }
 
@@ -27,8 +26,8 @@
   padding: 0.65rem 0.9rem;
   border: 1px solid rgb(16 185 129 / 28%);
   border-radius: 1rem;
-  background: linear-gradient(135deg, rgb(236 253 245 / 95%), rgb(255 255 255 / 92%));
-  color: #065f46;
+  background: linear-gradient(135deg, color-mix(in srgb, color-mix(in srgb, rgb(236 253 245 / 95%) 12%, var(--ev-surface-1)) 95%, transparent), color-mix(in srgb, var(--ev-surface-1) 92%, transparent));
+  color: color-mix(in srgb, #065f46 20%, white);
   font-size: 0.84rem;
   font-weight: 750;
   text-align: left;
@@ -41,7 +40,7 @@
 }
 
 .notifications-bell:hover {
-  background: #f4fbf7;
+  background: var(--ev-surface-1);
   border-color: rgba(16, 185, 129, 0.28);
 }
 
@@ -69,7 +68,7 @@
   padding: 0 0.22rem;
   border-radius: 999px;
   background: #ef4444;
-  border: 2px solid #fff;
+  border: 2px solid var(--ev-line);
   font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
   font-size: 0.56rem;
   font-weight: 800;
@@ -81,13 +80,13 @@
   gap: 0.65rem;
   align-items: flex-start;
   padding: 0.65rem 0.75rem;
-  background: #fff;
+  background: var(--ev-surface-1);
   border: var(--border-card);
   border-radius: 0.75rem;
 }
 
 .notifications-item--unread {
-  background: #ecfdf5;
+  background: color-mix(in srgb, #ecfdf5 12%, var(--ev-surface-1));
   border-color: rgba(16, 185, 129, 0.35);
 }
 
@@ -99,28 +98,28 @@
   height: 1.9rem;
   flex-shrink: 0;
   border-radius: 999px;
-  background: #fef3c7;
-  color: #b45309;
+  background: color-mix(in srgb, #fef3c7 12%, var(--ev-surface-1));
+  color: color-mix(in srgb, #b45309 20%, white);
 }
 
 .notifications-item__title {
   font-size: 0.8rem;
   font-weight: 800;
-  color: #1c1917;
+  color: var(--ev-ink);
 }
 
 .notifications-item__body {
   margin-top: 0.1rem;
   font-size: 0.72rem;
   font-weight: 600;
-  color: #57534e;
+  color: var(--ev-ink-2);
 }
 
 .notifications-item__when {
   margin-top: 0.15rem;
   font-size: 0.62rem;
   font-weight: 700;
-  color: #a8a29e;
+  color: var(--ev-ink-3);
 }
 
 .notifications-item__dismiss {
@@ -133,16 +132,15 @@
   border: none;
   border-radius: 999px;
   background: transparent;
-  color: #a8a29e;
+  color: var(--ev-ink-3);
   cursor: pointer;
-  transition:
-    background 0.15s ease,
+  transition: background 0.15s ease,
     color 0.15s ease;
 }
 
 .notifications-item__dismiss:hover {
-  background: #fee2e2;
-  color: #dc2626;
+  background: color-mix(in srgb, #fee2e2 12%, var(--ev-surface-1));
+  color: color-mix(in srgb, #dc2626 20%, white);
 }
 
 .notifications-clear {
@@ -152,23 +150,22 @@
   gap: 0.3rem;
   min-height: 2.75rem;
   padding: 0.3rem 0.65rem;
-  border: 1.5px solid rgba(28, 25, 23, 0.2);
+  border: 1.5px solid var(--ev-line);
   border-radius: 999px;
-  background: #fff;
+  background: var(--ev-surface-1);
   font-size: 0.62rem;
   font-weight: 800;
-  color: #57534e;
+  color: var(--ev-ink-2);
   cursor: pointer;
-  transition:
-    background 0.15s ease,
+  transition: background 0.15s ease,
     color 0.15s ease,
     border-color 0.15s ease;
 }
 
 .notifications-clear:hover:not(:disabled) {
-  background: #fee2e2;
+  background: color-mix(in srgb, #fee2e2 12%, var(--ev-surface-1));
   border-color: #fca5a5;
-  color: #dc2626;
+  color: color-mix(in srgb, #dc2626 20%, white);
 }
 
 .notifications-sheet__actions {
@@ -183,8 +180,8 @@
   height: 2.75rem;
   place-items: center;
   border-radius: 0.85rem;
-  background: #f5f5f4;
-  color: #57534e;
+  background: var(--ev-surface-2);
+  color: var(--ev-ink-2);
 }
 
 .notifications-sheet__close:active {
@@ -206,8 +203,7 @@
   font-size: 0.72rem;
   font-weight: 700;
   cursor: pointer;
-  transition:
-    background 0.15s ease,
+  transition: background 0.15s ease,
     transform 0.08s ease;
 }
 
@@ -220,8 +216,8 @@
 }
 
 .follow-card__btn--done {
-  background: #f5f5f4;
-  color: #047857;
+  background: var(--ev-surface-2);
+  color: color-mix(in srgb, #047857 20%, white);
   cursor: default;
 }
 /* Notificações pessoais vivem em Atividades; o sino mantém somente a caixa
@@ -230,7 +226,7 @@
   padding: 1rem;
   border: 1px solid rgb(14 116 144 / 14%);
   border-radius: 1.1rem;
-  background: radial-gradient(circle at 100% 0%, rgb(125 211 252 / 18%), transparent 38%), #fff;
+  background: radial-gradient(circle at 100% 0%, rgb(125 211 252 / 18%), transparent 38%), var(--ev-surface-1);
 }
 
 .personal-notifications__header {
@@ -243,7 +239,7 @@
 .personal-notifications__header > div > p:last-child,
 .activities-page__section-copy {
   margin-top: 0.3rem;
-  color: #78716c;
+  color: var(--ev-ink-2);
   font-size: 0.72rem;
   font-weight: 600;
   line-height: 1.45;
@@ -258,10 +254,9 @@
   place-items: center;
   border: 1px solid rgb(14 116 144 / 18%);
   border-radius: 0.85rem;
-  background: #ecfeff;
-  color: #0e7490;
-  transition:
-    transform 140ms ease,
+  background: color-mix(in srgb, #ecfeff 12%, var(--ev-surface-1));
+  color: color-mix(in srgb, #0e7490 20%, white);
+  transition: transform 140ms ease,
     background 160ms ease;
 }
 
@@ -274,7 +269,7 @@
   padding: 0.95rem 0.9rem;
   border: 1px solid rgb(14 116 144 / 14%);
   border-radius: 1rem;
-  background: rgb(248 250 252 / 85%);
+  background: color-mix(in srgb, var(--ev-surface-1) 85%, transparent);
   box-shadow: 0 1px 0 rgb(14 116 144 / 6%);
 }
 
@@ -288,8 +283,8 @@
   padding: 0.65rem 1rem;
   border: 1.5px solid rgb(14 116 144 / 22%);
   border-radius: 999px;
-  background: linear-gradient(180deg, #f0fdff 0%, #e0f7fa 100%);
-  color: #0e7490;
+  background: linear-gradient(180deg, var(--ev-surface-1) 0%, color-mix(in srgb, #e0f7fa 12%, var(--ev-surface-1)) 100%);
+  color: color-mix(in srgb, #0e7490 20%, white);
   font-size: 0.82rem;
   font-weight: 850;
   box-shadow: 0 1px 0 rgb(14 116 144 / 12%);
@@ -298,7 +293,7 @@
 .personal-notifications__create:active {
   transform: translateY(1px);
   box-shadow: none;
-  background: linear-gradient(180deg, #e0f7fa 0%, #cffafe 100%);
+  background: linear-gradient(180deg, color-mix(in srgb, #e0f7fa 12%, var(--ev-surface-1)) 0%, color-mix(in srgb, #cffafe 12%, var(--ev-surface-1)) 100%);
 }
 
 .activities-reminder-cta {
@@ -311,8 +306,8 @@
   padding: 0.45rem 0.7rem;
   border: 2.5px solid #16332e;
   border-radius: 999px;
-  background: linear-gradient(180deg, #ecfeff 0%, #cffafe 100%);
-  color: #0e7490;
+  background: linear-gradient(180deg, color-mix(in srgb, #ecfeff 12%, var(--ev-surface-1)) 0%, color-mix(in srgb, #cffafe 12%, var(--ev-surface-1)) 100%);
+  color: color-mix(in srgb, #0e7490 20%, white);
   font-size: 0.68rem;
   font-weight: 850;
   line-height: 1.1;
@@ -340,9 +335,9 @@
   gap: 0.95rem;
   margin-top: 1rem;
   padding: 0.9rem;
-  border: 1px solid rgb(28 25 23 / 10%);
+  border: 1px solid var(--ev-line);
   border-radius: 0.95rem;
-  background: rgb(255 255 255 / 88%);
+  background: color-mix(in srgb, var(--ev-surface-1) 88%, transparent);
   box-shadow: 0 8px 24px rgb(28 25 23 / 5%);
 }
 
@@ -355,13 +350,13 @@
 
 .personal-notification-form label > span,
 .personal-notification-form legend {
-  color: #44403c;
+  color: var(--ev-ink);
   font-size: 0.7rem;
   font-weight: 800;
 }
 
 .personal-notification-form label small {
-  color: #a8a29e;
+  color: var(--ev-ink-3);
   font-weight: 650;
 }
 
@@ -370,10 +365,10 @@
   width: 100%;
   min-height: 2.75rem;
   padding: 0.65rem 0.75rem;
-  border: 1px solid rgb(28 25 23 / 16%);
+  border: 1px solid var(--ev-line);
   border-radius: 0.75rem;
-  background: #fff;
-  color: #1c1917;
+  background: var(--ev-surface-1);
+  color: var(--ev-ink);
   font-size: 0.82rem;
   font-weight: 600;
   outline: none;
@@ -401,10 +396,10 @@
 .personal-notification-form__add-time {
   min-height: 2.75rem;
   padding: 0.45rem;
-  border: 1px solid rgb(28 25 23 / 13%);
+  border: 1px solid var(--ev-line);
   border-radius: 0.7rem;
-  background: #fafaf9;
-  color: #57534e;
+  background: var(--ev-surface-1);
+  color: var(--ev-ink-2);
   font-size: 0.68rem;
   font-weight: 750;
 }
@@ -412,8 +407,8 @@
 .personal-notification-form__segments button[aria-pressed='true'],
 .personal-notification-form__days button[aria-pressed='true'] {
   border-color: #0e7490;
-  background: #ecfeff;
-  color: #0e7490;
+  background: color-mix(in srgb, #ecfeff 12%, var(--ev-surface-1));
+  color: color-mix(in srgb, #0e7490 20%, white);
   box-shadow: inset 0 0 0 1px #0e7490;
 }
 
@@ -445,8 +440,8 @@
   min-height: 2.75rem;
   place-items: center;
   border-radius: 0.75rem;
-  background: #fff1f2;
-  color: #be123c;
+  background: var(--ev-surface-2);
+  color: color-mix(in srgb, #be123c 20%, white);
 }
 
 .personal-notification-form__add-time {
@@ -456,7 +451,7 @@
   gap: 0.35rem;
   border-style: dashed;
   background: transparent;
-  color: #0e7490;
+  color: color-mix(in srgb, #0e7490 20%, white);
 }
 
 .personal-notification-form__icons,
@@ -472,21 +467,21 @@
   width: 2.75rem;
   height: 2.75rem;
   place-items: center;
-  border: 1px solid rgb(28 25 23 / 14%);
+  border: 1px solid var(--ev-line);
   border-radius: 0.75rem;
-  background: #fafaf9;
-  color: #57534e;
+  background: var(--ev-surface-1);
+  color: var(--ev-ink-2);
 }
 
 .personal-notification-form__icons button[aria-pressed='true'] {
   border-color: #0e7490;
-  background: #ecfeff;
-  color: #0e7490;
+  background: color-mix(in srgb, #ecfeff 12%, var(--ev-surface-1));
+  color: color-mix(in srgb, #0e7490 20%, white);
   box-shadow: inset 0 0 0 1px #0e7490;
 }
 
 .personal-notification-form__colors button {
-  border: 3px solid #fff;
+  border: 3px solid var(--ev-line);
   border-radius: 999px;
   background: var(--notification-color);
   color: #fff;
@@ -494,8 +489,7 @@
 }
 
 .personal-notification-form__colors button[aria-pressed='true'] {
-  box-shadow:
-    0 0 0 2px #fff,
+  box-shadow: 0 0 0 2px rgb(255 255 255 / 8%),
     0 0 0 4px var(--notification-color);
 }
 
@@ -507,11 +501,11 @@
 }
 
 .personal-notification-form__hint {
-  color: #78716c;
+  color: var(--ev-ink-2);
 }
 
 .personal-notification-form__error {
-  color: #be123c;
+  color: color-mix(in srgb, #be123c 20%, white);
 }
 
 .personal-notification-form__actions {
@@ -523,8 +517,8 @@
 .personal-notification-form__actions button {
   min-height: 2.9rem;
   border-radius: 0.8rem;
-  background: #f5f5f4;
-  color: #57534e;
+  background: var(--ev-surface-2);
+  color: var(--ev-ink-2);
   font-size: 0.76rem;
   font-weight: 850;
 }
@@ -553,7 +547,7 @@
 
 .personal-notifications__list-label {
   margin: 0;
-  color: #78716c;
+  color: var(--ev-ink-2);
   font-size: 0.68rem;
   font-weight: 800;
   letter-spacing: 0.04em;
@@ -569,18 +563,18 @@
   padding: 1rem;
   border: 1px dashed rgb(14 116 144 / 22%);
   border-radius: 0.9rem;
-  color: #0e7490;
+  color: color-mix(in srgb, #0e7490 20%, white);
   text-align: center;
 }
 
 .personal-notifications__empty p {
-  color: #44403c;
+  color: var(--ev-ink);
   font-size: 0.77rem;
   font-weight: 800;
 }
 
 .personal-notifications__empty small {
-  color: #78716c;
+  color: var(--ev-ink-2);
   font-size: 0.67rem;
   font-weight: 600;
 }
@@ -592,9 +586,9 @@
   align-items: center;
   gap: 0.35rem;
   padding: 0.55rem 0.6rem;
-  border: 1px solid rgb(28 25 23 / 10%);
+  border: 1px solid var(--ev-line);
   border-radius: 0.9rem;
-  background: #fff;
+  background: var(--ev-surface-1);
 }
 
 .personal-notification-card__hit {
@@ -616,37 +610,37 @@
   height: 2.5rem;
   place-items: center;
   border-radius: 0.75rem;
-  background: #f5f5f4;
-  color: #57534e;
+  background: var(--ev-surface-2);
+  color: var(--ev-ink-2);
 }
 
 .personal-notification-card--emerald .personal-notification-card__icon {
-  background: #ecfdf5;
-  color: #047857;
+  background: color-mix(in srgb, #ecfdf5 12%, var(--ev-surface-1));
+  color: color-mix(in srgb, #047857 20%, white);
 }
 .personal-notification-card--sky .personal-notification-card__icon {
-  background: #eff6ff;
-  color: #0369a1;
+  background: color-mix(in srgb, #eff6ff 12%, var(--ev-surface-1));
+  color: color-mix(in srgb, #0369a1 20%, white);
 }
 .personal-notification-card--indigo .personal-notification-card__icon {
-  background: #eef2ff;
-  color: #4338ca;
+  background: color-mix(in srgb, #eef2ff 12%, var(--ev-surface-1));
+  color: color-mix(in srgb, #4338ca 20%, white);
 }
 .personal-notification-card--violet .personal-notification-card__icon {
-  background: #faf5ff;
-  color: #7e22ce;
+  background: var(--ev-surface-2);
+  color: color-mix(in srgb, #7e22ce 20%, white);
 }
 .personal-notification-card--amber .personal-notification-card__icon {
-  background: #fffbeb;
-  color: #b45309;
+  background: color-mix(in srgb, #fffbeb 12%, var(--ev-surface-1));
+  color: color-mix(in srgb, #b45309 20%, white);
 }
 .personal-notification-card--coral .personal-notification-card__icon {
-  background: #fff1ed;
-  color: #c24132;
+  background: color-mix(in srgb, #fff1ed 12%, var(--ev-surface-1));
+  color: color-mix(in srgb, #c24132 20%, white);
 }
 .personal-notification-card--rose .personal-notification-card__icon {
-  background: #fff1f2;
-  color: #be123c;
+  background: var(--ev-surface-2);
+  color: color-mix(in srgb, #be123c 20%, white);
 }
 
 .personal-notification-card__content {
@@ -657,7 +651,7 @@
 
 .personal-notification-card__content strong {
   overflow: hidden;
-  color: #292524;
+  color: var(--ev-ink);
   font-size: 0.76rem;
   font-weight: 850;
   text-overflow: ellipsis;
@@ -667,7 +661,7 @@
 .personal-notification-card__content small {
   display: -webkit-box;
   overflow: hidden;
-  color: #78716c;
+  color: var(--ev-ink-2);
   font-size: 0.61rem;
   font-weight: 650;
   line-height: 1.35;
@@ -693,7 +687,7 @@
   left: 0;
   height: 1.55rem;
   border-radius: 999px;
-  background: #d6d3d1;
+  background: var(--ev-surface-2);
   transition: background 160ms ease;
 }
 
@@ -704,7 +698,7 @@
   width: 1.19rem;
   height: 1.19rem;
   border-radius: 999px;
-  background: #fff;
+  background: var(--ev-surface-1);
   box-shadow: 0 1px 3px rgb(28 25 23 / 20%);
   transition: transform 180ms ease;
 }
@@ -732,13 +726,13 @@
   height: 2.75rem;
   flex-basis: 2.75rem;
   border: 0;
-  background: #f5f5f4;
-  color: #57534e;
+  background: var(--ev-surface-2);
+  color: var(--ev-ink-2);
 }
 
 .personal-notification-card__action--danger {
-  background: #fff1f2;
-  color: #be123c;
+  background: var(--ev-surface-2);
+  color: color-mix(in srgb, #be123c 20%, white);
 }
 
 .personal-notifications__list--derived {
@@ -765,8 +759,8 @@
   margin-left: 0.4rem;
   padding: 0.1rem 0.45rem;
   border-radius: 999px;
-  background: #f5f5f4;
-  color: #57534e;
+  background: var(--ev-surface-2);
+  color: var(--ev-ink-2);
   font-size: 0.58rem;
   font-weight: 800;
   letter-spacing: 0.02em;
@@ -774,28 +768,28 @@
 }
 
 .reminder-source-badge--nutrition {
-  background: #ecfdf5;
-  color: #047857;
+  background: color-mix(in srgb, #ecfdf5 12%, var(--ev-surface-1));
+  color: color-mix(in srgb, #047857 20%, white);
 }
 
 .reminder-source-badge--activity {
-  background: #eff6ff;
-  color: #1d4ed8;
+  background: color-mix(in srgb, #eff6ff 12%, var(--ev-surface-1));
+  color: color-mix(in srgb, #1d4ed8 20%, white);
 }
 
 .reminder-source-badge--routine {
-  background: #faf5ff;
-  color: #7e22ce;
+  background: var(--ev-surface-2);
+  color: color-mix(in srgb, #7e22ce 20%, white);
 }
 
 .reminder-source-badge--training {
-  background: #ecfdf5;
-  color: #047857;
+  background: color-mix(in srgb, #ecfdf5 12%, var(--ev-surface-1));
+  color: color-mix(in srgb, #047857 20%, white);
 }
 
 .reminder-source-badge--myplant {
-  background: #f0fdf4;
-  color: #15803d;
+  background: var(--ev-surface-1);
+  color: color-mix(in srgb, #15803d 20%, white);
 }
 
 .personal-notification-card__cta {
@@ -804,8 +798,8 @@
   min-height: 2rem;
   padding: 0.25rem 0.55rem;
   border-radius: 0.65rem;
-  background: #ecfdf5;
-  color: #0f766e;
+  background: color-mix(in srgb, #ecfdf5 12%, var(--ev-surface-1));
+  color: color-mix(in srgb, #0f766e 20%, white);
   font-size: 0.62rem;
   font-weight: 800;
   text-decoration: none;
@@ -854,7 +848,7 @@
 
 .reminder-preview__label {
   margin: 0;
-  color: #78716c;
+  color: var(--ev-ink-2);
   font-size: 0.65rem;
   font-weight: 800;
   letter-spacing: 0.04em;
@@ -879,8 +873,8 @@
   padding: 0.15rem 0.45rem;
   border: 1px solid rgb(15 118 110 / 14%);
   border-radius: 999px;
-  background: rgb(236 253 245 / 70%);
-  color: #0f766e;
+  background: color-mix(in srgb, color-mix(in srgb, rgb(236 253 245 / 70%) 12%, var(--ev-surface-1)) 70%, transparent);
+  color: color-mix(in srgb, #0f766e 20%, white);
   font-size: 0.62rem;
   font-weight: 750;
   line-height: 1;
@@ -893,7 +887,7 @@
 }
 
 .reminder-preview__label-hint {
-  color: #a8a29e;
+  color: var(--ev-ink-3);
   font-weight: 650;
   letter-spacing: normal;
   text-transform: none;
@@ -905,9 +899,9 @@
   gap: 0.65rem;
   align-items: start;
   padding: 0.75rem;
-  border: 1px solid rgb(28 25 23 / 10%);
+  border: 1px solid var(--ev-line);
   border-radius: 0.85rem;
-  background: linear-gradient(135deg, rgb(255 255 255 / 96%), rgb(236 254 255 / 55%));
+  background: linear-gradient(135deg, color-mix(in srgb, var(--ev-surface-1) 96%, transparent), color-mix(in srgb, color-mix(in srgb, rgb(236 254 255 / 55%) 12%, var(--ev-surface-1)) 55%, transparent));
   box-shadow: 0 6px 18px rgb(28 25 23 / 6%);
 }
 
@@ -939,7 +933,7 @@
   width: 1.15rem;
   height: 1.15rem;
   place-items: center;
-  border: 1.5px solid #fff;
+  border: 1.5px solid var(--ev-line);
   border-radius: 999px;
   background: #0f766e;
   color: #fff;
@@ -963,7 +957,7 @@
   width: 1.15rem;
   height: 1.15rem;
   place-items: center;
-  border: 2px solid #fff;
+  border: 2px solid var(--ev-line);
   border-radius: 999px;
   background: var(--reminder-accent);
   color: #fff;
@@ -986,15 +980,14 @@
   width: 100%;
   min-height: 0;
   padding: 0.4rem 0.5rem;
-  border: 1px solid rgb(28 25 23 / 10%);
+  border: 1px solid var(--ev-line);
   border-radius: 0.5rem;
-  background: rgb(28 25 23 / 3.5%);
+  background: rgb(255 255 255 / 5%);
   box-shadow: none;
-  color: #1c1917;
+  color: var(--ev-ink);
   font-family: inherit;
   resize: none;
-  transition:
-    border-color 0.15s ease,
+  transition: border-color 0.15s ease,
     background 0.15s ease,
     box-shadow 0.15s ease;
 }
@@ -1006,7 +999,7 @@
 
 .reminder-preview .reminder-preview__message-input {
   margin-top: 0.35rem;
-  color: #57534e;
+  color: var(--ev-ink-2);
   font-size: 0.72rem;
   font-weight: 600;
   line-height: 1.35;
@@ -1014,20 +1007,20 @@
 
 .reminder-preview__title-input::placeholder,
 .reminder-preview__message-input::placeholder {
-  color: #a8a29e;
+  color: var(--ev-ink-3);
   font-weight: 600;
 }
 
 .reminder-preview .reminder-preview__title-input:hover,
 .reminder-preview .reminder-preview__message-input:hover {
-  border-color: rgb(28 25 23 / 16%);
-  background: rgb(28 25 23 / 5%);
+  border-color: var(--ev-line);
+  background: rgb(255 255 255 / 7%);
 }
 
 .reminder-preview .reminder-preview__title-input:focus,
 .reminder-preview .reminder-preview__message-input:focus {
   border-color: color-mix(in srgb, var(--reminder-accent, #0f766e) 55%, transparent);
-  background: #fff;
+  background: var(--ev-surface-1);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--reminder-accent, #0f766e) 22%, transparent);
   outline: none;
 }
@@ -1052,13 +1045,13 @@
   padding: 0.45rem 0.6rem;
   border: 1px solid rgb(15 118 110 / 14%);
   border-radius: 0.8rem;
-  background: #f8faf9;
+  background: var(--ev-surface-1);
   text-align: left;
   cursor: pointer;
 }
 
 .reminder-schedule-ctrl__label {
-  color: #78716c;
+  color: var(--ev-ink-2);
   font-size: 0.62rem;
   font-weight: 750;
   letter-spacing: 0.02em;
@@ -1067,7 +1060,7 @@
 
 .reminder-schedule-ctrl__value {
   overflow: hidden;
-  color: #1c1917;
+  color: var(--ev-ink);
   font-size: 0.8rem;
   font-weight: 850;
   line-height: 1.2;
@@ -1100,7 +1093,7 @@
 }
 
 .reminder-preview__freq {
-  color: #a8a29e;
+  color: var(--ev-ink-3);
   font-size: 0.64rem;
   font-weight: 700;
 }
@@ -1112,20 +1105,20 @@
   padding: 0.15rem 0.4rem;
   border: none;
   border-radius: 0.5rem;
-  background: rgb(28 25 23 / 6%);
+  background: rgb(255 255 255 / 8%);
   box-shadow: none;
-  color: #1c1917;
+  color: var(--ev-ink);
   font-family: inherit;
   font-size: 0.68rem;
   font-weight: 800;
 }
 
 .reminder-preview .reminder-preview__time-input:hover {
-  background: rgb(28 25 23 / 9%);
+  background: rgb(255 255 255 / 12%);
 }
 
 .reminder-preview .reminder-preview__time-input:focus {
-  background: rgb(28 25 23 / 9%);
+  background: rgb(255 255 255 / 12%);
   box-shadow: 0 0 0 2px var(--reminder-accent);
 }
 
@@ -1134,9 +1127,9 @@
   display: grid;
   gap: 0.5rem;
   padding: 0.6rem 0.7rem;
-  border: 1px solid rgb(28 25 23 / 8%);
+  border: 1px solid var(--ev-line);
   border-radius: 0.75rem;
-  background: rgb(255 255 255 / 70%);
+  background: color-mix(in srgb, var(--ev-surface-1) 70%, transparent);
   animation: reminder-appearance-in 0.16s ease-out;
 }
 
@@ -1151,10 +1144,10 @@
   width: 2.15rem;
   height: 2.15rem;
   place-items: center;
-  border: 1px solid rgb(28 25 23 / 12%);
+  border: 1px solid var(--ev-line);
   border-radius: 0.6rem;
-  background: #fafaf9;
-  color: #57534e;
+  background: var(--ev-surface-1);
+  color: var(--ev-ink-2);
 }
 
 .reminder-preview__icon-grid button[aria-pressed='true'] {
@@ -1174,7 +1167,7 @@
   width: 1.5rem;
   height: 1.5rem;
   place-items: center;
-  border: 2px solid #fff;
+  border: 2px solid var(--ev-line);
   border-radius: 999px;
   background: var(--notification-color);
   color: #fff;
@@ -1182,8 +1175,7 @@
 }
 
 .reminder-preview__color-row button[aria-pressed='true'] {
-  box-shadow:
-    0 0 0 2px #fff,
+  box-shadow: 0 0 0 2px rgb(255 255 255 / 8%),
     0 0 0 4px var(--notification-color);
 }
 
@@ -1232,24 +1224,24 @@
   flex: 0 0 auto;
   min-height: 2.35rem;
   padding: 0.35rem 0.75rem;
-  border: 1px solid rgb(28 25 23 / 12%);
+  border: 1px solid var(--ev-line);
   border-radius: 999px;
-  background: #fafaf9;
-  color: #57534e;
+  background: var(--ev-surface-1);
+  color: var(--ev-ink-2);
   font-size: 0.68rem;
   font-weight: 800;
 }
 
 .reminder-sound-picker__tabs button.is-active {
   border-color: #0e7490;
-  background: #ecfeff;
-  color: #0e7490;
+  background: color-mix(in srgb, #ecfeff 12%, var(--ev-surface-1));
+  color: color-mix(in srgb, #0e7490 20%, white);
 }
 
 .reminder-sound-picker__hint,
 .reminder-sound-picker__random-note {
   margin: -0.15rem 0 0.35rem;
-  color: #a8a29e;
+  color: var(--ev-ink-3);
   font-size: 0.64rem;
   font-weight: 650;
   line-height: 1.4;
@@ -1273,9 +1265,9 @@
   grid-template-columns: 1fr auto;
   gap: 0.35rem;
   align-items: stretch;
-  border: 1px solid rgb(28 25 23 / 10%);
+  border: 1px solid var(--ev-line);
   border-radius: 0.75rem;
-  background: #fff;
+  background: var(--ev-surface-1);
 }
 
 .reminder-sound-picker__item.is-selected {
@@ -1284,7 +1276,7 @@
 }
 
 .reminder-sound-picker__item.is-playing {
-  background: linear-gradient(90deg, rgb(236 254 255 / 80%), #fff);
+  background: linear-gradient(90deg, color-mix(in srgb, color-mix(in srgb, rgb(236 254 255 / 80%) 12%, var(--ev-surface-1)) 80%, transparent), var(--ev-surface-1));
 }
 
 .reminder-sound-picker__select {
@@ -1296,13 +1288,13 @@
 }
 
 .reminder-sound-picker__select small {
-  color: #a8a29e;
+  color: var(--ev-ink-3);
   font-size: 0.6rem;
   font-weight: 650;
 }
 
 .reminder-sound-picker__label {
-  color: #44403c;
+  color: var(--ev-ink);
   font-size: 0.74rem;
   font-weight: 800;
 }
@@ -1313,8 +1305,8 @@
   justify-content: center;
   gap: 0.25rem;
   width: 2.75rem;
-  border-left: 1px solid rgb(28 25 23 / 8%);
-  color: #0e7490;
+  border-left: 1px solid var(--ev-line);
+  color: color-mix(in srgb, #0e7490 20%, white);
 }
 
 .reminder-sound-picker__play:disabled {

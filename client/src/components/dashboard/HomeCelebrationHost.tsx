@@ -274,7 +274,7 @@ function StreakUpOverlay({ event, reduceMotion }: StreakUpOverlayProps) {
       className="streak-cinema"
       role="status"
       aria-live="assertive"
-      aria-label={`Sequência ${event.streak_atual}`}
+      aria-label={`Sequência: ${event.streak_atual} ${event.streak_atual === 1 ? 'semana' : 'semanas'}`}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
@@ -325,6 +325,9 @@ function StreakUpOverlay({ event, reduceMotion }: StreakUpOverlayProps) {
       >
         {display}
       </motion.p>
+      <p className="streak-cinema__caption">
+        {event.streak_atual === 1 ? 'Semana garantida!' : 'semanas seguidas'}
+      </p>
     </motion.div>
   );
 }

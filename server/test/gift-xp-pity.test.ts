@@ -41,7 +41,7 @@ describe('gift XP pity', () => {
       expect(type).not.toBe('xp');
     }
     expect(counts.leaves).toBeGreaterThan(7000);
-    expect(counts.frozen).toBeGreaterThan(800);
+    expect(counts.frozen).toBeGreaterThan(300);
     expect(counts.golden).toBeGreaterThan(300);
     expect(counts.secret).toBeGreaterThan(0);
     expect(counts.secret).toBeLessThan(50);

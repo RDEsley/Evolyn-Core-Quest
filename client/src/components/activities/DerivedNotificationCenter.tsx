@@ -305,15 +305,15 @@ export function DerivedNotificationCenter({
   };
 
   if (loading) {
-    return <section className="evolyn-notifications" aria-labelledby="evolyn-notifications-title"><header className="evolyn-notifications__heading"><div><h2 id="evolyn-notifications-title" className="game-section-title"><BellRing size={17} aria-hidden /> Notificações do Sistema</h2><p>Avisos ligados às atividades e preferências das suas áreas.</p></div></header><div className="derived-reminders-loading" role="status"><p>Carregando notificações do Sistema…</p><span className="derived-reminders-loading__card" /><span className="derived-reminders-loading__card" /></div></section>;
+    return <section className="evolyn-notifications" aria-labelledby="evolyn-notifications-title"><header className="evolyn-notifications__heading"><div><h2 id="evolyn-notifications-title" className="game-section-title"><BellRing size={17} aria-hidden /> Avisos fixos</h2><p>Treino, refeições e peso. Seguem o que você configurou em cada área.</p></div></header><div className="derived-reminders-loading" role="status"><p>Carregando avisos fixos…</p><span className="derived-reminders-loading__card" /><span className="derived-reminders-loading__card" /></div></section>;
   }
 
   return (
     <section className="evolyn-notifications" aria-labelledby="evolyn-notifications-title">
       <header className="evolyn-notifications__heading">
         <div>
-          <h2 id="evolyn-notifications-title" className="game-section-title"><BellRing size={17} aria-hidden /> Notificações do Sistema</h2>
-          <p>Avisos ligados às atividades e preferências das suas áreas.</p>
+          <h2 id="evolyn-notifications-title" className="game-section-title"><BellRing size={17} aria-hidden /> Avisos fixos</h2>
+          <p>Treino, refeições e peso. Seguem o que você configurou em cada área.</p>
         </div>
       </header>
       {error && (
@@ -333,7 +333,7 @@ export function DerivedNotificationCenter({
         </aside>
       ) : null}
       {entries.length === 0 ? (
-        <div className="personal-notifications__empty"><BellRing size={24} aria-hidden /><p>Nenhuma notificação do Sistema configurada.</p><small>Os avisos aparecem aqui quando uma fonte compatível está disponível.</small></div>
+        <div className="personal-notifications__empty"><BellRing size={24} aria-hidden /><p>Nenhum aviso fixo por enquanto.</p><small>Eles aparecem quando você configura o Treino ou a Alimentação.</small></div>
       ) : entries.map((entry) => (
         <article key={entry.id} className={`personal-notification-card personal-notification-card--derived${entry.enabled ? '' : ' is-disabled'}`}>
           <div className="personal-notification-card__hit personal-notification-card__hit--static">

@@ -1,10 +1,11 @@
-/* Ponte temporária: telas antigas sobre o fundo novo.
-   Só restiliza peças que ficam direto no fundo da página (cabeçalhos, abas, avisos).
-   Cartões antigos continuam claros até a tela ser refeita. Quando a última tela antiga
-   for refeita (Fase 9), este arquivo sai. */
+/* Ponte entre peças antigas e o tema 1.0.
+   As cores dos estilos antigos já foram convertidas para tokens (scripts/theme-codemod.py).
+   Aqui ficam só os ajustes de forma (botões, abas, janelas) e a tradução dos utilitários
+   Tailwind de cor que ainda aparecem em componentes antigos. */
 
 body {
   background: var(--ev-bg-deep);
+  color: var(--ev-ink);
 }
 
 /* Contexto próprio: a camada de fundo (z negativo) fica acima do fundo do body. */
@@ -15,12 +16,6 @@ body {
 .game-app main {
   color: var(--ev-ink);
 }
-
-/* Cartões antigos são claros: dentro deles o texto volta a ser escuro. */
-.game-app main :is(.glass-card, .glass-panel, .glass-panel-strong, [class*='card']):not(.ev-card, .ev-card *, .ev *) {
-  color: #17211f;
-}
-
 /* Cabeçalho de página */
 .game-app .game-page-header__eyebrow {
   color: var(--ev-ink-3);
@@ -129,21 +124,40 @@ body {
 }
 .ev.game-modal-overlay { background: var(--ev-scrim, rgb(10 8 30 / 55%)); }
 
-/* Utilitários Tailwind de telas antigas dentro do tema. */
-.ev :is(.text-stone-900, .text-stone-800, .text-stone-700, .text-gray-900, .text-slate-900) { color: var(--ev-ink); }
-.ev :is(.text-stone-600, .text-stone-500, .text-gray-600, .text-gray-500) { color: var(--ev-ink-2); }
-.ev :is(.text-stone-400, .text-stone-300) { color: var(--ev-ink-3); }
-.ev :is(.text-emerald-600, .text-emerald-700, .text-emerald-800, .text-emerald-900, .text-teal-700) { color: var(--ev-brand-tint); }
-.ev :is(.text-amber-500, .text-amber-600, .text-amber-700) { color: var(--ev-dourada-tint); }
-.ev :is(.text-red-600, .text-red-700) { color: var(--ev-perigo-tint); }
-.ev :is(.bg-white, .bg-stone-50, .bg-stone-100) { background-color: var(--ev-surface-1); }
-.ev :is(.bg-emerald-50, .bg-emerald-100) { background-color: color-mix(in srgb, var(--ev-brand) 20%, var(--ev-surface-1)); }
-.ev :is(.border-stone-100, .border-stone-200, .border-stone-300) { border-color: var(--ev-line-strong); }
-.ev .bg-emerald-600 { background-color: var(--ev-brand); color: var(--ev-brand-ink); }
-.ev .hover\:bg-emerald-700:hover { background-color: color-mix(in srgb, var(--ev-brand) 88%, black); }
-.ev :is(.hover\:bg-stone-50, .hover\:bg-stone-100):hover { background-color: var(--ev-surface-3); }
-.ev .disabled\:bg-stone-300:disabled { background-color: var(--ev-surface-3); color: var(--ev-ink-3); }
+/* Utilitários Tailwind de cor usados por componentes antigos. Sem camada (@layer), então
+   vencem as classes geradas pelo Tailwind em qualquer lugar do app. */
+:is(.text-stone-900, .text-stone-800, .text-stone-700) { color: var(--ev-ink); }
+:is(.text-stone-600, .text-stone-500, .disabled\:text-stone-500:disabled) { color: var(--ev-ink-2); }
+.text-stone-400 { color: var(--ev-ink-3); }
+:is(.hover\:text-stone-600, .hover\:text-stone-700):hover { color: var(--ev-ink); }
+:is(.text-emerald-500, .text-emerald-600, .text-emerald-700, .text-emerald-700\/80, .text-emerald-800, .text-emerald-800\/80, .text-emerald-900, .text-teal-700) { color: var(--ev-brand-tint); }
+:is(.text-amber-500, .text-amber-700, .text-amber-800) { color: var(--ev-dourada-tint); }
+.text-orange-600 { color: var(--ev-treino-tint); }
+:is(.text-red-600, .text-red-700, .text-rose-600, .text-rose-700, .text-rose-800) { color: var(--ev-perigo-tint); }
+:is(.text-sky-600, .text-sky-700, .text-sky-800) { color: var(--ev-rotina-tint); }
+.text-violet-800 { color: var(--ev-lilas-tint); }
 
+:is(.bg-white, .bg-stone-50) { background-color: var(--ev-surface-1); }
+.bg-white\/90 { background-color: var(--ev-surface-2); }
+:is(.bg-emerald-50, .bg-emerald-100) { background-color: color-mix(in srgb, var(--ev-brand) 20%, var(--ev-surface-1)); }
+:is(.bg-amber-50, .bg-amber-100) { background-color: color-mix(in srgb, var(--ev-dourada) 20%, var(--ev-surface-1)); }
+.bg-orange-100 { background-color: color-mix(in srgb, var(--ev-treino) 20%, var(--ev-surface-1)); }
+:is(.bg-rose-50, .bg-rose-100) { background-color: color-mix(in srgb, var(--ev-perigo) 20%, var(--ev-surface-1)); }
+.bg-sky-100 { background-color: color-mix(in srgb, var(--ev-rotina) 20%, var(--ev-surface-1)); }
+.bg-violet-100 { background-color: color-mix(in srgb, var(--ev-lilas) 20%, var(--ev-surface-1)); }
+:is(.bg-emerald-600, .bg-emerald-700) { background-color: var(--ev-brand); color: var(--ev-brand-ink); }
+.hover\:bg-emerald-700:hover { background-color: color-mix(in srgb, var(--ev-brand) 88%, black); }
+:is(.hover\:bg-stone-50, .hover\:bg-stone-100):hover { background-color: var(--ev-surface-3); }
+:is(.disabled\:bg-stone-300, .disabled\:hover\:bg-stone-300):disabled { background-color: var(--ev-surface-3); color: var(--ev-ink-3); }
+
+:is(.border-stone-200, .border-stone-200\/80, .border-stone-300) { border-color: var(--ev-line-strong); }
+.divide-stone-100 > * { border-color: var(--ev-line); }
+:is(.border-emerald-200, .border-emerald-500, .border-emerald-700, .focus\:border-emerald-500:focus) { border-color: color-mix(in srgb, var(--ev-brand) 60%, transparent); }
+:is(.border-amber-200, .border-amber-500) { border-color: color-mix(in srgb, var(--ev-dourada) 60%, transparent); }
+:is(.border-rose-200, .border-rose-500) { border-color: color-mix(in srgb, var(--ev-perigo) 60%, transparent); }
+.border-sky-200 { border-color: color-mix(in srgb, var(--ev-rotina) 60%, transparent); }
+.border-violet-200 { border-color: color-mix(in srgb, var(--ev-lilas) 60%, transparent); }
+.focus-visible\:outline-emerald-700:focus-visible { outline-color: var(--ev-brand); }
 /* Botões de ícone antigos (fechar, voltar) dentro do tema. */
 .ev .game-icon-btn {
   border: 1px solid var(--ev-line);

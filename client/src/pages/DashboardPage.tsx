@@ -21,7 +21,7 @@ import { captureXpOrigin, emitXpEarned } from '@/lib/xp-orbs';
 import { playLeafCollect, playSuccess, playUnlock } from '@/lib/sounds';
 import { successHaptic } from '@/lib/platform/native-runtime';
 import { BlockIcon } from '@/features/routine/BlockIcon';
-import { nowMinutesSaoPaulo, ROUTINE_CHANGED_EVENT, setRoutineLog, useRoutine } from '@/features/routine/routine-store';
+import { loadRoutine, nowMinutesSaoPaulo, ROUTINE_CHANGED_EVENT, setRoutineLog, useRoutine } from '@/features/routine/routine-store';
 import {
   blockState,
   blocksForDay,
@@ -92,7 +92,7 @@ function useHome() {
 }
 
 /** Missões que o servidor acabou de liquidar: comemora uma vez. */
-function useQuestCelebration(quests: QuestStatus[] | undefined) {
+function useQuestCelebration(quests: QuestStatus[] | undefined, onRewarded: () => void) {
   const seen = useRef(new Set<string>());
   useEffect(() => {
     const fresh = (quests ?? []).filter((quest) => quest.just_rewarded && !seen.current.has(quest.id));
@@ -106,6 +106,9 @@ function useQuestCelebration(quests: QuestStatus[] | undefined) {
     showGameToast(fresh.length === 1 ? `Missão concluída: ${fresh[0]!.title}` : `${fresh.length} missões concluídas!`, {
       variant: 'success',
     });
+    // O servidor já creditou XP e Folhas: traz o saldo novo para a barra superior.
+    onRewarded();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- só reage a uma nova lista de missões
   }, [quests]);
 }
 
@@ -262,6 +265,7 @@ function QuestsCard({ quests }: { quests: QuestStatus[] }) {
         </div>
       </div>
       <Card className="home-quests" tone="xp">
+        {list.length === 0 ? <p className="ev-text-3 home-quests__empty">Nenhuma missão neste período.</p> : null}
         {list.map((quest) => (
           <div key={quest.id} className={`home-quest${quest.claimed ? ' is-done' : ''}`}>
             <span className="ev-icon-badge ev-icon-badge--sm ev-icon-badge--soft">
@@ -286,14 +290,14 @@ function QuestsCard({ quests }: { quests: QuestStatus[] }) {
 
 /** Início: o painel do dia (rotina, colheita, metas, semana, missões e atalhos). */
 export function DashboardPage() {
-  const { user } = useAuth();
+  const { user, refreshUser } = useAuth();
   const { applyUser } = useApp();
   const routine = useRoutine(user?.id);
   const { home, error, reload, setHome } = useHome();
   const reduceMotion = useReducedMotion();
   const [harvesting, setHarvesting] = useState(false);
   const today = getTodaySaoPaulo();
-  useQuestCelebration(home?.quests);
+  useQuestCelebration(home?.quests, () => void refreshUser());
 
   const progress = useMemo(() => dayProgress(routine.blocks, routine.logs, today), [routine.blocks, routine.logs, today]);
   const mood: BrotoMood =
@@ -347,7 +351,9 @@ export function DashboardPage() {
             {firstName ? `, ${firstName}` : ''}
           </h1>
           <p className="ev-text-2 home-hello__sub">
-            {progress.tasks === 0
+            {!routine.loaded
+              ? 'Que bom ter você aqui.'
+              : progress.tasks === 0
               ? 'Hoje está livre na rotina.'
               : left <= 0
                 ? 'Rotina de hoje completa!'
@@ -358,9 +364,18 @@ export function DashboardPage() {
 
       <NotificationOptInPrompt />
 
-      <motion.div variants={rise}>
-        <NowCard blocks={routine.blocks} logs={routine.logs} today={today} />
-      </motion.div>
+      {routine.loaded ? (
+        <motion.div variants={rise}>
+          <NowCard blocks={routine.blocks} logs={routine.logs} today={today} />
+        </motion.div>
+      ) : routine.error ? (
+        <Card className="home-error" role="alert">
+          <p>Não foi possível carregar sua rotina.</p>
+          <Button size="sm" variant="soft" onClick={() => user && void loadRoutine(user.id)}>
+            Tentar de novo
+          </Button>
+        </Card>
+      ) : null}
 
       {home?.harvest.ready ? (
         <motion.div variants={rise}>

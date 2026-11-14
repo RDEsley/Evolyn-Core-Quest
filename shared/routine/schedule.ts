@@ -85,11 +85,18 @@ export function latestLogByBlock(logs: readonly RoutineBlockLog[], dayKey: strin
 export interface DayProgress {
   tasks: number;
   done: number;
+  /** Tarefas concluídas no horário (entram no XP do dia). */
+  onTime: number;
 }
 
 /** Progresso do dia: só tarefas contam; avisos não. */
 export function dayProgress(blocks: readonly RoutineBlock[], logs: readonly RoutineBlockLog[], dayKey: string): DayProgress {
   const tasks = blocksForDay(blocks, dayKey).filter((block) => block.kind === 'task');
   const byBlock = latestLogByBlock(logs, dayKey);
-  return { tasks: tasks.length, done: tasks.filter((block) => byBlock.get(block.id)?.status === 'done').length };
+  const done = tasks.filter((block) => byBlock.get(block.id)?.status === 'done');
+  return {
+    tasks: tasks.length,
+    done: done.length,
+    onTime: done.filter((block) => byBlock.get(block.id)?.on_time === true).length,
+  };
 }

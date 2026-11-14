@@ -10,14 +10,18 @@ import {
   ROUTINE_ON_TIME_BONUS_XP,
   ROUTINE_PERFECT_DAY_MIN_TASKS,
   ROUTINE_PERFECT_DAY_XP,
-  routineBlockXp,
+  routineDayXp,
 } from '../../shared/economy/xp-rules.js';
 
-const migration = readFileSync(
+const baseMigration = readFileSync(
   new URL('../../supabase/migrations/20261112120000_routine_blocks.sql', import.meta.url),
   'utf8',
 );
-const USER = '00000000-0000-4000-8000-000000000001';
+// Regra atual do XP da rotina (por dia completo).
+const migration = readFileSync(
+  new URL('../../supabase/migrations/20261113213052_routine_day_xp.sql', import.meta.url),
+  'utf8',
+);const USER = '00000000-0000-4000-8000-000000000001';
 
 async function createDb() {
   const db = new PGlite();
@@ -25,6 +29,7 @@ async function createDb() {
     create table public.profiles(id uuid primary key, gamificacao jsonb not null default '{"nivel_xp":0}',
       xp_diario jsonb not null default '{}', updated_at timestamptz default now());
     insert into public.profiles(id) values ('${USER}');`);
+  await db.exec(baseMigration);
   await db.exec(migration);
   return db;
 }
@@ -52,7 +57,7 @@ async function complete(db: PGlite, block: string, status = 'done', day = today(
     `select public.complete_routine_block_atomic($1,$2,$3,$4,$5,now(),$6) as r`,
     [USER, block, op, day, status, onTime],
   );
-  return rows[0]!.r as { xp: number; perfect_day_bonus: number; duplicate: boolean; status: string };
+  return rows[0]!.r as { xp: number; day_complete: boolean; duplicate: boolean; status: string };
 }
 
 async function xp(db: PGlite): Promise<number> {
@@ -60,7 +65,8 @@ async function xp(db: PGlite): Promise<number> {
   return rows[0]!.x;
 }
 
-describe('complete_routine_block_atomic', () => {
+// PGlite sobe um Postgres em memória: em paralelo com a suíte inteira passa dos 5 s padrão.
+describe('complete_routine_block_atomic', { timeout: 60_000 }, () => {
   let db: PGlite;
   beforeEach(async () => {
     db = await createDb();
@@ -76,47 +82,54 @@ describe('complete_routine_block_atomic', () => {
     expect(migration).toContain(`c_perfect_min constant integer := ${ROUTINE_PERFECT_DAY_MIN_TASKS};`);
   });
 
-  it('concluir dá XP, repetir a mesma operação não dá de novo', async () => {
+  it('paga o XP quando o dia fica completo e repetir a operação não paga de novo', async () => {
     const block = await addBlock(db);
     const op = randomUUID();
     const first = await complete(db, block, 'done', today(), op, true);
-    expect(first.xp).toBe(routineBlockXp({ doneBefore: 0, onTime: true, xpToday: 0 }));
+    expect(first.day_complete).toBe(true);
+    expect(first.xp).toBe(routineDayXp({ tasks: 1, onTime: 1 }));
     const again = await complete(db, block, 'done', today(), op, true);
     expect(again.duplicate).toBe(true);
     expect(await xp(db)).toBe(ROUTINE_BLOCK_XP + ROUTINE_ON_TIME_BONUS_XP);
   });
 
-  it('desfazer devolve o XP e concluir de novo não acumula', async () => {
-    const block = await addBlock(db);
-    await complete(db, block);
-    await complete(db, block, 'undone');
+  it('não paga nada enquanto faltar tarefa no dia', async () => {
+    const blocks = [await addBlock(db), await addBlock(db), await addBlock(db)];
+    expect((await complete(db, blocks[0]!)).xp).toBe(0);
+    expect((await complete(db, blocks[1]!, 'done', today(), randomUUID(), true)).xp).toBe(0);
     expect(await xp(db)).toBe(0);
-    await complete(db, block);
-    expect(await xp(db)).toBe(ROUTINE_BLOCK_XP);
+    const last = await complete(db, blocks[2]!);
+    expect(last.day_complete).toBe(true);
+    expect(last.xp).toBe(routineDayXp({ tasks: 3, onTime: 1 }));
+    expect(last.xp).toBe(3 * ROUTINE_BLOCK_XP + ROUTINE_ON_TIME_BONUS_XP + ROUTINE_PERFECT_DAY_XP);
   });
 
-  it('aviso não rende XP', async () => {
-    const block = await addBlock(db, 'notice');
-    expect((await complete(db, block)).xp).toBe(0);
+  it('desmarcar e marcar de novo não tira nem repete o XP do dia', async () => {
+    const blocks = [await addBlock(db), await addBlock(db)];
+    await complete(db, blocks[0]!);
+    const paid = (await complete(db, blocks[1]!)).xp;
+    expect(paid).toBe(routineDayXp({ tasks: 2, onTime: 0 }));
+    for (const block of blocks) await complete(db, block, 'undone');
+    expect(await xp(db)).toBe(paid);
+    for (const block of blocks) expect((await complete(db, block)).xp).toBe(0);
+    expect(await xp(db)).toBe(paid);
   });
 
-  it('depois de 10 blocos o valor cai e o teto do dia segura', async () => {
+  it('aviso não conta como tarefa do dia', async () => {
+    const notice = await addBlock(db, 'notice');
+    expect((await complete(db, notice)).xp).toBe(0);
+    const task = await addBlock(db);
+    expect((await complete(db, task)).xp).toBe(routineDayXp({ tasks: 1, onTime: 0 }));
+  });
+
+  it('depois de 10 tarefas o valor cai e o teto do dia segura', async () => {
+    const blocks = [];
+    for (let i = 0; i < 40; i += 1) blocks.push(await addBlock(db));
     let total = 0;
-    for (let i = 0; i < 40; i += 1) {
-      const block = await addBlock(db);
-      total += (await complete(db, block, 'done', today(), randomUUID(), true)).xp;
-    }
+    for (const block of blocks) total += (await complete(db, block, 'done', today(), randomUUID(), true)).xp;
+    expect(total).toBe(routineDayXp({ tasks: 40, onTime: 40 }));
     expect(total).toBeLessThanOrEqual(ROUTINE_DAILY_XP_CAP);
     expect(await xp(db)).toBe(total);
-  });
-
-  it('dia perfeito paga o bônus uma vez', async () => {
-    const blocks = [await addBlock(db), await addBlock(db), await addBlock(db)];
-    const results = [];
-    for (const block of blocks) results.push(await complete(db, block));
-    expect(results.at(-1)!.perfect_day_bonus).toBe(ROUTINE_PERFECT_DAY_XP);
-    await complete(db, blocks[2]!, 'undone');
-    expect((await complete(db, blocks[2]!)).perfect_day_bonus).toBe(0);
   });
 
   it('aceita até 7 dias atrás (sincronização offline) e recusa além disso ou no futuro', async () => {
@@ -126,7 +139,6 @@ describe('complete_routine_block_atomic', () => {
     await expect(complete(db, block, 'done', addDays(today(), -8))).rejects.toThrow(/invalid_routine_day/);
     await expect(complete(db, block, 'done', addDays(today(), 1))).rejects.toThrow(/invalid_routine_day/);
   });
-
   it('bloco de outra conta não existe para o usuário', async () => {
     await expect(complete(db, randomUUID())).rejects.toThrow(/routine_block_not_found/);
   });

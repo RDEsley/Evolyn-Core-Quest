@@ -1,14 +1,15 @@
 /* Tema visual principal do Evolyn. */
 .game-app {
-  --game-paper: #ffffff;
-  --game-ink: #1c1917;
+  /* Nomes do tema antigo, agora apontando para o tema 1.0. */
+  --game-paper: var(--ev-surface-1);
+  --game-ink: var(--ev-ink);
   --game-green: #10b981;
   --game-green-dark: #047857;
   --game-gold: #fbbf24;
   --game-gold-dark: #d97706;
   --game-sky: #7dd3fc;
   --game-sky-dark: #0369a1;
-  --game-shadow: 4px 4px 0 var(--game-ink);
+  --game-shadow: 0 4px 0 color-mix(in srgb, var(--ev-bg-deep) 70%, black);
 }
 
 /* Números de destaque (StatTile, WeekSummary) — uma fonte só pros dois. */
@@ -24,7 +25,7 @@
      o layout dos tiles. */
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
-  color: var(--game-ink);
+  color: var(--ev-ink);
   overflow-wrap: anywhere;
   max-width: 100%;
 }
@@ -35,14 +36,13 @@
   font-size: 0.75rem;
   letter-spacing: 0.02em;
   text-transform: uppercase;
-  color: #78716c;
+  color: var(--ev-ink-2);
 }
 
 .game-app .bg-mesh-app {
-  background:
-    radial-gradient(ellipse 80% 50% at 15% -5%, rgba(56, 189, 248, 0.35), transparent 55%),
+  background: radial-gradient(ellipse 80% 50% at 15% -5%, rgba(56, 189, 248, 0.35), transparent 55%),
     radial-gradient(ellipse 60% 40% at 90% 10%, rgba(251, 191, 36, 0.2), transparent 50%),
-    linear-gradient(180deg, #7dd3fc 0%, #bae6fd 35%, #e0f2fe 68%, #ecfdf5 100%);
+    linear-gradient(180deg, #7dd3fc 0%, color-mix(in srgb, #bae6fd 12%, var(--ev-surface-1)) 35%, color-mix(in srgb, #e0f2fe 12%, var(--ev-surface-1)) 68%, color-mix(in srgb, #ecfdf5 12%, var(--ev-surface-1)) 100%);
 }
 
 .game-logo-pixel {
@@ -60,8 +60,8 @@
   width: 16rem;
   flex-direction: column;
   overflow-y: auto;
-  border-right: 4px solid var(--game-ink);
-  background: var(--game-paper);
+  border-right: 4px solid var(--ev-line-strong);
+  background: var(--ev-surface-1);
   box-shadow: 4px 0 0 rgba(28, 25, 23, 0.08);
 }
 
@@ -84,7 +84,7 @@
   margin: 0;
   font-family: 'Press Start 2P', monospace;
   font-size: 0.42rem;
-  color: var(--game-green-dark);
+  color: var(--ev-brand-tint);
   letter-spacing: 0.08em;
 }
 
@@ -93,12 +93,12 @@
   font-family: 'Press Start 2P', monospace;
   font-size: 0.55rem;
   line-height: 1.5;
-  color: var(--game-ink);
+  color: var(--ev-ink);
 }
 
 .game-sidebar__grass {
   height: 12px;
   margin-top: auto;
   background: repeating-linear-gradient(90deg, #4ade80 0, #4ade80 6px, #22c55e 6px, #22c55e 12px);
-  border-top: 3px solid var(--game-ink);
+  border-top: 3px solid var(--ev-line-strong);
 }
