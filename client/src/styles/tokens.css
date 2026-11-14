@@ -79,8 +79,9 @@
   --ev-line-strong: rgb(255 255 255 / 0.26);
 
   --ev-ink: #ffffff;
-  --ev-ink-2: #dddafa;
-  --ev-ink-3: #cbc7f3;
+  /* ink-3 mínimo de 4,5:1 até sobre --ev-surface-2 (janelas e chips). */
+  --ev-ink-2: #e9e7fd;
+  --ev-ink-3: #dddafa;
 
   --ev-brand-tint: #8ff0b3;
   --ev-rotina-tint: #a3ddff;
@@ -89,7 +90,7 @@
   --ev-xp-tint: #ffe27a;
   --ev-social-tint: #ffb5e0;
   --ev-perigo-tint: #ffb3be;
-  --ev-dourada-tint: #ffd382;
+  --ev-dourada-tint: #ffdb93;
   --ev-lilas-tint: #d2c7ff;
 
   --ev-soft-mix: 20%;
