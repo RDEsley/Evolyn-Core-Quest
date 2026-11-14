@@ -47,27 +47,28 @@ export async function exportShareCardBlob(node: HTMLElement): Promise<Blob> {
     pixelRatio: 4,
     width: 270,
     height: 480,
-    backgroundColor: '#f8fffc',
+    backgroundColor: '#2d3166',
   });
 }
 
 /**
  * Legenda em primeira pessoa pro compartilhamento — o card já carrega a marca
- * visualmente, então o texto foca em soar como o próprio jogador comemorando,
- * não como propaganda do app.
+ * visualmente, então o texto soa como a pessoa comemorando. O link no fim abre
+ * o convite com a prévia do pet dela.
  */
-export function buildShareMessage(data: ShareCardData): string {
+export function buildShareMessage(data: ShareCardData, inviteUrl?: string): string {
+  const link = inviteUrl ? `\nBora evoluir junto? ${inviteUrl}` : '';
   if (data.kind === 'streak') {
-    return `${data.streakAtual} dias mantendo minha sequência no Evolyn.`;
+    return `${data.streakAtual} ${data.streakAtual === 1 ? 'semana seguida' : 'semanas seguidas'} no Evolyn.${link}`;
   }
   if (data.kind === 'record') {
-    return `Novo recorde pessoal em ${data.exerciseName}: ${data.previousValue} → ${data.newValue}.`;
+    return `Novo recorde pessoal em ${data.exerciseName}: ${data.previousValue} → ${data.newValue}.${link}`;
   }
   const streakSuffix =
     typeof data.streakAtual === 'number' && data.streakAtual > 0
-      ? ` (${data.streakAtual} dias seguidos)`
+      ? ` (${data.streakAtual} ${data.streakAtual === 1 ? 'semana seguida' : 'semanas seguidas'})`
       : '';
-  return `Mais um treino concluído: ${data.workoutName}, +${data.xpGained} XP${streakSuffix}.`;
+  return `Treino concluído: ${data.workoutName}, +${data.xpGained} XP${streakSuffix}.${link}`;
 }
 
 /** Compartilha via Web Share API (com arquivo) quando disponível; senão baixa o PNG. */

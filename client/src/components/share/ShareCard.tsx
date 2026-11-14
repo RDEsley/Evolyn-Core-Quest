@@ -1,8 +1,9 @@
-import { Clock3, Dumbbell, Flame, Layers3, Medal, Sprout, Trophy, Zap } from 'lucide-react';
-import { CosmeticAvatar } from '@/components/cosmetics/CosmeticAvatar';
+import { Clock3, Dumbbell, Flame, Layers3, Trophy, Zap } from 'lucide-react';
+import { Broto } from '@/components/ui/Broto';
 import { GameLeafIcon } from '@/components/ui/CurrencyIcon';
 import { resolveEquippedTitle } from '@/lib/cosmetic-title';
 import { xpLevelFromTotal } from '@shared/types/xp-level';
+import { resolvePetId } from '@shared/pets';
 import { resolveCosmeticos, type IUserDocument } from '@/types';
 
 interface WorkoutShareData {
@@ -14,6 +15,7 @@ interface WorkoutShareData {
   durationLabel?: string;
   exerciseCount?: number;
   setCount?: number;
+  /** Semanas seguidas (sequência 1.0). */
   streakAtual?: number;
 }
 
@@ -28,8 +30,8 @@ interface RecordShareData {
 
 interface StreakShareData {
   kind: 'streak';
+  /** Semanas seguidas. */
   streakAtual: number;
-  streakMaior?: number;
   dateLabel: string;
 }
 
@@ -41,41 +43,32 @@ interface Props {
 }
 
 function shareHeading(data: ShareCardData) {
-  if (data.kind === 'streak') return { eyebrow: 'Constância cultivada', title: 'Sequência ativa' };
-  if (data.kind === 'record') return { eyebrow: 'Nova conquista pessoal', title: 'Novo recorde' };
-  return { eyebrow: 'Mais um passo na evolução', title: 'Treino concluído' };
+  if (data.kind === 'streak') return { eyebrow: 'Constância', title: 'Semana garantida!' };
+  if (data.kind === 'record') return { eyebrow: 'Recorde pessoal', title: 'Novo recorde!' };
+  return { eyebrow: 'Mais um passo', title: 'Treino concluído!' };
 }
 
-/** Arte vertical exportável em 1080×1920 (270×480 com pixelRatio 4). */
+/** Arte vertical (story) exportada em 1080×1920: 270×480 com pixelRatio 4. Tema do app e o pet da pessoa. */
 export function ShareCard({ data, user }: Props) {
-  const firstName = user?.nome?.trim().split(/\s+/)[0] || 'Atleta Evolyn';
+  const firstName = user?.nome?.trim().split(/\s+/)[0] || 'Alguém';
   const level = xpLevelFromTotal(user?.gamificacao.nivel_xp ?? 0);
   const cosmeticos = resolveCosmeticos(user?.cosmeticos, user?.gamificacao.nivel_xp);
+  const pet = resolvePetId(cosmeticos.pet_equipado);
   const equippedTitle = resolveEquippedTitle(cosmeticos.titulo_equipado)?.name;
   const heading = shareHeading(data);
-  const streak = data.kind === 'record'
-    ? user?.gamificacao.streak_atual ?? 0
-    : data.streakAtual ?? user?.gamificacao.streak_atual ?? 0;
+  const weeks = data.kind === 'record' ? Number(user?.gamificacao.semanas_atual ?? 0) : data.streakAtual ?? Number(user?.gamificacao.semanas_atual ?? 0);
 
   return (
-    <div
-      className={`share-card share-card--${data.kind}${cosmeticos.banner_equipado && cosmeticos.banner_equipado !== 'fundo_padrao' ? ` share-card--banner-${cosmeticos.banner_equipado.replace('fundo_', '')}` : ''}`}
-    >
-      <div className="share-card__ambient" aria-hidden>
-        <span />
-        <span />
-        <span />
-      </div>
-
+    <div className={`share-card share-card--${data.kind}`}>
       <header className="share-card__header">
-        <span className="share-card__logo" aria-hidden><Sprout size={19} strokeWidth={2.4} /></span>
-        <div>
-          <strong>Evolyn</strong>
-          <small>Plantando a sua evolução</small>
-        </div>
+        <span className="share-card__brand">Evolyn</span>
+        <small>{data.dateLabel}</small>
       </header>
 
       <main className="share-card__content">
+        <div className="share-card__pet">
+          <Broto pet={pet} mood="party" size={124} animated={false} />
+        </div>
         <p className="share-card__eyebrow">{heading.eyebrow}</p>
         <h2 className="share-card__title">{heading.title}</h2>
         <p className="share-card__name">
@@ -83,51 +76,48 @@ export function ShareCard({ data, user }: Props) {
             ? data.workoutName
             : data.kind === 'record'
               ? data.exerciseName
-              : `${data.streakAtual} dias em movimento`}
+              : `${data.streakAtual} ${data.streakAtual === 1 ? 'semana seguida' : 'semanas seguidas'}`}
         </p>
 
-        <div className="share-card__hero-icon" aria-hidden>
-          {data.kind === 'streak' ? <Flame size={26} /> : data.kind === 'record' ? <Medal size={26} /> : <Zap size={26} />}
-        </div>
-
         {data.kind === 'workout' ? (
-          <div className="share-card__reward-row">
-            <strong><Zap size={15} aria-hidden /> +{data.xpGained} XP</strong>
-            {data.leavesGained ? (
-              <strong><GameLeafIcon size={16} aria-hidden /> +{data.leavesGained} Folhas</strong>
+          <>
+            <div className="share-card__rewards">
+              <strong><Zap size={13} aria-hidden /> +{data.xpGained} XP</strong>
+              {data.leavesGained ? (
+                <strong><GameLeafIcon size={14} aria-hidden /> +{data.leavesGained}</strong>
+              ) : null}
+            </div>
+            {data.durationLabel || data.exerciseCount || data.setCount ? (
+              <div className="share-card__stats">
+                {data.durationLabel ? <span><Clock3 size={12} /><strong>{data.durationLabel}</strong><small>tempo</small></span> : null}
+                {data.exerciseCount ? <span><Dumbbell size={12} /><strong>{data.exerciseCount}</strong><small>exercícios</small></span> : null}
+                {data.setCount ? <span><Layers3 size={12} /><strong>{data.setCount}</strong><small>séries</small></span> : null}
+              </div>
             ) : null}
-          </div>
+          </>
         ) : data.kind === 'record' ? (
-          <div className="share-card__record-value">
-            <span>{data.previousValue}</span><b aria-hidden>→</b><strong>{data.newValue}</strong>
+          <div className="share-card__record">
+            <span>{data.previousValue}</span>
+            <b aria-hidden>→</b>
+            <strong>{data.newValue}</strong>
             <small>{data.unidade === 'segundos' ? 'segundos' : 'repetições'}</small>
           </div>
         ) : (
-          <strong className="share-card__streak-value">{data.streakAtual}<small>dias</small></strong>
+          <strong className="share-card__big">{data.streakAtual}</strong>
         )}
-
-        {data.kind === 'workout' && (data.durationLabel || data.exerciseCount || data.setCount) ? (
-          <div className="share-card__session-stats">
-            {data.durationLabel ? <span><Clock3 size={14} /><strong>{data.durationLabel}</strong><small>tempo</small></span> : null}
-            {data.exerciseCount ? <span><Dumbbell size={14} /><strong>{data.exerciseCount}</strong><small>exercícios</small></span> : null}
-            {data.setCount ? <span><Layers3 size={14} /><strong>{data.setCount}</strong><small>séries</small></span> : null}
-          </div>
-        ) : null}
       </main>
 
-      <footer className="share-card__identity">
-        <CosmeticAvatar user={user} size="lg" />
-        <div>
+      <footer className="share-card__footer">
+        <div className="share-card__who">
           <strong>{firstName}</strong>
-          <span>{equippedTitle || `Nível ${level}`}</span>
-          {equippedTitle ? <small>Nível {level}</small> : null}
+          <span>{equippedTitle ? `${equippedTitle} · ` : ''}Nível {level}</span>
         </div>
-        <div className="share-card__identity-meta">
-          {streak > 0 ? <span><Flame size={12} /> {streak}d</span> : null}
-          {data.kind === 'record' ? <span><Trophy size={12} /> Recorde</span> : null}
-          <small>{data.dateLabel}</small>
+        <div className="share-card__meta">
+          {weeks > 0 ? <span><Flame size={11} /> {weeks} sem</span> : null}
+          {data.kind === 'record' ? <span><Trophy size={11} /> Recorde</span> : null}
         </div>
       </footer>
+      <p className="share-card__cta">Bora evoluir junto? · evolyn-core-quest.vercel.app</p>
     </div>
   );
 }
