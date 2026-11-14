@@ -594,6 +594,8 @@ export interface Cosmeticos {
   borda_perfil_fonte?: 'podio' | 'loja';
   desbloqueados: string[];
   codigos_resgatados: string[];
+  /** Pet assistente escolhido (ver shared/pets.ts). Ausente = Clássico. */
+  pet_equipado?: string;
   /** Desbloqueios automáticos ainda não celebrados na tela (fila do reveal). */
   desbloqueios_pendentes?: string[];
 }
@@ -1415,6 +1417,8 @@ export interface PublicProfile {
   borda_perfil_fonte?: 'podio' | 'loja';
   titulo_equipado: string | null;
   banner_equipado: string;
+  /** Pet assistente da pessoa. */
+  pet_equipado?: string;
   podio: { first: number; second: number; third: number };
   tempo_jogo_minutos: number;
   records_top: PublicProfileRecord[];

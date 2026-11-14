@@ -14,9 +14,17 @@
     shell.id = 'evolyn-shell-boot';
     shell.className = 'evolyn-shell-boot';
     shell.setAttribute('role', 'alert');
+    // Mostra o pet escolhido pela pessoa (salvo no aparelho), ou o Broto clássico.
+    var pet = 'classico';
+    try {
+      var saved = window.localStorage.getItem('evolyn:pet');
+      if (saved && /^[a-z]+$/.test(saved)) pet = saved;
+    } catch (e) {
+      /* sem armazenamento */
+    }
     shell.innerHTML =
       '<div class="evolyn-shell-boot__panel">' +
-      '<img src="/brand/app-icon-192.png" alt="" width="56" height="56" />' +
+      '<img src="/media/pets/' + pet + '.svg" alt="" width="64" height="70" />' +
       '<strong>Não foi possível abrir o Evolyn</strong>' +
       '<p></p>' +
       '<button type="button">Recarregar</button>' +
