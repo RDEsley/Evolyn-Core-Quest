@@ -100,7 +100,7 @@
 .player1__ring { padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
 .player1__ring:disabled { cursor: default; }
 .player1__ring .ev-ring { width: clamp(118px, 22dvh, 168px) !important; height: clamp(118px, 22dvh, 168px) !important; }
-.player1__ring .ev-ring svg { width: 100%; height: 100%; }
+.player1__ring .ev-ring > svg { width: 100%; height: 100%; }
 .player1__big { font-size: clamp(2.1rem, 6dvh, 3rem); line-height: 1; }
 .player1__small { color: var(--ev-ink-2); font-size: 0.75rem; font-weight: 700; }
 .player1.is-paused .player1__big { opacity: 0.55; }
