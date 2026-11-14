@@ -275,7 +275,7 @@ function QuestsCard({ quests }: { quests: QuestStatus[] }) {
               <strong>{quest.title}</strong>
               <span className="ev-text-3">{quest.description}</span>
               <div className="ev-bar">
-                <span className="ev-bar__fill" style={{ width: `${Math.max(4, (quest.progress / quest.goal) * 100)}%` }} />
+                <span className="ev-bar__fill" style={{ width: `${quest.progress > 0 ? Math.min(100, Math.max(4, (quest.progress / Math.max(1, quest.goal)) * 100)) : 0}%` }} />
               </div>
             </div>
             <Chip tone="xp" variant={quest.claimed ? 'solid' : 'soft'}>

@@ -59,7 +59,7 @@ export function XpBar({
           .filter(Boolean)
           .join(' ')}
         role="progressbar"
-        aria-label={ariaLabel}
+        aria-label={ariaLabel ?? label ?? `${value} de ${max}`}
         aria-valuenow={value}
         aria-valuemin={0}
         aria-valuemax={valueOnly ? visualMax : max}
