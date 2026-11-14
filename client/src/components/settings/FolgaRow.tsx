@@ -38,7 +38,7 @@ export function FolgaRow() {
   return (
     <SettingsRow
       icon={<Snowflake size={16} />}
-      title={`Folgas: ${folgas} de ${FOLGA_MAX_STOCK}`}
+      title={folgas > FOLGA_MAX_STOCK ? `Folgas: ${folgas}` : `Folgas: ${folgas} de ${FOLGA_MAX_STOCK}`}
       description="Cobre uma semana que não bateu a meta. Usada sozinha."
       trailing={
         <Button size="sm" tone="brand" disabled={busy || full} onClick={() => void buy()}>
