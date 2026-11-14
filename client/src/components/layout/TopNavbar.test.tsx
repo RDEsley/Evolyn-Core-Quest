@@ -18,8 +18,8 @@ describe('TopNavbar', () => {
       screen.getByRole('button', { name: 'Nível 12, 50% para o próximo. Ver progresso' }),
     ).toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'Sequência de 8 semanas' })).toBeInTheDocument();
-    expect(screen.getByRole('group', { name: /Folhas$/ })).toHaveAttribute('data-leaf-target');
-    expect(screen.getByRole('group', { name: /Folhas douradas$/ })).toHaveAttribute('data-golden-leaf-target');
+    expect(screen.getByRole('button', { name: /\d Folhas\. Abrir a loja$/ })).toHaveAttribute('data-leaf-target');
+    expect(screen.getByRole('button', { name: /Folhas douradas\. Abrir a loja$/ })).toHaveAttribute('data-golden-leaf-target');
   });
 
   it('mantém o alvo das bolinhas de XP no anel de nível', () => {
