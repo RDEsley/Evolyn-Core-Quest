@@ -54,7 +54,7 @@ export function BlockCard({ block, state, compact = false, onOpen, onToggle, onS
             ) : null}
             {block.kind === 'notice' ? <Chip variant="plain">Só aviso</Chip> : null}
             {!compact ? (
-              <span className="ev-text-3">
+              <span className="ev-text-3 block-card__when">
                 {block.start_time ? `${block.start_time}–${end} · ` : ''}
                 {formatDuration(block.duration_min)}
               </span>

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { CalendarDays, Columns3, LayoutGrid, Plus } from 'lucide-react';
+import { Bell, CalendarDays, Columns3, LayoutGrid, Plus } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { useConfirmation } from '@/context/confirmation-dialog-context';
 import { Button } from '@/components/ui/Button';
@@ -111,7 +111,7 @@ export function RoutinePage() {
             className="ev-seg__item"
             onClick={() => setTab(id)}
           >
-            {id === 'semana' ? <LayoutGrid size={15} aria-hidden /> : id === 'quadro' ? <Columns3 size={15} aria-hidden /> : id === 'agenda' ? <CalendarDays size={15} aria-hidden /> : null}
+            {id === 'semana' ? <LayoutGrid size={15} aria-hidden /> : id === 'quadro' ? <Columns3 size={15} aria-hidden /> : id === 'agenda' ? <CalendarDays size={15} aria-hidden /> : <Bell size={15} aria-hidden />}
             {TAB_LABELS[id]}
           </button>
         ))}
@@ -124,9 +124,11 @@ export function RoutinePage() {
         </div>
       ) : null}
 
-      {tab === 'agenda' || tab === 'quadro' ? (
+      {tab !== 'avisos' ? (
         <>
-          <WeekStrip blocks={routine.blocks} logs={routine.logs} dayKey={dayKey} today={today} onSelect={setDayKey} />
+          {tab !== 'semana' ? (
+            <WeekStrip blocks={routine.blocks} logs={routine.logs} dayKey={dayKey} today={today} onSelect={setDayKey} />
+          ) : null}
           <div className="routine-page__weeknav">
             <button type="button" className="ev-link" onClick={() => setDayKey(addDays(dayKey, -7))}>
               ← Semana anterior
@@ -140,11 +142,8 @@ export function RoutinePage() {
               Próxima →
             </button>
           </div>
-          {tab === 'agenda' ? (
-            <AgendaView {...dayProps} onCreate={() => openNew()} />
-          ) : (
-            <BoardView {...dayProps} />
-          )}
+          {tab === 'agenda' ? <AgendaView {...dayProps} onCreate={() => openNew()} /> : null}
+          {tab === 'quadro' ? <BoardView {...dayProps} /> : null}
         </>
       ) : null}
 
