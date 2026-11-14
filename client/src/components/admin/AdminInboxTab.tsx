@@ -4,7 +4,7 @@ import { GameButton } from '@/components/ui/GameButton';
 import { getErrorMessage } from '@/lib/api-errors';
 import { showGameToast } from '@/lib/game-toast';
 import { getAdminSupport, patchAdminSupport, type SupportKind, type SupportMessageEntry, type SupportStatus } from '@/lib/api/admin';
-import { AdminListSkeleton, AdminSectionError } from './AdminCommon';
+import { AdminFilterSearch, AdminListSkeleton, AdminSectionError, adminMatches } from './AdminCommon';
 import { useAdminPagedList } from './useAdminPagedList';
 
 const STATUS_FILTERS: Array<{ id: SupportStatus | 'all'; label: string }> = [
@@ -31,6 +31,7 @@ export function AdminInboxTab({ onPendingDelta }: { onPendingDelta: (delta: numb
   const [status, setStatus] = useState<SupportStatus | 'all'>('pending');
   const [kind, setKind] = useState<SupportKind | 'all'>('all');
   const [busyIds, setBusyIds] = useState<Set<string>>(() => new Set());
+  const [query, setQuery] = useState('');
   const busyRef = useRef(new Set<string>());
   const loadPage = useCallback(async (page: number) => {
     const result = await getAdminSupport({ status, kind, page });
@@ -67,11 +68,13 @@ export function AdminInboxTab({ onPendingDelta }: { onPendingDelta: (delta: numb
     }
   };
 
-  const displayedItems = list.loading && list.items.length === 0 ? previousItems : list.items;
+  const loadedItems = list.loading && list.items.length === 0 ? previousItems : list.items;
+  const displayedItems = loadedItems.filter((message) => adminMatches(query, message.nome, message.texto, KIND_LABEL[message.kind]));
   const noDataError = Boolean(list.error && list.items.length === 0 && previousItems.length === 0);
 
   return (
     <section className="admin-tab-content" aria-label="Inbox">
+      <AdminFilterSearch value={query} onChange={setQuery} placeholder="Buscar nome ou mensagem" label="Buscar na Inbox" />
       <div className="admin-filter-block">
         <div className="admin-filter-row" aria-label="Filtrar status">
           {STATUS_FILTERS.map((filter) => (
@@ -90,6 +93,7 @@ export function AdminInboxTab({ onPendingDelta }: { onPendingDelta: (delta: numb
       {list.error && displayedItems.length > 0 ? <p className="admin-stale-note" role="status">Não foi possível atualizar a lista. Os itens visíveis foram mantidos. <button type="button" onClick={list.reload}>Tentar novamente</button></p> : null}
       {list.refreshing ? <p className="admin-stale-note" role="status">Atualizando mensagens…</p> : null}
       {list.loading && displayedItems.length > 0 ? <p className="admin-stale-note" role="status">Carregando este filtro; as mensagens anteriores continuam visíveis.</p> : null}
+      {query && loadedItems.length > 0 && displayedItems.length === 0 ? <p className="admin-empty-state">Nada encontrado para "{query}" nas mensagens carregadas.</p> : null}
       {!list.loading && !list.error && list.items.length === 0 ? (
         <p className="admin-empty-state"><Inbox size={20} aria-hidden />Nenhuma mensagem {status === 'pending' ? 'pendente' : 'neste filtro'}.</p>
       ) : null}
