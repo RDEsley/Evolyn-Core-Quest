@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
-import { Check, ChevronRight, Dumbbell, Flame, Gift, Leaf, Medal, Plus, Trophy, Utensils } from 'lucide-react';
+import { Check, ChevronRight, Dumbbell, Flame, Gift, Leaf, Medal, Plus, Trophy, Utensils, X } from 'lucide-react';
 import { nextWeekSeal, WEEK_SEAL_LABEL, weekSeal } from '@shared/streak/week-seal';
 import { Broto, type BrotoMood } from '@/components/ui/Broto';
 import { Button } from '@/components/ui/Button';
@@ -35,7 +35,9 @@ import {
   type RoutineBlockLog,
 } from '@shared/routine';
 import { getTodaySaoPaulo } from '@shared/utils/timezone';
+import { openStore } from '@/lib/api/store';
 import '@/styles/ev-home.css';
+import '@/styles/ev-store.css';
 
 const DAY_LETTERS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
 const GOAL_TONE = { rotina: 'rotina', treino: 'treino', alimentacao: 'alimentacao' } as const;
@@ -274,6 +276,42 @@ function WeekCard({ week, today }: { week: HomeSnapshot['week']; today: string }
   );
 }
 
+const PET_NUDGE_KEY = 'evolyn:pet-nudge-dismissed';
+
+/** Convite leve para escolher um pet: aparece a partir da 2ª abertura do app, até a pessoa escolher ou dispensar. */
+function PetNudge() {
+  const [visible, setVisible] = useState(() => {
+    try {
+      return localStorage.getItem(PET_NUDGE_KEY) !== '1' && Number(localStorage.getItem('evolyn:visits') ?? 0) >= 2;
+    } catch {
+      return false;
+    }
+  });
+  if (!visible) return null;
+  const dismiss = () => {
+    try {
+      localStorage.setItem(PET_NUDGE_KEY, '1');
+    } catch {
+      /* sem armazenamento: some só nesta visita */
+    }
+    setVisible(false);
+  };
+  return (
+    <Card tone="lilas" variant="tinted" className="pet-nudge">
+      <Broto mood="wink" size={64} />
+      <div className="pet-nudge__text">
+        <p>Psiu! Eu posso mudar de visual. Quer escolher quem te acompanha no Evolyn?</p>
+        <Button size="sm" tone="lilas" onClick={() => openStore('pets')}>
+          Escolher meu pet
+        </Button>
+      </div>
+      <button type="button" className="pet-nudge__close" aria-label="Agora não" onClick={dismiss}>
+        <X size={18} aria-hidden />
+      </button>
+    </Card>
+  );
+}
+
 function QuestsCard({ quests }: { quests: QuestStatus[] }) {
   const [scope, setScope] = useState<QuestStatus['scope']>('daily');
   const list = quests.filter((quest) => quest.scope === scope);
@@ -440,6 +478,7 @@ export function DashboardPage() {
           <motion.div variants={rise}>
             <WeekCard week={home.week} today={today} />
           </motion.div>
+          {user && !user.cosmeticos?.pet_equipado ? <PetNudge /> : null}
           <motion.div variants={rise}>
             <QuestsCard quests={home.quests} />
           </motion.div>
