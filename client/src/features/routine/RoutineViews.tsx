@@ -1,4 +1,14 @@
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
+import {
+  DndContext,
+  MouseSensor,
+  TouchSensor,
+  useDraggable,
+  useDroppable,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core';
 import { Plus } from 'lucide-react';
 import { ProgressRing } from '@/components/ui/ProgressRing';
 import { Broto } from '@/components/ui/Broto';
@@ -136,39 +146,86 @@ export function AgendaView(props: DayViewProps & { onCreate: () => void }) {
   );
 }
 
-/** Quadro do dia: A fazer · Agora · Feito. */
+type BoardColumnId = 'todo' | 'now' | 'done';
+
+const BOARD_COLUMNS: Array<{ id: BoardColumnId; title: string; states: BlockState[] }> = [
+  { id: 'todo', title: 'A fazer', states: ['next', 'anytime', 'late'] },
+  { id: 'now', title: 'Agora', states: ['now'] },
+  { id: 'done', title: 'Feito', states: ['done', 'skipped'] },
+];
+
+function BoardColumn({ id, title, count, children, droppable }: { id: BoardColumnId; title: string; count: number; children: ReactNode; droppable: boolean }) {
+  const { setNodeRef, isOver } = useDroppable({ id, disabled: !droppable });
+  return (
+    <section ref={setNodeRef} className={`routine-board__col routine-board__col--${id}${isOver ? ' is-over' : ''}`}>
+      <h3 className="routine-board__title">
+        {title} <span className="ev-text-3">{count}</span>
+      </h3>
+      {count === 0 ? <p className="routine-board__empty ev-text-3">{id === 'done' && droppable ? 'Arraste aqui' : 'Vazio'}</p> : null}
+      {children}
+    </section>
+  );
+}
+
+function DraggableCard({ id, disabled, children }: { id: string; disabled: boolean; children: ReactNode }) {
+  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id, disabled });
+  return (
+    <div
+      ref={setNodeRef}
+      className={`routine-board__drag${isDragging ? ' is-dragging' : ''}`}
+      style={transform ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)` } : undefined}
+      {...attributes}
+      {...listeners}
+      // O cartão já tem botões próprios; o arraste não vira um "botão" extra para leitor de tela.
+      role={undefined}
+      tabIndex={undefined}
+    >
+      {children}
+    </div>
+  );
+}
+
+/** Quadro do dia: A fazer · Agora · Feito. Arrastar para Feito conclui; de volta para A fazer desfaz. */
 export function BoardView(props: DayViewProps) {
   const items = useDayItems(props).filter((item) => item.block.kind === 'task');
   const canLog = relationOf(props.dayKey, props.today) !== 'future';
-  const columns: Array<{ id: string; title: string; states: BlockState[] }> = [
-    { id: 'todo', title: 'A fazer', states: ['next', 'anytime', 'late'] },
-    { id: 'now', title: 'Agora', states: ['now'] },
-    { id: 'done', title: 'Feito', states: ['done', 'skipped'] },
-  ];
+  // Segurar um instante antes de arrastar: no celular, deslizar continua rolando a tela.
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 220, tolerance: 8 } }),
+  );
+
+  const onDragEnd = (event: DragEndEvent) => {
+    const target = event.over?.id as BoardColumnId | undefined;
+    const item = items.find((entry) => entry.block.id === event.active.id);
+    if (!target || !item) return;
+    if (target === 'done' && item.state !== 'done') props.onToggle(item.block, true, null);
+    else if (target === 'todo' && (item.state === 'done' || item.state === 'skipped')) props.onToggle(item.block, false, null);
+  };
+
   return (
-    <div className="routine-board">
-      {columns.map((column) => {
-        const list = items.filter((item) => column.states.includes(item.state));
-        return (
-          <section key={column.id} className={`routine-board__col routine-board__col--${column.id}`}>
-            <h3 className="routine-board__title">
-              {column.title} <span className="ev-text-3">{list.length}</span>
-            </h3>
-            {list.length === 0 ? <p className="routine-board__empty ev-text-3">Vazio</p> : null}
-            {list.map(({ block, state }) => (
-              <BlockCard
-                key={block.id}
-                block={block}
-                state={state}
-                compact
-                onOpen={() => props.onOpen(block)}
-                onToggle={canLog ? (origin) => props.onToggle(block, state !== 'done', origin) : undefined}
-              />
-            ))}
-          </section>
-        );
-      })}
-    </div>
+    <DndContext sensors={sensors} onDragEnd={onDragEnd}>
+      <div className="routine-board">
+        {BOARD_COLUMNS.map((column) => {
+          const list = items.filter((item) => column.states.includes(item.state));
+          return (
+            <BoardColumn key={column.id} id={column.id} title={column.title} count={list.length} droppable={canLog && column.id !== 'now'}>
+              {list.map(({ block, state }) => (
+                <DraggableCard key={block.id} id={block.id} disabled={!canLog}>
+                  <BlockCard
+                    block={block}
+                    state={state}
+                    compact
+                    onOpen={() => props.onOpen(block)}
+                    onToggle={canLog ? (origin) => props.onToggle(block, state !== 'done', origin) : undefined}
+                  />
+                </DraggableCard>
+              ))}
+            </BoardColumn>
+          );
+        })}
+      </div>
+    </DndContext>
   );
 }
 

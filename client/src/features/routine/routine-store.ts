@@ -271,6 +271,10 @@ function onOutboxFailed(event: Event) {
 if (typeof window !== 'undefined') {
   window.addEventListener(OUTBOX_DONE_EVENT, onOutboxDone);
   window.addEventListener(OUTBOX_FAILED_EVENT, onOutboxFailed);
+  // Tarefa concluída pelo "Concluir" da notificação (service worker): recarrega o dia.
+  navigator.serviceWorker?.addEventListener('message', (event: MessageEvent) => {
+    if (event.data?.type === 'evolyn:routine-changed' && state.userId) void loadRoutine(state.userId);
+  });
 }
 
 /** Minutos do dia agora, no fuso oficial do app. */
