@@ -4,6 +4,14 @@ Memória curta de desenvolvimento para continuidade entre agentes e sessões.
 
 O Git continua sendo a fonte de verdade do histórico detalhado.
 
+## 2026-11-14 — 0.10.0: pets, Loja e compartilhamento
+
+- 12 pets desenhados em SVG (`PetArt`), um por conta (`cosmeticos.pet_equipado`), presentes em todo `Broto`: Início, loading, tutorial, Player, avisos (web push e ícone grande do Android) e arte de compartilhamento. Treino usa o pet com halter no lugar das animações `monte-seu-ritmo`/`lesgo` (a de culinária ficou, a pedido).
+- Loja pela carteira: pets (Folhas, douradas ou conquista), troca de douradas por Folhas e vitrine de pacotes pagos (cobrança desligada). Migration `20261114172039_pets_and_store.sql` aplicada em produção.
+- Compartilhamento: Open Graph novo (`media/og`), convite `/u/<id>` com prévia do pet, arte do treino no tema escuro com o pet, textos e link de convite; cópia inclui a mensagem toda.
+- Admin: busca em Inbox, Moderação, Avaliações e Códigos (a de Usuários já existia), resumo de avaliações e selos no tema.
+- Tutorial e "Como funciona" falam de pets e da Loja.
+
 ## 2026-11-14 — Recomendações da vistoria
 
 - Início: o cartão "Agora/A seguir" prioriza tarefas; um aviso em andamento aparece como pílula ("Agora: Trabalho até 17:00"). Selo da semana (bronze/prata/ouro, `shared/streak/week-seal.ts`) no cartão "Sua semana".

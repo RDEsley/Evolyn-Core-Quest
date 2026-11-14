@@ -74,7 +74,17 @@ O plano (intensidade, dias e descanso) é ajustado em **Configurações → Plan
 - **Missões:** diárias, semanais e mensais. Elas se completam e pagam sozinhas.
 - **Sequência:** a semana conta quando você fica ativo na quantidade de dias da sua meta (3 por padrão, ajustável em Configurações). Uma **Folga** protege uma semana difícil; dá para guardar até 2.
 - **Selo da semana:** bronze ao bater a meta, prata com 2 dias a mais e ouro com os 7 dias.
-- **Folhas:** use em molduras, títulos, efeitos e Folgas.
+- **Folhas:** compram pets e Folgas. **Folhas douradas** compram os pets mais raros e podem virar Folhas na Loja.
+
+---
+
+## Pets e Loja
+
+- O **pet** é o seu assistente: aparece no Início, nos carregamentos, nos avisos, no tutorial e nos convites que você compartilha.
+- Toque nas suas **Folhas** (no alto da tela) para abrir a **Loja**. Lá você vê os 12 pets, troca o seu e compra os que faltam.
+- Clássico e Companheiro são grátis; Zen, Pássaro Verde e Aventureiro saem com conquistas; os outros, com Folhas ou Folhas douradas.
+- Na aba **Douradas**, troque Folhas douradas por Folhas. Os **pacotes pagos** aparecem na Loja, mas a compra com dinheiro ainda não está ativa.
+- No **Perfil → Resumo**, o cartão **Seu assistente** também leva à Loja.
 
 Os detalhes estão em **Configurações → Como funciona**.
 
@@ -86,7 +96,7 @@ Os detalhes estão em **Configurações → Como funciona**.
 - **Amigos:** busque pelo nome ou pela #tag, aceite pedidos e convide alguém. A lista é o ranking da semana: quem teve mais dias ativos de segunda até hoje.
 - **Conquistas:** todas as conquistas e quais você já tem.
 
-Toque na sua foto para trocar foto, nome, moldura, título e efeito.
+Toque na sua foto para trocar foto, nome, moldura, título e efeito. O botão de compartilhar manda um link com a prévia do seu pet, nível e semanas.
 
 ---
 
