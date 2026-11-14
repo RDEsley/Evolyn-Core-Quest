@@ -11,7 +11,7 @@
   --evolyn-text: var(--ev-ink);
   --evolyn-muted: var(--ev-ink-2);
   --evolyn-primary: var(--ev-brand-tint);
-  --evolyn-primary-strong: var(--ev-brand);
+  --evolyn-primary-strong: var(--ev-brand-tint);
 }
 
 body {
@@ -2380,16 +2380,24 @@ body {
   justify-content: space-between;
   gap: 0.75rem;
   padding: 0.8rem;
-  border: 1px solid color-mix(in srgb, #f0d69b 40%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ev-xp) 45%, transparent);
   border-radius: 0.9rem;
-  background: color-mix(in srgb, #fffbeb 12%, var(--ev-surface-1));
-  color: color-mix(in srgb, #713f12 20%, white);
+  background: color-mix(in srgb, var(--ev-xp) 14%, var(--ev-bg-deep));
+  color: var(--ev-xp-tint);
 }
 
 .notification-permission-banner p {
   margin: 0.2rem 0 0;
+  color: var(--ev-ink-2);
   font-size: 0.72rem;
   line-height: 1.4;
+}
+
+.notification-permission-banner button {
+  flex: none;
+  border-color: transparent;
+  background: var(--ev-xp);
+  color: var(--ev-xp-ink);
 }
 
 .notification-permission-banner button,

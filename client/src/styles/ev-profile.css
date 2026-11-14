@@ -263,9 +263,14 @@
 .profile1 .game-achievement--locked { opacity: 0.78; }
 .profile1 .game-achievement__ambient, .profile1 .game-achievement__shine { display: none; }
 .profile1 .game-achievement__title { color: var(--ev-ink); font-family: var(--ev-font-display); }
-.profile1 .game-achievement__desc { color: var(--ev-ink-2); }
-.profile1 .game-achievement__rarity { color: var(--ev-dourada-tint); }
-.profile1 .game-achievement__community, .profile1 .game-achievement__status { color: var(--ev-ink-3); }
+/* Textos das conquistas eram de 9–10 px: legíveis só de perto. */
+.profile1 .game-achievement__desc { color: var(--ev-ink); font-size: 0.74rem; }
+.profile1 .game-achievement__meta { font-size: 0.66rem; }
+.profile1 .game-achievement__rarity { color: color-mix(in srgb, var(--ev-dourada-tint) 65%, white); }
+.profile1 .game-achievement__community, .profile1 .game-achievement__status { color: var(--ev-ink); }
+/* Sobre cartões tingidos o lilás claro do --ev-ink-2 ficava abaixo de 4,5:1. */
+.profile1__tile small,
+.friends1__name small { color: var(--ev-ink); }
 
 .friends1__qr { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; padding: 0.75rem; border-radius: var(--ev-radius-md); background: #fff; color: #1c1b2e; text-align: center; }
 .friends1__qr svg { width: min(100%, 13rem); border: 0; }

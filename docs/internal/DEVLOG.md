@@ -4,6 +4,14 @@ Memória curta de desenvolvimento para continuidade entre agentes e sessões.
 
 O Git continua sendo a fonte de verdade do histórico detalhado.
 
+## 2026-11-14 — Vistoria de detalhes (320/390/1280 px + axe)
+
+- `ProgressRing` girava também os ícones do centro (✓ das metas virava "›", talheres e o Broto do modo foco tortos): a rotação vale só para o `> svg` do anel.
+- Contraste conferido com axe-core (WCAG AA) em todas as abas e janelas principais: chips suaves passaram a ter base escura, banner "Ative as notificações", status das refeições, textos pequenos de conquistas/perfil/amigos e o "Cancelar" verde corrigidos.
+- 320 px: "Alimentação" cabe no menu, abas da Rotina sem ícone espremido, horário do bloco não quebra no meio.
+- Rotina: aba Semana ganhou navegação entre semanas, grade vai até 24h, ícone em Avisos, dias da semana começam na segunda também no editor, "Seg a sex"/"Fim de semana" na lista de avisos, duração "Outra" aceita apagar e digitar, nomes dos ícones em português para leitor de tela, Esc fecha o modo foco.
+- Abas de Treino e Alimentação seguem a cor da área; filtros de receitas e período do peso com seleção visível; "já cozidos" com acento; plurais "1 amigo/1 conquista".
+
 ## 2026-11-14 — Revisão pós-0.9.0
 
 - Produção: a importação de atividades antigas fazia `upsert ... on conflict (user_id, legacy_ref)` contra um índice parcial e dava 400, derrubando Rotina e o painel do Início. Novo índice único completo (`20261113093317_routine_legacy_unique.sql`); a importação também deixou de ser fatal. `/api/home` isola colheita, metas e missões (uma falha não esconde o painel).

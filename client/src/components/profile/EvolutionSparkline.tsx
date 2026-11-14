@@ -38,7 +38,7 @@ export function EvolutionSparkline() {
         {days.map((d) => (
           <li key={d.day} className={`${d.on ? 'is-on' : ''}${d.today ? ' is-today' : ''}`}>
             <span>{d.label}</span>
-            <i aria-label={d.on ? 'Com treino' : 'Sem treino'}>{d.on ? <Flame size={14} aria-hidden /> : d.date}</i>
+            <i role="img" aria-label={d.on ? 'Com treino' : 'Sem treino'}>{d.on ? <Flame size={14} aria-hidden /> : d.date}</i>
           </li>
         ))}
       </ol>

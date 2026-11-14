@@ -121,7 +121,7 @@
 .admin-diagnostic h2 { margin: 0; font-size: .8rem; font-weight: 900; }
 .admin-diagnostic p { margin: .15rem 0; color: color-mix(in srgb, #466052 20%, white); font-size: .7rem; font-weight: 700; }
 .admin-diagnostic small { display: block; color: var(--ev-ink-2); font-size: .62rem; overflow-wrap: anywhere; }
-.admin-diagnostic__ok { margin-left: auto; padding: .25rem .45rem; border-radius: 999px; background: color-mix(in srgb, #e9f8ef 12%, var(--ev-surface-1)); color: color-mix(in srgb, #16734c 20%, white); font-size: .61rem; font-weight: 900; white-space: nowrap; }
+.admin-diagnostic__ok { margin-left: auto; padding: .25rem .45rem; border-radius: 999px; background: color-mix(in srgb, var(--ev-brand) 22%, var(--ev-bg-deep)); color: var(--ev-brand-tint); font-size: .66rem; font-weight: 900; white-space: nowrap; }
 
 .admin-filter-block { display: grid; gap: .4rem; }
 .admin-filter-row { display: flex; gap: .4rem; overflow-x: auto; padding: .1rem .05rem .25rem; scrollbar-width: thin; }
