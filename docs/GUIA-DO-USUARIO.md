@@ -20,7 +20,7 @@ O menu de baixo tem **Início, Rotina, Treino, Alimentação e Perfil**.
 
 | Tela | Para que serve |
 | --- | --- |
-| **Início** | O que fazer agora, colheita do dia, metas com presente, sua semana e missões |
+| **Início** | O que fazer agora, colheita do dia, próxima refeição, sua semana e missões com presentes |
 | **Rotina** | Seus blocos da semana em Agenda, Semana ou Quadro, e todos os avisos |
 | **Treino** | Treino de hoje, seus treinos salvos e a biblioteca de exercícios |
 | **Alimentação** | Plano do dia, registro de refeições, receitas e progresso |
@@ -70,7 +70,7 @@ O plano (intensidade, dias e descanso) é ajustado em **Configurações → Plan
 
 - **XP:** concluir todas as tarefas do dia paga o XP da rotina (com bônus pelas feitas no horário e por dia perfeito), e o primeiro treino do dia também rende XP. O nível vai até o 100.
 - **Colheita:** todo dia há uma colheita no Início: Folhas (de 9 a 99) ou, mais raramente, Folhas douradas. Ela renova às 00:00 e não acumula: a de hoje some à meia-noite.
-- **Presentes das metas:** cada meta do dia abre um presente com uma borda de perfil (Comum, Rara, Épica, Lendária ou Secreta) ou Folhas. Borda repetida vira Folhas.
+- **Presentes das missões:** cada uma das 3 missões do dia concluída dá um presente para coletar no Início: Comum (1 recompensa), Épico (3) ou Lendário (4). Toque em Coletar, depois no presente para abrir. As recompensas são Folhas e bordas de perfil (Comum, Rara, Épica, Lendária ou Secreta); borda repetida vira Folhas.
 - **Metas do dia:** rotina, treino e alimentação. Cada meta cumprida abre um presente.
 - **Missões:** diárias, semanais e mensais. Elas se completam e pagam sozinhas.
 - **Sequência:** a semana conta quando você fica ativo na quantidade de dias da sua meta (3 por padrão, ajustável em Configurações). Uma **Folga** protege uma semana difícil; dá para guardar até 2.
