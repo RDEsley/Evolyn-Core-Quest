@@ -941,20 +941,7 @@ export function PlayerPage() {
           <button type="button" className="player1__icon" onClick={() => setShowQuitModal(true)} aria-label="Desistir do treino">
             <X size={20} strokeWidth={2.6} />
           </button>
-          <div
-            className="player1__segments"
-            role="progressbar"
-            aria-valuenow={exerciseIndex + 1}
-            aria-valuemin={1}
-            aria-valuemax={workout.queue.length}
-            aria-label={`Exercício ${exerciseIndex + 1} de ${workout.queue.length}`}
-          >
-            {workout.queue.map((item, i) => (
-              <i key={`${item.slug}-${i}`} className={i < exerciseIndex ? 'is-done' : i === exerciseIndex ? 'is-current' : ''}>
-                {i === exerciseIndex ? <b style={{ width: `${(seriesIndex / Math.max(1, totalSeries)) * 100}%` }} /> : null}
-              </i>
-            ))}
-          </div>
+          <span className="player1__spacer" />
           {authUser?.role === 'admin' ? (
             <button type="button" className="player1__icon player1__icon--text" onClick={skipAllForTests} title="Pular para o fim (só admins)">
               SKIP
@@ -997,6 +984,7 @@ export function PlayerPage() {
               void actionHaptic();
             }}
             disabled={!trainingMusic.available || muted || musicVolume <= 0}
+            aria-pressed={trainingMusic.playing}
             aria-label={trainingMusic.playing ? 'Pausar música do treino' : trainingMusic.muted ? 'Tocar música do treino' : 'Retomar música do treino'}
           >
             {trainingMusic.playing ? <Pause size={17} fill="currentColor" /> : <Music2 size={18} />}
@@ -1007,6 +995,20 @@ export function PlayerPage() {
         </header>
 
         <section className="player1__stage">
+          <div
+            className="player1__segments"
+            role="progressbar"
+            aria-valuenow={exerciseIndex + 1}
+            aria-valuemin={1}
+            aria-valuemax={workout.queue.length}
+            aria-label={`Exercício ${exerciseIndex + 1} de ${workout.queue.length}`}
+          >
+            {workout.queue.map((item, i) => (
+              <i key={`${item.slug}-${i}`} className={i < exerciseIndex ? 'is-done' : i === exerciseIndex ? 'is-current' : ''}>
+                {i === exerciseIndex ? <b style={{ width: `${(seriesIndex / Math.max(1, totalSeries)) * 100}%` }} /> : null}
+              </i>
+            ))}
+          </div>
           <AnimatePresence mode="wait">
             <motion.div
               key={`${current.slug}-${exerciseIndex}`}
