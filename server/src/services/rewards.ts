@@ -6,11 +6,10 @@ import { rollDailyGiftReward } from './daily-gift.js';
 import { getNutritionMealRewardStatus } from './nutrition-meal-reward.js';
 import { NutritionProfiles } from '../repositories/nutrition-repository.js';
 import { listRoutineBlocks, listRoutineLogs } from './routine.js';
-import { HARVEST_KEEP_DAYS, rollHarvest, type HarvestRoll } from '../../../shared/economy/daily-harvest.js';
-import { dayProgress, addDays, weekdayOfDayKey } from '../../../shared/routine/index.js';
+import { rollHarvest, type HarvestRoll } from '../../../shared/economy/daily-harvest.js';
+import { dayProgress, weekdayOfDayKey } from '../../../shared/routine/index.js';
 import { getTodaySaoPaulo } from '../../../shared/utils/timezone.js';
 import { FOLGA_MAX_STOCK, FOLGA_PRICE_LEAVES } from '../../../shared/economy/folga.js';
-import { DAILY_GIFT_FROZEN_FALLBACK_LEAVES } from '../../../shared/economy/daily-gift.js';
 import { xpLevelFromTotal } from '../types/index.js';
 
 function httpError(status: number, message: string) {
@@ -19,61 +18,44 @@ function httpError(status: number, message: string) {
 
 const secureRandom = () => randomInt(0, 1_000_000) / 1_000_000;
 
-function folgaCount(user: { inventario?: { itens?: Array<{ item_id: string; quantidade?: number }> } | null }): number {
-  return (user.inventario?.itens ?? [])
-    .filter((item) => item.item_id === 'frozen_streak' || item.item_id === 'energy_drink')
-    .reduce((sum, item) => sum + Math.max(0, item.quantidade ?? 0), 0);
-}
-
 // ——— Colheita diária ———
 
+/** Uma colheita por dia, sem acumular: se não colher até 00:00, ela se perde. */
 export async function getHarvestStatus(userId: string) {
   const today = getTodaySaoPaulo();
-  const from = addDays(today, -(HARVEST_KEEP_DAYS - 1));
-  const user = await User.findById(userId, { lean: true });
-  if (!user) throw httpError(404, 'Usuário não encontrado.');
   const { data, error } = await getSupabase()
     .from('daily_harvest_claims')
     .select('day_key')
     .eq('user_id', userId)
-    .gte('day_key', from);
+    .eq('day_key', today)
+    .maybeSingle();
   if (error) throw error;
-  const claimed = new Set((data ?? []).map((row) => String(row.day_key).slice(0, 10)));
-  // Conta nova não acumula dias antes de existir.
-  const createdDay = user.createdAt ? getTodaySaoPaulo(new Date(user.createdAt)) : from;
-  const pending = Array.from({ length: HARVEST_KEEP_DAYS }, (_, i) => addDays(today, -i))
-    .filter((day) => day >= createdDay && !claimed.has(day));
-  return { pending_days: pending.length, ready: pending.length > 0, days: pending };
+  const ready = !data;
+  return { pending_days: ready ? 1 : 0, ready, days: ready ? [today] : [] };
 }
 
-/** Colhe todos os dias pendentes (até 3). Cada dia tem seu próprio sorteio. */
+/** Colhe a recompensa de hoje: Folhas ou Folhas douradas (nunca as duas). */
 export async function claimHarvest(userId: string) {
-  // Só os dias realmente pendentes: hoje pode já ter sido colhido e ontem não.
-  const { days } = await getHarvestStatus(userId);
-  const results: Array<HarvestRoll & { day_key: string }> = [];
-  for (const day of days) {
-    const roll = rollHarvest(secureRandom);
-    const { data, error } = await getSupabase().rpc('claim_daily_harvest_atomic', {
-      p_user_id: userId,
-      p_day_key: day,
-      p_leaves: roll.leaves,
-      p_golden: roll.golden,
-      p_jackpot: roll.jackpot,
-    });
-    if (error) throw error;
-    if ((data as { status?: string })?.status === 'claimed') results.push({ ...roll, day_key: day });
-  }
+  const roll: HarvestRoll = rollHarvest(secureRandom);
+  const { data, error } = await getSupabase().rpc('claim_daily_harvest_v2', {
+    p_user_id: userId,
+    p_leaves: roll.leaves,
+    p_golden: roll.golden,
+    p_jackpot: roll.jackpot,
+  });
+  if (error) throw error;
+  const claimed = (data as { status?: string })?.status === 'claimed';
   const user = await User.findById(userId);
   if (!user) throw httpError(404, 'Usuário não encontrado.');
+  if (!claimed) throw httpError(409, 'A colheita de hoje já foi feita. Volte amanhã!');
   return {
-    harvests: results,
-    leaves: results.reduce((sum, item) => sum + item.leaves, 0),
-    golden: results.reduce((sum, item) => sum + item.golden, 0),
-    jackpot: results.some((item) => item.jackpot),
+    kind: roll.kind,
+    leaves: roll.leaves,
+    golden: roll.golden,
+    jackpot: roll.jackpot,
     user: sanitizeUser(user),
   };
 }
-
 // ——— Metas do dia ———
 
 export type DailyGoalId = 'rotina' | 'treino' | 'alimentacao';
@@ -122,25 +104,33 @@ export async function getDailyGoals(userId: string): Promise<{ day_key: string; 
         progress: meals.completed_count + meals.skipped_count,
         target: meals.total_slots,
         complete: meals.complete,
-        claimed: claimed.has('alimentacao'),
+        // Quem abriu o presente antigo das refeições hoje já recebeu o desta meta.
+        claimed: claimed.has('alimentacao') || meals.claimed,
       });
     }
   }
   return { day_key: today, goals };
 }
 
-/** Abre o presente de uma meta cumprida hoje. O sorteio usa as faixas do Presente Diário. */
+/** Abre o presente (caixa) de uma meta cumprida hoje: borda de perfil por raridade ou Folhas. */
 export async function claimDailyGoal(userId: string, goalId: string) {
   const { day_key, goals } = await getDailyGoals(userId);
   const goal = goals.find((item) => item.id === goalId);
   if (!goal) throw httpError(404, 'Meta não encontrada.');
   if (!goal.complete) throw httpError(409, 'Meta ainda não concluída.');
+  if (goal.claimed) {
+    const { data: row } = await getSupabase()
+      .from('daily_goal_claims')
+      .select('goal')
+      .eq('user_id', userId)
+      .eq('day_key', day_key)
+      .eq('goal', goal.id)
+      .maybeSingle();
+    if (!row) throw httpError(409, 'O presente desta meta já foi aberto hoje.');
+  }
   const before = await User.findById(userId, { lean: true });
   if (!before) throw httpError(404, 'Usuário não encontrado.');
-  let reward = rollDailyGiftReward(before);
-  if (reward.type === 'frozen' && folgaCount(before) >= FOLGA_MAX_STOCK) {
-    reward = { type: 'leaves', leaves: DAILY_GIFT_FROZEN_FALLBACK_LEAVES, fallback: true };
-  }
+  const reward = rollDailyGiftReward(before);
   const { data, error } = await getSupabase().rpc('claim_daily_goal_atomic', {
     p_user_id: userId,
     p_day_key: day_key,

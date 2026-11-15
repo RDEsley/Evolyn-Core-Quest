@@ -82,6 +82,8 @@ function moedasUnlockLabel(item: CosmeticDefinition): string {
   return 'Em breve — nova forma de desbloquear';
 }
 
+const ADMIN_SPECIAL_BORDER_ID = 'borda_especial';
+
 export function buildUnlockLabel(item: CosmeticDefinition): string {
   switch (item.unlock.tipo) {
     case 'gratis':
@@ -106,6 +108,8 @@ export function buildUnlockLabel(item: CosmeticDefinition): string {
       return 'Possua qualquer item Mítico';
     case 'conjunto_flamejante':
       return 'Reúna Magia de Fogo, Arco Flamejante e Espada Flamejante';
+    case 'caixa':
+      return 'Sai nos presentes das metas do dia';
     default:
       return 'Desbloqueio especial';
   }
@@ -149,6 +153,11 @@ export function syncAdminMoldura(user: UserDoc): void {
 
   if (isAdmin && !unlocked.has(ADMIN_MOLDURA_ID)) {
     unlocked.add(ADMIN_MOLDURA_ID);
+    user.cosmeticos.desbloqueados = [...unlocked];
+  }
+  // Quem administra fica com a borda Especial (a antiga moldura de admin/pódio especial).
+  if (isAdmin && !unlocked.has(ADMIN_SPECIAL_BORDER_ID)) {
+    unlocked.add(ADMIN_SPECIAL_BORDER_ID);
     user.cosmeticos.desbloqueados = [...unlocked];
   }
   if (!isAdmin && unlocked.has(ADMIN_MOLDURA_ID)) {

@@ -527,7 +527,9 @@ export type CosmeticUnlockType =
   /** Possuir qualquer cosmético de raridade Mítica. */
   | 'item_mitico'
   /** Regra legada mantida para dados cosméticos já persistidos. */
-  | 'conjunto_flamejante';
+  | 'conjunto_flamejante'
+  /** Sai nos presentes das metas do dia (caixa). */
+  | 'caixa';
 
 export type CosmeticRarity = 'comum' | 'raro' | 'epico' | 'lendario' | 'mitico' | 'secreto';
 

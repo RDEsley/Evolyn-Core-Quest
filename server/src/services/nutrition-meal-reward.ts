@@ -1,5 +1,5 @@
 import { getSupabase } from '../db.js';
-import { User, sanitizeUser } from '../domain/User.js';
+import type { sanitizeUser } from '../domain/User.js';
 import {
   FoodLogs,
   NutritionDailyMealStates,
@@ -15,11 +15,7 @@ import {
   type MealType,
 } from '../../../shared/nutrition/index.js';
 import { getTodaySaoPaulo } from '../../../shared/utils/timezone.js';
-import { xpLevelFromTotal } from '../types/index.js';
-import {
-  rollDailyGiftRewardPair,
-  type DailyGiftRewardPayload,
-} from './daily-gift.js';
+import type { DailyGiftRewardPayload } from './daily-gift.js';
 
 export interface NutritionMealRewardStatus {
   day_key: string;
@@ -54,6 +50,19 @@ async function getClaimRow(userId: string, dayKey: string) {
   } | null;
 }
 
+/** O presente das refeições é o mesmo da meta "Alimentação" do Início. */
+async function getGoalClaimRow(userId: string, dayKey: string) {
+  const { data, error } = await getSupabase()
+    .from('daily_goal_claims')
+    .select('reward, claimed_at')
+    .eq('user_id', userId)
+    .eq('day_key', dayKey)
+    .eq('goal', 'alimentacao')
+    .maybeSingle();
+  if (error) throw error;
+  return data as { reward: DailyGiftRewardPayload | null; claimed_at: string } | null;
+}
+
 export async function getNutritionMealRewardStatus(
   userId: string,
   dayKey: string = getTodaySaoPaulo(),
@@ -69,9 +78,9 @@ export async function getNutritionMealRewardStatus(
     counts[log.meal_type] = (counts[log.meal_type] ?? 0) + 1;
   }
   const slots = buildMealSlotProgress(planned, counts, skippedMeals);
-  const claim = await getClaimRow(userId, dayKey);
+  const [claim, goalClaim] = await Promise.all([getClaimRow(userId, dayKey), getGoalClaimRow(userId, dayKey)]);
   const complete = isDailyMealProgressComplete(slots);
-  const reward = (claim?.reward_payload as DailyGiftRewardPayload | null) ?? null;
+  const reward = (goalClaim?.reward ?? claim?.reward_payload ?? null) as DailyGiftRewardPayload | null;
 
   return {
     day_key: dayKey,
@@ -81,8 +90,8 @@ export async function getNutritionMealRewardStatus(
     skipped_count: countSkippedMealSlots(slots),
     total_slots: slots.length,
     complete,
-    claimed: Boolean(claim),
-    claimed_at: claim?.claimed_at ?? null,
+    claimed: Boolean(claim || goalClaim),
+    claimed_at: goalClaim?.claimed_at ?? claim?.claimed_at ?? null,
     leaves: reward?.leaves ?? claim?.leaves_awarded ?? 0,
     reward,
   };
@@ -106,46 +115,15 @@ export async function claimNutritionMealReward(userId: string): Promise<{
     );
   }
 
-  const user = await User.findById(userId);
-  if (!user) throw Object.assign(new Error('Usuário não encontrado.'), { status: 404 });
-  const levelBefore = xpLevelFromTotal(user.gamificacao.nivel_xp);
-
-  // Candidates only used when the atomic RPC awards; retries return the
-  // persisted reward_payload from the claim row (idempotent). Pity is resolved
-  // inside the RPC under the profile row lock.
-  const rewardPair = rollDailyGiftRewardPair(user);
-  const { data, error } = await getSupabase().rpc('claim_nutrition_meal_reward_atomic', {
-    p_user_id: userId,
-    p_day_key: dayKey,
-    p_reward: rewardPair.candidate,
-    p_slots_snapshot: status.slots,
-    p_reward_non_xp: rewardPair.nonXp,
-  });
-  if (error) throw error;
-
-  const result = data as {
-    status: 'awarded' | 'already_claimed';
-    reward: DailyGiftRewardPayload;
-    leaves?: number;
-    claimed_at: string;
-  } | null;
-  if (!result?.reward) throw new Error('Falha ao resgatar o presente das refeições.');
-
-  const refreshedUser = await User.findById(userId);
-  if (!refreshedUser) throw Object.assign(new Error('Usuário não encontrado.'), { status: 404 });
-  const levelAfter = xpLevelFromTotal(refreshedUser.gamificacao.nivel_xp);
+  // Um só presente por dia para a alimentação: o da meta do Início.
+  const { claimDailyGoal } = await import('./rewards.js');
+  const result = await claimDailyGoal(userId, 'alimentacao');
   const refreshed = await getNutritionMealRewardStatus(userId, dayKey);
-  const leaves = Math.max(0, Number(result.reward.leaves ?? result.leaves ?? 0));
-
   return {
     already_claimed: result.status === 'already_claimed',
-    leaves,
+    leaves: Math.max(0, Number(result.reward.leaves ?? 0)),
     reward: result.reward,
     status: refreshed,
-    user: sanitizeUser(refreshedUser),
-    level_up:
-      result.status === 'awarded' && levelAfter > levelBefore
-        ? { level_anterior: levelBefore, level_novo: levelAfter }
-        : null,
-  };
-}
+    user: result.user,
+    level_up: result.level_up,
+  };}

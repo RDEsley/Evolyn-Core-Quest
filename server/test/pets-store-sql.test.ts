@@ -66,6 +66,17 @@ describe('posse de pets', () => {
   it('grátis sempre, conquista quando tem, compra quando está guardada', () => {
     const owned = ownedPetIds({ desbloqueados: ['pet_tech'], conquistas: ['early_bird'] });
     expect([...owned].sort()).toEqual(['classico', 'companheiro', 'passaro', 'tech']);
-    expect(PETS).toHaveLength(12);
+    expect(PETS).toHaveLength(20);
+  });
+
+  it('Luminho, Espírito e Violinista só com dinheiro; Violinista também sai na caixa', () => {
+    const paid = PETS.filter((pet) => pet.unlock.tipo === 'dinheiro').map((pet) => pet.id).sort();
+    expect(paid).toEqual(['espirito', 'luminho', 'violinista']);
+    expect(PETS.find((pet) => pet.id === 'violinista')).toMatchObject({
+      raridade: 'secreto',
+      unlock: { tipo: 'dinheiro', price_cents: 3900, caixa: true },
+    });
+    // Quem já comprou com douradas continua com o pet.
+    expect(ownedPetIds({ desbloqueados: ['pet_luminho'] }).has('luminho')).toBe(true);
   });
 });
