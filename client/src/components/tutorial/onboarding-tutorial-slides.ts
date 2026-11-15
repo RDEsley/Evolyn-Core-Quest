@@ -35,8 +35,8 @@ export const ONBOARDING_TUTORIAL_SLIDES: readonly TutorialSlide[] = [
   {
     icon: Gift,
     tone: 'dourada',
-    title: 'Colheita, metas e presentes',
-    body: 'Todo dia tem uma colheita no Início, que renova à meia-noite. Cumpra as metas do dia para abrir presentes com bordas de perfil. As missões se completam sozinhas.',
+    title: 'Colheita, missões e presentes',
+    body: 'Todo dia tem uma colheita no Início. Conclua as 3 missões do dia para coletar presentes com Folhas e bordas de perfil.',
   },
   {
     icon: Flame,

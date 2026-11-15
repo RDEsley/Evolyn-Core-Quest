@@ -1,4 +1,4 @@
-import { GameButton } from '@/components/ui/GameButton';
+import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 
 interface Props {
@@ -24,13 +24,13 @@ export function QuitWorkoutModal({ open, onClose, onQuit }: Props) {
       <p id="quit-workout-description" className="game-modal__text">
         O progresso desta sessão será descartado e o treino não será concluído.
       </p>
-      <div className="mt-5 flex flex-col gap-2">
-        <GameButton size="lg" className="w-full" onClick={onClose}>
+      <div className="ev quit-workout__actions">
+        <Button block tone="treino" onClick={onClose}>
           Continuar treino
-        </GameButton>
-        <GameButton variant="ghost" size="lg" className="w-full !text-red-700" onClick={onQuit}>
+        </Button>
+        <Button block variant="soft" className="quit-workout__exit" onClick={onQuit}>
           Sair do treino
-        </GameButton>
+        </Button>
       </div>
     </Modal>
   );

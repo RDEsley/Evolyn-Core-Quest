@@ -26,15 +26,11 @@ describe('dual gift sources (daily_goal vs nutrition_day)', () => {
   });
 
 
-  it('NutritionMealProgress abre o mesmo presente da meta Alimentação', () => {
-    const progress = readSrc('client/src/features/nutrition/NutritionMealProgress.tsx');
+  it('Alimentação não tem mais presente próprio; o serviço antigo só delega para a meta', () => {
+    const today = readSrc('client/src/features/nutrition/NutritionToday.tsx');
     const service = readSrc('server/src/services/nutrition-meal-reward.ts');
-    expect(progress).toContain("requestGiftOpen('goal:alimentacao')");
-    expect(progress).toContain('NUTRITION_GIFT_CLAIMED_EVENT');
-    expect(progress).toContain('XpBar');
-    expect(progress).not.toContain('100 Folhas');
+    expect(today).not.toContain('NutritionMealProgress');
     expect(service).toContain("claimDailyGoal(userId, 'alimentacao')");
-    expect(service).toContain('daily_goal_claims');
     expect(service).not.toContain('applyDailyGiftReward');
   });
   it('claim tables remain independent by source', () => {

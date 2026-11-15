@@ -1495,11 +1495,11 @@ body.workout-player-open {
   justify-content: center;
   gap: 0.45rem;
   padding: 0.55rem 0.9rem;
-  border: 1px solid rgb(8 124 102 / 16%);
+  border: 1.5px solid rgb(255 255 255 / 0.28);
   border-radius: 999px;
-  color: color-mix(in srgb, #087c66 20%, white);
-  background: color-mix(in srgb, var(--ev-surface-1) 84%, transparent);
-  box-shadow: 0 4px 0 rgb(8 124 102 / 8%);
+  color: var(--ev-ink);
+  background: var(--ev-surface-2);
+  box-shadow: 0 3px 0 rgb(0 0 0 / 0.25);
   font-size: 0.76rem;
   font-weight: 850;
 }
@@ -1516,15 +1516,17 @@ body.workout-player-open {
   gap: 0.15rem;
   padding: 0.7rem 0.8rem;
   border-radius: 1rem;
-  background: color-mix(in srgb, var(--ev-surface-1) 88%, transparent);
-  border: 1px solid rgb(16 185 129 / 18%);
-  color: color-mix(in srgb, #065f46 20%, white);
+  /* Cartões cheios, com borda e relevo: não somem no fundo. */
+  background: var(--ev-surface-2);
+  border: 1.5px solid color-mix(in srgb, var(--ev-treino) 45%, transparent);
+  box-shadow: 0 3px 0 rgb(0 0 0 / 0.25);
+  color: var(--ev-treino-tint);
 }
 
 .preworkout__stats strong {
-  font-size: 0.95rem;
+  font-size: 1.05rem;
   font-weight: 800;
-  color: color-mix(in srgb, #134e4a 20%, white);
+  color: var(--ev-ink);
 }
 
 .preworkout__stats small {
@@ -1551,9 +1553,10 @@ body.workout-player-open {
   min-height: 2.6rem;
   padding: 0.45rem 0.65rem;
   border-radius: 0.85rem;
-  background: color-mix(in srgb, var(--ev-surface-1) 90%, transparent);
-  border: 1px solid var(--ev-line);
-  font-size: 0.82rem;
+  background: var(--ev-surface-2);
+  border: 1.5px solid rgb(255 255 255 / 0.18);
+  box-shadow: 0 2px 0 rgb(0 0 0 / 0.2);
+  font-size: 0.85rem;
 }
 
 .preworkout__queue-idx {
@@ -1562,9 +1565,9 @@ body.workout-player-open {
   width: 1.4rem;
   height: 1.4rem;
   border-radius: 999px;
-  background: color-mix(in srgb, #ecfdf5 12%, var(--ev-surface-1));
-  color: color-mix(in srgb, #047857 20%, white);
-  font-size: 0.68rem;
+  background: var(--ev-treino);
+  color: var(--ev-treino-ink);
+  font-size: 0.72rem;
   font-weight: 800;
 }
 
