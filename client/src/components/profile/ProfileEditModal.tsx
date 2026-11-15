@@ -13,21 +13,18 @@ import {
   changeName,
   equipMoldura,
   equipShopItem,
-  getMolduraStatus,
   getShop,
   removeProfilePhoto,
   updateMe,
   uploadProfilePhoto,
-  type MolduraStatusResponse,
 } from '@/lib/api';
+import { LOOT_RARITY_LABEL, LOOT_RARITY_ORDER, type LootRarity } from '@shared/economy/loot-box';
 import {
   CURRENCY_NAME,
-  MOLDURA_LABELS,
   NAME_CHANGE_COST,
   NOME_MAX_LENGTH,
   NOME_MIN_LENGTH,
   type IUserDocument,
-  type MolduraId,
   type ShopResponse,
 } from '@/types';
 
@@ -41,24 +38,17 @@ interface Props {
 
 const BIO_MAX = 160;
 
-function molduraCountOf(status: MolduraStatusResponse, moldura: MolduraId): number | null {
-  if (moldura === 'ouro') return status.first;
-  if (moldura === 'prata') return status.second;
-  if (moldura === 'bronze') return status.third;
-  return null; // Secret (especial) não mostra mais contador.
-}
-
-const MOLDURA_OPTIONS: MolduraId[] = ['bronze', 'prata', 'ouro', 'especial'];
-
 /** Rascunho da borda selecionada — só vira mudança real ao clicar em Salvar. */
-type BordaDraft =
-  { fonte: 'nenhuma' } | { fonte: 'podio'; moldura: MolduraId } | { fonte: 'loja'; itemId: string };
+type BordaDraft = { fonte: 'nenhuma' } | { fonte: 'loja'; itemId: string };
 
 function bordaDraftEquals(a: BordaDraft, b: BordaDraft): boolean {
-  if (a.fonte !== b.fonte) return false;
-  if (a.fonte === 'podio' && b.fonte === 'podio') return a.moldura === b.moldura;
   if (a.fonte === 'loja' && b.fonte === 'loja') return a.itemId === b.itemId;
-  return true;
+  return a.fonte === b.fonte;
+}
+
+function draftFrom(cosmeticos: IUserDocument['cosmeticos']): BordaDraft {
+  const { borderLoja } = resolveIdentityBorder(cosmeticos);
+  return borderLoja && borderLoja !== 'borda_basica' ? { fonte: 'loja', itemId: borderLoja } : { fonte: 'nenhuma' };
 }
 
 export function ProfileEditModal({ open, profile, onClose, onChanged }: Props) {
@@ -66,7 +56,6 @@ export function ProfileEditModal({ open, profile, onClose, onChanged }: Props) {
   const [saving, setSaving] = useState(false);
   const [nameDraft, setNameDraft] = useState(profile.nome);
   const [bioDraft, setBioDraft] = useState(profile.descricao ?? '');
-  const [molduras, setMolduras] = useState<MolduraStatusResponse | null>(null);
   const [catalog, setCatalog] = useState<ShopResponse | null>(null);
   const [cropFile, setCropFile] = useState<File | null>(null);
   /** undefined = sem mudança; string = nova foto (data URL); null = remover. */
@@ -82,23 +71,10 @@ export function ProfileEditModal({ open, profile, onClose, onChanged }: Props) {
     setPendingPhoto(undefined);
     setTituloDraft(profile.cosmeticos?.titulo_equipado ?? null);
 
-    const currentBorder = resolveIdentityBorder(profile.cosmeticos);
-    setBordaDraft(
-      currentBorder.moldura
-        ? { fonte: 'podio', moldura: currentBorder.moldura }
-        : currentBorder.borderLoja
-          ? { fonte: 'loja', itemId: currentBorder.borderLoja }
-          : { fonte: 'nenhuma' },
-    );
+    setBordaDraft(draftFrom(profile.cosmeticos));
 
     let cancelled = false;
-    getMolduraStatus()
-      .then((status) => {
-        if (!cancelled) setMolduras(status);
-      })
-      .catch(() => {
-        /* molduras são opcionais — falha silenciosa não bloqueia a edição */
-      });
+
     getShop()
       .then((data) => {
         if (!cancelled) setCatalog(data);
@@ -138,13 +114,8 @@ export function ProfileEditModal({ open, profile, onClose, onChanged }: Props) {
     pendingPhoto !== undefined && (pendingPhoto !== null || Boolean(profile.avatar_url));
   const nameChangeIsPaid = (profile.nome_trocas ?? 0) > 0;
 
-  const identityBorder = resolveIdentityBorder(profile.cosmeticos);
-  const currentBordaDraft: BordaDraft = identityBorder.moldura
-    ? { fonte: 'podio', moldura: identityBorder.moldura }
-    : identityBorder.borderLoja
-      ? { fonte: 'loja', itemId: identityBorder.borderLoja }
-      : { fonte: 'nenhuma' };
-  const bordaChanged = !bordaDraftEquals(bordaDraft, currentBordaDraft);
+  const bordaChanged = !bordaDraftEquals(bordaDraft, draftFrom(profile.cosmeticos));
+
 
   const currentTituloId = profile.cosmeticos?.titulo_equipado ?? null;
   const tituloChanged = tituloDraft !== currentTituloId;
@@ -183,7 +154,7 @@ export function ProfileEditModal({ open, profile, onClose, onChanged }: Props) {
         if (bordaDraft.fonte === 'loja') {
           await equipShopItem('moldura_loja', bordaDraft.itemId);
         } else {
-          await equipMoldura(bordaDraft.fonte === 'podio' ? bordaDraft.moldura : null);
+          await equipMoldura(null);
         }
       }
       if (tituloChanged && tituloDraft) {
@@ -199,46 +170,13 @@ export function ProfileEditModal({ open, profile, onClose, onChanged }: Props) {
     }
   };
 
-  type BordaOption = {
-    key: string;
-    draft: BordaDraft;
-    unlocked: boolean;
-    label: string;
-    lockHint: string;
-  } & (
-    { kind: 'podio'; moldura: MolduraId; count: number | null } | { kind: 'loja'; itemId: string }
-  );
-
-  const podioOptions: BordaOption[] = MOLDURA_OPTIONS.map((moldura) => ({
-    key: `podio-${moldura}`,
-    kind: 'podio',
-    draft: { fonte: 'podio', moldura },
-    moldura,
-    count: molduras ? molduraCountOf(molduras, moldura) : null,
-    unlocked: molduras?.desbloqueadas.includes(moldura) ?? false,
-    label: MOLDURA_LABELS[moldura],
-    lockHint:
-      moldura === 'especial'
-        ? 'Desbloqueie com um item secreto do jogo'
-        : 'Feche uma semana no pódio pra desbloquear',
-  }));
-
-  const lojaOptions: BordaOption[] = (catalog?.molduras_loja ?? [])
-    .filter((item) => item.id !== 'borda_basica')
-    .map((item) => ({
-      key: `loja-${item.id}`,
-      kind: 'loja',
-      draft: { fonte: 'loja', itemId: item.id },
-      itemId: item.id,
-      unlocked: item.desbloqueada,
-      label: item.nome,
-      lockHint: `Como conseguir: ${item.unlock_label}`,
-    }));
-
-  const bordaOptions = [...podioOptions, ...lojaOptions].sort(
-    (a, b) => Number(b.unlocked) - Number(a.unlocked),
-  );
-
+  const rarityRank = (rarity: string) => {
+    const index = (LOOT_RARITY_ORDER as readonly string[]).indexOf(rarity);
+    return index < 0 ? -1 : index;
+  };
+  const bordaOptions = (catalog?.molduras_loja ?? [])
+    .filter((item) => item.id !== 'borda_basica' && (item.unlock.tipo === 'caixa' || item.desbloqueada))
+    .sort((a, b) => rarityRank(a.raridade) - rarityRank(b.raridade) || a.nome.localeCompare(b.nome, 'pt-BR'));
   return createPortal(
     <div className="game-modal-overlay" role="presentation" onClick={onClose}>
       <div
@@ -277,13 +215,7 @@ export function ProfileEditModal({ open, profile, onClose, onChanged }: Props) {
               <UserAvatar
                 nome={profile.nome}
                 avatarUrl={displayedAvatarUrl}
-                moldura={bordaDraft.fonte === 'podio' ? bordaDraft.moldura : null}
                 borderLoja={bordaDraft.fonte === 'loja' ? bordaDraft.itemId : null}
-                molduraCount={
-                  molduras && bordaDraft.fonte === 'podio'
-                    ? molduraCountOf(molduras, bordaDraft.moldura)
-                    : null
-                }
                 size="lg"
               />
               <span className="profile-edit-photo__badge" aria-hidden>
@@ -356,47 +288,52 @@ export function ProfileEditModal({ open, profile, onClose, onChanged }: Props) {
           <div className="profile-edit-field">
             <span className="profile-edit-field__label">Bordas de Perfil</span>
             <span className="profile-edit-field__hint">
-              Bordas de pódio e de conquista, desbloqueadas primeiro. Escolha e toque em Salvar.
+              Bordas saem nos presentes das metas do dia. Escolha e toque em Salvar.
             </span>
             <div className="profile-edit-molduras">
               <button
                 type="button"
                 className={`profile-moldura-option${bordaDraft.fonte === 'nenhuma' ? ' profile-moldura-option--active' : ''}`}
+                aria-pressed={bordaDraft.fonte === 'nenhuma'}
                 onClick={() => setBordaDraft({ fonte: 'nenhuma' })}
               >
-                <UserAvatar nome={profile.nome} avatarUrl={profile.avatar_url} size="sm" />
-                <span>Nenhuma</span>
+                <span className="profile-moldura-option__preview">
+                  <UserAvatar nome={profile.nome} avatarUrl={profile.avatar_url} size="sm" />
+                </span>
+                <span className="profile-moldura-option__name">Nenhuma</span>
               </button>
 
-              {bordaOptions.map((option) => (
-                <button
-                  key={option.key}
-                  type="button"
-                  className={`profile-moldura-option${bordaDraftEquals(bordaDraft, option.draft) ? ' profile-moldura-option--active' : ''}`}
-                  disabled={!option.unlocked}
-                  onClick={() => setBordaDraft(option.draft)}
-                  title={option.unlocked ? option.label : option.lockHint}
-                >
-                  <span className="profile-moldura-option__preview">
-                    <UserAvatar
-                      nome={profile.nome}
-                      avatarUrl={profile.avatar_url}
-                      moldura={option.kind === 'podio' ? option.moldura : null}
-                      molduraCount={
-                        option.kind === 'podio' && option.unlocked ? option.count : null
-                      }
-                      borderLoja={option.kind === 'loja' ? option.itemId : null}
-                      size="sm"
-                    />
-                    {!option.unlocked && (
-                      <span className="profile-moldura-option__lock" aria-hidden>
-                        <Lock size={12} />
-                      </span>
-                    )}
-                  </span>
-                  <span>{option.label}</span>
-                </button>
-              ))}
+              {bordaOptions.map((item) => {
+                const active = bordaDraft.fonte === 'loja' && bordaDraft.itemId === item.id;
+                const rarityLabel = LOOT_RARITY_LABEL[item.raridade as LootRarity] ?? '';
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    data-rarity={item.raridade}
+                    className={`profile-moldura-option${active ? ' profile-moldura-option--active' : ''}${item.desbloqueada ? '' : ' is-locked'}`}
+                    aria-pressed={active}
+                    aria-disabled={!item.desbloqueada}
+                    aria-label={`${item.nome}${rarityLabel ? `, ${rarityLabel}` : ''}${item.desbloqueada ? '' : ', bloqueada'}`}
+                    onClick={() =>
+                      item.desbloqueada
+                        ? setBordaDraft({ fonte: 'loja', itemId: item.id })
+                        : showGameToast(`${item.nome}: ${item.unlock_label}.`, { variant: 'info' })
+                    }
+                  >
+                    <span className="profile-moldura-option__preview">
+                      <UserAvatar nome={profile.nome} avatarUrl={profile.avatar_url} borderLoja={item.id} size="sm" />
+                      {!item.desbloqueada && (
+                        <span className="profile-moldura-option__lock" aria-hidden>
+                          <Lock size={12} />
+                        </span>
+                      )}
+                    </span>
+                    <span className="profile-moldura-option__name">{item.nome}</span>
+                    {rarityLabel ? <span className="profile-moldura-option__rarity">{rarityLabel}</span> : null}
+                  </button>
+                );
+              })}
             </div>
           </div>
         </div>
