@@ -19,6 +19,7 @@ import { PrimaryBottomNav } from '@/components/layout/PrimaryBottomNav';
 import { DonationInvite } from '@/components/legal/DonationInvite';
 import { OfflineBanner } from '@/components/layout/OfflineBanner';
 import { StoreSheet } from '@/features/store/StoreSheet';
+import { AdminTestFab } from '@/features/admin/AdminTestFab';
 import { OPEN_STORE_EVENT, type StoreTab } from '@/lib/api/store';
 import {
   OUTBOX_DONE_EVENT,
@@ -91,13 +92,22 @@ function OfflineSync() {
 
 /** Loja aberta de qualquer tela pelo evento `evolyn:open-store`. */
 function StoreHost() {
-  const [store, setStore] = useState<{ open: boolean; tab: StoreTab }>({ open: false, tab: 'pets' });
+  const [store, setStore] = useState<{ open: boolean; tab: StoreTab; nonce: number }>({ open: false, tab: 'pets', nonce: 0 });
   useEffect(() => {
-    const onOpen = (event: Event) => setStore({ open: true, tab: (event as CustomEvent<StoreTab>).detail ?? 'pets' });
+    const onOpen = (event: Event) =>
+      setStore((current) => ({ open: true, tab: (event as CustomEvent<StoreTab>).detail ?? 'pets', nonce: current.nonce + 1 }));
     window.addEventListener(OPEN_STORE_EVENT, onOpen);
     return () => window.removeEventListener(OPEN_STORE_EVENT, onOpen);
   }, []);
-  return <StoreSheet open={store.open} initialTab={store.tab} onClose={() => setStore((current) => ({ ...current, open: false }))} />;
+  // Remonta a cada abertura: a aba pedida aparece direto, sem mostrar "Pets" por um instante.
+  return (
+    <StoreSheet
+      key={store.nonce}
+      open={store.open}
+      initialTab={store.tab}
+      onClose={() => setStore((current) => ({ ...current, open: false }))}
+    />
+  );
 }
 
 export function AppLayout() {
@@ -226,6 +236,7 @@ export function AppLayout() {
           dismissible={Boolean(user?.preferencias?.tutorial_visto)}
         />
         {!showTutorial && <ResumeWorkoutPrompt />}
+        {!showTutorial && <AdminTestFab />}
       </div>
     </MidnightRefreshProvider>
   );
