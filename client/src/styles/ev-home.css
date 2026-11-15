@@ -21,19 +21,32 @@
 .home-harvest { display: flex; align-items: center; gap: 0.85rem; min-height: 5.4rem; }
 .home-harvest__text { display: flex; flex: 1 1 auto; flex-direction: column; gap: 0.15rem; min-width: 0; }
 .home-harvest__text p { font-size: 0.82rem; }
-.home-harvest__cta { min-width: 5.5rem; }
 .home-harvest__plant {
   position: relative;
   display: grid;
   flex: none;
   place-items: center;
-  width: 3.6rem;
-  height: 3.6rem;
-  border-radius: 1.1rem;
-  background: color-mix(in srgb, var(--tone, var(--ev-brand)) 26%, var(--ev-surface-1));
-  box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.18), 0 2px 0 rgb(0 0 0 / 0.2);
+  width: 4rem;
+  height: 4rem;
+  border: 2px solid rgb(255 255 255 / 0.85);
+  border-radius: 1.2rem;
+  background: radial-gradient(circle at 50% 30%, #ffffff 0%, #effff4 45%, #c4f6d6 100%);
+  box-shadow: inset 0 -4px 0 rgb(0 0 0 / 0.1), 0 3px 0 rgb(0 0 0 / 0.22), 0 0 18px rgb(255 255 255 / 0.35);
 }
-.home-harvest.is-idle .home-harvest__plant { animation: harvest-bob 2.4s ease-in-out infinite; }
+.home-harvest[data-tone='dourada'] .home-harvest__plant { background: radial-gradient(circle at 50% 30%, #ffffff 0%, #fff7d6 45%, #ffe08a 100%); }
+.harvest-basket { display: block; overflow: visible; }
+.harvest-basket__leaf--l { transform-origin: 30px 34px; }
+.harvest-basket__leaf--r { transform-origin: 32px 33px; }
+.home-harvest.is-idle .harvest-basket__leaf--l { animation: harvest-leaf-l 2.4s ease-in-out infinite; }
+.home-harvest.is-idle .harvest-basket__leaf--r { animation: harvest-leaf-r 2.4s ease-in-out infinite; }
+.home-harvest.is-idle .harvest-basket__shine { transform-origin: 50px 12px; animation: harvest-shine 1.8s ease-in-out infinite; }
+.home-harvest .ev-title-sm { font-size: 1.08rem; }
+.home-harvest__text p { color: inherit; font-weight: 700; opacity: 0.92; }
+/* Botão branco sobre o cartão verde (mesmo padrão dos convites). */
+.home-harvest__cta { --btn-bg: #fff; --btn-ink: #12623a; --btn-edge: rgb(0 0 0 / 0.28); min-width: 6rem; font-size: 0.98rem; }
+@keyframes harvest-leaf-l { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-9deg); } }
+@keyframes harvest-leaf-r { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(8deg); } }
+@keyframes harvest-shine { 0%, 100% { opacity: 0.3; transform: scale(0.7); } 50% { opacity: 1; transform: scale(1.15); } }.home-harvest.is-idle .home-harvest__plant { animation: harvest-bob 2.4s ease-in-out infinite; }
 .home-harvest.is-shaking .home-harvest__plant { animation: harvest-shake 0.32s ease-in-out infinite; }
 .home-harvest.is-shaking .home-harvest__cta { pointer-events: none; animation: harvest-press 0.32s ease-in-out infinite; }
 .home-harvest.is-reveal .home-harvest__plant { animation: harvest-pop 520ms var(--ev-ease-spring) both; }
@@ -138,11 +151,7 @@
 .home-next-meal__text .ev-text-2 { overflow: hidden; font-size: 0.8rem; text-overflow: ellipsis; white-space: nowrap; }
 .home-next-meal__go { flex: none; color: var(--ev-ink-2); }
 
-.home-goals { display: grid; gap: 0.5rem; text-align: center; }
-.home-goal { display: flex; flex-direction: column; align-items: center; gap: 0.3rem; min-width: 0; }
-.home-goal strong { font-size: 0.86rem; }
-.home-goal__count { font-size: 0.78rem; }
-.home-goal__gift { min-height: 2.1rem; padding: 0 0.7rem; font-size: 0.85rem; overflow: hidden; }
+
 
 .home-week { display: flex; flex-direction: column; gap: 0.75rem; }
 .home-week__days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.25rem; }
@@ -177,6 +186,11 @@
 .home-quest__body .ev-text-3 { font-size: 0.76rem; }
 .home-quest__body .ev-bar { margin-top: 0.2rem; height: 0.55rem; }
 .home-quest.is-done { opacity: 0.75; }
+.home-quest.is-done:has(.home-quest__collect) { opacity: 1; }
+.home-quest__gift { display: grid; flex: none; place-items: center; width: 2.6rem; }
+.home-quest__collect { flex: none; gap: 0.3rem; min-height: 2.4rem; padding: 0 0.75rem; overflow: hidden; }
+.home-quest__collect .gift-box { margin: -0.2rem 0; animation: home-gift-wiggle 1.6s ease-in-out infinite; }
+@keyframes home-gift-wiggle { 0%, 70%, 100% { transform: rotate(0); } 78% { transform: rotate(-12deg); } 86% { transform: rotate(12deg); } 94% { transform: rotate(-6deg); } }
 
 .home-shortcuts { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; }
 .home-shortcut { display: flex; flex-direction: column; gap: 0.2rem; min-height: 6.5rem; text-decoration: none; }
@@ -187,7 +201,11 @@
 
 @media (prefers-reduced-motion: reduce) {
   .home-day.is-done i,
+  .home-quest__collect .gift-box,
   .home-harvest__plant,
+  .harvest-basket__leaf--l,
+  .harvest-basket__leaf--r,
+  .harvest-basket__shine,
   .home-harvest__mini,
   .home-harvest__burst,
   .home-harvest__cta,

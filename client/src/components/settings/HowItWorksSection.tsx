@@ -51,7 +51,7 @@ export function HowItWorksSection({ weeklyGoal }: { weeklyGoal: number }) {
       icon: UtensilsCrossed,
       tone: 'alimentacao',
       title: 'Alimentação',
-      lines: ['Registrar as refeições do plano cumpre a meta do dia e deixa o dia ativo.'],
+      lines: ['Registrar uma refeição deixa o dia ativo e conta para as missões de alimentação.'],
     },
     {
       icon: Leaf,
@@ -69,11 +69,11 @@ export function HowItWorksSection({ weeklyGoal }: { weeklyGoal: number }) {
     {
       icon: Gift,
       tone: 'dourada',
-      title: 'Metas e missões',
+      title: 'Missões e presentes',
       lines: [
-        'Cada meta do dia cumprida (rotina, treino e alimentação) abre um presente.',
-        'O presente pode trazer uma borda de perfil (Comum, Rara, Épica, Lendária ou Secreta) ou Folhas. Borda repetida vira Folhas.',
-        'Missões diárias, semanais e mensais se completam e pagam sozinhas.',
+        'Todo dia há 3 missões. Cada uma concluída dá um presente para coletar no Início: Comum (1 recompensa), Épico (3) ou Lendário (4), conforme a dificuldade.',
+        'Cada recompensa é uma borda de perfil (Comum, Rara, Épica, Lendária ou Secreta) ou Folhas. Borda repetida vira Folhas.',
+        'Missões semanais e mensais pagam XP e Folhas sozinhas.',
       ],
     },
     {

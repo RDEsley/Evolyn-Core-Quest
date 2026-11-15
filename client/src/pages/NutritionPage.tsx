@@ -12,7 +12,6 @@ import {
   repeatMeal,
   skipNutritionMeal,
   undoSkipNutritionMeal,
-  type NutritionMealRewardStatus,
 } from '@/lib/api/nutrition';
 import {
   MEAL_TYPE_LABELS,
@@ -266,10 +265,6 @@ export function NutritionPage() {
     }
   };
 
-  const onMealRewardChange = (next: NutritionMealRewardStatus) => {
-    setDay((current) => (current ? { ...current, meal_reward: next } : current));
-  };
-
   const emitMealStatesUpdated = () => {
     window.dispatchEvent(new CustomEvent('evolyn:nutrition-meal-states-updated'));
   };
@@ -452,7 +447,6 @@ export function NutritionPage() {
               pulseLogged();
               await refreshCurrentDay();
             }}
-            onMealRewardChange={onMealRewardChange}
             onSkipMeal={(meal) => void skipMeal(meal)}
             onUndoSkipMeal={(meal) => void undoSkipMeal(meal)}
             skipBusyMeals={skipBusyMeals}

@@ -4,6 +4,11 @@ Memória curta de desenvolvimento para continuidade entre agentes e sessões.
 
 O Git continua sendo a fonte de verdade do histórico detalhado.
 
+## 2026-11-15 — Presentes das missões e visual mais cheio
+
+- Missões diárias dão presente (Comum 1, Épico 3, Lendário 4 recompensas): botão Coletar no Início abre a tela do presente pulando ("Toque para abrir" depois de 2 s), revela as Folhas juntas e depois cada borda/pet com contador do que falta. Migration `mission_gifts` (tabela + RPC).
+- Saíram "Metas de hoje" do Início e o presente/meta da Alimentação. Plano e próxima refeição só aparecem depois do cadastro da Alimentação.
+- Visual: pílulas da barra superior cheias de cor, colheita com cesto desenhado (sem "renova às 00:00"), cartões da Alimentação e do "Antes de começar" sem aparência transparente, busca de receitas e lembrete de pesagem como cartões, Player com o progresso dentro do cartão da demonstração (gif preenchendo o cartão, que ficou menor) e botões liga/desliga bem diferentes. Confirmação de sair do treino refeita.
 ## 2026-11-14 — Caixas com bordas, colheita v2, 20 pets e painel de testes
 
 - Colheita v2 (`claim_daily_harvest_v2`, aplicada em produção): só hoje, sem acumular, Folhas ou douradas (nunca as duas), jackpot raro em tela cheia. Card do Início chacoalha no toque e revela o prêmio com contagem (sem "Colhendo…").

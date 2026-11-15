@@ -2,8 +2,10 @@
 
 .player1 {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+  /* A demonstração fica com no máximo ~40% da altura: sobra espaço para o resto respirar. */
+  grid-template-rows: auto minmax(0, min(40dvh, 22rem)) auto auto auto;
   grid-template-areas: 'top' 'stage' 'info' 'metric' 'dock';
+  align-content: space-between;
   gap: clamp(0.45rem, 1.6dvh, 0.9rem);
   height: 100dvh;
   overflow: hidden;
@@ -14,7 +16,7 @@
 
 .player1__top { grid-area: top; display: flex; align-items: center; gap: 0.4rem; }
 
-.player1__icon:disabled { opacity: 0.45; cursor: not-allowed; }
+.player1__spacer { flex: 1 1 auto; }
 
 .player1__icon {
   display: inline-grid;
@@ -22,32 +24,58 @@
   place-items: center;
   width: 2.6rem;
   height: 2.6rem;
-  border: 1px solid var(--ev-line);
+  border: 1.5px solid rgb(255 255 255 / 0.28);
   border-radius: 50%;
-  background: color-mix(in srgb, var(--ev-bg) 60%, transparent);
-  color: var(--ev-ink-2);
+  background: var(--ev-surface-2);
+  box-shadow: 0 3px 0 rgb(0 0 0 / 0.25);
+  color: var(--ev-ink);
   cursor: pointer;
 }
-
-.player1__icon.is-on { color: var(--ev-ink); border-color: var(--ev-line-strong); }
+/* Liga/desliga: ligado é cheio na cor do treino; desligado fica apagado e tracejado. */
+.player1__icon[aria-pressed='true'],
+.player1__icon.is-on {
+  border-color: transparent;
+  background: var(--ev-treino);
+  box-shadow: 0 3px 0 var(--ev-treino-edge);
+  color: var(--ev-treino-ink);
+}
+.player1__icon[aria-pressed='false'] {
+  border: 1.5px dashed rgb(255 255 255 / 0.35);
+  background: transparent;
+  box-shadow: none;
+  color: var(--ev-ink-3);
+}
+.player1__icon:disabled { opacity: 0.4; cursor: not-allowed; }
+.player1__icon:active:not(:disabled) { transform: translateY(2px); }
 .player1__icon--text { width: auto; padding: 0 0.6rem; border-radius: var(--ev-radius-pill); font-size: 0.7rem; font-weight: 800; }
 
-.player1__segments { display: flex; flex: 1 1 auto; gap: 3px; min-width: 0; }
+/* Progresso dentro do cartão da demonstração, em cima. */
+.player1__segments {
+  position: absolute;
+  top: 0.65rem;
+  right: 0.75rem;
+  left: 0.75rem;
+  z-index: 2;
+  display: flex;
+  gap: 4px;
+  min-width: 0;
+  padding: 0.3rem;
+  border-radius: var(--ev-radius-pill);
+  background: rgb(20 18 46 / 0.55);
+}
 
 .player1__segments i {
   position: relative;
   flex: 1 1 0;
   overflow: hidden;
-  height: 0.45rem;
+  height: 0.5rem;
   border-radius: var(--ev-radius-pill);
-  background: color-mix(in srgb, var(--ev-bg-deep) 70%, transparent);
-  box-shadow: inset 0 0 0 1px var(--ev-line);
+  background: rgb(255 255 255 / 0.35);
 }
 
-.player1__segments i.is-done { background: var(--ev-treino); box-shadow: none; }
-.player1__segments i.is-current { box-shadow: inset 0 0 0 1px var(--ev-treino); }
+.player1__segments i.is-done { background: var(--ev-treino); }
+.player1__segments i.is-current { box-shadow: inset 0 0 0 1.5px var(--ev-treino); }
 .player1__segments b { position: absolute; inset: 0 auto 0 0; background: var(--ev-treino); border-radius: inherit; transition: width var(--ev-dur-3) var(--ev-ease-out); }
-
 .player1__stage {
   grid-area: stage;
   position: relative;
@@ -55,14 +83,18 @@
   place-items: center;
   min-height: 0;
   overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--ev-treino) 40%, transparent);
+  width: 100%;
+  height: 100%;
+  border: 2px solid color-mix(in srgb, var(--ev-treino) 55%, transparent);
   border-radius: var(--ev-radius-xl);
-  background: radial-gradient(circle at 50% 40%, rgb(255 255 255 / 0.92), rgb(255 255 255 / 0.78) 70%);
+  background: #fff;
+  box-shadow: 0 4px 0 rgb(0 0 0 / 0.22);
 }
 
-.player1__media { display: grid; place-items: center; width: 100%; height: 100%; min-height: 0; }
-.player1__media > * { max-width: 100%; max-height: 100%; }
-.player1__demo, .player1__demo img, .player1__demo video { width: 100%; height: 100%; object-fit: contain; }
+.player1__media { display: grid; place-items: stretch; width: 100%; height: 100%; min-height: 0; }
+/* Toda demonstração preenche o cartão inteiro (sem faixas vazias), não importa o formato do gif. */
+.player1__media > * { width: 100%; height: 100%; max-width: none; max-height: none; }
+.player1__demo, .player1__demo :is(img, video, picture, canvas) { width: 100% !important; height: 100% !important; max-height: none !important; object-fit: cover; object-position: center 45%; }
 .player1__help { position: absolute; right: 0.6rem; bottom: 0.6rem; min-height: 2rem; border: 0; cursor: pointer; background: var(--ev-surface-2); color: var(--ev-ink); }
 
 .player1__overlay {
@@ -153,3 +185,7 @@
   .player1__top { gap: 0.3rem; }
   .player1__icon { width: 2.3rem; height: 2.3rem; }
 }
+
+/* Confirmação de saída: continuar em destaque, sair legível (sem vermelho sobre lilás). */
+.quit-workout__actions { display: flex; flex-direction: column; gap: 0.6rem; margin-top: 1.25rem; background: none; }
+.quit-workout__exit { --btn-ink: var(--ev-perigo-tint); border: 1.5px solid color-mix(in srgb, var(--ev-perigo) 55%, transparent); }

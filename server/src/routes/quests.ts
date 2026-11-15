@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { requireAuth, type AuthRequest } from '../middleware/auth.js';
-import { listQuestsForUser, claimQuest } from '../services/quests.js';
+import { listQuestsForUser, claimQuest, claimMissionGift } from '../services/quests.js';
 import { buildQuestContext } from '../services/day.js';
 
 export const questsRouter = Router();
@@ -37,5 +37,21 @@ questsRouter.post('/:id/claim', async (req: AuthRequest, res) => {
             ? 404
             : 500;
     res.status(status).json({ error: message });
+  }
+});
+
+/** Coleta o presente de uma missão diária concluída (sorteio no servidor). */
+questsRouter.post('/:id/gift', async (req: AuthRequest, res) => {
+  try {
+    const ctx = await buildQuestContext(req.userId!);
+    res.json(await claimMissionGift(req.userId!, String(req.params.id), ctx));
+  } catch (error) {
+    const status = (error as { status?: number })?.status;
+    if (status === 404 || status === 409) {
+      res.status(status).json({ error: (error as Error).message });
+      return;
+    }
+    console.error('POST /api/quests/:id/gift error:', error);
+    res.status(500).json({ error: 'Não foi possível abrir o presente.' });
   }
 });

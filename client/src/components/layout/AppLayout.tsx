@@ -20,6 +20,7 @@ import { DonationInvite } from '@/components/legal/DonationInvite';
 import { OfflineBanner } from '@/components/layout/OfflineBanner';
 import { StoreSheet } from '@/features/store/StoreSheet';
 import { AdminTestFab } from '@/features/admin/AdminTestFab';
+import { MissionGiftHost } from '@/features/missions/MissionGiftHost';
 import { OPEN_STORE_EVENT, type StoreTab } from '@/lib/api/store';
 import {
   OUTBOX_DONE_EVENT,
@@ -237,6 +238,7 @@ export function AppLayout() {
         />
         {!showTutorial && <ResumeWorkoutPrompt />}
         {!showTutorial && <AdminTestFab />}
+        <MissionGiftHost />
       </div>
     </MidnightRefreshProvider>
   );
