@@ -14,6 +14,7 @@
   color: var(--ev-ink);
   cursor: pointer;
 }
+.profile1__tools .notifications-bell.profile1__tool { border-radius: 50%; box-shadow: none; }
 .profile1__menu {
   position: absolute;
   top: 3.2rem;
