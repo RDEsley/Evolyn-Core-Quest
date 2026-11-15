@@ -12,7 +12,6 @@ import type { NutritionMealRewardStatus } from '@/lib/api/nutrition';
 import { NutritionDaySummary } from './NutritionDaySummary';
 import { NutritionMealTimeline } from './NutritionMealTimeline';
 import { playClick } from '@/lib/sounds';
-import { NutritionMealProgress } from './NutritionMealProgress';
 import { NutritionRecommendedPlan } from './NutritionRecommendedPlan';
 import { NutritionPlanImport } from './NutritionPlanImport';
 import {
@@ -37,7 +36,6 @@ export function NutritionToday({
   onRepeatMeal,
   onProfileChange,
   onReload,
-  onMealRewardChange,
   onSkipMeal,
   onUndoSkipMeal,
   skipBusyMeals,
@@ -53,7 +51,6 @@ export function NutritionToday({
   onRepeatMeal: (meal: MealType) => void;
   onProfileChange: (next: NutritionProfile) => void;
   onReload: () => void | Promise<void>;
-  onMealRewardChange: (next: NutritionMealRewardStatus) => void;
   onSkipMeal?: (meal: MealType) => void;
   onUndoSkipMeal?: (meal: MealType) => void;
   skipBusyMeals?: ReadonlySet<MealType>;
@@ -61,7 +58,9 @@ export function NutritionToday({
   removingIds?: ReadonlySet<string>;
   justLogged?: boolean;
 }) {
-  const reminders = enabledMealReminders(profile);
+  // Plano e próxima refeição só depois do cadastro da Alimentação.
+  const setupDone = Boolean(profile?.setup_completed_at);
+  const reminders = setupDone ? enabledMealReminders(profile) : [];
   const skippedMeals = day?.skipped_meals ?? [];
   const nextMeal = findNextPendingMeal(reminders, day, skippedMeals);
   const repeatableMeals = (previousDay?.meals ?? []).filter((meal) => meal.logs.length > 0);
@@ -73,7 +72,7 @@ export function NutritionToday({
     nextMeal && nextMealType
       ? resolveMealTimelineStatus(nextMeal, false)
       : null;
-  const plan = day?.recommended_plan ?? [];
+  const plan = setupDone ? (day?.recommended_plan ?? []) : [];
   const planSummary =
     plan.length > 0
       ? summarizeMealPlanDay(plan, day?.targets?.calorie_target, profile?.goal)
@@ -83,8 +82,6 @@ export function NutritionToday({
   return (
     <div className={`nutrition-today flex flex-col gap-3${justLogged ? ' is-logged-pulse' : ''}`}>
       <NutritionDaySummary day={day} animateTotals={justLogged} goal={profile?.goal} />
-
-      <NutritionMealProgress reward={day?.meal_reward} onClaimed={onMealRewardChange} />
 
       {nextMeal && nextMealType && onSkipMeal ? (
         <section className="nutrition-next-hero" aria-label="Próxima refeição">
