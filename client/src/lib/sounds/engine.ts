@@ -455,6 +455,25 @@ export function playLeafCollect(tone: 'leaf' | 'golden' = 'leaf') {
   playTone(540, 0.065, 'sine', 0.026);
 }
 
+/** Colheita revelada: arpejo que sobe; dourada brilha mais e o jackpot vira fanfarra. */
+export function playHarvestReveal(kind: 'leaves' | 'golden', jackpot = false) {
+  const base = kind === 'golden' ? 660 : 523;
+  const steps: ToneStep[] = [
+    { freq: base, dur: 0.08, gain: 0.05, gap: 70 },
+    { freq: base * 1.26, dur: 0.08, gain: 0.05, gap: 70 },
+    { freq: base * 1.5, dur: 0.12, gain: 0.055, harmonic: 2, gap: jackpot ? 90 : 80 },
+  ];
+  if (kind === 'golden' || jackpot) steps.push({ freq: base * 2, dur: 0.22, gain: 0.05, harmonic: 1.5, gap: 110 });
+  if (jackpot) {
+    steps.push(
+      { freq: base * 1.5, dur: 0.1, gain: 0.05, gap: 80 },
+      { freq: base * 2, dur: 0.1, gain: 0.05, gap: 80 },
+      { freq: base * 2.52, dur: 0.38, gain: 0.06, harmonic: 2 },
+    );
+  }
+  playSequence(steps, 'triangle');
+}
+
 export function playSuccess() {
   playSequence(getPack().success, 'sine');
 }

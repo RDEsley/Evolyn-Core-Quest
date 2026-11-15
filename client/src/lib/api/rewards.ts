@@ -8,7 +8,7 @@ export interface HarvestStatus {
 }
 
 export interface HarvestResult {
-  harvests: Array<{ day_key: string; leaves: number; golden: number; jackpot: boolean }>;
+  kind: 'leaves' | 'golden';
   leaves: number;
   golden: number;
   jackpot: boolean;
