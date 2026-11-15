@@ -519,3 +519,23 @@
   color: var(--ev-ink-3);
   text-shadow: 0 2px 0 rgb(30 41 59 / 45%);
 }
+
+/* Chama própria da sequência (StreakFlame) */
+.streak-flame { display: block; width: 100%; height: 100%; overflow: visible; }
+.streak-flame__body { transform-origin: 100px 188px; animation: streak-flame-ignite 620ms cubic-bezier(0.34, 1.56, 0.64, 1) both, streak-flame-flicker 1.2s ease-in-out 620ms infinite; }
+.streak-flame__inner { transform-origin: 100px 180px; animation: streak-flame-inner 0.9s ease-in-out infinite; }
+.streak-flame__halo { transform-origin: 100px 130px; animation: streak-flame-halo 1.6s ease-in-out infinite; }
+.streak-flame__sparks circle { animation: streak-flame-spark 1.6s ease-out infinite; }
+.streak-flame__sparks circle:nth-child(2) { animation-delay: 0.4s; }
+.streak-flame__sparks circle:nth-child(3) { animation-delay: 0.8s; }
+.streak-flame__sparks circle:nth-child(4) { animation-delay: 1.2s; }
+
+@keyframes streak-flame-ignite { 0% { opacity: 0; transform: scale(0.1, 0.05); } 60% { opacity: 1; transform: scale(1.08, 1.16); } 100% { transform: scale(1); } }
+@keyframes streak-flame-flicker { 0%, 100% { transform: scale(1, 1) skewX(0); } 25% { transform: scale(0.97, 1.04) skewX(-2deg); } 50% { transform: scale(1.02, 0.98) skewX(1.5deg); } 75% { transform: scale(0.99, 1.03) skewX(-1deg); } }
+@keyframes streak-flame-inner { 0%, 100% { transform: scale(1); } 50% { transform: scale(0.92, 1.08); } }
+@keyframes streak-flame-halo { 0%, 100% { opacity: 0.7; transform: scale(0.95); } 50% { opacity: 1; transform: scale(1.06); } }
+@keyframes streak-flame-spark { 0% { opacity: 0; transform: translateY(10px); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(-34px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .streak-flame__body, .streak-flame__inner, .streak-flame__halo, .streak-flame__sparks circle { animation: none !important; }
+}

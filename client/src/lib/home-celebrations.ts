@@ -155,7 +155,6 @@ export function queueStreakUpCelebration(
     streak_anterior: celebration.streak_anterior,
     streak_atual: celebration.streak_atual,
   });
-  void import('@/hooks/useLottieAsset').then((m) => m.prewarmLottieAsset('/assets/fire-streak.json'));
 }
 
 export function clearAdminTestHomeCelebrations() {
