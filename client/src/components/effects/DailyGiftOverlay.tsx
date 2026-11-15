@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, useReducedMotion } from 'framer-motion';
-import { Snowflake, Sparkles, Zap } from 'lucide-react';
+import { Gift, Snowflake, Zap } from 'lucide-react';
 import { FloatingRewardAmount } from '@/components/effects/FloatingRewardAmount';
 import { GameButton } from '@/components/ui/GameButton';
 import { GameLeafIcon, GoldenLeafIcon } from '@/components/ui/CurrencyIcon';
@@ -27,6 +27,7 @@ import { showGameToast } from '@/lib/game-toast';
 import {
   playGiftOpeningSound,
   playSuccess,
+  playEquip,
   playUnlock,
   preloadEventSounds,
   stopGiftOpeningSound,
@@ -38,6 +39,12 @@ import { COSMETIC_BY_ID } from '@/lib/cosmetics-meta';
 import { emitProgressionFeedback } from '@/lib/progression-feedback';
 import { resolveCosmeticos } from '@/types';
 import type { DailyGiftRewardPayload } from '@shared/economy/daily-gift';
+import { LOOT_RARITY_LABEL } from '@shared/economy/loot-box';
+import { PET_BY_ID, resolvePetId } from '@shared/pets';
+import { Broto } from '@/components/ui/Broto';
+import { equipPet } from '@/lib/api/store';
+import { UserAvatar } from '@/components/profile/UserAvatar';
+import { equipShopItem } from '@/lib/api';
 import type { LevelUpCelebration } from '@/types';
 
 type Phase = 'closed' | 'opening' | 'reveal';
@@ -94,7 +101,7 @@ function RewardIcon({ reward }: { reward: DailyGiftRewardPayload }) {
   if (kind === 'leaves') return <GameLeafIcon size={30} aria-hidden />;
   if (kind === 'golden') return <GoldenLeafIcon size={30} aria-hidden />;
   if (kind === 'frozen') return <Snowflake size={28} aria-hidden />;
-  return <Sparkles size={28} aria-hidden />;
+  return <Gift size={28} aria-hidden />;
 }
 
 function RewardAmount({
@@ -115,6 +122,83 @@ function RewardAmount({
     >
       {label}
     </strong>
+  );
+}
+
+/** Pet secreto saído da caixa (0,001%): mostra o pet comemorando e deixa usar na hora. */
+function PetReveal({
+  reward,
+  cardRef,
+  preview = false,
+}: {
+  reward: DailyGiftRewardPayload;
+  cardRef: React.RefObject<HTMLDivElement | null>;
+  preview?: boolean;
+}) {
+  const { applyUser } = useAuth();
+  const [equipped, setEquipped] = useState(false);
+  const petId = resolvePetId(reward.cosmetic_id?.replace(/^pet_/, ''));
+  const equip = async () => {
+    try {
+      const result = await equipPet(petId);
+      applyUser(result.user);
+      playEquip();
+      setEquipped(true);
+    } catch (error) {
+      showGameToast(getErrorMessage(error, 'Não foi possível usar o pet agora.'), { variant: 'error' });
+    }
+  };
+  return (
+    <div ref={cardRef} className="daily-gift-border" data-rarity="secreto">
+      <span className="daily-gift-border__glow" aria-hidden />
+      <Broto pet={petId} mood="party" size={112} className="broto--hop" idle={false} />
+      <span className="daily-gift-border__rarity">Pet secreto</span>
+      <strong className="daily-gift-border__name">{PET_BY_ID[petId].nome}</strong>
+      {preview ? null : (
+        <button type="button" className="daily-gift-border__equip" disabled={equipped} onClick={() => void equip()}>
+          {equipped ? 'Te acompanhando!' : 'Usar agora'}
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** Borda nova saída da caixa: prévia no seu avatar, raridade e atalho para usar. */
+function BorderReveal({
+  reward,
+  cardRef,
+  preview = false,
+}: {
+  reward: DailyGiftRewardPayload;
+  cardRef: React.RefObject<HTMLDivElement | null>;
+  preview?: boolean;
+}) {
+  const { user, applyUser } = useAuth();
+  const [equipped, setEquipped] = useState(false);
+  const id = reward.cosmetic_id!;
+  const rarity = reward.rarity ?? 'comum';
+  const equip = async () => {
+    try {
+      const result = await equipShopItem('moldura_loja', id);
+      if (result?.user) applyUser(result.user);
+      playEquip();
+      setEquipped(true);
+    } catch (error) {
+      showGameToast(getErrorMessage(error, 'Não foi possível usar a borda agora.'), { variant: 'error' });
+    }
+  };
+  return (
+    <div ref={cardRef} className="daily-gift-border" data-rarity={rarity}>
+      <span className="daily-gift-border__glow" aria-hidden />
+      <UserAvatar nome={user?.nome ?? 'Você'} avatarUrl={user?.avatar_url} borderLoja={id} size="lg" />
+      <span className="daily-gift-border__rarity">{LOOT_RARITY_LABEL[rarity]}</span>
+      <strong className="daily-gift-border__name">Borda {COSMETIC_BY_ID[id]?.nome ?? ''}</strong>
+      {preview ? null : (
+        <button type="button" className="daily-gift-border__equip" disabled={equipped} onClick={() => void equip()}>
+          {equipped ? 'Equipada!' : 'Usar no perfil'}
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -226,9 +310,9 @@ export function DailyGiftOverlay() {
   );
 
   const scheduleOpeningFallback = useCallback(
-    (payload: DailyGiftRewardPayload, balance: { leaves: number; golden: number }) => {
+    (payload: DailyGiftRewardPayload, balance?: { leaves: number; golden: number }) => {
       pendingRewardRef.current = payload;
-      pendingBalanceRef.current = balance;
+      pendingBalanceRef.current = balance ?? null;
       if (reduceMotion) {
         timers.current.push(
           window.setTimeout(() => enterReveal(payload, balance), REDUCED_OPEN_MS),
@@ -253,7 +337,7 @@ export function DailyGiftOverlay() {
     [enterReveal, openingData, reduceMotion],
   );
 
-  const startClaim = useCallback(async () => {
+  const startClaim = useCallback(async (preview?: DailyGiftRewardPayload) => {
     if (busyRef.current) return;
     busyRef.current = true;
     setClaiming(true);
@@ -261,6 +345,13 @@ export function DailyGiftOverlay() {
     revealedRef.current = false;
     fxDone.current = false;
     playGiftOpeningSound(playSuccess);
+    if (preview) {
+      // Painel de testes: só a animação, sem servidor e sem crédito.
+      setReward(preview);
+      scheduleOpeningFallback(preview);
+      setClaiming(false);
+      return;
+    }
     try {
       const source = giftSourceRef.current;
       const result = source.startsWith('goal:')
@@ -306,10 +397,13 @@ export function DailyGiftOverlay() {
       if (!detail?.requestId || consumedIds.has(detail.requestId)) return;
       consumedIds.add(detail.requestId);
       const source: EvolynGiftSource =
-        detail.source === 'nutrition_day' || detail.source.startsWith('goal:') ? detail.source : 'daily_goal';
+        detail.source === 'nutrition_day' || detail.source === 'preview' || detail.source.startsWith('goal:')
+          ? detail.source
+          : 'daily_goal';
+      if (source === 'preview' && !detail.preview) return;
       giftSourceRef.current = source;
       setGiftSource(source);
-      void startClaim();
+      void startClaim(source === 'preview' ? detail.preview : undefined);
     };
 
     const onOpen = (event: Event) => {
@@ -403,14 +497,25 @@ export function DailyGiftOverlay() {
               <h2 id="daily-gift-title" className="daily-gift-reveal__title">
                 Você ganhou!
               </h2>
+              {reward.type === 'pet' && reward.cosmetic_id ? (
+                <PetReveal reward={reward} cardRef={rewardCardRef} preview={giftSource === 'preview'} />
+              ) : reward.type === 'border' && reward.cosmetic_id ? (
+                <BorderReveal reward={reward} cardRef={rewardCardRef} preview={giftSource === 'preview'} />
+              ) : (
               <div
                 ref={rewardCardRef}
                 className={`daily-gift-reveal__reward daily-gift-reveal__reward--${reward.type}`}
+                data-rarity={reward.rarity}
               >
                 <span className="daily-gift-reveal__icon">
                   <RewardIcon reward={reward} />
                 </span>
                 <RewardAmount reward={reward} />
+                {reward.fallback && reward.rarity ? (
+                  <span className="daily-gift-reveal__dup">
+                    Borda {LOOT_RARITY_LABEL[reward.rarity]} repetida: virou Folhas
+                  </span>
+                ) : null}
                 {(() => {
                   const numeric = rewardNumericAmount(reward);
                   if (!numeric) return null;
@@ -423,6 +528,7 @@ export function DailyGiftOverlay() {
                   );
                 })()}
               </div>
+              )}
               <GameButton className="mt-4 w-full" onClick={close}>
                 Continuar
               </GameButton>

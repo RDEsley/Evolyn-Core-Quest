@@ -17,7 +17,7 @@ import {
   Leaf,
   LoaderCircle,
   SlidersHorizontal,
-  Sparkles,
+  PartyPopper,
   TimerReset,
   X,
 } from 'lucide-react';
@@ -814,7 +814,7 @@ export function AbTrainingProfileWizard({
                     <Broto accessory="dumbbell" mood="party" size={104} animated={!reduceMotion} className="broto--hop" />
                   </div>
                   <p className="ab-plan-summary__eyebrow">
-                    <Sparkles size={13} /> Tudo preparado
+                    <PartyPopper size={13} /> Tudo preparado
                   </p>
                   <h3>Seu plano está pronto.</h3>
                   <div className="ab-plan-summary__grid ab-plan-summary__grid--five">

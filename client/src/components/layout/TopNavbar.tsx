@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import { useEffect, useRef } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { Flame, Leaf, Sparkles } from 'lucide-react';
+import { Flame } from 'lucide-react';
+import { GameLeafIcon, GoldenLeafIcon } from '@/components/ui/CurrencyIcon';
 import { ProgressRing } from '@/components/ui/ProgressRing';
 import type { EvTone } from '@/components/ui/tone';
 import { formatWalletAmount } from '@/lib/format-wallet-amount';
@@ -145,7 +146,7 @@ export function TopNavbar({
         <WalletPill
           tone="brand"
           pulseTone="leaf"
-          icon={<Leaf size={16} strokeWidth={2.8} aria-hidden />}
+          icon={<GameLeafIcon size={19} aria-hidden />}
           amount={leaves}
           label="Folhas"
           pulse={leavesPulse}
@@ -153,7 +154,7 @@ export function TopNavbar({
         <WalletPill
           tone="dourada"
           pulseTone="golden"
-          icon={<Sparkles size={16} strokeWidth={2.8} aria-hidden />}
+          icon={<GoldenLeafIcon size={19} aria-hidden />}
           amount={golden}
           label="Folhas douradas"
           pulse={goldenPulse}

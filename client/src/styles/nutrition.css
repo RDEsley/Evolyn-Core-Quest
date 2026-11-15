@@ -1225,10 +1225,15 @@
   min-width: 0;
 }
 
+/* A animação é escura nos traços: fundo claro arredondado para ela aparecer bem. */
 .nutrition-recipes-hero__lottie {
   flex: none;
-  width: 4.5rem;
-  height: 4.5rem;
+  width: 4.75rem;
+  height: 4.75rem;
+  padding: 0.3rem;
+  border-radius: 1.1rem;
+  background: #ffffff;
+  box-shadow: 0 3px 0 rgb(0 0 0 / 0.18);
 }
 
 .nutrition-recipes-hero__copy {

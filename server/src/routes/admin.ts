@@ -1,6 +1,7 @@
 import { Router, type Response } from 'express';
 import bcrypt from 'bcryptjs';
-import { User, UserMutable } from '../domain/User.js';
+import { User, UserMutable, sanitizeUser } from '../domain/User.js';
+import { resetTestAccount, resetTestDay } from '../services/admin-test.js';
 import type { AuthRequest } from '../middleware/auth.js';
 import { requireAuth } from '../middleware/auth.js';
 import { Ratings } from '../repositories/rating-repository.js';
@@ -580,5 +581,59 @@ adminRouter.patch('/reward-codes/:code', async (req: AuthRequest, res) => {
   } catch (error) {
     console.error('PATCH /api/admin/reward-codes/:code error:', error);
     res.status(500).json({ error: 'Erro ao atualizar código.' });
+  }
+});
+
+// ——— Painel de testes (só admin, só na própria conta) ———
+
+function testFail(res: Response, route: string, error: unknown) {
+  console.error(`POST /api/admin/test/${route} error:`, error);
+  const status = (error as { status?: number })?.status ?? 500;
+  res.status(status).json({ error: status === 500 ? 'Falha no teste.' : (error as Error).message });
+}
+
+adminRouter.post('/test/reset-day', async (req: AuthRequest, res) => {
+  if (!requireAdmin(res)) return;
+  try {
+    res.json(await resetTestDay(req.userId!));
+  } catch (error) {
+    testFail(res, 'reset-day', error);
+  }
+});
+
+adminRouter.post('/test/reset-account', async (req: AuthRequest, res) => {
+  if (!requireAdmin(res)) return;
+  if (req.body?.confirm !== 'ZERAR') {
+    res.status(400).json({ error: 'Confirme digitando ZERAR.' });
+    return;
+  }
+  try {
+    res.json(await resetTestAccount(req.userId!));
+  } catch (error) {
+    testFail(res, 'reset-account', error);
+  }
+});
+
+/** Credita Folhas, douradas e XP na própria conta para testar compras e níveis. */
+adminRouter.post('/test/grant', async (req: AuthRequest, res) => {
+  if (!requireAdmin(res)) return;
+  const clamp = (value: unknown, max: number) => Math.max(0, Math.min(max, Math.floor(Number(value) || 0)));
+  const leaves = clamp(req.body?.leaves, 100_000);
+  const golden = clamp(req.body?.golden, 5_000);
+  const xp = clamp(req.body?.xp, 200_000);
+  try {
+    const { error } = await getSupabase().rpc('evolyn_wallet_grant', {
+      p_user_id: req.userId!,
+      p_xp: xp,
+      p_leaves: leaves,
+      p_golden: golden,
+      p_frozen: 0,
+      p_cosmetic_id: null,
+    });
+    if (error) throw error;
+    const user = await User.findById(req.userId!);
+    res.json({ leaves, golden, xp, user: user ? sanitizeUser(user) : null });
+  } catch (error) {
+    testFail(res, 'grant', error);
   }
 });

@@ -26,19 +26,17 @@ describe('dual gift sources (daily_goal vs nutrition_day)', () => {
   });
 
 
-  it('NutritionMealProgress uses shared gift open + independent claimed event', () => {
+  it('NutritionMealProgress abre o mesmo presente da meta Alimentação', () => {
     const progress = readSrc('client/src/features/nutrition/NutritionMealProgress.tsx');
     const service = readSrc('server/src/services/nutrition-meal-reward.ts');
-    expect(progress).toContain("requestGiftOpen('nutrition_day')");
+    expect(progress).toContain("requestGiftOpen('goal:alimentacao')");
     expect(progress).toContain('NUTRITION_GIFT_CLAIMED_EVENT');
     expect(progress).toContain('XpBar');
     expect(progress).not.toContain('100 Folhas');
-    expect(service).toContain('rollDailyGiftRewardPair');
-    expect(service).toContain("rpc('claim_nutrition_meal_reward_atomic'");
-    expect(service).toContain('nutrition_daily_meal_claims');
+    expect(service).toContain("claimDailyGoal(userId, 'alimentacao')");
+    expect(service).toContain('daily_goal_claims');
     expect(service).not.toContain('applyDailyGiftReward');
   });
-
   it('claim tables remain independent by source', () => {
     const daily = readSrc('server/src/services/daily-gift.ts');
     const nutrition = readSrc('server/src/services/nutrition-meal-reward.ts');
@@ -78,15 +76,6 @@ describe('dual gift sources (daily_goal vs nutrition_day)', () => {
     );
     expect(migration).toMatch(/future migration|fully deployed|deploy overlap/i);
   });
-
-  it('nutrition claim service uses atomic RPC (not insert-then-apply)', () => {
-    const service = readSrc('server/src/services/nutrition-meal-reward.ts');
-    expect(service).toContain("rpc('claim_nutrition_meal_reward_atomic'");
-    expect(service).toContain('p_reward');
-    expect(service).not.toContain('applyDailyGiftReward');
-    expect(service).toContain('rollDailyGiftRewardPair');
-  });
-
 
   it('AbTraining wizard no longer sells or switches sound packs', () => {
     const wizard = readSrc('client/src/components/training/AbTrainingProfileWizard.tsx');

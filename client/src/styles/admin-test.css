@@ -1,0 +1,48 @@
+/* Painel de testes do admin: botão flutuante + folha com atalhos. */
+.admin-test-fab {
+  position: fixed;
+  right: 1rem;
+  bottom: calc(5.75rem + env(safe-area-inset-bottom, 0px));
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  border: 2px solid rgb(255 255 255 / 0.85);
+  border-radius: 50%;
+  background: var(--ev-lilas);
+  box-shadow: 0 4px 0 var(--ev-lilas-edge), 0 8px 18px rgb(0 0 0 / 0.35);
+  color: var(--ev-lilas-ink);
+  cursor: pointer;
+}
+.admin-test-fab:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ev-lilas-edge); }
+@media (min-width: 768px) {
+  .admin-test-fab { bottom: 1.25rem; }
+}
+
+.admin-test.app-surface { background: var(--ev-bg-deep); color: var(--ev-ink); }
+.admin-test__body { display: flex; flex-direction: column; gap: 1.1rem; padding: 0.25rem 0.1rem 1.25rem; }
+.admin-test__body header { padding-right: 3rem; }
+.admin-test__body header h2 { margin: 0; }
+.admin-test__body header p { margin: 0.35rem 0 0; color: var(--ev-ink-2); font-size: 0.86rem; line-height: 1.4; }
+.admin-test__section { display: flex; flex-direction: column; gap: 0.6rem; }
+.admin-test__section h3 { margin: 0; color: var(--ev-ink-2); font-size: 0.76rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; }
+.admin-test__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+.admin-test__btn {
+  min-height: 2.9rem;
+  padding: 0 0.6rem;
+  border: 1px solid var(--ev-line);
+  border-radius: var(--ev-radius-md);
+  background: var(--ev-surface-2);
+  box-shadow: 0 2px 0 rgb(0 0 0 / 0.25);
+  color: var(--ev-ink);
+  font: 800 0.86rem var(--ev-font-display);
+  cursor: pointer;
+}
+.admin-test__btn:active { transform: translateY(2px); box-shadow: none; }
+.admin-test__btn:disabled { opacity: 0.6; cursor: progress; }
+.admin-test__btn.is-danger { border-color: var(--ev-perigo); background: var(--ev-perigo); color: var(--ev-perigo-ink); }
+.admin-test__danger { padding: 0.85rem; border: 1px dashed color-mix(in srgb, var(--ev-perigo) 70%, transparent); border-radius: var(--ev-radius-lg); }
+.admin-test__danger p { margin: 0; color: var(--ev-ink-2); font-size: 0.84rem; line-height: 1.4; }
+.admin-test__danger label { display: flex; flex-direction: column; gap: 0.3rem; font-size: 0.8rem; font-weight: 700; }
+.admin-test__danger input { min-height: 2.75rem; padding: 0 0.75rem; border: 1px solid var(--ev-line-strong); border-radius: var(--ev-radius-md); background: var(--ev-surface-1); color: var(--ev-ink); font: 700 1rem var(--ev-font-body); }

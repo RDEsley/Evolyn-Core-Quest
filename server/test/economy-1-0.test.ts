@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { rollHarvest, HARVEST_JACKPOT_LEAVES } from '../../shared/economy/daily-harvest.js';
+import { rollHarvest, HARVEST_JACKPOT_GOLDEN, HARVEST_JACKPOT_LEAVES } from '../../shared/economy/daily-harvest.js';
 import { computeWeeklyStreak } from '../../shared/streak/weekly.js';
 import { MAX_ACCOUNT_LEVEL, xpLevelFromTotal, xpRequiredForNextLevel, xpFloorForLevel } from '../../shared/types/xp-level.js';
 import { QUEST_REWARDS, selectQuestsForUser, isAssignmentCurrent, type QuestContext } from '../../shared/quests/catalog.js';
@@ -7,19 +7,24 @@ import { QUEST_REWARDS, selectQuestsForUser, isAssignmentCurrent, type QuestCont
 const seq = (...values: number[]) => () => values.shift() ?? 0.99;
 
 describe('colheita diária', () => {
-  it('dá entre 99 e 250 Folhas sem jackpot', () => {
-    expect(rollHarvest(seq(0.5, 0, 0.99)).leaves).toBe(99);
-    expect(rollHarvest(seq(0.5, 0.9999, 0.99)).leaves).toBe(250);
+  it('Folhas entre 9 e 99, nunca douradas junto', () => {
+    expect(rollHarvest(seq(0.5, 0)).leaves).toBe(9);
+    expect(rollHarvest(seq(0.5, 0.99999)).leaves).toBe(99);
+    expect(rollHarvest(seq(0.5, 0.5))).toMatchObject({ kind: 'leaves', golden: 0, jackpot: false });
   });
-  it('jackpot de 500 com 2%', () => {
-    const roll = rollHarvest(seq(0.0199, 0.99));
-    expect(roll).toMatchObject({ jackpot: true, leaves: HARVEST_JACKPOT_LEAVES });
+  it('valores altos de Folhas são raros', () => {
+    // metade das colheitas fica abaixo de 25 Folhas
+    expect(rollHarvest(seq(0.5, 0.5)).leaves).toBeLessThan(25);
   });
-  it('douradas: 10 em 0,1%, 3 em 3%, 1 em 12%', () => {
-    expect(rollHarvest(seq(0.5, 0.5, 0.0009)).golden).toBe(10);
-    expect(rollHarvest(seq(0.5, 0.5, 0.0309)).golden).toBe(3);
-    expect(rollHarvest(seq(0.5, 0.5, 0.1509)).golden).toBe(1);
-    expect(rollHarvest(seq(0.5, 0.5, 0.151)).golden).toBe(0);
+  it('douradas: 1% de chance, de 2 a 10, sem Folhas', () => {
+    expect(rollHarvest(seq(0.0001, 0))).toMatchObject({ kind: 'golden', golden: 2, leaves: 0, jackpot: false });
+    expect(rollHarvest(seq(0.0100, 0.99999))).toMatchObject({ kind: 'golden', golden: 10 });
+    expect(rollHarvest(seq(0.0101, 0.5)).kind).toBe('leaves');
+  });
+  it('jackpot de 0,01%: 20 douradas ou 200 Folhas', () => {
+    expect(rollHarvest(seq(0.00009, 0.2))).toMatchObject({ jackpot: true, kind: 'golden', golden: HARVEST_JACKPOT_GOLDEN, leaves: 0 });
+    expect(rollHarvest(seq(0.00009, 0.7))).toMatchObject({ jackpot: true, kind: 'leaves', leaves: HARVEST_JACKPOT_LEAVES, golden: 0 });
+    expect(rollHarvest(seq(0.0001, 0.5)).jackpot).toBe(false);
   });
 });
 

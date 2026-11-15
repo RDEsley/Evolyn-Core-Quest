@@ -1,6 +1,13 @@
-import { CalendarClock, Dumbbell, Flame, Gift, Leaf, Sparkles, UtensilsCrossed, type LucideIcon } from 'lucide-react';
+import { Award, CalendarClock, Dumbbell, Flame, Gift, Leaf, UtensilsCrossed, type LucideIcon } from 'lucide-react';
 import type { EvTone } from '@/components/ui/tone';
-import { HARVEST_JACKPOT_LEAVES, HARVEST_KEEP_DAYS, HARVEST_MAX_LEAVES, HARVEST_MIN_LEAVES } from '@shared/economy/daily-harvest';
+import {
+  HARVEST_GOLDEN_MAX,
+  HARVEST_GOLDEN_MIN,
+  HARVEST_JACKPOT_GOLDEN,
+  HARVEST_JACKPOT_LEAVES,
+  HARVEST_LEAVES_MAX,
+  HARVEST_LEAVES_MIN,
+} from '@shared/economy/daily-harvest';
 import { WORKOUT_DAILY_XP_MAX, WORKOUT_DAILY_XP_MIN } from '@shared/economy/workout-xp';
 import {
   ROUTINE_BLOCK_XP,
@@ -51,8 +58,9 @@ export function HowItWorksSection({ weeklyGoal }: { weeklyGoal: number }) {
       tone: 'brand',
       title: 'Folhas',
       lines: [
-        `Todo dia tem uma colheita de ${HARVEST_MIN_LEAVES} a ${HARVEST_MAX_LEAVES} Folhas no Início. Às vezes ela vem com ${HARVEST_JACKPOT_LEAVES} ou com Folhas douradas.`,
-        `A colheita espera por você até ${HARVEST_KEEP_DAYS} dias.`,
+        `Todo dia tem uma colheita no Início: de ${HARVEST_LEAVES_MIN} a ${HARVEST_LEAVES_MAX} Folhas ou, com sorte, de ${HARVEST_GOLDEN_MIN} a ${HARVEST_GOLDEN_MAX} Folhas douradas.`,
+        `Muito raramente sai o prêmio máximo: ${HARVEST_JACKPOT_LEAVES} Folhas ou ${HARVEST_JACKPOT_GOLDEN} douradas.`,
+        'A colheita renova às 00:00 e não acumula: a de hoje some à meia-noite.',
         'Toque nas suas Folhas, no alto da tela, para abrir a Loja: lá ficam os pets e as trocas.',
         'Folhas douradas compram os pets mais raros e podem virar Folhas (1 dourada = 100 Folhas, com bônus nos pacotes maiores).',
         'Folhas também compram Folgas, em Configurações › Sequência.',
@@ -64,6 +72,7 @@ export function HowItWorksSection({ weeklyGoal }: { weeklyGoal: number }) {
       title: 'Metas e missões',
       lines: [
         'Cada meta do dia cumprida (rotina, treino e alimentação) abre um presente.',
+        'O presente pode trazer uma borda de perfil (Comum, Rara, Épica, Lendária ou Secreta) ou Folhas. Borda repetida vira Folhas.',
         'Missões diárias, semanais e mensais se completam e pagam sozinhas.',
       ],
     },
@@ -78,7 +87,7 @@ export function HowItWorksSection({ weeklyGoal }: { weeklyGoal: number }) {
       ],
     },
     {
-      icon: Sparkles,
+      icon: Award,
       tone: 'xp',
       title: 'Nível',
       lines: [`Todo XP fica guardado e sobe seu nível, até o nível ${MAX_ACCOUNT_LEVEL}.`],

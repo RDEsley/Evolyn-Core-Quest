@@ -34,10 +34,16 @@ export interface PaidPack {
 export const PAID_PACKS: readonly PaidPack[] = [
   { id: 'folhas_p', currency: 'leaves', amount: 2000, price_cents: 490, nome: 'Punhado de Folhas' },
   { id: 'folhas_m', currency: 'leaves', amount: 6500, price_cents: 1490, nome: 'Cesto de Folhas', destaque: 'Mais vendido' },
-  { id: 'folhas_g', currency: 'leaves', amount: 15000, price_cents: 2990, nome: 'Árvore de Folhas', destaque: 'Melhor valor' },
+  { id: 'folhas_g', currency: 'leaves', amount: 15000, price_cents: 2990, nome: 'Árvore de Folhas' },
+  { id: 'folhas_xg', currency: 'leaves', amount: 40000, price_cents: 6990, nome: 'Bosque de Folhas' },
+  { id: 'folhas_xxg', currency: 'leaves', amount: 90000, price_cents: 13990, nome: 'Floresta de Folhas' },
+  { id: 'folhas_max', currency: 'leaves', amount: 200000, price_cents: 27990, nome: 'Reino das Folhas', destaque: 'Melhor valor' },
   { id: 'douradas_p', currency: 'golden', amount: 30, price_cents: 990, nome: 'Bolsa dourada' },
   { id: 'douradas_m', currency: 'golden', amount: 90, price_cents: 2490, nome: 'Baú dourado', destaque: 'Mais vendido' },
-  { id: 'douradas_g', currency: 'golden', amount: 220, price_cents: 4990, nome: 'Tesouro dourado', destaque: 'Melhor valor' },
+  { id: 'douradas_g', currency: 'golden', amount: 220, price_cents: 4990, nome: 'Tesouro dourado' },
+  { id: 'douradas_xg', currency: 'golden', amount: 500, price_cents: 9990, nome: 'Cofre dourado' },
+  { id: 'douradas_xxg', currency: 'golden', amount: 1200, price_cents: 19990, nome: 'Montanha dourada' },
+  { id: 'douradas_max', currency: 'golden', amount: 3000, price_cents: 44990, nome: 'Império dourado', destaque: 'Melhor valor' },
 ];
 
 export function formatBRL(cents: number): string {

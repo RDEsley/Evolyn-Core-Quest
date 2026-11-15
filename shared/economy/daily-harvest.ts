@@ -1,19 +1,25 @@
 /**
- * Colheita diária de Folhas. O sorteio roda só no servidor; a RPC
- * `claim_daily_harvest_atomic` garante uma colheita por dia e aceita até 2 dias atrás
- * (a colheita "guarda" por 3 dias contando hoje).
+ * Colheita do dia. Uma por dia (horário de São Paulo), sem acumular: o que não for
+ * colhido até 00:00 se perde e a próxima já vem com um sorteio novo.
+ * Cada colheita traz UMA recompensa: Folhas (quase sempre) ou Folhas douradas (raro).
+ * O sorteio roda só no servidor (`claim_daily_harvest_v2` confere os limites).
  */
-export const HARVEST_MIN_LEAVES = 99;
-export const HARVEST_MAX_LEAVES = 250;
-export const HARVEST_JACKPOT_LEAVES = 500;
-/** Probabilidades em pontos-base (10 000 = 100%). */
-export const HARVEST_JACKPOT_BP = 200;
-export const HARVEST_GOLDEN_TEN_BP = 10;
-export const HARVEST_GOLDEN_THREE_BP = 300;
-export const HARVEST_GOLDEN_ONE_BP = 1200;
-export const HARVEST_KEEP_DAYS = 3;
+export const HARVEST_LEAVES_MIN = 9;
+export const HARVEST_LEAVES_MAX = 99;
+/** Curva: quanto maior o número, mais difícil (9 é comum, 99 é raríssimo). */
+export const HARVEST_LEAVES_CURVE = 2.6;
+export const HARVEST_GOLDEN_MIN = 2;
+export const HARVEST_GOLDEN_MAX = 10;
+export const HARVEST_JACKPOT_LEAVES = 200;
+export const HARVEST_JACKPOT_GOLDEN = 20;
+/** Probabilidades em partes por milhão (1_000_000 = 100%). */
+export const HARVEST_JACKPOT_PPM = 100; // 0,01%
+export const HARVEST_GOLDEN_PPM = 10_000; // 1%
+
+export type HarvestKind = 'leaves' | 'golden';
 
 export interface HarvestRoll {
+  kind: HarvestKind;
   leaves: number;
   golden: number;
   jackpot: boolean;
@@ -21,18 +27,19 @@ export interface HarvestRoll {
 
 /** `random` devolve um número em [0, 1); o servidor usa crypto. */
 export function rollHarvest(random: () => number): HarvestRoll {
-  const jackpot = Math.floor(random() * 10_000) < HARVEST_JACKPOT_BP;
-  const leaves = jackpot
-    ? HARVEST_JACKPOT_LEAVES
-    : HARVEST_MIN_LEAVES + Math.floor(random() * (HARVEST_MAX_LEAVES - HARVEST_MIN_LEAVES + 1));
-  const goldenRoll = Math.floor(random() * 10_000);
-  const golden =
-    goldenRoll < HARVEST_GOLDEN_TEN_BP
-      ? 10
-      : goldenRoll < HARVEST_GOLDEN_TEN_BP + HARVEST_GOLDEN_THREE_BP
-        ? 3
-        : goldenRoll < HARVEST_GOLDEN_TEN_BP + HARVEST_GOLDEN_THREE_BP + HARVEST_GOLDEN_ONE_BP
-          ? 1
-          : 0;
-  return { leaves, golden, jackpot };
+  const roll = Math.floor(random() * 1_000_000);
+  if (roll < HARVEST_JACKPOT_PPM) {
+    // Jackpot: metade das vezes douradas, metade Folhas.
+    return random() < 0.5
+      ? { kind: 'golden', leaves: 0, golden: HARVEST_JACKPOT_GOLDEN, jackpot: true }
+      : { kind: 'leaves', leaves: HARVEST_JACKPOT_LEAVES, golden: 0, jackpot: true };
+  }
+  if (roll < HARVEST_JACKPOT_PPM + HARVEST_GOLDEN_PPM) {
+    const span = HARVEST_GOLDEN_MAX - HARVEST_GOLDEN_MIN + 1;
+    const golden = HARVEST_GOLDEN_MIN + Math.min(span - 1, Math.floor(span * random() ** 2));
+    return { kind: 'golden', leaves: 0, golden, jackpot: false };
+  }
+  const span = HARVEST_LEAVES_MAX - HARVEST_LEAVES_MIN + 1;
+  const leaves = HARVEST_LEAVES_MIN + Math.min(span - 1, Math.floor(span * random() ** HARVEST_LEAVES_CURVE));
+  return { kind: 'leaves', leaves, golden: 0, jackpot: false };
 }

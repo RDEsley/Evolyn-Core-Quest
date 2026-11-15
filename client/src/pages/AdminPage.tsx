@@ -109,7 +109,7 @@ export function AdminPage() {
       <header className="admin-control-header">
         <button type="button" className="game-icon-btn" aria-label="Voltar ao perfil" onClick={() => navigate('/perfil')}><ArrowLeft size={18} aria-hidden /></button>
         <div className="admin-control-header__copy">
-          <span>EVOLYN · FERRAMENTAS INTERNAS</span>
+          <span>Ferramentas internas</span>
           <h1>Control Center</h1>
           <p>Administração segura, suporte e diagnóstico.</p>
         </div>

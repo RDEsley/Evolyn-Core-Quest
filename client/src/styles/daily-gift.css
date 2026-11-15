@@ -656,3 +656,65 @@
   line-height: 1;
   pointer-events: none;
 }
+
+/* Borda saída da caixa */
+.daily-gift-reveal__reward[data-rarity] { flex-wrap: wrap; }
+.daily-gift-reveal__dup { flex-basis: 100%; color: var(--ev-ink-2); font-size: 0.78rem; font-weight: 700; text-align: center; }
+
+.daily-gift-border {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 1.4rem 1rem 1rem;
+  border: 2px solid var(--rarity);
+  border-radius: 1.2rem;
+  background: color-mix(in srgb, var(--rarity) 14%, var(--ev-surface-1));
+  overflow: hidden;
+  animation: daily-gift-reward-pop 0.55s cubic-bezier(0.22, 1.2, 0.36, 1);
+}
+.daily-gift-border__glow {
+  position: absolute;
+  top: -40%;
+  left: 50%;
+  width: 16rem;
+  height: 16rem;
+  background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--rarity) 40%, transparent) 0deg 10deg, transparent 10deg 24deg);
+  -webkit-mask: radial-gradient(circle, #000 0 25%, transparent 65%);
+  mask: radial-gradient(circle, #000 0 25%, transparent 65%);
+  transform: translateX(-50%);
+  animation: pb-spin 12s linear infinite;
+  pointer-events: none;
+}
+.daily-gift-border .user-avatar { margin: 0.6rem 0 0.2rem; }
+.daily-gift-border__rarity {
+  position: relative;
+  padding: 0.15rem 0.7rem;
+  border-radius: 999px;
+  background: var(--rarity);
+  color: var(--rarity-ink);
+  font-size: 0.7rem;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.daily-gift-border__name { position: relative; color: var(--ev-ink); font: 900 1.15rem var(--ev-font-display); }
+.daily-gift-border__equip {
+  position: relative;
+  min-height: 2.5rem;
+  padding: 0 1rem;
+  border: 2px solid var(--rarity);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ev-ink);
+  font-weight: 800;
+  cursor: pointer;
+}
+.daily-gift-border__equip:disabled { background: var(--rarity); color: var(--rarity-ink); cursor: default; }
+.daily-gift-border[data-rarity='lendario'],
+.daily-gift-border[data-rarity='secreto'] { box-shadow: 0 0 28px color-mix(in srgb, var(--rarity) 45%, transparent); }
+
+@media (prefers-reduced-motion: reduce) {
+  .daily-gift-border, .daily-gift-border__glow { animation: none; }
+}

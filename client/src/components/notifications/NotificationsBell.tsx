@@ -1,17 +1,18 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
+  Bell,
   Inbox,
   Dumbbell,
   Flame,
   Medal,
   Snowflake,
-  Sparkles,
   TimerReset,
   Trash2,
   UserPlus,
   X,
 } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
+import { BrotoLoader } from '@/components/ui/BrotoLoader';
 import { showGameToast } from '@/lib/game-toast';
 import { useMidnightSecondsLeft } from '@/context/MidnightRefreshContext';
 import { getErrorMessage } from '@/lib/api-errors';
@@ -40,7 +41,7 @@ function iconForTipo(tipo: string) {
   if (tipo === 'streak_recovery_available') return <Flame size={16} aria-hidden />;
   if (tipo === 'lembrete_treino') return <Dumbbell size={16} aria-hidden />;
   if (tipo === 'novo_seguidor') return <UserPlus size={16} aria-hidden />;
-  return <Sparkles size={16} aria-hidden />;
+  return <Bell size={16} aria-hidden />;
 }
 
 function formatWhen(iso: string): string {
@@ -262,7 +263,7 @@ function NotificationsInboxModal({
       </div>
       <div className="notifications-inbox" aria-live="polite">
         {loading ? (
-          <p className="mt-3 text-sm font-bold text-stone-500">Carregando...</p>
+          <BrotoLoader label="Buscando avisos" size={72} />
         ) : allItems.length === 0 ? (
           <div className="notifications-empty">
             <Inbox size={24} aria-hidden />

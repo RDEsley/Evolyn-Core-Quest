@@ -24,7 +24,11 @@ export type DailyGiftRewardType =
   | 'golden'
   | 'legendary_border'
   | 'mythic_title'
-  | 'secret';
+  | 'secret'
+  /** Borda de perfil sorteada no presente (caixa). */
+  | 'border'
+  /** Pet secreto sorteado no presente; `cosmetic_id` é a chave `pet_<id>`. */
+  | 'pet';
 
 /** Faixas cumulativas em basis points [0, 10000). */
 export const DAILY_GIFT_BANDS: ReadonlyArray<{ type: DailyGiftRewardType; endBp: number }> = [
@@ -44,6 +48,8 @@ export interface DailyGiftRewardPayload {
   golden?: number;
   frozen?: number;
   cosmetic_id?: string;
+  /** Raridade da borda sorteada (também quando ela veio repetida e virou Folhas). */
+  rarity?: 'comum' | 'raro' | 'epico' | 'lendario' | 'secreto';
   /** Indica fallback quando o pool cosmético estava vazio. */
   fallback?: boolean;
 }
