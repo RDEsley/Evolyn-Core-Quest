@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Check, Gift, Lock, ShoppingBag, Sparkles, Trophy } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Check, Gift, HeartHandshake, Lock, ShoppingBag, Trophy } from 'lucide-react';
 import { AppSurface } from '@/components/ui/AppSurface';
 import { Broto } from '@/components/ui/Broto';
+import { BrotoLoader } from '@/components/ui/BrotoLoader';
 import { Button } from '@/components/ui/Button';
 import { Chip } from '@/components/ui/Chip';
-import { GameLeafIcon } from '@/components/ui/CurrencyIcon';
+import { GameLeafIcon, GoldenLeafIcon } from '@/components/ui/CurrencyIcon';
 import type { EvTone } from '@/components/ui/tone';
+import { SupportModal } from '@/components/legal/SupportModal';
 import { useApp } from '@/hooks/useApp';
 import { getErrorMessage } from '@/lib/api-errors';
 import { showGameToast } from '@/lib/game-toast';
@@ -20,8 +22,8 @@ import {
   type StoreState,
   type StoreTab,
 } from '@/lib/api/store';
-import { formatBRL, type PaidPack } from '@shared/economy/store';
-import { PET_RARITY_LABEL, type PetId, type PetRarity } from '@shared/pets';
+import { formatBRL } from '@shared/economy/store';
+import { PET_RARITY_LABEL, petUnlockKey, type PetId, type PetRarity } from '@shared/pets';
 import '@/styles/ev-store.css';
 
 const RARITY_TONE: Record<PetRarity, EvTone> = {
@@ -30,6 +32,7 @@ const RARITY_TONE: Record<PetRarity, EvTone> = {
   epico: 'lilas',
   lendario: 'dourada',
   mitico: 'social',
+  secreto: 'perigo',
 };
 
 const TABS: Array<{ id: StoreTab; label: string }> = [
@@ -38,30 +41,52 @@ const TABS: Array<{ id: StoreTab; label: string }> = [
   { id: 'pacotes', label: 'Pacotes' },
 ];
 
-function priceOf(pet: StorePet) {
-  if (pet.unlock.tipo === 'folhas') return { currency: 'leaves' as const, value: pet.unlock.preco };
-  if (pet.unlock.tipo === 'douradas') return { currency: 'golden' as const, value: pet.unlock.preco };
+type PreviewMode = 'idle' | 'loading' | 'party';
+const PREVIEW_MODES: Array<{ id: PreviewMode; label: string }> = [
+  { id: 'idle', label: 'Parado' },
+  { id: 'loading', label: 'Carregando' },
+  { id: 'party', label: 'Comemorando' },
+];
+
+type Price = { currency: 'leaves' | 'golden'; value: number } | { currency: 'brl'; value: number };
+
+function priceOf(pet: StorePet): Price | null {
+  if (pet.unlock.tipo === 'folhas') return { currency: 'leaves', value: pet.unlock.preco };
+  if (pet.unlock.tipo === 'douradas') return { currency: 'golden', value: pet.unlock.preco };
+  if (pet.unlock.tipo === 'dinheiro') return { currency: 'brl', value: pet.unlock.price_cents };
   return null;
 }
 
-function Price({ currency, value }: { currency: 'leaves' | 'golden'; value: number }) {
+function PriceTag({ currency, value }: Price) {
+  if (currency === 'brl') return <span className="store-price store-price--brl">{formatBRL(value)}</span>;
   return (
     <span className={`store-price store-price--${currency}`}>
-      {currency === 'leaves' ? <GameLeafIcon size={14} aria-hidden /> : <Sparkles size={13} aria-hidden />}
+      {currency === 'leaves' ? <GameLeafIcon size={15} aria-hidden /> : <GoldenLeafIcon size={15} aria-hidden />}
       {value.toLocaleString('pt-BR')}
     </span>
   );
 }
 
-/** Loja do jogo: pets, troca de Folhas douradas e pacotes. Abre pela carteira, pelo Perfil ou pelo convite do Início. */
+interface CheckoutItem {
+  id: string;
+  nome: string;
+  detail: string;
+  price_cents: number;
+  icon: ReactNode;
+}
+
+/** Loja do jogo: pets, troca de Folhas douradas, pacotes e doação. Abre pela carteira, pelo Perfil ou pelo convite do Início. */
 export function StoreSheet({ open, initialTab, onClose }: { open: boolean; initialTab: StoreTab; onClose: () => void }) {
   const { applyUser } = useApp();
+  // A loja é remontada a cada abertura (ver StoreHost): a aba inicial já nasce certa, sem piscar em "Pets".
   const [tab, setTab] = useState<StoreTab>(initialTab);
   const [state, setState] = useState<StoreState | null>(null);
   const [error, setError] = useState(false);
   const [selected, setSelected] = useState<PetId | null>(null);
+  const [preview, setPreview] = useState<PreviewMode>('idle');
   const [busy, setBusy] = useState<string | null>(null);
-  const [checkout, setCheckout] = useState<PaidPack | null>(null);
+  const [checkout, setCheckout] = useState<CheckoutItem | null>(null);
+  const [donate, setDonate] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -73,13 +98,15 @@ export function StoreSheet({ open, initialTab, onClose }: { open: boolean; initi
   }, []);
 
   useEffect(() => {
-    if (!open) return;
-    setTab(initialTab);
-    setCheckout(null);
-    void load();
-  }, [open, initialTab, load]);
+    if (open) void load();
+  }, [open, load]);
 
   const pets = state?.pets;
+  // Os que a pessoa já tem vêm primeiro; depois o resto, na ordem do catálogo (por preço/raridade).
+  const sortedPets = useMemo(
+    () => [...(pets?.items ?? [])].sort((a, b) => Number(b.owned) - Number(a.owned)),
+    [pets],
+  );
   const current = useMemo(() => {
     const id = selected ?? pets?.equipped ?? 'classico';
     return pets?.items.find((pet) => pet.id === id) ?? null;
@@ -116,15 +143,21 @@ export function StoreSheet({ open, initialTab, onClose }: { open: boolean; initi
       await load();
     });
 
-  const pay = (pack: PaidPack) =>
-    run(`pack:${pack.id}`, async () => {
+  const pay = (item: CheckoutItem) =>
+    run(`pay:${item.id}`, async () => {
       try {
-        await startCheckout(pack.id);
+        await startCheckout(item.id);
       } catch (err) {
         showGameToast(getErrorMessage(err, 'Compras com dinheiro chegam em breve.'), { variant: 'info' });
         setCheckout(null);
       }
     });
+
+  const currentPrice = current ? priceOf(current) : null;
+  const affordable =
+    currentPrice && currentPrice.currency !== 'brl'
+      ? (currentPrice.currency === 'leaves' ? (pets?.leaves ?? 0) : (pets?.golden ?? 0)) >= currentPrice.value
+      : true;
 
   const action = current ? (
     current.id === pets?.equipped ? (
@@ -135,17 +168,37 @@ export function StoreSheet({ open, initialTab, onClose }: { open: boolean; initi
       <Button block tone="brand" onClick={() => void choose(current)} disabled={busy !== null}>
         Usar {current.nome}
       </Button>
-    ) : priceOf(current) ? (
+    ) : currentPrice?.currency === 'brl' ? (
+      <>
+        <Button
+          block
+          tone="dourada"
+          onClick={() =>
+            setCheckout({
+              id: petUnlockKey(current.id),
+              nome: current.nome,
+              detail: `Pet ${PET_RARITY_LABEL[current.raridade]}, seu para sempre`,
+              price_cents: currentPrice.value,
+              icon: <Broto pet={current.id} size={72} animated={false} />,
+            })
+          }
+        >
+          Comprar por {formatBRL(currentPrice.value)}
+        </Button>
+        {current.unlock.tipo === 'dinheiro' && current.unlock.caixa ? (
+          <p className="store-lock">
+            <Gift size={16} aria-hidden /> Ou com muita sorte: 0,001% de chance em cada presente das metas.
+          </p>
+        ) : null}
+      </>
+    ) : currentPrice ? (
       <Button
         block
         tone={current.unlock.tipo === 'douradas' ? 'dourada' : 'brand'}
         onClick={() => void choose(current)}
-        disabled={
-          busy !== null ||
-          (priceOf(current)!.currency === 'leaves' ? (pets?.leaves ?? 0) : (pets?.golden ?? 0)) < priceOf(current)!.value
-        }
+        disabled={busy !== null || !affordable}
       >
-        Comprar por <Price {...priceOf(current)!} />
+        Comprar por <PriceTag {...currentPrice} />
       </Button>
     ) : (
       <p className="store-lock">
@@ -163,8 +216,8 @@ export function StoreSheet({ open, initialTab, onClose }: { open: boolean; initi
           </h2>
           {pets ? (
             <div className="store__wallet" aria-label="Seu saldo">
-              <Price currency="leaves" value={pets.leaves} />
-              <Price currency="golden" value={pets.golden} />
+              <PriceTag currency="leaves" value={pets.leaves} />
+              <PriceTag currency="golden" value={pets.golden} />
             </div>
           ) : null}
         </header>
@@ -178,12 +231,28 @@ export function StoreSheet({ open, initialTab, onClose }: { open: boolean; initi
         </div>
 
         {error && !state ? <p className="store__hint">Não foi possível abrir a loja agora. Confira a conexão.</p> : null}
-        {!state && !error ? <p className="store__hint">Carregando…</p> : null}
+        {!state && !error ? <BrotoLoader label="Abrindo a loja" size={88} /> : null}
 
         {tab === 'pets' && pets && current ? (
           <section className="store__pets" aria-label="Pets">
             <div className="store-pet-hero" data-tone={RARITY_TONE[current.raridade]}>
-              <Broto pet={current.id} mood={current.owned ? 'happy' : 'wink'} size={128} />
+              <div className="store-pet-hero__stage">
+                <Broto
+                  key={`${current.id}-${preview}`}
+                  pet={current.id}
+                  mood={preview === 'party' ? 'party' : 'happy'}
+                  size={128}
+                  className={preview === 'loading' ? 'broto--loading' : preview === 'party' ? 'broto--hop' : ''}
+                  idle={preview === 'idle'}
+                />
+                <div className="store-pet-hero__modes" role="group" aria-label="Ver animação">
+                  {PREVIEW_MODES.map((mode) => (
+                    <button key={mode.id} type="button" aria-pressed={preview === mode.id} onClick={() => setPreview(mode.id)}>
+                      {mode.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
               <div className="store-pet-hero__text">
                 <Chip tone={RARITY_TONE[current.raridade]} variant="solid">{PET_RARITY_LABEL[current.raridade]}</Chip>
                 <h3 className="ev-title-md">{current.nome}</h3>
@@ -192,7 +261,7 @@ export function StoreSheet({ open, initialTab, onClose }: { open: boolean; initi
               </div>
             </div>
             <ul className="store-pet-grid">
-              {pets.items.map((pet) => {
+              {sortedPets.map((pet) => {
                 const price = priceOf(pet);
                 const isSelected = pet.id === current.id;
                 return (
@@ -203,7 +272,10 @@ export function StoreSheet({ open, initialTab, onClose }: { open: boolean; initi
                       data-tone={RARITY_TONE[pet.raridade]}
                       aria-pressed={isSelected}
                       aria-label={`${pet.nome}${pet.id === pets.equipped ? ', em uso' : pet.owned ? ', seu' : `, ${pet.unlock_label}`}`}
-                      onClick={() => setSelected(pet.id)}
+                      onClick={() => {
+                        setSelected(pet.id);
+                        setPreview('idle');
+                      }}
                     >
                       <Broto pet={pet.id} size={58} animated={false} />
                       <strong>{pet.nome}</strong>
@@ -212,7 +284,7 @@ export function StoreSheet({ open, initialTab, onClose }: { open: boolean; initi
                       ) : pet.owned ? (
                         <small className="store-pet__state">Seu</small>
                       ) : price ? (
-                        <Price {...price} />
+                        <PriceTag {...price} />
                       ) : (
                         <small className="store-pet__state"><Lock size={11} aria-hidden /> Conquista</small>
                       )}
@@ -227,10 +299,10 @@ export function StoreSheet({ open, initialTab, onClose }: { open: boolean; initi
         {tab === 'douradas' && state ? (
           <section className="store__section" aria-label="Folhas douradas">
             <div className="store-info" data-tone="dourada">
-              <Sparkles size={22} aria-hidden />
+              <GoldenLeafIcon size={28} aria-hidden />
               <div>
                 <strong>Para que servem as Folhas douradas?</strong>
-                <p>Compram os pets mais raros e podem virar Folhas quando você quiser. Elas aparecem na colheita, nos presentes das metas e nas missões do mês.</p>
+                <p>Compram os pets mais raros e podem virar Folhas quando você quiser. Elas aparecem, com sorte, na colheita do dia e nas missões do mês.</p>
               </div>
             </div>
             <h3 className="store__subtitle">Trocar por Folhas</h3>
@@ -238,9 +310,9 @@ export function StoreSheet({ open, initialTab, onClose }: { open: boolean; initi
               {state.exchange.map((offer) => (
                 <li key={offer.id} className="store-offer">
                   <div>
-                    <Price currency="golden" value={offer.golden} />
+                    <PriceTag currency="golden" value={offer.golden} />
                     <span className="store-offer__arrow" aria-hidden>→</span>
-                    <Price currency="leaves" value={offer.leaves} />
+                    <PriceTag currency="leaves" value={offer.leaves} />
                     {offer.bonus ? <Chip tone="brand" variant="solid">{offer.bonus}</Chip> : null}
                   </div>
                   <Button size="sm" tone="dourada" disabled={busy !== null || state.pets.golden < offer.golden} onClick={() => void exchange(offer.id)}>
@@ -269,10 +341,22 @@ export function StoreSheet({ open, initialTab, onClose }: { open: boolean; initi
                 <ul className="store-packs">
                   {state.packs.filter((pack) => pack.currency === currency).map((pack) => (
                     <li key={pack.id}>
-                      <button type="button" className={`store-pack store-pack--${currency}`} onClick={() => setCheckout(pack)}>
+                      <button
+                        type="button"
+                        className={`store-pack store-pack--${currency}`}
+                        onClick={() =>
+                          setCheckout({
+                            id: pack.id,
+                            nome: pack.nome,
+                            detail: `${pack.amount.toLocaleString('pt-BR')} ${currency === 'leaves' ? 'Folhas' : 'Folhas douradas'}`,
+                            price_cents: pack.price_cents,
+                            icon: currency === 'leaves' ? <GameLeafIcon size={36} /> : <GoldenLeafIcon size={36} />,
+                          })
+                        }
+                      >
                         {pack.destaque ? <span className="store-pack__badge">{pack.destaque}</span> : null}
                         <span className="store-pack__icon" aria-hidden>
-                          {currency === 'leaves' ? <GameLeafIcon size={30} /> : <Sparkles size={28} />}
+                          {currency === 'leaves' ? <GameLeafIcon size={32} /> : <GoldenLeafIcon size={32} />}
                         </span>
                         <strong>{pack.amount.toLocaleString('pt-BR')}</strong>
                         <small>{pack.nome}</small>
@@ -286,16 +370,30 @@ export function StoreSheet({ open, initialTab, onClose }: { open: boolean; initi
           </section>
         ) : null}
 
+        {state ? (
+          <aside className="store-donate" data-tone="social" aria-label="Apoiar o Evolyn">
+            <span className="store-donate__icon" aria-hidden>
+              <HeartHandshake size={24} />
+            </span>
+            <div>
+              <strong>Apoiar o Evolyn</strong>
+              <p>Doação voluntária por Pix para quem desenvolve o app. Não é compra: não dá Folhas nem itens.</p>
+            </div>
+            <Button size="sm" tone="social" onClick={() => setDonate(true)}>
+              Doar
+            </Button>
+          </aside>
+        ) : null}
+
         {checkout ? (
           <div className="store-checkout" role="dialog" aria-modal="true" aria-labelledby="store-checkout-title">
             <div className="store-checkout__card ev-card ev-card--raised">
               <span className="store-pack__icon" aria-hidden>
-                {checkout.currency === 'leaves' ? <GameLeafIcon size={34} /> : <Sparkles size={30} />}
+                {checkout.icon}
               </span>
               <h3 id="store-checkout-title" className="ev-title-md">{checkout.nome}</h3>
               <p>
-                {checkout.amount.toLocaleString('pt-BR')} {checkout.currency === 'leaves' ? 'Folhas' : 'Folhas douradas'} por{' '}
-                <strong>{formatBRL(checkout.price_cents)}</strong>
+                {checkout.detail} por <strong>{formatBRL(checkout.price_cents)}</strong>
               </p>
               <Button block tone="brand" disabled={busy !== null} onClick={() => void pay(checkout)}>
                 Pagar com Pix ou cartão
@@ -305,6 +403,7 @@ export function StoreSheet({ open, initialTab, onClose }: { open: boolean; initi
           </div>
         ) : null}
       </div>
+      <SupportModal open={donate} onClose={() => setDonate(false)} />
     </AppSurface>
   );
 }
