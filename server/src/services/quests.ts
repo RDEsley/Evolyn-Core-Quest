@@ -9,6 +9,10 @@ import {
   type QuestScope,
 } from '../../../shared/quests/catalog.js';
 import { getSupabase } from '../db.js';
+import { User, sanitizeUser } from '../domain/User.js';
+import { rollDailyGiftReward, type DailyGiftRewardPayload } from './daily-gift.js';
+import { MISSION_GIFT_REWARDS, missionGiftTier, type MissionGiftTier } from '../../../shared/economy/mission-gift.js';
+import { getTodaySaoPaulo } from '../../../shared/utils/timezone.js';
 
 export interface QuestStatus {
   id: string;
@@ -23,6 +27,9 @@ export interface QuestStatus {
   claimed: boolean;
   /** Liquidada agora, nesta leitura: a tela comemora uma vez. */
   just_rewarded: boolean;
+  /** Missões diárias rendem um presente para coletar (null nas outras). */
+  gift: MissionGiftTier | null;
+  gift_claimed: boolean;
 }
 
 interface AssignmentRow {
@@ -106,6 +113,7 @@ export async function listQuestsForUser(userId: string, context: QuestContext): 
       .map((row) => `${row.quest_id}:${row.period_key}`),
   );
 
+  const giftsOpened = await listOpenedMissionGifts(userId);
   const result: QuestStatus[] = [];
   for (const quest of quests) {
     const periodKey = getQuestPeriodKey(quest.scope, now);
@@ -128,6 +136,8 @@ export async function listQuestsForUser(userId: string, context: QuestContext): 
       progress,
       claimed,
       just_rewarded: justRewarded,
+      gift: missionGiftTier(quest.id, quest.scope),
+      gift_claimed: giftsOpened.has(quest.id),
     });
   }
   return result;
@@ -141,4 +151,61 @@ export async function claimQuest(userId: string, questId: string, context: Quest
   if (quest.progress(context) < quest.goal) throw Object.assign(new Error('Missão ainda não concluída.'), { status: 409 });
   const awarded = await rewardQuest(userId, quest, getQuestPeriodKey(quest.scope));
   return { xp_ganho: awarded ? quest.xp : 0 };
+}
+
+// ——— Presentes das missões diárias ———
+
+async function listOpenedMissionGifts(userId: string): Promise<Set<string>> {
+  const { data, error } = await getSupabase()
+    .from('mission_gift_claims')
+    .select('quest_id')
+    .eq('user_id', userId)
+    .eq('day_key', getTodaySaoPaulo());
+  // Sem a tabela (migration ainda não aplicada) as missões seguem funcionando, só sem presente aberto.
+  if (error && (error.code === '42P01' || error.code === 'PGRST205')) return new Set();
+  if (error) throw error;
+  return new Set(((data ?? []) as Array<{ quest_id: string }>).map((row) => row.quest_id));
+}
+
+/** Sorteia as recompensas do presente sem repetir borda/pet dentro do mesmo presente. */
+export function rollMissionGift(
+  user: Parameters<typeof rollDailyGiftReward>[0],
+  tier: MissionGiftTier,
+): DailyGiftRewardPayload[] {
+  const reserved = new Set<string>();
+  const rewards: DailyGiftRewardPayload[] = [];
+  for (let i = 0; i < MISSION_GIFT_REWARDS[tier]; i += 1) {
+    const reward = rollDailyGiftReward(user, { excludedCosmeticIds: reserved });
+    if (reward.cosmetic_id) reserved.add(reward.cosmetic_id);
+    rewards.push(reward);
+  }
+  return rewards;
+}
+
+/** Coleta o presente de uma missão diária concluída hoje. Idempotente: repetir devolve o mesmo presente. */
+export async function claimMissionGift(userId: string, questId: string, context: QuestContext) {
+  const quests = await ensureQuestAssignments(userId, context);
+  const quest = findQuestDefinition(questId, quests);
+  const tier = quest ? missionGiftTier(quest.id, quest.scope) : null;
+  if (!quest || !tier) throw Object.assign(new Error('Missão não encontrada.'), { status: 404 });
+  if (quest.progress(context) < quest.goal) throw Object.assign(new Error('Missão ainda não concluída.'), { status: 409 });
+  const user = await User.findById(userId, { lean: true });
+  if (!user) throw Object.assign(new Error('Usuário não encontrado.'), { status: 404 });
+
+  const rewards = rollMissionGift(user, tier);
+  const leaves = rewards.reduce((sum, reward) => sum + Math.max(0, reward.leaves ?? 0), 0);
+  const cosmeticIds = rewards.map((reward) => reward.cosmetic_id).filter((id): id is string => Boolean(id));
+  const { data, error } = await getSupabase().rpc('claim_mission_gift_atomic', {
+    p_user_id: userId,
+    p_quest_id: quest.id,
+    p_tier: tier,
+    p_rewards: rewards,
+    p_leaves: leaves,
+    p_cosmetic_ids: cosmeticIds,
+  });
+  if (error) throw error;
+  const result = data as { status: 'claimed' | 'already_claimed'; rewards: DailyGiftRewardPayload[] };
+  const refreshed = await User.findById(userId);
+  if (!refreshed) throw Object.assign(new Error('Usuário não encontrado.'), { status: 404 });
+  return { status: result.status, tier, rewards: result.rewards ?? rewards, user: sanitizeUser(refreshed) };
 }

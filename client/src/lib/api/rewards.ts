@@ -1,5 +1,6 @@
 import type { IUserDocument, LevelUpCelebration } from '@/types';
 import type { DailyGiftRewardPayload } from '@shared/economy/daily-gift';
+import type { MissionGiftTier } from '@shared/economy/mission-gift';
 import { fetchJson } from './client';
 
 export interface HarvestStatus {
@@ -38,6 +39,9 @@ export interface QuestStatus {
   progress: number;
   claimed: boolean;
   just_rewarded: boolean;
+  /** Missões diárias rendem um presente para coletar. */
+  gift: MissionGiftTier | null;
+  gift_claimed: boolean;
 }
 
 export const getHarvestStatus = () => fetchJson<HarvestStatus>('/rewards/harvest');
@@ -49,6 +53,16 @@ export const claimDailyGoal = (goal: DailyGoalId) =>
     { method: 'POST' },
   );
 export const getQuestList = () => fetchJson<QuestStatus[]>('/quests');
+
+export interface MissionGiftResult {
+  status: 'claimed' | 'already_claimed';
+  tier: MissionGiftTier;
+  rewards: DailyGiftRewardPayload[];
+  user: IUserDocument;
+}
+
+export const claimMissionGift = (questId: string) =>
+  fetchJson<MissionGiftResult>(`/quests/${encodeURIComponent(questId)}/gift`, { method: 'POST', body: '{}' });
 export const redeemRewardCode = (code: string) =>
   fetchJson<{ reward: { leaves?: number; golden?: number; xp?: number; frozen?: number; cosmetic_id?: string | null }; user: IUserDocument }>(
     '/rewards/codes/redeem',

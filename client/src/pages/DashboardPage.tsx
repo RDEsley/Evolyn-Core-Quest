@@ -1,20 +1,22 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
-import { Check, ChevronRight, Dumbbell, Flame, Gift, Medal, Plus, Trophy, Utensils, X } from 'lucide-react';
+import { Check, ChevronRight, Dumbbell, Flame, Medal, Plus, Trophy, Utensils, X } from 'lucide-react';
 import { nextWeekSeal, WEEK_SEAL_LABEL, weekSeal } from '@shared/streak/week-seal';
 import { Broto, type BrotoMood } from '@/components/ui/Broto';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Chip } from '@/components/ui/Chip';
-import { ProgressRing } from '@/components/ui/ProgressRing';
 import { PageLoader } from '@/components/ui/PageLoader';
 import { NotificationOptInPrompt } from '@/components/dashboard/NotificationOptInPrompt';
 import { useApp } from '@/hooks/useApp';
 import { useAuth } from '@/hooks/useAuth';
 import { getHomeSnapshot, type HomeSnapshot } from '@/lib/api/home';
-import { type DailyGoal, type QuestStatus } from '@/lib/api/rewards';
-import { DAILY_GOAL_CLAIMED_EVENT, requestGiftOpen } from '@/lib/daily-gift-ui';
+import { type QuestStatus } from '@/lib/api/rewards';
+import { DAILY_GOAL_CLAIMED_EVENT } from '@/lib/daily-gift-ui';
+import { openMissionGift, QUESTS_CHANGED_EVENT } from '@/lib/mission-gift-ui';
+import { GiftBox } from '@/features/missions/GiftBox';
+import { MISSION_GIFT_LABEL } from '@shared/economy/mission-gift';
 import { emitLeafFlight } from '@/lib/leaf-flight';
 import { showGameToast } from '@/lib/game-toast';
 import { captureXpOrigin, emitXpEarned } from '@/lib/xp-orbs';
@@ -40,12 +42,7 @@ import '@/styles/ev-home.css';
 import '@/styles/ev-store.css';
 
 const DAY_LETTERS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
-const GOAL_TONE = { rotina: 'rotina', treino: 'treino', alimentacao: 'alimentacao' } as const;
-const GOAL_ICON = {
-  rotina: <Check size={22} strokeWidth={3} />,
-  treino: <Dumbbell size={20} strokeWidth={2.6} />,
-  alimentacao: <Utensils size={20} strokeWidth={2.6} />,
-};
+const GIFT_TONE = { comum: 'brand', epico: 'lilas', lendario: 'dourada' } as const;
 const SCOPE_LABEL = { daily: 'Hoje', weekly: 'Semana', monthly: 'Mês' } as const;
 const rise = { hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0 } };
 
@@ -84,7 +81,7 @@ function useHome() {
     const onVisible = () => {
       if (document.visibilityState === 'visible') void load();
     };
-    const events = [DAILY_GOAL_CLAIMED_EVENT, ROUTINE_CHANGED_EVENT, 'evolyn:quests-changed'];
+    const events = [DAILY_GOAL_CLAIMED_EVENT, ROUTINE_CHANGED_EVENT, QUESTS_CHANGED_EVENT];
     events.forEach((name) => window.addEventListener(name, reloadSoon));
     document.addEventListener('visibilitychange', onVisible);
     return () => {
@@ -108,7 +105,8 @@ function useQuestCelebration(quests: QuestStatus[] | undefined, onRewarded: () =
     const leaves = fresh.reduce((sum, quest) => sum + quest.leaves, 0);
     if (xp > 0) emitXpEarned(xp);
     if (leaves > 0) emitLeafFlight(leaves, 'leaf');
-    showGameToast(fresh.length === 1 ? `Missão concluída: ${fresh[0]!.title}` : `${fresh.length} missões concluídas!`, {
+    const gift = fresh.some((quest) => quest.gift && !quest.gift_claimed) ? ' Tem presente para coletar!' : '';
+    showGameToast((fresh.length === 1 ? `Missão concluída: ${fresh[0]!.title}.` : `${fresh.length} missões concluídas!`) + gift, {
       variant: 'success',
     });
     // O servidor já creditou XP e Folhas: traz o saldo novo para a barra superior.
@@ -191,47 +189,6 @@ function NowCard({ blocks, logs, today }: { blocks: RoutineBlock[]; logs: Routin
         </button>
       ) : null}
     </Card>
-  );
-}
-
-function GoalsCard({ goals }: { goals: DailyGoal[] }) {
-  if (goals.length === 0) return null;
-  const done = goals.filter((goal) => goal.complete).length;
-  return (
-    <section>
-      <div className="ev-section-head">
-        <h2 className="ev-title-md">Metas de hoje</h2>
-        <span className="ev-text-3">
-          {done} de {goals.length}
-        </span>
-      </div>
-      <Card className="home-goals" style={{ gridTemplateColumns: `repeat(${goals.length}, minmax(0, 1fr))` }}>
-        {goals.map((goal) => {
-          const ready = goal.complete && !goal.claimed;
-          return (
-            <div key={goal.id} className="home-goal" data-tone={GOAL_TONE[goal.id]}>
-              <ProgressRing
-                value={goal.target ? goal.progress / goal.target : 0}
-                size={64}
-                stroke={7}
-                tone={GOAL_TONE[goal.id]}
-                label={`${goal.label}: ${goal.progress} de ${goal.target}`}
-              >
-                <span className="ev-text-tone">{goal.claimed ? <Check size={22} strokeWidth={3} /> : GOAL_ICON[goal.id]}</span>
-              </ProgressRing>
-              <strong>{goal.label}</strong>
-              {ready ? (
-                <Button size="sm" tone="xp" className="home-goal__gift ev-shine" onClick={() => requestGiftOpen(`goal:${goal.id}`)}>
-                  <Gift size={15} aria-hidden /> Abrir
-                </Button>
-              ) : (
-                <span className="ev-text-3 home-goal__count">{goal.claimed ? 'Aberto' : `${goal.progress}/${goal.target}`}</span>
-              )}
-            </div>
-          );
-        })}
-      </Card>
-    </section>
   );
 }
 
@@ -341,9 +298,25 @@ function QuestsCard({ quests }: { quests: QuestStatus[] }) {
                 <span className="ev-bar__fill" style={{ width: `${quest.progress > 0 ? Math.min(100, Math.max(4, (quest.progress / Math.max(1, quest.goal)) * 100)) : 0}%` }} />
               </div>
             </div>
-            <Chip tone="xp" variant={quest.claimed ? 'solid' : 'soft'}>
-              {quest.claimed ? 'Feito' : `+${quest.xp} XP`}
-            </Chip>
+            {quest.gift && quest.claimed && !quest.gift_claimed ? (
+              <Button
+                size="sm"
+                tone={GIFT_TONE[quest.gift]}
+                className="home-quest__collect ev-shine"
+                onClick={() => openMissionGift({ tier: quest.gift!, title: quest.title, questId: quest.id })}
+              >
+                <GiftBox tier={quest.gift} size={22} /> Coletar
+              </Button>
+            ) : quest.gift && !quest.claimed ? (
+              <span className="home-quest__gift" title={MISSION_GIFT_LABEL[quest.gift]}>
+                <GiftBox tier={quest.gift} size={30} />
+                <span className="sr-only">{MISSION_GIFT_LABEL[quest.gift]}</span>
+              </span>
+            ) : (
+              <Chip tone="xp" variant={quest.claimed ? 'solid' : 'soft'}>
+                {quest.claimed ? (quest.gift ? 'Aberto' : 'Feito') : `+${quest.xp} XP`}
+              </Chip>
+            )}
           </div>
         ))}
       </Card>
@@ -436,9 +409,6 @@ export function DashboardPage() {
 
       {home ? (
         <>
-          <motion.div variants={rise}>
-            <GoalsCard goals={home.goals} />
-          </motion.div>
           <motion.div variants={rise}>
             <WeekCard week={home.week} today={today} />
           </motion.div>

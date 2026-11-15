@@ -1,0 +1,131 @@
+/* Presente das missões: tela cheia com o presente pulando, abertura e revelação. */
+.mgift {
+  --mg: #5fe391;
+  --mg-deep: #0d3b26;
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--mg) 38%, #1b1640) 0%, #120d2b 70%);
+  color: #fff;
+  animation: mgift-in 260ms ease-out both;
+}
+.mgift[data-tier='epico'] { --mg: #b98cff; }
+.mgift[data-tier='lendario'] { --mg: #ffc93c; }
+
+.mgift__rays {
+  position: absolute;
+  inset: -60%;
+  background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--mg) 22%, transparent) 0deg 10deg, transparent 10deg 24deg);
+  -webkit-mask: radial-gradient(circle, #000 0 28%, transparent 62%);
+  mask: radial-gradient(circle, #000 0 28%, transparent 62%);
+  animation: mgift-spin 18s linear infinite;
+  pointer-events: none;
+}
+
+.mgift__stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  width: 100%;
+  height: 100%;
+  padding: 1.5rem 1rem calc(2rem + env(safe-area-inset-bottom, 0px));
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.mgift__stage:focus-visible { outline: none; }
+.mgift__eyebrow { margin: 0; color: color-mix(in srgb, var(--mg) 55%, white); font: 800 0.8rem var(--ev-font-display); letter-spacing: 0.08em; text-transform: uppercase; }
+.mgift__title { margin: 0 0 1rem; font: 900 clamp(1.6rem, 7vw, 2.1rem)/1.1 var(--ev-font-display); text-shadow: 0 3px 0 rgb(0 0 0 / 0.3); }
+
+.mgift__box { display: inline-block; animation: mgift-bounce 1.1s cubic-bezier(0.34, 1.4, 0.64, 1) infinite; filter: drop-shadow(0 10px 30px color-mix(in srgb, var(--mg) 55%, transparent)); }
+.mgift__box.is-opening { animation: mgift-shake 0.18s ease-in-out infinite; }
+.mgift__box.is-opening .gift-box__lid { transform-origin: 80px 64px; animation: mgift-lid 0.36s ease-in-out infinite; }
+.gift-box__sparkles { animation: mgift-twinkle 1.4s ease-in-out infinite; }
+
+.mgift__hint {
+  position: absolute;
+  bottom: calc(2.2rem + env(safe-area-inset-bottom, 0px));
+  left: 0;
+  right: 0;
+  min-height: 1.2rem;
+  color: rgb(255 255 255 / 0.78);
+  font: 700 0.95rem var(--ev-font-body);
+  text-align: center;
+  opacity: 0;
+  transition: opacity 400ms ease;
+}
+.mgift__hint.is-on { opacity: 1; animation: mgift-breathe 1.8s ease-in-out infinite; }
+
+.mgift__burst {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 24rem;
+  height: 24rem;
+  margin: -12rem 0 0 -12rem;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--mg) 70%, white) 0 18%, transparent 60%);
+  opacity: 0;
+  animation: mgift-burst 700ms ease-out;
+  pointer-events: none;
+}
+.mgift__reveal { animation: mgift-pop 520ms cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+
+.mgift-item { display: flex; flex-direction: column; align-items: center; gap: 0.55rem; }
+.mgift-item__amount { font: 900 3.2rem/1 var(--ev-font-display); text-shadow: 0 4px 0 rgb(0 0 0 / 0.3); }
+.mgift-item__label { color: color-mix(in srgb, var(--ev-brand) 55%, white); font: 800 1.1rem var(--ev-font-display); }
+.mgift-item__rarity { padding: 0.2rem 0.85rem; border-radius: 999px; background: var(--rarity, #fff); color: var(--rarity-ink, #111); font: 900 0.8rem var(--ev-font-display); letter-spacing: 0.06em; text-transform: uppercase; }
+.mgift-item__name { font: 900 1.5rem var(--ev-font-display); }
+.mgift-item--border .user-avatar { margin-bottom: 0.4rem; transform: scale(1.5); transform-origin: center bottom; }
+
+/* Contador das recompensas que faltam, embaixo (como um baú de jogo). */
+.mgift__counter {
+  position: absolute;
+  bottom: calc(1.6rem + env(safe-area-inset-bottom, 0px));
+  left: 50%;
+  display: inline-flex;
+  align-items: center;
+  transform: translateX(-50%);
+}
+.mgift__counter b {
+  display: grid;
+  place-items: center;
+  min-width: 1.9rem;
+  height: 1.9rem;
+  margin-left: -0.9rem;
+  padding: 0 0.4rem;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  background: #ff4d5e;
+  color: #fff;
+  font: 900 1rem var(--ev-font-display);
+  animation: mgift-pop 360ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.mgift__summary { position: relative; display: flex; flex-direction: column; align-items: center; gap: 0.8rem; width: min(22rem, 100% - 2rem); text-align: center; }
+.mgift__summary ul { display: flex; flex-direction: column; gap: 0.4rem; width: 100%; margin: 0; padding: 0; list-style: none; }
+.mgift__summary li { padding: 0.7rem 0.9rem; border-radius: 0.9rem; background: rgb(255 255 255 / 0.12); font: 800 1rem var(--ev-font-display); }
+.mgift__done { width: 100%; min-height: 3rem; border: 0; border-radius: 999px; background: var(--mg); box-shadow: 0 4px 0 rgb(0 0 0 / 0.3); color: #14102a; font: 900 1.05rem var(--ev-font-display); cursor: pointer; }
+
+@keyframes mgift-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes mgift-spin { to { transform: rotate(360deg); } }
+@keyframes mgift-bounce { 0%, 100% { transform: translateY(0) scale(1, 1); } 15% { transform: translateY(0) scale(1.08, 0.9); } 45% { transform: translateY(-26px) scale(0.96, 1.05); } 70% { transform: translateY(0) scale(1.04, 0.95); } }
+@keyframes mgift-shake { 0%, 100% { transform: rotate(0) scale(1.04); } 25% { transform: rotate(-7deg) scale(1.08); } 75% { transform: rotate(7deg) scale(1.08); } }
+@keyframes mgift-lid { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px) rotate(-3deg); } }
+@keyframes mgift-twinkle { 0%, 100% { opacity: 0.4; } 50% { opacity: 1; } }
+@keyframes mgift-breathe { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+@keyframes mgift-burst { 0% { opacity: 1; transform: scale(0.2); } 100% { opacity: 0; transform: scale(1.6); } }
+@keyframes mgift-pop { 0% { opacity: 0; transform: scale(0.4); } 100% { opacity: 1; transform: scale(1); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .mgift, .mgift__rays, .mgift__box, .mgift__box.is-opening, .mgift__box.is-opening .gift-box__lid,
+  .gift-box__sparkles, .mgift__hint.is-on, .mgift__burst, .mgift__reveal, .mgift__counter b { animation: none !important; }
+}
