@@ -23,5 +23,7 @@ export function resolveIdentityBorder(source: BorderSource | null | undefined): 
   if (source?.borda_perfil_fonte === 'loja') {
     return { moldura: null, borderLoja: source.moldura_loja_equipada ?? null };
   }
-  return { moldura: source?.moldura_equipada ?? null, borderLoja: null };
+  // As molduras de pódio saíram; a Especial continua viva como borda de perfil.
+  if (source?.moldura_equipada === 'especial') return { moldura: null, borderLoja: 'borda_especial' };
+  return { moldura: null, borderLoja: null };
 }

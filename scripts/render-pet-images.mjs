@@ -2,7 +2,7 @@
 // a partir de client/public/media/pets/*.svg. Precisa do Google Chrome instalado e do
 // puppeteer-core disponível (npx --yes -p puppeteer-core@24 node scripts/render-pet-images.mjs).
 // Uso: node scripts/render-pet-images.mjs [caminho-do-chrome]
-import { mkdirSync, readFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
@@ -10,7 +10,8 @@ import puppeteer from 'puppeteer-core';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const pub = join(root, 'client/public');
 const chrome = process.argv[2] ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe';
-const PETS = ['classico', 'companheiro', 'tech', 'zen', 'bolha', 'aventureiro', 'vasinho', 'luminho', 'neko', 'passaro', 'cogumelo', 'espirito'];
+// Todos os pets com SVG gerado (scripts/render-pet-svgs.tsx).
+const PETS = readdirSync(join(pub, 'media/pets')).filter((file) => file.endsWith('.svg')).map((file) => file.slice(0, -4));
 
 const font = (file) => `data:font/woff2;base64,${readFileSync(join(pub, 'fonts', file)).toString('base64')}`;
 const logo = `data:image/png;base64,${readFileSync(join(pub, 'brand/favicon-192.png')).toString('base64')}`;
