@@ -22,31 +22,34 @@
 }
 
 .store-price--golden { background: color-mix(in srgb, var(--ev-dourada) 24%, var(--ev-bg-deep)); color: var(--ev-dourada-tint); }
+.store-price--brl { background: color-mix(in srgb, var(--ev-social, #ff93d2) 22%, var(--ev-bg-deep)); color: var(--ev-ink); }
 .ev-btn .store-price { margin-left: 0.2rem; background: rgb(0 0 0 / 0.16); color: inherit; }
 
 /* Pets */
 .store__pets { display: flex; flex-direction: column; gap: 0.9rem; }
 .store-pet-hero {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: 0.9rem;
+  /* Pet em cima (com os modos de prévia), texto e compra embaixo: cabe em qualquer largura. */
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 0.75rem;
   padding: 0.9rem;
+  text-align: center;
   border: 1px solid color-mix(in srgb, var(--tone) 45%, transparent);
   border-radius: var(--ev-radius-lg);
   background:
     radial-gradient(circle at 18% 40%, color-mix(in srgb, var(--tone) 30%, transparent), transparent 60%),
     var(--ev-surface-1);
 }
-.store-pet-hero__text { display: flex; flex-direction: column; align-items: flex-start; gap: 0.4rem; min-width: 0; }
+.store-pet-hero__stage { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; }
+.store-pet-hero__modes { display: flex; gap: 0.2rem; padding: 0.2rem; border-radius: var(--ev-radius-pill); background: color-mix(in srgb, var(--ev-bg-deep) 70%, transparent); }
+.store-pet-hero__modes button { min-height: 1.9rem; padding: 0 0.5rem; border: 0; border-radius: var(--ev-radius-pill); background: none; color: var(--ev-ink-2); font: 800 0.68rem var(--ev-font-body); cursor: pointer; }
+.store-pet-hero__modes button[aria-pressed='true'] { background: var(--tone); color: var(--tone-ink); }
+.store-pet-hero__text { display: flex; flex-direction: column; align-items: center; gap: 0.4rem; width: 100%; min-width: 0; }
 .store-pet-hero__text h3 { margin: 0; }
 .store-pet-hero__text p { margin: 0; color: var(--ev-ink-2); font-size: 0.84rem; line-height: 1.4; }
 .store-lock { display: inline-flex; align-items: center; gap: 0.35rem; margin: 0.2rem 0 0; color: var(--ev-xp-tint); font-size: 0.84rem; font-weight: 800; }
 
-@media (max-width: 360px) {
-  .store-pet-hero { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; }
-  .store-pet-hero__text { align-items: center; }
-}
 
 .store-pet-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.4rem, 1fr)); gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
 .store-pet {
@@ -117,6 +120,13 @@
 .store-checkout__card { display: flex; flex-direction: column; align-items: center; gap: 0.6rem; width: min(100%, 22rem); padding: 1.2rem; text-align: center; }
 .store-checkout__card h3, .store-checkout__card p { margin: 0; }
 .store-checkout__card .store-pack__icon { color: var(--ev-dourada-tint); }
+
+/* Doação no fim da loja */
+.store-donate { display: flex; align-items: center; gap: 0.75rem; margin-top: 0.4rem; padding: 0.85rem; border: 1px dashed color-mix(in srgb, var(--tone) 55%, transparent); border-radius: var(--ev-radius-lg); background: color-mix(in srgb, var(--tone) 10%, var(--ev-surface-1)); }
+.store-donate__icon { display: grid; flex: none; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 50%; background: var(--tone); color: var(--tone-ink); }
+.store-donate > div { flex: 1 1 auto; min-width: 0; }
+.store-donate strong { font: 800 0.95rem var(--ev-font-display); }
+.store-donate p { margin: 0.15rem 0 0; color: var(--ev-ink-2); font-size: 0.78rem; line-height: 1.35; }
 
 /* Seu assistente (Perfil) e convite do Início */
 .pet-card { display: flex; align-items: center; gap: 0.8rem; }

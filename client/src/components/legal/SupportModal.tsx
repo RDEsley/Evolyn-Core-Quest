@@ -62,7 +62,8 @@ export function SupportModal({ open, onClose }: Props) {
             Recebedor: <strong className="text-stone-900">{DONATION.receiver}</strong>
           </p>
 
-          <div role="group" aria-label="Valor" className="flex flex-wrap gap-2">
+          {/* Grade simétrica: 3 valores na primeira linha, as 2 escolhas livres embaixo. */}
+          <div role="group" aria-label="Valor" className="grid grid-cols-6 gap-2">
             {options.map((option) => (
               <button
                 key={option.value}
@@ -72,7 +73,7 @@ export function SupportModal({ open, onClose }: Props) {
                   setChoice(option.value);
                   setCopied('idle');
                 }}
-                className={`min-h-11 cursor-pointer rounded-xl border px-4 text-sm font-bold transition ${
+                className={`${typeof option.value === 'number' ? 'col-span-2' : 'col-span-3'} min-h-11 cursor-pointer rounded-xl border px-2 text-sm font-bold transition ${
                   choice === option.value
                     ? 'border-emerald-700 bg-emerald-700 text-white'
                     : 'border-stone-300 bg-white text-stone-700 hover:bg-stone-50'
@@ -135,7 +136,7 @@ export function SupportModal({ open, onClose }: Props) {
           </p>
 
           {thanked && (
-            <div role="status" className="flex items-center gap-3 rounded-xl bg-emerald-50 p-3 text-emerald-900">
+            <div role="status" className="flex flex-col items-center gap-2 rounded-xl bg-emerald-50 p-3 text-center text-emerald-900">
               <WaveArt className="h-[4.6rem] w-[5.25rem] shrink-0" />
               <p>
                 <strong>Muito obrigado!</strong> Agora é só colar o código no Pix do seu banco. O
