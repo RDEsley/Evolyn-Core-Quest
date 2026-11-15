@@ -5,7 +5,6 @@ import { TopNavbar } from '@/components/layout/TopNavbar';
 import { useApp } from '@/hooks/useApp';
 import { useAuth } from '@/hooks/useAuth';
 import { useWalletLandingTweens } from '@/hooks/useWalletLandingTweens';
-import { NotificationsBell } from '@/components/notifications/NotificationsBell';
 import { resolveCosmeticos, xpProgressFromTotal } from '@/types';
 import {
   XP_EARNED_EVENT,
@@ -91,7 +90,6 @@ export function GameHud({ below }: { below?: React.ReactNode } = {}) {
         window.scrollTo(0, 0);
         navigate('/perfil');
       }}
-      actions={<NotificationsBell />}
       below={below}
     />
   );

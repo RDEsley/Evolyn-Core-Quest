@@ -17,6 +17,7 @@ import {
   Trophy,
   Users,
 } from 'lucide-react';
+import { NotificationsBell } from '@/components/notifications/NotificationsBell';
 import { SupportModal } from '@/components/profile/SupportModal';
 import { UserAvatar } from '@/components/profile/UserAvatar';
 import { ProfileEditModal } from '@/components/profile/ProfileEditModal';
@@ -147,6 +148,7 @@ export function ProfilePage() {
           <Link to="/configuracoes" className="profile1__tool" aria-label="Configurações">
             <Settings size={19} aria-hidden />
           </Link>
+          <NotificationsBell className="profile1__tool" />
           <button
             type="button"
             className="profile1__tool"
