@@ -9,15 +9,6 @@ import {
   ACTIVITY_NOTE_DAILY_XP_CAP,
 } from '../../../shared/economy/activity-xp.js';
 import {
-  DAILY_GIFT_FROZEN_COUNT,
-  DAILY_GIFT_GOLDEN_MAX,
-  DAILY_GIFT_GOLDEN_MIN,
-  DAILY_GIFT_LEAVES_MAX,
-  DAILY_GIFT_LEAVES_MIN,
-  DAILY_GIFT_MYTHIC_FALLBACK_LEAVES,
-  DAILY_GIFT_SECRET_FALLBACK_GOLDEN,
-  DAILY_GIFT_XP_AMOUNTS,
-  dailyGiftTypeFromRoll,
   type DailyGiftRewardPayload,
   type DailyGiftRewardType,
 } from '../../../shared/economy/daily-gift.js';
@@ -31,6 +22,15 @@ import {
 import { addInventoryItem } from './inventory.js';
 import { awardMoedaFromXpProgress, syncShopUnlocks } from './shop.js';
 import { getTodaySaoPaulo } from '../utils/timezone.js';
+import {
+  LOOT_DUPLICATE_LEAVES,
+  LOOT_LEAVES_MAX,
+  LOOT_LEAVES_MIN,
+  LOOT_SECRET_PET_PPM,
+  lootRarityFromRoll,
+  type LootRarity,
+} from '../../../shared/economy/loot-box.js';
+import { LOOT_SECRET_PET_ID, petUnlockKey } from '../../../shared/pets.js';
 
 export { ACTIVITY_META_POINTS_TARGET, ACTIVITY_NOTE_DAILY_XP_CAP };
 
@@ -42,10 +42,6 @@ export interface DailyRewardClaimRow {
   reward_type: string | null;
   reward_payload: DailyGiftRewardPayload | null;
   created_at: string;
-}
-
-function cryptoRollBp(): number {
-  return crypto.randomInt(0, 10_000);
 }
 
 function cryptoPickIndex(length: number): number {
@@ -67,102 +63,49 @@ function ownedSet(
   ]);
 }
 
-/** Molduras lendárias no catálogo — nunca inclui admin. */
-export function legendaryBorderPool(owned: Set<string>): string[] {
+/** Bordas de perfil de uma raridade que ainda não são da pessoa (fora a de admin). */
+export function lootBorderPool(owned: Set<string>, rarity: LootRarity): string[] {
   return COSMETICS.filter(
     (c) =>
       c.kind === 'moldura_loja' &&
-      c.raridade === 'lendario' &&
-      c.unlock.tipo !== 'level_track' &&
+      c.unlock.tipo === 'caixa' &&
+      c.raridade === rarity &&
       c.id !== ADMIN_MOLDURA_ID &&
       !owned.has(c.id),
   ).map((c) => c.id);
 }
 
-/** Títulos míticos ainda não possuídos. */
-export function mythicTitlePool(owned: Set<string>): string[] {
-  return COSMETICS.filter(
-    (c) =>
-      c.kind === 'titulo' &&
-      c.raridade === 'mitico' &&
-      c.unlock.tipo !== 'level_track' &&
-      !owned.has(c.id),
-  ).map((c) => c.id);
-}
-
-/** Cosméticos secretos — exclui moldura admin. */
-export function secretCosmeticPool(owned: Set<string>): string[] {
-  return COSMETICS.filter(
-    (c) =>
-      c.raridade === 'secreto' &&
-      c.kind !== 'plant_skin' &&
-      c.unlock.tipo !== 'level_track' &&
-      c.id !== ADMIN_MOLDURA_ID &&
-      !owned.has(c.id),
-  ).map((c) => c.id);
-}
-
+/**
+ * Presente das metas (caixa): sorteia a raridade de uma borda de perfil ou Folhas.
+ * Borda repetida (já tem todas daquela raridade) vira Folhas proporcionais à raridade.
+ * `allowXp` fica por compatibilidade: presentes não dão mais XP.
+ */
 export function rollDailyGiftReward(
   user: UserRecord | UserMutable,
   options: {
     allowXp?: boolean;
-    rollBp?: number;
+    rollPpm?: number;
+    petRollPpm?: number;
     excludedCosmeticIds?: ReadonlySet<string>;
   } = {},
 ): DailyGiftRewardPayload {
-  const rollBp = options.rollBp ?? cryptoRollBp();
-  const type = dailyGiftTypeFromRoll(rollBp, { allowXp: options.allowXp !== false });
   const owned = ownedSet(user, options.excludedCosmeticIds);
-
-  switch (type) {
-    case 'xp': {
-      const xp = DAILY_GIFT_XP_AMOUNTS[cryptoPickIndex(DAILY_GIFT_XP_AMOUNTS.length)]!;
-      return { type, xp };
-    }
-    case 'leaves': {
-      const leaves = cryptoInclusive(DAILY_GIFT_LEAVES_MIN, DAILY_GIFT_LEAVES_MAX);
-      return { type, leaves };
-    }
-    case 'frozen':
-      return { type, frozen: DAILY_GIFT_FROZEN_COUNT };
-    case 'golden': {
-      const golden = cryptoInclusive(DAILY_GIFT_GOLDEN_MIN, DAILY_GIFT_GOLDEN_MAX);
-      return { type, golden };
-    }
-    case 'legendary_border': {
-      const pool = legendaryBorderPool(owned);
-      if (pool.length === 0) {
-        return { type: 'leaves', leaves: DAILY_GIFT_MYTHIC_FALLBACK_LEAVES, fallback: true };
-      }
-      return { type, cosmetic_id: pool[cryptoPickIndex(pool.length)] };
-    }
-    case 'mythic_title': {
-      const pool = mythicTitlePool(owned);
-      if (pool.length === 0) {
-        return {
-          type: 'leaves',
-          leaves: DAILY_GIFT_MYTHIC_FALLBACK_LEAVES,
-          fallback: true,
-        };
-      }
-      return { type, cosmetic_id: pool[cryptoPickIndex(pool.length)] };
-    }
-    case 'secret': {
-      const pool = secretCosmeticPool(owned);
-      if (pool.length === 0) {
-        return {
-          type: 'golden',
-          golden: DAILY_GIFT_SECRET_FALLBACK_GOLDEN,
-          fallback: true,
-        };
-      }
-      return { type, cosmetic_id: pool[cryptoPickIndex(pool.length)] };
-    }
-    default:
-      return { type: 'leaves', leaves: DAILY_GIFT_LEAVES_MIN };
+  const petKey = petUnlockKey(LOOT_SECRET_PET_ID);
+  const petRoll = options.petRollPpm ?? crypto.randomInt(0, 1_000_000);
+  if (petRoll < LOOT_SECRET_PET_PPM && !owned.has(petKey)) {
+    return { type: 'pet', cosmetic_id: petKey, rarity: 'secreto' };
   }
+  const rollPpm = options.rollPpm ?? crypto.randomInt(0, 1_000_000);
+  const rarity = lootRarityFromRoll(rollPpm);
+  if (!rarity) {
+    return { type: 'leaves', leaves: cryptoInclusive(LOOT_LEAVES_MIN, LOOT_LEAVES_MAX) };
+  }
+  const pool = lootBorderPool(ownedSet(user, options.excludedCosmeticIds), rarity);
+  if (pool.length === 0) {
+    return { type: 'leaves', leaves: LOOT_DUPLICATE_LEAVES[rarity], rarity, fallback: true };
+  }
+  return { type: 'border', cosmetic_id: pool[cryptoPickIndex(pool.length)], rarity };
 }
-
 /** Par de candidatos para a RPC resolver pity atomicamente. */
 export function rollDailyGiftRewardPair(
   user: UserRecord | UserMutable,

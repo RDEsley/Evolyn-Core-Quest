@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
-import { Check, ChevronRight, Dumbbell, Flame, Gift, Leaf, Medal, Plus, Trophy, Utensils, X } from 'lucide-react';
+import { Check, ChevronRight, Dumbbell, Flame, Gift, Medal, Plus, Trophy, Utensils, X } from 'lucide-react';
 import { nextWeekSeal, WEEK_SEAL_LABEL, weekSeal } from '@shared/streak/week-seal';
 import { Broto, type BrotoMood } from '@/components/ui/Broto';
 import { Button } from '@/components/ui/Button';
@@ -13,14 +13,12 @@ import { NotificationOptInPrompt } from '@/components/dashboard/NotificationOptI
 import { useApp } from '@/hooks/useApp';
 import { useAuth } from '@/hooks/useAuth';
 import { getHomeSnapshot, type HomeSnapshot } from '@/lib/api/home';
-import { claimHarvest, type DailyGoal, type QuestStatus } from '@/lib/api/rewards';
-import { getErrorMessage } from '@/lib/api-errors';
+import { type DailyGoal, type QuestStatus } from '@/lib/api/rewards';
 import { DAILY_GOAL_CLAIMED_EVENT, requestGiftOpen } from '@/lib/daily-gift-ui';
 import { emitLeafFlight } from '@/lib/leaf-flight';
 import { showGameToast } from '@/lib/game-toast';
 import { captureXpOrigin, emitXpEarned } from '@/lib/xp-orbs';
-import { playLeafCollect, playSuccess, playUnlock } from '@/lib/sounds';
-import { successHaptic } from '@/lib/platform/native-runtime';
+import { playUnlock } from '@/lib/sounds';
 import { BlockIcon } from '@/features/routine/BlockIcon';
 import { loadRoutine, nowMinutesSaoPaulo, ROUTINE_CHANGED_EVENT, setRoutineLog, useRoutine } from '@/features/routine/routine-store';
 import {
@@ -36,6 +34,8 @@ import {
 } from '@shared/routine';
 import { getTodaySaoPaulo } from '@shared/utils/timezone';
 import { openStore } from '@/lib/api/store';
+import { HarvestCard } from '@/features/home/HarvestCard';
+import { NextMealCard } from '@/features/home/NextMealCard';
 import '@/styles/ev-home.css';
 import '@/styles/ev-store.css';
 
@@ -356,9 +356,9 @@ export function DashboardPage() {
   const { user, refreshUser } = useAuth();
   const { applyUser } = useApp();
   const routine = useRoutine(user?.id);
-  const { home, error, reload, setHome } = useHome();
+  const { home, error, reload } = useHome();
   const reduceMotion = useReducedMotion();
-  const [harvesting, setHarvesting] = useState(false);
+  const [harvestShown, setHarvestShown] = useState(false);
   const today = getTodaySaoPaulo();
   useQuestCelebration(home?.quests, () => void refreshUser());
 
@@ -367,34 +367,6 @@ export function DashboardPage() {
     progress.tasks > 0 && progress.done >= progress.tasks ? 'party' : nowMinutesSaoPaulo() >= 22 * 60 ? 'sleepy' : 'happy';
   const firstName = user?.nome?.split(' ')[0] ?? '';
   const left = progress.tasks - progress.done;
-
-  const harvest = async (origin: HTMLElement) => {
-    if (harvesting) return;
-    setHarvesting(true);
-    try {
-      const result = await claimHarvest();
-      applyUser(result.user);
-      playLeafCollect('leaf');
-      void successHaptic();
-      emitLeafFlight(result.leaves, 'leaf', origin);
-      if (result.jackpot) playSuccess();
-      showGameToast(result.jackpot ? `JACKPOT! +${result.leaves} Folhas!` : `+${result.leaves} Folhas colhidas`, { variant: 'success' });
-      if (result.golden > 0) {
-        window.setTimeout(() => {
-          playLeafCollect('golden');
-          emitLeafFlight(result.golden, 'golden', origin);
-          showGameToast(`E vieram ${result.golden} ${result.golden === 1 ? 'Folha dourada' : 'Folhas douradas'} junto!`, {
-            variant: 'success',
-          });
-        }, 1400);
-      }
-      setHome((current) => (current ? { ...current, harvest: { pending_days: 0, ready: false } } : current));
-    } catch (err) {
-      showGameToast(getErrorMessage(err, 'Não foi possível colher agora.'), { variant: 'error' });
-    } finally {
-      setHarvesting(false);
-    }
-  };
 
   if (!home && !error) return <PageLoader />;
 
@@ -440,26 +412,18 @@ export function DashboardPage() {
         </Card>
       ) : null}
 
-      {home?.harvest.ready ? (
+      {home?.harvest.ready || harvestShown ? (
         <motion.div variants={rise}>
-          <Card tone="brand" variant="tinted" art="leaves" shine className="home-harvest">
-            <span className="ev-icon-badge" aria-hidden>
-              <Leaf size={22} strokeWidth={2.6} />
-            </span>
-            <div className="home-harvest__text">
-              <h2 className="ev-title-sm">Colheita do dia</h2>
-              <p className="ev-text-2">
-                {home.harvest.pending_days > 1
-                  ? `${home.harvest.pending_days} colheitas guardadas esperando você.`
-                  : 'Suas Folhas estão prontas.'}
-              </p>
-            </div>
-            <Button size="sm" tone="brand" disabled={harvesting} onClick={(event) => void harvest(event.currentTarget)}>
-              {harvesting ? 'Colhendo…' : 'Colher'}
-            </Button>
-          </Card>
+          <HarvestCard
+            onUser={(next) => {
+              setHarvestShown(true);
+              applyUser(next);
+            }}
+          />
         </motion.div>
       ) : null}
+
+      <NextMealCard />
 
       {error && !home ? (
         <Card className="home-error" role="alert">

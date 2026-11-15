@@ -61,15 +61,11 @@ import { NutritionDailyMealStates } from '../src/repositories/nutrition-reposito
 const fiveSlots = ['breakfast', 'lunch', 'snack', 'dinner', 'supper'] as const;
 
 function claimFromMockNull() {
-  fromMock.mockReturnValue({
-    select: () => ({
-      eq: () => ({
-        eq: () => ({
-          maybeSingle: async () => ({ data: null, error: null }),
-        }),
-      }),
-    }),
-  });
+  const query = {
+    eq: () => query,
+    maybeSingle: async () => ({ data: null, error: null }),
+  };
+  fromMock.mockReturnValue({ select: () => query });
 }
 
 describe('meal skip shared progress', () => {

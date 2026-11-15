@@ -4,6 +4,13 @@ Memória curta de desenvolvimento para continuidade entre agentes e sessões.
 
 O Git continua sendo a fonte de verdade do histórico detalhado.
 
+## 2026-11-14 — Caixas com bordas, colheita v2, 20 pets e painel de testes
+
+- Colheita v2 (`claim_daily_harvest_v2`, aplicada em produção): só hoje, sem acumular, Folhas ou douradas (nunca as duas), jackpot raro em tela cheia. Card do Início chacoalha no toque e revela o prêmio com contagem (sem "Colhendo…").
+- Presentes das metas viraram caixas: 13 bordas novas por raridade (`profile-borders.css`) ou Folhas; seletor 4 por linha ordenado por raridade; molduras de pódio saíram (Especial mantida). Presente das refeições = meta Alimentação (antes eram dois presentes).
+- Pets: 8 novos (Lutador, Sonolento, Preguiça, Estressado, Introvertido, Anime, Pixelado, Violinista secreto), redesenho de Espírito, Aventureiro, Bolha, Pássaro e Cogumelo; olhos sempre abertos, 3 expressões automáticas por pet (`pet-moods.ts`) e carregamento próprio de cada pet (`.broto--loading` em `broto.css`). Luminho/Espírito/Violinista só com dinheiro (checkout ainda 503). Imagens regeneradas com `render-pet-svgs.tsx` + `scripts/render-pet-images.mjs`.
+- Loja: +3 pacotes de Folhas e +3 de douradas, prévia animada do pet (Parado/Carregando/Comemorando), doação no fim; a loja remonta a cada abertura (a aba pedida aparece direto).
+- Chama da sequência desenhada (`StreakFlame`) no lugar do `fire-streak.json`. Próxima refeição no Início. Botão flutuante de testes só para admin.
 ## 2026-11-14 — 0.10.0: pets, Loja e compartilhamento
 
 - 12 pets desenhados em SVG (`PetArt`), um por conta (`cosmeticos.pet_equipado`), presentes em todo `Broto`: Início, loading, tutorial, Player, avisos (web push e ícone grande do Android) e arte de compartilhamento. Treino usa o pet com halter no lugar das animações `monte-seu-ritmo`/`lesgo` (a de culinária ficou, a pedido).

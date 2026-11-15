@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Crown, Flame, Medal, Sparkles, Trophy } from 'lucide-react';
+import { Crown, Flame, Medal, Star, Trophy } from 'lucide-react';
 import { computePersonalRecords } from '@shared/personal-records';
 import { useApp } from '@/hooks/useApp';
 
@@ -72,7 +72,7 @@ export function PersonalRecordsPanel() {
                     {quente ? (
                       <em className="ev-chip" data-tone="treino"><Flame size={10} aria-hidden /> Quente</em>
                     ) : recente ? (
-                      <em className="ev-chip" data-tone="dourada"><Sparkles size={10} aria-hidden /> Novo</em>
+                      <em className="ev-chip" data-tone="dourada"><Star size={10} aria-hidden /> Novo</em>
                     ) : null}
                   </span>
                   <small>batido em {formatRecordDate(r.concluido_em)}</small>

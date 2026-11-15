@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { useLocation } from 'react-router-dom';
-import { LottieView } from '@/components/ui/LottieView';
-import { useLottieAsset } from '@/hooks/useLottieAsset';
+import { StreakFlame } from '@/components/effects/StreakFlame';
 import {
   consumeHomeCelebration,
   HOME_CELEBRATION_QUEUED_EVENT,
@@ -23,11 +22,8 @@ import {
   acquireFullscreenCelebration,
   releaseFullscreenCelebration,
 } from '@/lib/fullscreen-celebration';
-import { prewarmLottieAsset } from '@/hooks/useLottieAsset';
 import { Snowflake } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
-
-const FIRE_STREAK_URL = '/assets/fire-streak.json';
 
 /**
  * Timeline streak_up (~2.5s): número anterior, saída atenuada, novo número e fogo.
@@ -54,13 +50,12 @@ async function startCelebration(
   const slot = next.kind === 'frozen' ? 'frozen' : 'streak';
   preloadEventSounds([next.kind === 'streak_up' ? 'streakUp' : 'frozenStreak']);
   await acquireFullscreenCelebration(slot);
-  if (next.kind === 'streak_up') void prewarmLottieAsset(FIRE_STREAK_URL);
   setEvent(next);
 }
 
 /**
  * Celebração de Dia Ativo na Home.
- * streak_up: número + fire-streak (não dismissível).
+ * streak_up: número + chama desenhada (StreakFlame), não dismissível.
  * frozen: overlay próprio (toque para fechar).
  *
  * Bloqueio de nav via celebration-nav-lock (compatível com BrowserRouter).
@@ -216,7 +211,6 @@ interface StreakUpOverlayProps {
 }
 
 function StreakUpOverlay({ event, reduceMotion }: StreakUpOverlayProps) {
-  const fireData = useLottieAsset(FIRE_STREAK_URL, !reduceMotion);
   const [phase, setPhase] = useState<'from' | 'fade' | 'exit' | 'impact' | 'to'>('from');
   const hapticDone = useRef(false);
 
@@ -265,7 +259,7 @@ function StreakUpOverlay({ event, reduceMotion }: StreakUpOverlayProps) {
     };
   }, [event.id, reduceMotion]);
 
-  const showFire = !reduceMotion && (phase === 'impact' || phase === 'to') && fireData;
+  const showFire = !reduceMotion && (phase === 'impact' || phase === 'to');
   const display =
     phase === 'to' || phase === 'impact' ? event.streak_atual : event.streak_anterior;
 
@@ -288,7 +282,7 @@ function StreakUpOverlay({ event, reduceMotion }: StreakUpOverlayProps) {
           className={`streak-cinema__fire${phase === 'to' ? ' streak-cinema__fire--rise' : ''}`}
           aria-hidden
         >
-          <LottieView data={fireData} loop={false} contain />
+          <StreakFlame />
         </div>
       ) : null}
       <motion.p

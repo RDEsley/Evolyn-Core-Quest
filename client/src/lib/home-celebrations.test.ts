@@ -1,14 +1,10 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import {
   clearAdminTestHomeCelebrations,
   consumeHomeCelebration,
   peekNextHomeCelebration,
   queueStreakUpCelebration,
 } from './home-celebrations';
-
-vi.mock('@/hooks/useLottieAsset', () => ({
-  prewarmLottieAsset: vi.fn(async () => null),
-}));
 
 const streak = { streak_anterior: 7, streak_atual: 8 };
 
