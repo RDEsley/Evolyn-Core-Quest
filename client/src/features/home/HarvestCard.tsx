@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
@@ -44,6 +44,35 @@ function Amount({ result, size }: { result: HarvestResult; size: number }) {
         +<CountUp value={value} duration={result.jackpot ? 1400 : 650} />
       </span>
     </span>
+  );
+}
+
+/** Cesto da colheita, desenhado: folhas empilhadas (douradas na colheita dourada) com brilho. */
+function HarvestBasket({ golden }: { golden: boolean }) {
+  const id = useId().replace(/:/g, '');
+  const leafA = golden ? '#ffe27a' : '#8ef0a8';
+  const leafB = golden ? '#f5a623' : '#2fae63';
+  return (
+    <svg className="harvest-basket" viewBox="0 0 64 64" width="52" height="52" focusable="false">
+      <defs>
+        <linearGradient id={`${id}-leaf`} x1="0" y1="1" x2="1" y2="0">
+          <stop offset="0" stopColor={leafB} />
+          <stop offset="1" stopColor={leafA} />
+        </linearGradient>
+        <linearGradient id={`${id}-wood`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#d99a5b" />
+          <stop offset="1" stopColor="#9c5f2c" />
+        </linearGradient>
+      </defs>
+      <path className="harvest-basket__leaf harvest-basket__leaf--l" d="M30 34C18 34 10 26 9 15c12-1 20 7 21 19z" fill={`url(#${id}-leaf)`} />
+      <path className="harvest-basket__leaf harvest-basket__leaf--r" d="M32 33c1-13 11-22 24-22 0 14-9 22-24 22z" fill={`url(#${id}-leaf)`} />
+      <path className="harvest-basket__leaf" d="M31 31c-3-9 0-18 8-24 4 9 1 18-8 24z" fill={leafB} />
+      <path d="M8 34h48l-5 22a5 5 0 0 1-5 4H18a5 5 0 0 1-5-4z" fill={`url(#${id}-wood)`} />
+      <path d="M12 42h40M14 50h36" stroke="#7a4520" strokeWidth="2" strokeLinecap="round" opacity="0.6" />
+      <path d="M22 35l-2 24M32 35v24M42 35l2 24" stroke="#7a4520" strokeWidth="1.6" opacity="0.45" />
+      <rect x="5" y="31" width="54" height="7" rx="3.5" fill="#e8b071" stroke="#9c5f2c" strokeWidth="1.5" />
+      <path className="harvest-basket__shine" d="M50 6l1.6 4 4 1.6-4 1.6-1.6 4-1.6-4-4-1.6 4-1.6z" fill="#fff" />
+    </svg>
   );
 }
 
@@ -123,7 +152,7 @@ export function HarvestCard({ onUser }: HarvestCardProps) {
     <>
       <Card
         tone={golden || result?.jackpot ? 'dourada' : 'brand'}
-        variant="tinted"
+        variant="solid"
         art="leaves"
         shine={phase === 'idle'}
         className={`home-harvest is-${phase}`}
@@ -131,7 +160,7 @@ export function HarvestCard({ onUser }: HarvestCardProps) {
       >
         <span ref={iconRef} className="home-harvest__plant" aria-hidden>
           <span className="home-harvest__burst" />
-          {golden ? <GoldenLeafIcon size={34} /> : <GameLeafIcon size={34} />}
+          <HarvestBasket golden={golden} />
           <i className="home-harvest__mini home-harvest__mini--a" />
           <i className="home-harvest__mini home-harvest__mini--b" />
           <i className="home-harvest__mini home-harvest__mini--c" />
@@ -140,13 +169,12 @@ export function HarvestCard({ onUser }: HarvestCardProps) {
           <div className="home-harvest__text home-harvest__reveal">
             <h2 className="ev-title-sm">{revealTitle(result)}</h2>
             <Amount result={result} size={26} />
-            <p className="ev-text-2">Próxima colheita às 00:00.</p>
           </div>
         ) : (
           <>
             <div className="home-harvest__text">
               <h2 className="ev-title-sm">Colheita do dia</h2>
-              <p className="ev-text-2">Pronta para colher. Renova às 00:00.</p>
+              <p className="ev-text-2">Suas Folhas estão prontas!</p>
             </div>
             <Button
               size="sm"

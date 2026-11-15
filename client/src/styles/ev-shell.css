@@ -40,12 +40,13 @@
   gap: 0.3rem;
   min-height: 2.25rem;
   padding: 0 0.6rem 0 0.5rem;
-  /* Pílulas destacadas do fundo: um toque da cor da área, borda e relevo. */
-  border: 1px solid color-mix(in srgb, var(--tone, var(--ev-brand)) 45%, transparent);
+  /* Pílulas cheias de cor (sem transparência): fundo da cor da área, borda viva e relevo. */
+  border: 1.5px solid color-mix(in srgb, var(--tone, var(--ev-brand)) 85%, white);
   border-radius: var(--ev-radius-pill);
-  background: color-mix(in srgb, var(--tone, var(--ev-brand)) 16%, var(--ev-surface-1));
-  box-shadow: 0 2px 0 rgb(0 0 0 / 0.22), inset 0 1px 0 rgb(255 255 255 / 0.1);
-  color: var(--ev-ink);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--tone, var(--ev-brand)) 46%, #1a1636), color-mix(in srgb, var(--tone, var(--ev-brand)) 30%, #110e27));
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--tone-edge, #000) 70%, black), inset 0 1px 0 rgb(255 255 255 / 0.22);
+  color: #fff;
+  text-shadow: 0 1px 0 rgb(0 0 0 / 0.35);
   font-family: var(--ev-font-display);
   font-size: 0.95rem;
   font-weight: 800;
@@ -55,7 +56,27 @@
 }
 
 .ev-pill svg { color: var(--tone-tint); flex: none; }
-.ev-pill small { font-size: 0.7rem; font-weight: 700; color: var(--ev-ink-2); }
+/* Ícone dentro de uma "moeda" da cor da área: dá vida e peso à pílula. */
+.ev-pill > svg:first-child {
+  box-sizing: content-box;
+  width: 0.95rem;
+  height: 0.95rem;
+  padding: 0.22rem;
+  border-radius: 50%;
+  background: var(--tone);
+  box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.2);
+  color: var(--tone-ink);
+}
+.ev-pill > .currency-icon:first-child {
+  display: grid;
+  place-items: center;
+  width: 1.55rem;
+  height: 1.55rem;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 30%, #fff 0%, color-mix(in srgb, var(--tone) 55%, white) 100%);
+  box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.15);
+}
+.ev-pill small { font-size: 0.7rem; font-weight: 800; color: rgb(255 255 255 / 0.85); }
 
 .ev-topbar__icon-btn {
   position: relative;
@@ -83,7 +104,8 @@
   background: var(--ev-perigo);
 }
 
-.ev-pill.is-dormant svg { color: var(--ev-ink-3); }
+.ev-pill.is-dormant { filter: saturate(0.45); }
+.ev-pill.is-dormant > svg:first-child { background: var(--ev-surface-3); color: var(--ev-ink-2); }
 
 .ev-pill--wallet { position: relative; }
 /* A carteira abre a loja. */
