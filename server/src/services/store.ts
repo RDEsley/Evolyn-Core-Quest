@@ -13,7 +13,7 @@ import {
   type PetDefinition,
   type PetId,
 } from '../../../shared/pets.js';
-import { GOLDEN_EXCHANGE_OFFERS, PAID_PACKS } from '../../../shared/economy/store.js';
+import { formatBRL, GOLDEN_EXCHANGE_OFFERS, PAID_PACKS } from '../../../shared/economy/store.js';
 
 function httpError(status: number, message: string) {
   return Object.assign(new Error(message), { status });
@@ -33,6 +33,10 @@ function unlockLabel(pet: PetDefinition): string {
       const achievement = ACHIEVEMENT_BY_ID[pet.unlock.conquista_id];
       return achievement ? `Conquista: ${achievement.titulo}` : 'Conquista especial';
     }
+    case 'dinheiro':
+      return pet.unlock.caixa
+        ? `${formatBRL(pet.unlock.price_cents)} ou sorte nos presentes`
+        : formatBRL(pet.unlock.price_cents);
   }
 }
 
@@ -72,6 +76,7 @@ export async function equipPet(userId: string, petId: unknown) {
 export async function buyPet(userId: string, petId: unknown) {
   if (!isPetId(petId)) throw httpError(400, 'Pet inválido.');
   const pet = PET_BY_ID[petId as PetId];
+  if (pet.unlock.tipo === 'dinheiro') throw httpError(503, 'Compras com dinheiro chegam em breve.');
   if (pet.unlock.tipo !== 'folhas' && pet.unlock.tipo !== 'douradas') {
     throw httpError(400, 'Este pet não está à venda.');
   }
@@ -119,7 +124,8 @@ export function paymentsEnabled(): boolean {
 
 export function startCheckout(packId: unknown) {
   const pack = PAID_PACKS.find((item) => item.id === packId);
-  if (!pack) throw httpError(400, 'Pacote inválido.');
+  const paidPet = PETS.find((pet) => petUnlockKey(pet.id) === packId && pet.unlock.tipo === 'dinheiro');
+  if (!pack && !paidPet) throw httpError(400, 'Pacote inválido.');
   // Nunca credita sem pagamento confirmado pelo provedor (webhook). Até lá, "em breve".
   throw httpError(503, 'Compras com dinheiro chegam em breve.');
 }

@@ -3,7 +3,8 @@ import { PGlite } from '@electric-sql/pglite';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 const migration = readFileSync(new URL('../../supabase/migrations/20261112150000_economy_1_0.sql', import.meta.url), 'utf8');
-const USER = '00000000-0000-4000-8000-000000000002';
+const harvestV2 = readFileSync(new URL('../../supabase/migrations/20261115003947_daily_harvest_v2.sql', import.meta.url), 'utf8');
+const USER ='00000000-0000-4000-8000-000000000002';
 
 function today(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
@@ -19,6 +20,7 @@ async function createDb() {
       claimed_at timestamptz default now(), rewarded_at timestamptz, primary key (user_id, quest_id, period_key));
     insert into public.profiles(id) values ('${USER}');`);
   await db.exec(migration);
+  await db.exec(harvestV2);
   return db;
 }
 
@@ -41,15 +43,21 @@ describe('economia 1.0 (SQL)', () => {
     db = await createDb();
   });
 
-  it('colheita: uma por dia, credita Folhas e douradas', async () => {
-    expect(await rpc(db, `public.claim_daily_harvest_atomic($1, $2::date, 180, 1, false)`, [USER, today()])).toMatchObject({ status: 'claimed' });
-    expect(await rpc(db, `public.claim_daily_harvest_atomic($1, $2::date, 250, 0, false)`, [USER, today()])).toMatchObject({ status: 'already_claimed' });
-    expect(await wallet(db)).toMatchObject({ leaves: 180, gems: 1 });
+  it('colheita v2: uma por dia (hoje), credita só o que saiu', async () => {
+    expect(await rpc(db, `public.claim_daily_harvest_v2($1, 42, 0, false)`, [USER])).toMatchObject({ status: 'claimed' });
+    expect(await rpc(db, `public.claim_daily_harvest_v2($1, 0, 5, false)`, [USER])).toMatchObject({ status: 'already_claimed' });
+    expect(await wallet(db)).toMatchObject({ leaves: 42, gems: 0 });
+    const { rows } = await db.query<{ day_key: string }>(`select day_key::text from public.daily_harvest_claims`);
+    expect(rows).toEqual([{ day_key: today() }]);
   });
 
-  it('colheita recusa valores fora da faixa e dias muito antigos', async () => {
-    await expect(rpc(db, `public.claim_daily_harvest_atomic($1, $2::date, 5000, 0, false)`, [USER, today()])).rejects.toThrow(/invalid_harvest_amount/);
-    await expect(rpc(db, `public.claim_daily_harvest_atomic($1, ($2::date - 3), 150, 0, false)`, [USER, today()])).rejects.toThrow(/invalid_harvest_day/);
+  it('colheita v2 recusa Folhas e douradas juntas e valores fora da faixa', async () => {
+    await expect(rpc(db, `public.claim_daily_harvest_v2($1, 50, 2, false)`, [USER])).rejects.toThrow(/invalid_harvest_amount/);
+    await expect(rpc(db, `public.claim_daily_harvest_v2($1, 0, 0, false)`, [USER])).rejects.toThrow(/invalid_harvest_amount/);
+    await expect(rpc(db, `public.claim_daily_harvest_v2($1, 201, 0, true)`, [USER])).rejects.toThrow(/invalid_harvest_amount/);
+    await expect(rpc(db, `public.claim_daily_harvest_v2($1, 0, 21, true)`, [USER])).rejects.toThrow(/invalid_harvest_amount/);
+    expect(await rpc(db, `public.claim_daily_harvest_v2($1, 0, 20, true)`, [USER])).toMatchObject({ status: 'claimed' });
+    expect(await wallet(db)).toMatchObject({ leaves: 0, gems: 20 });
   });
 
   it('meta do dia: um presente por meta, XP sem virar Folhas', async () => {

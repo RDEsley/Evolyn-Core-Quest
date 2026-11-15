@@ -8,12 +8,13 @@ import {
   WORKOUT_DAILY_XP,
 } from '../../shared/economy/activity-xp.js';
 import { computeActivityReward } from '../../shared/activities/rewards.js';
+import { DAILY_GIFT_BANDS, dailyGiftTypeFromRoll } from '../../shared/economy/daily-gift.js';
 import {
-  DAILY_GIFT_BANDS,
-  dailyGiftTypeFromRoll,
-  DAILY_GIFT_SECRET_FALLBACK_GOLDEN,
-  DAILY_GIFT_MYTHIC_FALLBACK_LEAVES,
-} from '../../shared/economy/daily-gift.js';
+  LOOT_DUPLICATE_LEAVES,
+  LOOT_LEAVES_MAX,
+  LOOT_LEAVES_MIN,
+  lootRarityFromRoll,
+} from '../../shared/economy/loot-box.js';
 import {
   awardActivityXp,
   awardActivityMetaPoints,
@@ -22,10 +23,8 @@ import {
 } from '../src/services/economy.js';
 import {
   applyDailyGiftReward,
-  legendaryBorderPool,
-  mythicTitlePool,
+  lootBorderPool,
   rollDailyGiftReward,
-  secretCosmeticPool,
 } from '../src/services/daily-gift.js';
 import { ADMIN_MOLDURA_ID } from '../src/types/index.js';
 import type { UserRecord } from '../src/domain/User.js';
@@ -155,48 +154,64 @@ describe('Economy 2.0 — presente diário RNG', () => {
     expect(dailyGiftTypeFromRoll(9999)).toBe('secret');
   });
 
-  it('pool secreto nunca inclui borda_admin; fallbacks quando vazio', () => {
-    const ownedAll = new Set(
-      [
-        ...legendaryBorderPool(new Set()),
-        ...mythicTitlePool(new Set()),
-        ...secretCosmeticPool(new Set()),
-        ADMIN_MOLDURA_ID,
-      ],
-    );
-    expect(secretCosmeticPool(ownedAll)).toHaveLength(0);
-    expect(secretCosmeticPool(new Set()).includes(ADMIN_MOLDURA_ID)).toBe(false);
-
-    const user = makeUser({
-      cosmeticos: {
-        ...DEFAULT_COSMETICOS,
-        desbloqueados: [...ownedAll],
-      },
-    } as Partial<UserRecord>);
-
-    const secret = rollDailyGiftReward(user, { rollBp: 9990 });
-    expect(secret.type).toBe('golden');
-    expect(secret.golden).toBe(DAILY_GIFT_SECRET_FALLBACK_GOLDEN);
-    expect(secret.fallback).toBe(true);
-
-    const mythic = rollDailyGiftReward(user, { rollBp: 9900 });
-    expect(mythic.type).toBe('leaves');
-    expect(mythic.leaves).toBe(DAILY_GIFT_MYTHIC_FALLBACK_LEAVES);
-    expect(mythic.fallback).toBe(true);
+  it('caixa: raridades em ppm e o resto vira Folhas', () => {
+    expect(lootRarityFromRoll(0)).toBe('secreto');
+    expect(lootRarityFromRoll(9)).toBe('secreto');
+    expect(lootRarityFromRoll(10)).toBe('lendario');
+    expect(lootRarityFromRoll(5_009)).toBe('lendario');
+    expect(lootRarityFromRoll(5_010)).toBe('epico');
+    expect(lootRarityFromRoll(55_010)).toBe('raro');
+    expect(lootRarityFromRoll(205_010)).toBe('comum');
+    expect(lootRarityFromRoll(555_009)).toBe('comum');
+    expect(lootRarityFromRoll(555_010)).toBeNull();
+    const user = makeUser();
+    const leaves = rollDailyGiftReward(user, { rollPpm: 900_000 });
+    expect(leaves.type).toBe('leaves');
+    expect(leaves.leaves).toBeGreaterThanOrEqual(LOOT_LEAVES_MIN);
+    expect(leaves.leaves).toBeLessThanOrEqual(LOOT_LEAVES_MAX);
+    expect(leaves.golden).toBeUndefined();
   });
 
-  it('reserva cosméticos já sorteados no mesmo lote', () => {
+  it('caixa sorteia borda da raridade, nunca a de admin; repetida vira Folhas', () => {
+    expect(lootBorderPool(new Set(), 'secreto')).toEqual(['borda_especial']);
+    expect(lootBorderPool(new Set(), 'comum').includes(ADMIN_MOLDURA_ID)).toBe(false);
     const user = makeUser();
-    const allMythicTitles = new Set(mythicTitlePool(new Set()));
+    const border = rollDailyGiftReward(user, { rollPpm: 300_000 });
+    expect(border).toMatchObject({ type: 'border', rarity: 'comum' });
+    expect(lootBorderPool(new Set(), 'comum')).toContain(border.cosmetic_id);
 
-    const reward = rollDailyGiftReward(user, {
-      rollBp: 9900,
-      excludedCosmeticIds: allMythicTitles,
+    const owner = makeUser({
+      cosmeticos: { ...DEFAULT_COSMETICOS, desbloqueados: lootBorderPool(new Set(), 'epico') },
+    } as Partial<UserRecord>);
+    expect(rollDailyGiftReward(owner, { rollPpm: 6_000 })).toEqual({
+      type: 'leaves',
+      leaves: LOOT_DUPLICATE_LEAVES.epico,
+      rarity: 'epico',
+      fallback: true,
     });
+  });
 
-    expect(reward.type).toBe('leaves');
-    expect(reward.leaves).toBe(DAILY_GIFT_MYTHIC_FALLBACK_LEAVES);
-    expect(reward.fallback).toBe(true);
+  it('pet secreto (Violinista) sai em 0,001% e só uma vez', () => {
+    const user = makeUser();
+    expect(rollDailyGiftReward(user, { petRollPpm: 9, rollPpm: 900_000 })).toEqual({
+      type: 'pet',
+      cosmetic_id: 'pet_violinista',
+      rarity: 'secreto',
+    });
+    const owner = makeUser({
+      cosmeticos: { ...DEFAULT_COSMETICOS, desbloqueados: ['pet_violinista'] },
+    } as Partial<UserRecord>);
+    expect(rollDailyGiftReward(owner, { petRollPpm: 9, rollPpm: 900_000 }).type).toBe('leaves');
+    expect(rollDailyGiftReward(user, { petRollPpm: 10, rollPpm: 900_000 }).type).toBe('leaves');
+  });
+
+  it('reserva bordas já sorteadas no mesmo lote', () => {
+    const user = makeUser();
+    const reward = rollDailyGiftReward(user, {
+      rollPpm: 3,
+      excludedCosmeticIds: new Set(lootBorderPool(new Set(), 'secreto')),
+    });
+    expect(reward).toMatchObject({ type: 'leaves', fallback: true, rarity: 'secreto' });
   });
 
   it('apply concede XP/folhas/gems/frozen/cosmetic sem consumir pool de atividade', () => {
@@ -217,11 +232,9 @@ describe('Economy 2.0 — presente diário RNG', () => {
       true,
     );
 
-    const border = legendaryBorderPool(new Set())[0];
-    if (border) {
-      applyDailyGiftReward(user as never, { type: 'legendary_border', cosmetic_id: border });
-      expect(user.cosmeticos.desbloqueados).toContain(border);
-      expect(user.cosmeticos.desbloqueados).not.toContain(ADMIN_MOLDURA_ID);
-    }
+    const border = lootBorderPool(new Set(), 'lendario')[0]!;
+    applyDailyGiftReward(user as never, { type: 'border', cosmetic_id: border, rarity: 'lendario' });
+    expect(user.cosmeticos.desbloqueados).toContain(border);
+    expect(user.cosmeticos.desbloqueados).not.toContain(ADMIN_MOLDURA_ID);
   });
 });

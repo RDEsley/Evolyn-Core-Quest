@@ -42,6 +42,9 @@ vi.mock('../src/domain/User.js', () => ({
   sanitizeUser: (user: unknown) => user,
 }));
 
+const claimDailyGoalMock = vi.fn();
+vi.mock('../src/services/rewards.js', () => ({ claimDailyGoal: (...args: unknown[]) => claimDailyGoalMock(...args) }));
+
 vi.mock('../src/services/daily-gift.js', () => ({
   rollDailyGiftReward: vi.fn(() => ({ type: 'leaves', leaves: 22 })),
   rollDailyGiftRewardPair: vi.fn(() => ({
@@ -261,126 +264,49 @@ describe('recommended meal plan pin/swap', () => {
   });
 });
 
-describe('nutrition meal reward claim idempotency', () => {
+describe('nutrition meal reward = presente da meta Alimentação', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
+  function queryReturning(data: unknown) {
+    const query = { eq: () => query, maybeSingle: async () => ({ data, error: null }) };
+    return { select: () => query };
+  }
+
   it('status marca complete quando todos os slots têm log', async () => {
-    fromMock.mockReturnValue({
-      select: () => ({
-        eq: () => ({
-          eq: () => ({
-            maybeSingle: async () => ({ data: null, error: null }),
-          }),
-        }),
-      }),
-    });
+    fromMock.mockReturnValue(queryReturning(null));
     const status = await getNutritionMealRewardStatus('u1', '2026-09-12');
     expect(status.complete).toBe(true);
     expect(status.claimed).toBe(false);
     expect(status.reward).toBeNull();
-    // Preview leaves only after claim; unclaimed gift uses pool, not fixed 100.
     expect(status.leaves).toBe(0);
   });
 
-  it('claim repetido retorna already_claimed com o mesmo reward_payload', async () => {
-    const storedReward = { type: 'leaves' as const, leaves: 22 };
-    let claimedRow: Record<string, unknown> | null = null;
-
-    fromMock.mockImplementation(() => ({
-      select: () => ({
-        eq: () => ({
-          eq: () => ({
-            maybeSingle: async () => ({ data: claimedRow, error: null }),
-          }),
-        }),
-      }),
-    }));
-
-    rpcMock.mockImplementation(async (_name: string, args: { p_reward: unknown }) => {
-      if (!claimedRow) {
-        claimedRow = {
-          user_id: 'u1',
-          day_key: '2026-09-12',
-          claimed_at: '2026-09-12T12:00:00.000Z',
-          leaves_awarded: 22,
-          reward_payload: args.p_reward,
-          slots_snapshot: [],
-        };
-        return {
-          data: {
-            status: 'awarded',
-            reward: args.p_reward,
-            leaves: 22,
-            claimed_at: claimedRow.claimed_at,
-          },
-          error: null,
-        };
-      }
-      return {
-        data: {
-          status: 'already_claimed',
-          reward: claimedRow.reward_payload,
-          leaves: claimedRow.leaves_awarded,
-          claimed_at: claimedRow.claimed_at,
-        },
-        error: null,
-      };
-    });
-
-    const first = await claimNutritionMealReward('u1');
-    const second = await claimNutritionMealReward('u1');
-    expect(first.already_claimed).toBe(false);
-    expect(second.already_claimed).toBe(true);
-    expect(first.reward).toEqual(storedReward);
-    expect(second.reward).toEqual(first.reward);
-    expect(rpcMock).toHaveBeenCalledTimes(2);
-    expect(rpcMock.mock.calls[0]?.[0]).toBe('claim_nutrition_meal_reward_atomic');
+  it('presente da meta já aberto conta como resgatado nas refeições', async () => {
+    const reward = { type: 'border', cosmetic_id: 'borda_folha', rarity: 'comum' };
+    fromMock.mockImplementation((table: string) =>
+      queryReturning(table === 'daily_goal_claims' ? { reward, claimed_at: '2026-09-12T12:00:00.000Z' } : null),
+    );
+    const status = await getNutritionMealRewardStatus('u1', '2026-09-12');
+    expect(status.claimed).toBe(true);
+    expect(status.reward).toEqual(reward);
   });
 
-  it('corrida/retry devolve o reward persistido sem segundo grant lógico', async () => {
-    const persisted = { type: 'xp' as const, xp: 35 };
-    fromMock.mockImplementation(() => ({
-      select: () => ({
-        eq: () => ({
-          eq: () => ({
-            maybeSingle: async () => ({
-              data: {
-                user_id: 'u1',
-                day_key: '2026-09-12',
-                claimed_at: '2026-09-12T12:00:00.000Z',
-                leaves_awarded: 0,
-                reward_payload: persisted,
-                slots_snapshot: [],
-              },
-              error: null,
-            }),
-          }),
-        }),
-      }),
-    }));
-    rpcMock.mockResolvedValue({
-      data: {
-        status: 'already_claimed',
-        reward: persisted,
-        leaves: 0,
-        claimed_at: '2026-09-12T12:00:00.000Z',
-      },
-      error: null,
+  it('resgatar pelas refeições abre o presente da meta (um só por dia)', async () => {
+    fromMock.mockReturnValue(queryReturning(null));
+    claimDailyGoalMock.mockResolvedValue({
+      status: 'claimed',
+      reward: { type: 'leaves', leaves: 44 },
+      level_up: null,
+      user: { id: 'u1' },
     });
-
-    const [a, b] = await Promise.all([
-      claimNutritionMealReward('u1'),
-      claimNutritionMealReward('u1'),
-    ]);
-    expect(a.already_claimed).toBe(true);
-    expect(b.already_claimed).toBe(true);
-    expect(a.reward).toEqual(persisted);
-    expect(b.reward).toEqual(persisted);
+    const result = await claimNutritionMealReward('u1');
+    expect(claimDailyGoalMock).toHaveBeenCalledWith('u1', 'alimentacao');
+    expect(result).toMatchObject({ already_claimed: false, leaves: 44, reward: { type: 'leaves', leaves: 44 } });
+    expect(rpcMock).not.toHaveBeenCalled();
   });
 });
-
 describe('nutrition plan import parser', () => {
   it('reconhece refeições e itens com quantidade', () => {
     const parsed = parseNutritionPlanText(`

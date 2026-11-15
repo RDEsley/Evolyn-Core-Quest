@@ -17,19 +17,29 @@ export const PET_IDS = [
   'passaro',
   'cogumelo',
   'espirito',
+  'lutador',
+  'sonolento',
+  'preguica',
+  'estressado',
+  'introvertido',
+  'anime',
+  'pixelado',
+  'violinista',
 ] as const;
 
 export type PetId = (typeof PET_IDS)[number];
 
 export const DEFAULT_PET_ID: PetId = 'classico';
 
-export type PetRarity = 'comum' | 'raro' | 'epico' | 'lendario' | 'mitico';
+export type PetRarity = 'comum' | 'raro' | 'epico' | 'lendario' | 'mitico' | 'secreto';
 
 export type PetUnlock =
   | { tipo: 'gratis' }
   | { tipo: 'folhas'; preco: number }
   | { tipo: 'douradas'; preco: number }
-  | { tipo: 'conquista'; conquista_id: string };
+  | { tipo: 'conquista'; conquista_id: string }
+  /** Só com dinheiro de verdade; `caixa` = também pode sair nos presentes das metas. */
+  | { tipo: 'dinheiro'; price_cents: number; caixa?: boolean };
 
 export interface PetDefinition {
   id: PetId;
@@ -49,10 +59,21 @@ export const PETS: readonly PetDefinition[] = [
   { id: 'tech', nome: 'Tech', descricao: 'Visor brilhante e avisos na hora exata.', raridade: 'lendario', unlock: { tipo: 'folhas', preco: 6000 } },
   { id: 'zen', nome: 'Zen', descricao: 'Respira fundo e segue a rotina. Para quem fecha 25 blocos.', raridade: 'raro', unlock: { tipo: 'conquista', conquista_id: 'atividades_25' } },
   { id: 'passaro', nome: 'Pássaro Verde', descricao: 'Acorda cedo e voa alto. Para quem treina antes das 8h.', raridade: 'epico', unlock: { tipo: 'conquista', conquista_id: 'early_bird' } },
-  { id: 'aventureiro', nome: 'Aventureiro', descricao: 'Mochila nas costas e 4 semanas seguidas no currículo.', raridade: 'epico', unlock: { tipo: 'conquista', conquista_id: 'streak_7' } },
-  { id: 'luminho', nome: 'Luminho', descricao: 'Brilha no escuro e ilumina qualquer semana.', raridade: 'lendario', unlock: { tipo: 'douradas', preco: 60 } },
-  { id: 'espirito', nome: 'Espírito Evolyn', descricao: 'A essência da evolução, raro de se ver.', raridade: 'mitico', unlock: { tipo: 'douradas', preco: 150 } },
+  { id: 'aventureiro', nome: 'Aventureiro', descricao: 'Chapéu de explorador e 4 semanas seguidas no currículo.', raridade: 'epico', unlock: { tipo: 'conquista', conquista_id: 'streak_7' } },
+  { id: 'introvertido', nome: 'Introvertido', descricao: 'Moletom, óculos e foco total. Fala pouco, faz muito.', raridade: 'raro', unlock: { tipo: 'folhas', preco: 1800 } },
+  { id: 'sonolento', nome: 'Sonolento', descricao: 'Touca de dormir e travesseiro sempre por perto. Mas não falta um dia.', raridade: 'raro', unlock: { tipo: 'folhas', preco: 2500 } },
+  { id: 'preguica', nome: 'Preguiça', descricao: 'Fantasia de bicho-preguiça: devagar, mas sempre chega.', raridade: 'raro', unlock: { tipo: 'folhas', preco: 2500 } },
+  { id: 'lutador', nome: 'Lutador', descricao: 'Faixa na testa, luvas nas mãos e cara de quem não desiste.', raridade: 'epico', unlock: { tipo: 'folhas', preco: 4000 } },
+  { id: 'estressado', nome: 'Estressado', descricao: 'Notebook, papéis voando e um prazo para ontem. Respira!', raridade: 'epico', unlock: { tipo: 'folhas', preco: 4500 } },
+  { id: 'anime', nome: 'Anime', descricao: 'Cabelo espetado, bandana ninja e katana nas costas.', raridade: 'lendario', unlock: { tipo: 'douradas', preco: 40 } },
+  { id: 'pixelado', nome: 'Pixelado', descricao: 'Direto de um jogo de 8 bits, pixel por pixel.', raridade: 'lendario', unlock: { tipo: 'douradas', preco: 50 } },
+  { id: 'luminho', nome: 'Luminho', descricao: 'Brilha no escuro e ilumina qualquer semana.', raridade: 'lendario', unlock: { tipo: 'dinheiro', price_cents: 1990 } },
+  { id: 'espirito', nome: 'Espírito Evolyn', descricao: 'A essência da evolução, raro de se ver.', raridade: 'mitico', unlock: { tipo: 'dinheiro', price_cents: 1990 } },
+  { id: 'violinista', nome: 'Violinista', descricao: 'Terno, gravata-borboleta e um violino afinado. Quase ninguém tem.', raridade: 'secreto', unlock: { tipo: 'dinheiro', price_cents: 3900, caixa: true } },
 ];
+
+/** Pet secreto que pode sair nos presentes das metas (0,001%). */
+export const LOOT_SECRET_PET_ID: PetId = 'violinista';
 
 export const PET_BY_ID: Record<PetId, PetDefinition> = Object.fromEntries(PETS.map((pet) => [pet.id, pet])) as Record<PetId, PetDefinition>;
 
@@ -97,4 +118,5 @@ export const PET_RARITY_LABEL: Record<PetRarity, string> = {
   epico: 'Épico',
   lendario: 'Lendário',
   mitico: 'Mítico',
+  secreto: 'Secreto',
 };
