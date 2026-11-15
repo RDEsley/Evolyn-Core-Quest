@@ -9,6 +9,7 @@ import { adminTestGrant, adminTestResetAccount, adminTestResetDay } from '@/lib/
 import type { HarvestResult } from '@/lib/api/rewards';
 import { getErrorMessage } from '@/lib/api-errors';
 import { requestGiftOpen } from '@/lib/daily-gift-ui';
+import { openMissionGift } from '@/lib/mission-gift-ui';
 import { showGameToast } from '@/lib/game-toast';
 import { queueFrozenHomeCelebration, queueStreakUpCelebration } from '@/lib/home-celebrations';
 import { emitLeafFlight } from '@/lib/leaf-flight';
@@ -94,6 +95,46 @@ export function AdminTestFab() {
             {gift('g-sec', 'Borda secreta', { type: 'border', cosmetic_id: 'borda_especial', rarity: 'secreto' })}
             {gift('g-dup', 'Borda repetida', { type: 'leaves', leaves: 600, rarity: 'epico', fallback: true })}
             {gift('g-pet', 'Pet secreto', { type: 'pet', cosmetic_id: 'pet_violinista', rarity: 'secreto' })}
+          </Section>
+
+          <Section title="Presentes de missão (prévia)">
+            {btn('m-comum', 'Comum (1)', () => {
+              setOpen(false);
+              openMissionGift({ tier: 'comum', title: 'Dia ativo', preview: [{ type: 'leaves', leaves: 64 }] });
+            })}
+            {btn('m-epico', 'Épico (3)', () => {
+              setOpen(false);
+              openMissionGift({
+                tier: 'epico',
+                title: 'Treino do dia',
+                preview: [
+                  { type: 'leaves', leaves: 52 },
+                  { type: 'border', cosmetic_id: 'borda_orvalho', rarity: 'raro' },
+                  { type: 'leaves', leaves: 90 },
+                ],
+              });
+            })}
+            {btn('m-lend', 'Lendário (4)', () => {
+              setOpen(false);
+              openMissionGift({
+                tier: 'lendario',
+                title: 'Dia fechado',
+                preview: [
+                  { type: 'leaves', leaves: 110 },
+                  { type: 'border', cosmetic_id: 'borda_aurora', rarity: 'epico' },
+                  { type: 'border', cosmetic_id: 'borda_solar', rarity: 'lendario' },
+                  { type: 'pet', cosmetic_id: 'pet_violinista', rarity: 'secreto' },
+                ],
+              });
+            })}
+            {btn('m-leaves', 'Só Folhas (4)', () => {
+              setOpen(false);
+              openMissionGift({
+                tier: 'lendario',
+                title: 'Dia fechado',
+                preview: [30, 45, 80, 120].map((leaves) => ({ type: 'leaves' as const, leaves })),
+              });
+            })}
           </Section>
 
           <Section title="Celebrações">

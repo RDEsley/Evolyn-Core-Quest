@@ -4,7 +4,8 @@ import { beforeEach, describe, expect, it } from 'vitest';
 
 const migration = readFileSync(new URL('../../supabase/migrations/20261112150000_economy_1_0.sql', import.meta.url), 'utf8');
 const harvestV2 = readFileSync(new URL('../../supabase/migrations/20261115003947_daily_harvest_v2.sql', import.meta.url), 'utf8');
-const USER ='00000000-0000-4000-8000-000000000002';
+const missionGifts = readFileSync(new URL('../../supabase/migrations/20261115120000_mission_gifts.sql', import.meta.url), 'utf8');
+const USER = '00000000-0000-4000-8000-000000000002';
 
 function today(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
@@ -21,6 +22,7 @@ async function createDb() {
     insert into public.profiles(id) values ('${USER}');`);
   await db.exec(migration);
   await db.exec(harvestV2);
+  await db.exec(missionGifts);
   return db;
 }
 
@@ -58,6 +60,23 @@ describe('economia 1.0 (SQL)', () => {
     await expect(rpc(db, `public.claim_daily_harvest_v2($1, 0, 21, true)`, [USER])).rejects.toThrow(/invalid_harvest_amount/);
     expect(await rpc(db, `public.claim_daily_harvest_v2($1, 0, 20, true)`, [USER])).toMatchObject({ status: 'claimed' });
     expect(await wallet(db)).toMatchObject({ leaves: 0, gems: 20 });
+  });
+
+  it('presente de missão: uma vez por missão/dia, credita Folhas e bordas', async () => {
+    const rewards = JSON.stringify([{ type: 'leaves', leaves: 40 }, { type: 'border', cosmetic_id: 'borda_folha', rarity: 'comum' }, { type: 'leaves', leaves: 60 }]);
+    const sql = `public.claim_mission_gift_atomic($1, 'daily_train', 'epico', $2::jsonb, 100, array['borda_folha'])`;
+    expect(await rpc(db, sql, [USER, rewards])).toMatchObject({ status: 'claimed' });
+    expect(await rpc(db, sql, [USER, rewards])).toMatchObject({ status: 'already_claimed', rewards: JSON.parse(rewards) });
+    const { rows } = await db.query<{ leaves: number; owned: string[] }>(
+      `select (cosmeticos->>'moedas')::int leaves, array(select jsonb_array_elements_text(cosmeticos->'desbloqueados')) owned from public.profiles`,
+    );
+    expect(rows[0]).toMatchObject({ leaves: 100, owned: ['borda_folha'] });
+  });
+
+  it('presente de missão recusa mais recompensas que o nível permite', async () => {
+    const four = JSON.stringify([1, 2, 3, 4].map(() => ({ type: 'leaves', leaves: 30 })));
+    await expect(rpc(db, `public.claim_mission_gift_atomic($1, 'daily_any_action', 'comum', $2::jsonb, 120, '{}'::text[])`, [USER, four])).rejects.toThrow(/invalid_mission_gift/);
+    await expect(rpc(db, `public.claim_mission_gift_atomic($1, 'x', 'raro', $2::jsonb, 30, '{}'::text[])`, [USER, '[{}]'])).rejects.toThrow(/invalid_mission_gift/);
   });
 
   it('meta do dia: um presente por meta, XP sem virar Folhas', async () => {
