@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Sparkles } from 'lucide-react';
+import { Gift } from 'lucide-react';
 import { CelebrationBurst } from '@/components/effects/CelebrationBurst';
 import { CosmeticIcon } from '@/components/cosmetics/CosmeticIcon';
 import { GameButton } from '@/components/ui/GameButton';
@@ -159,7 +159,7 @@ export function CosmeticUnlockCelebration() {
           transition={{ type: 'spring', stiffness: 300, damping: 22 }}
         >
           <div className="game-gift-reward-card__banner">
-            <Sparkles size={14} aria-hidden />
+            <Gift size={14} aria-hidden />
             <span>Novo cosmético</span>
           </div>
 

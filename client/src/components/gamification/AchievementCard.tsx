@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
-import { Check, ChevronRight, LockKeyhole, Sparkles, Trophy } from 'lucide-react';
+import { Award, Check, ChevronRight, LockKeyhole, Star, Trophy } from 'lucide-react';
 import type { Achievement } from '@/types';
 import { AchievementBadge } from '@/components/gamification/AchievementBadge';
 import { GameButton } from '@/components/ui/GameButton';
@@ -69,7 +69,7 @@ export function AchievementCard({ achievement, compact = false, index = 0 }: Pro
               <span className="game-achievement__rarity">{DIFFICULTY_LABELS[dificuldade]}</span>
               <span className="game-achievement__community">
                 {desbloqueada ? (
-                  <Sparkles size={12} aria-hidden />
+                  <Star size={12} aria-hidden />
                 ) : (
                   <LockKeyhole size={11} aria-hidden />
                 )}
@@ -83,7 +83,7 @@ export function AchievementCard({ achievement, compact = false, index = 0 }: Pro
         )}
       </div>
       <span className="game-achievement__status" aria-hidden>
-        {desbloqueada ? <Sparkles size={15} /> : <LockKeyhole size={14} />}
+        {desbloqueada ? <Award size={15} /> : <LockKeyhole size={14} />}
       </span>
     </motion.article>
   );

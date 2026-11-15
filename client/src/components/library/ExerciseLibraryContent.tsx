@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { BarChart3, Flame, Search, SlidersHorizontal, Sparkles, X } from 'lucide-react';
+import { BarChart3, Flame, LockOpen, Search, SlidersHorizontal, Star, X } from 'lucide-react';
 import { ExerciseCard } from '@/components/library/ExerciseCard';
 import { GameButton } from '@/components/ui/GameButton';
 import { GamePageHeader } from '@/components/ui/GamePageHeader';
@@ -149,7 +149,7 @@ export function ExerciseLibraryContent({
       ) : (
         <section className="library-intro" aria-label="Sobre a biblioteca">
           <span className="library-intro__icon" aria-hidden>
-            <Sparkles size={19} />
+            <Star size={19} />
           </span>
           <div>
             <strong>Treine onde estiver</strong>
@@ -270,7 +270,7 @@ export function ExerciseLibraryContent({
         <div className="library-unlock-row">
           <p>Há novos movimentos disponíveis nesta seleção.</p>
           <GameButton size="sm" onClick={handleUnlockAll} className="library-unlock-all-btn">
-            <Sparkles size={14} aria-hidden /> Desbloquear
+            <LockOpen size={14} aria-hidden /> Desbloquear
           </GameButton>
         </div>
       )}
