@@ -69,7 +69,8 @@ O plano (intensidade, dias e descanso) é ajustado em **Configurações → Plan
 ## XP, Folhas e sequência
 
 - **XP:** concluir todas as tarefas do dia paga o XP da rotina (com bônus pelas feitas no horário e por dia perfeito), e o primeiro treino do dia também rende XP. O nível vai até o 100.
-- **Colheita:** todo dia há uma colheita de Folhas no Início, às vezes com Folhas douradas. Ela espera até 3 dias.
+- **Colheita:** todo dia há uma colheita no Início: Folhas (de 9 a 99) ou, mais raramente, Folhas douradas. Ela renova às 00:00 e não acumula: a de hoje some à meia-noite.
+- **Presentes das metas:** cada meta do dia abre um presente com uma borda de perfil (Comum, Rara, Épica, Lendária ou Secreta) ou Folhas. Borda repetida vira Folhas.
 - **Metas do dia:** rotina, treino e alimentação. Cada meta cumprida abre um presente.
 - **Missões:** diárias, semanais e mensais. Elas se completam e pagam sozinhas.
 - **Sequência:** a semana conta quando você fica ativo na quantidade de dias da sua meta (3 por padrão, ajustável em Configurações). Uma **Folga** protege uma semana difícil; dá para guardar até 2.
