@@ -16,9 +16,10 @@
 
 .nutrition1 .nutrition-plan-meal,
 .nutrition1 .nutrition-plan-meal:is(.is-breakfast, .is-lunch, .is-snack, .is-dinner, .is-supper) {
-  border: 1px solid color-mix(in srgb, var(--meal-tone) 35%, transparent);
-  background: linear-gradient(135deg, color-mix(in srgb, var(--meal-tone) 16%, var(--ev-bg-deep)), color-mix(in srgb, var(--ev-bg-deep) 70%, var(--ev-surface-1)) 70%);
-  box-shadow: 0 3px 0 rgb(0 0 0 / 0.18);
+  /* Fundo cheio, um tom acima do cartão do plano: o conteúdo destaca em vez de "sumir" no fundo. */
+  border: 1.5px solid color-mix(in srgb, var(--meal-tone) 60%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--meal-tone) 20%, var(--ev-surface-2)), var(--ev-surface-2) 55%);
+  box-shadow: 0 4px 0 rgb(0 0 0 / 0.25);
 }
 .nutrition1 .nutrition-plan-meal.is-registered { border-color: var(--ev-brand); }
 .nutrition1 .nutrition-plan-meal__rail { flex-basis: 5px; background: var(--meal-tone) !important; }
@@ -32,8 +33,8 @@
 .nutrition1 .nutrition-plan-meal__macroline em { color: color-mix(in srgb, var(--meal-tone) 55%, white); }
 .nutrition1 .nutrition-plan-meal__reason { color: var(--ev-ink-2); font-style: italic; }
 .nutrition1 .nutrition-plan-meal__foods .nutrition-plan-meal__food {
-  border: 1px solid var(--ev-line-strong);
-  background: var(--ev-surface-2);
+  border: 1px solid rgb(255 255 255 / 0.32);
+  background: var(--ev-surface-3);
   box-shadow: 0 2px 0 rgb(0 0 0 / 0.2);
   color: var(--ev-ink);
 }
@@ -45,3 +46,67 @@
   background: var(--ev-alimentacao);
   color: var(--ev-alimentacao-ink);
 }
+
+/* Cartões cheios (sem parecer transparentes): resumo do dia, macros, refeições e progresso. */
+.nutrition1 :is(.nutrition-plan, .nutrition-summary, .nutrition-timeline, .nutrition-plan-card, .nutrition-consistency, .nutrition-latest-log, .nutrition-reminder-card, .nutrition-import-card) {
+  border: 1.5px solid rgb(255 255 255 / 0.2);
+  background: var(--ev-surface-1);
+  box-shadow: 0 4px 0 rgb(0 0 0 / 0.22);
+}
+.nutrition1 .nutrition-summary__ambient { display: none; }
+.nutrition1 :is(.nutrition-plan-card, .nutrition-consistency) { padding: 0.9rem; border-radius: var(--nutrition-radius, 1.15rem); }
+.nutrition1 .nutrition-macro-tile {
+  border: 1.5px solid color-mix(in srgb, var(--macro, var(--ev-brand)) 70%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--macro, var(--ev-brand)) 34%, #262a5a), #262a5a);
+  box-shadow: 0 3px 0 rgb(0 0 0 / 0.22);
+}
+.nutrition1 .nutrition-macro-tile.is-protein { --macro: #ff8a4c; }
+.nutrition1 .nutrition-macro-tile.is-carbs { --macro: #2dd4bf; }
+.nutrition1 .nutrition-macro-tile.is-fat { --macro: #fbbf24; }
+.nutrition1 .nutrition-macro-tile strong { color: #fff; }
+.nutrition1 .nutrition-macro-tile small { color: var(--ev-ink); }
+.nutrition1 .nutrition-timeline__list > li,
+.nutrition1 .nutrition-timeline__item {
+  border: 1px solid rgb(255 255 255 / 0.18);
+  background: var(--ev-surface-2);
+}
+
+/* Busca de receitas com borda visível. */
+.nutrition1 .nutrition-recipes-search,
+.nutrition1 .nutrition-search {
+  border: 1.5px solid rgb(255 255 255 / 0.4);
+  background: var(--ev-surface-2);
+  box-shadow: inset 0 2px 0 rgb(0 0 0 / 0.12);
+}
+.nutrition1 .nutrition-search:focus-within { border-color: var(--ev-alimentacao); outline: 3px solid color-mix(in srgb, var(--ev-alimentacao) 35%, transparent); }
+
+/* Lembrete de pesagem e última pesagem como cartões de verdade (antes os textos pareciam soltos). */
+.nutrition1 :is(.nutrition-reminder-card, .nutrition-latest-log) {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 4rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: var(--nutrition-radius, 1.15rem);
+  color: var(--ev-ink);
+  text-align: left;
+}
+.nutrition1 .nutrition-reminder-card { cursor: pointer; }
+.nutrition1 :is(.nutrition-reminder-card, .nutrition-latest-log) > span:not(:first-child):not([aria-hidden]) { display: flex; flex: 1 1 auto; flex-direction: column; gap: 0.15rem; min-width: 0; }
+.nutrition1 :is(.nutrition-reminder-card, .nutrition-latest-log) small { color: var(--ev-ink-2); font-size: 0.8rem; font-weight: 700; }
+.nutrition1 .nutrition-reminder-card__icon,
+.nutrition1 .nutrition-latest-log > svg {
+  display: grid;
+  flex: none;
+  place-items: center;
+  box-sizing: content-box;
+  width: 1.15rem;
+  height: 1.15rem;
+  padding: 0.55rem;
+  border-radius: 0.8rem;
+  background: var(--ev-alimentacao);
+  color: var(--ev-alimentacao-ink);
+}
+.nutrition1 .nutrition-reminder-card > span[aria-hidden] { color: var(--ev-ink-2); font-size: 1.4rem; }
+.nutrition1 .nutrition-latest-log b { margin-left: auto; font: 800 1.05rem var(--ev-font-display); }
