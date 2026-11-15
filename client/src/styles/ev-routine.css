@@ -39,7 +39,7 @@
 .routine-agenda__list--anytime .routine-agenda__time { display: none; }
 .routine-agenda__time { text-align: right; line-height: 1.1; }
 .routine-agenda__time b { font-family: var(--ev-font-display); font-size: 0.98rem; }
-.routine-agenda__group { margin-bottom: 0.5rem; }
+.routine-agenda .routine-agenda__group { margin: 0.25rem 0 0.8rem; }
 
 /* Cartão de bloco */
 .block-card {

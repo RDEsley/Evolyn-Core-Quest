@@ -4,7 +4,6 @@ import { Check, Copy, Flame, QrCode, Search, Share2, UserPlus, X } from 'lucide-
 import { PixQrCode } from '@/components/legal/PixQrCode';
 import { UserAvatar } from '@/components/profile/UserAvatar';
 import { Broto } from '@/components/ui/Broto';
-import { Button } from '@/components/ui/Button';
 import { resolveIdentityBorder } from '@/lib/identity-border';
 import { getErrorMessage } from '@/lib/api-errors';
 import { showGameToast } from '@/lib/game-toast';
@@ -269,9 +268,9 @@ export function FriendsPanel({ myTag, myId }: { myTag?: string | null; myId?: st
               #{myTag} <Copy size={14} aria-hidden />
             </button>
           ) : null}
-          <Button size="sm" tone="lilas" className="friends1__share" onClick={() => void invite()}>
+          <button type="button" className="friends1__tag" onClick={() => void invite()}>
             <Share2 size={16} aria-hidden /> Convidar
-          </Button>
+          </button>
           <button
             type="button"
             className="friends1__tag"
@@ -279,7 +278,7 @@ export function FriendsPanel({ myTag, myId }: { myTag?: string | null; myId?: st
             aria-controls="friends1-qr"
             onClick={() => setShowQr((value) => !value)}
           >
-            <QrCode size={15} aria-hidden /> {showQr ? 'Esconder QR' : 'Mostrar QR'}
+            <QrCode size={15} aria-hidden /> {showQr ? 'Fechar QR' : 'Ver QR'}
           </button>
         </div>
         {showQr ? (

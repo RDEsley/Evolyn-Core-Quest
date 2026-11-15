@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Bell, Flame, ListChecks, Sparkles } from 'lucide-react';
+import { Bell, Flame, ListChecks, SlidersHorizontal } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { GameButton } from '@/components/ui/GameButton';
 import { showGameToast } from '@/lib/game-toast';
@@ -108,7 +108,7 @@ export function NotificationOptInPrompt() {
           </li>
           <li className="flex items-start gap-2.5">
             <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-sky-100 text-sky-600">
-              <Sparkles size={14} />
+              <SlidersHorizontal size={14} />
             </span>
             <span className="text-xs font-semibold text-stone-600">
               Você escolhe quais avisos recebe em Rotina › Avisos

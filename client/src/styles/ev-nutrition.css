@@ -5,6 +5,40 @@
 .nutrition1__head { display: flex; align-items: center; justify-content: space-between; }
 .nutrition1__tabs .ev-seg__item { font-size: 0.88rem; padding: 0 0.35rem; }
 
+/* Cartões do Plano do dia: cada refeição com sua cor, fundo mais escuro que o cartão de fora
+   e alimentos em chips com relevo, para não ficar tudo no mesmo tom. */
+.nutrition1 .nutrition-plan-meal { --meal-tone: var(--ev-brand); }
+.nutrition1 .nutrition-plan-meal.is-breakfast { --meal-tone: #ffb547; }
+.nutrition1 .nutrition-plan-meal.is-lunch { --meal-tone: #5fe391; }
+.nutrition1 .nutrition-plan-meal.is-snack { --meal-tone: #ff93d2; }
+.nutrition1 .nutrition-plan-meal.is-dinner { --meal-tone: #8fa2ff; }
+.nutrition1 .nutrition-plan-meal.is-supper { --meal-tone: #b9a8ff; }
+
+.nutrition1 .nutrition-plan-meal,
+.nutrition1 .nutrition-plan-meal:is(.is-breakfast, .is-lunch, .is-snack, .is-dinner, .is-supper) {
+  border: 1px solid color-mix(in srgb, var(--meal-tone) 35%, transparent);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--meal-tone) 16%, var(--ev-bg-deep)), color-mix(in srgb, var(--ev-bg-deep) 70%, var(--ev-surface-1)) 70%);
+  box-shadow: 0 3px 0 rgb(0 0 0 / 0.18);
+}
+.nutrition1 .nutrition-plan-meal.is-registered { border-color: var(--ev-brand); }
+.nutrition1 .nutrition-plan-meal__rail { flex-basis: 5px; background: var(--meal-tone) !important; }
+.nutrition1 .nutrition-plan-meal__bubble {
+  background: var(--meal-tone) !important;
+  box-shadow: 0 2px 0 rgb(0 0 0 / 0.25) !important;
+}
+.nutrition1 .nutrition-plan-meal__title strong { font-size: 0.95rem; }
+.nutrition1 .nutrition-plan-meal__title small { color: var(--ev-ink-2); }
+.nutrition1 .nutrition-plan-meal__macroline { color: var(--ev-ink-2); }
+.nutrition1 .nutrition-plan-meal__macroline em { color: color-mix(in srgb, var(--meal-tone) 55%, white); }
+.nutrition1 .nutrition-plan-meal__reason { color: var(--ev-ink-2); font-style: italic; }
+.nutrition1 .nutrition-plan-meal__foods .nutrition-plan-meal__food {
+  border: 1px solid var(--ev-line-strong);
+  background: var(--ev-surface-2);
+  box-shadow: 0 2px 0 rgb(0 0 0 / 0.2);
+  color: var(--ev-ink);
+}
+.nutrition1 .nutrition-plan-meal__foods .nutrition-plan-meal__food.is-pinned { border-color: var(--ev-brand); }
+
 /* Filtros das receitas: a opção escolhida ficava só com texto verde, fácil de não notar. */
 .nutrition1 :is(.nutrition-recipes-scope, .nutrition-recipes-filters, .nutrition-recipes-quick-filters) button.is-on {
   border-color: var(--ev-alimentacao);

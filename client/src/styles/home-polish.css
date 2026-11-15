@@ -2673,10 +2673,14 @@
 }
 
 .nutrition-wizard-intro__lottie {
-  width: min(100%, 15.5rem);
+  width: min(100%, 13rem);
   max-height: 13rem;
   aspect-ratio: 1;
   margin-top: 0.35rem;
+  padding: 0.6rem;
+  border-radius: 1.6rem;
+  background: #ffffff;
+  box-shadow: 0 4px 0 rgb(0 0 0 / 0.18);
 }
 
 .nutrition-wizard-intro__close {
@@ -4048,7 +4052,7 @@
 .nutrition-day-nav {
   gap: 0.35rem;
   margin-top: 0.55rem;
-  margin-bottom: 0.15rem;
+  margin-bottom: 0.9rem;
 }
 
 .nutrition-day-nav button {
