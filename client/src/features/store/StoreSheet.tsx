@@ -8,6 +8,7 @@ import { Chip } from '@/components/ui/Chip';
 import { GameLeafIcon, GoldenLeafIcon } from '@/components/ui/CurrencyIcon';
 import type { EvTone } from '@/components/ui/tone';
 import { SupportModal } from '@/components/legal/SupportModal';
+import { PetPager } from './PetPager';
 import { useApp } from '@/hooks/useApp';
 import { getErrorMessage } from '@/lib/api-errors';
 import { showGameToast } from '@/lib/game-toast';
@@ -154,10 +155,9 @@ export function StoreSheet({ open, initialTab, onClose }: { open: boolean; initi
     });
 
   const currentPrice = current ? priceOf(current) : null;
+  const wallet = (currency: 'leaves' | 'golden') => (currency === 'leaves' ? (pets?.leaves ?? 0) : (pets?.golden ?? 0));
   const affordable =
-    currentPrice && currentPrice.currency !== 'brl'
-      ? (currentPrice.currency === 'leaves' ? (pets?.leaves ?? 0) : (pets?.golden ?? 0)) >= currentPrice.value
-      : true;
+    currentPrice && currentPrice.currency !== 'brl' ? wallet(currentPrice.currency) >= currentPrice.value : true;
 
   const action = current ? (
     current.id === pets?.equipped ? (
@@ -198,7 +198,15 @@ export function StoreSheet({ open, initialTab, onClose }: { open: boolean; initi
         onClick={() => void choose(current)}
         disabled={busy !== null || !affordable}
       >
-        Comprar por <PriceTag {...currentPrice} />
+        {affordable ? (
+          <>
+            Comprar por <PriceTag {...currentPrice} />
+          </>
+        ) : (
+          <>
+            Faltam <PriceTag currency={currentPrice.currency} value={currentPrice.value - wallet(currentPrice.currency)} />
+          </>
+        )}
       </Button>
     ) : (
       <p className="store-lock">
@@ -235,37 +243,38 @@ export function StoreSheet({ open, initialTab, onClose }: { open: boolean; initi
 
         {tab === 'pets' && pets && current ? (
           <section className="store__pets" aria-label="Pets">
-            <div className="store-pet-hero" data-tone={RARITY_TONE[current.raridade]}>
+            <div className="store-pet-hero" data-tone={RARITY_TONE[current.raridade]} aria-live="polite">
               <div className="store-pet-hero__stage">
                 <Broto
                   key={`${current.id}-${preview}`}
                   pet={current.id}
                   mood={preview === 'party' ? 'party' : 'happy'}
-                  size={128}
+                  size={92}
                   className={preview === 'loading' ? 'broto--loading' : preview === 'party' ? 'broto--hop' : ''}
                   idle={preview === 'idle'}
                 />
-                <div className="store-pet-hero__modes" role="group" aria-label="Ver animação">
-                  {PREVIEW_MODES.map((mode) => (
-                    <button key={mode.id} type="button" aria-pressed={preview === mode.id} onClick={() => setPreview(mode.id)}>
-                      {mode.label}
-                    </button>
-                  ))}
-                </div>
               </div>
               <div className="store-pet-hero__text">
                 <Chip tone={RARITY_TONE[current.raridade]} variant="solid">{PET_RARITY_LABEL[current.raridade]}</Chip>
                 <h3 className="ev-title-md">{current.nome}</h3>
                 <p>{current.descricao}</p>
-                {action}
               </div>
+              <div className="store-pet-hero__modes" role="group" aria-label="Ver animação">
+                {PREVIEW_MODES.map((mode) => (
+                  <button key={mode.id} type="button" aria-pressed={preview === mode.id} onClick={() => setPreview(mode.id)}>
+                    {mode.label}
+                  </button>
+                ))}
+              </div>
+              <div className="store-pet-hero__action">{action}</div>
             </div>
-            <ul className="store-pet-grid">
-              {sortedPets.map((pet) => {
+            <PetPager
+              items={sortedPets}
+              label="Pets"
+              renderItem={(pet) => {
                 const price = priceOf(pet);
                 const isSelected = pet.id === current.id;
                 return (
-                  <li key={pet.id}>
                     <button
                       type="button"
                       className={`store-pet${isSelected ? ' is-selected' : ''}${pet.owned ? ' is-owned' : ''}`}
@@ -277,7 +286,7 @@ export function StoreSheet({ open, initialTab, onClose }: { open: boolean; initi
                         setPreview('idle');
                       }}
                     >
-                      <Broto pet={pet.id} size={58} animated={false} />
+                      <Broto pet={pet.id} size={48} animated={false} />
                       <strong>{pet.nome}</strong>
                       {pet.id === pets.equipped ? (
                         <small className="store-pet__state is-on"><Check size={11} aria-hidden /> Em uso</small>
@@ -289,10 +298,9 @@ export function StoreSheet({ open, initialTab, onClose }: { open: boolean; initi
                         <small className="store-pet__state"><Lock size={11} aria-hidden /> Conquista</small>
                       )}
                     </button>
-                  </li>
                 );
-              })}
-            </ul>
+              }}
+            />
           </section>
         ) : null}
 
