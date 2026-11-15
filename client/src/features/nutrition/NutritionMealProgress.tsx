@@ -126,7 +126,8 @@ export function NutritionMealProgress({
           className={`nutrition-day-meals__gift-cta${giftStateClass}`}
           onClick={() => {
             if (!ready) return;
-            requestGiftOpen('nutrition_day');
+            // Mesmo presente da meta "Alimentação" do Início: um só por dia.
+            requestGiftOpen('goal:alimentacao');
           }}
           disabled={!ready}
           aria-disabled={!ready}

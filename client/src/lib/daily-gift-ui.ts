@@ -1,10 +1,13 @@
 /** Abre o overlay de celebração de presente (GlobalEffectsHost). */
-export type EvolynGiftSource = 'daily_goal' | 'nutrition_day' | 'goal:rotina' | 'goal:treino' | 'goal:alimentacao';
+import type { DailyGiftRewardPayload } from '@shared/economy/daily-gift';
+
+/** `preview` só mostra a animação (painel de testes do admin): não chama o servidor nem credita nada. */
+export type EvolynGiftSource = 'daily_goal' | 'nutrition_day' | 'goal:rotina' | 'goal:treino' | 'goal:alimentacao' | 'preview';
 
 /** Disparado quando um presente de meta do dia (1.0) foi aberto. */
 export const DAILY_GOAL_CLAIMED_EVENT = 'evolyn:daily-goal-claimed';
 
-export type GiftOpenDetail = { source: EvolynGiftSource; requestId: string };
+export type GiftOpenDetail = { source: EvolynGiftSource; requestId: string; preview?: DailyGiftRewardPayload };
 
 export const DAILY_GIFT_OPEN_EVENT = 'evolyn:daily-gift-open';
 export const NUTRITION_GIFT_CLAIMED_EVENT = 'evolyn:nutrition-gift-claimed';
@@ -25,8 +28,8 @@ function nextRequestId(): string {
 }
 
 /** Registra + emite. Overlay montado consome; se ainda lazy, a pending sobrevive. */
-export function requestGiftOpen(source: EvolynGiftSource = 'daily_goal'): GiftOpenDetail {
-  const detail: GiftOpenDetail = { source, requestId: nextRequestId() };
+export function requestGiftOpen(source: EvolynGiftSource = 'daily_goal', preview?: DailyGiftRewardPayload): GiftOpenDetail {
+  const detail: GiftOpenDetail = { source, requestId: nextRequestId(), ...(preview ? { preview } : {}) };
   pendingGiftOpen = { ...detail, createdAt: Date.now() };
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent<GiftOpenDetail>(DAILY_GIFT_OPEN_EVENT, { detail }));
@@ -39,7 +42,7 @@ export function consumePendingGiftOpen(): GiftOpenDetail | null {
   const pending = pendingGiftOpen;
   pendingGiftOpen = null;
   if (!pending) return null;
-  return { source: pending.source, requestId: pending.requestId };
+  return { source: pending.source, requestId: pending.requestId, ...(pending.preview ? { preview: pending.preview } : {}) };
 }
 
 /** Peek sem consumir — útil em testes. */
