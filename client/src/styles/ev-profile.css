@@ -120,7 +120,14 @@
 .profile1__counts strong { display: inline-flex; align-items: center; gap: 0.25rem; font: 800 1.15rem var(--ev-font-display); }
 .profile1__counts span { font-size: 0.74rem; font-weight: 800; }
 
-.profile1__tabs .ev-seg__item { font-size: 0.9rem; }
+.profile1__tabs { background: transparent; }
+.profile1__tabs .ev-seg__item { font-size: 0.86rem; font-weight: 650; color: var(--ev-ink-2); opacity: 0.78; }
+.profile1__tabs .ev-seg__item[aria-selected='true'] {
+  background: color-mix(in srgb, var(--tone) 16%, transparent);
+  box-shadow: none;
+  color: var(--ev-ink);
+  opacity: 1;
+}
 .profile1__panel { display: flex; flex-direction: column; gap: 0.8rem; }
 
 /* Resumo */
