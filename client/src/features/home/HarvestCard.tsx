@@ -104,14 +104,17 @@ export function JackpotOverlay({ result, onClose }: { result: HarvestResult; onC
 }
 
 interface HarvestCardProps {
+  /** Já colhida hoje (vem do servidor): mostra o estado final em vez do botão. */
+  collected: boolean;
   onUser: (user: IUserDocument) => void;
 }
 
 /**
  * Colheita do dia: o card chacoalha na hora do toque (sem esperar a rede), revela o
  * prêmio com contagem e manda as folhas voando para a carteira. Jackpot abre tela cheia.
+ * Depois de colhida o card continua visível com o estado "Colhida hoje".
  */
-export function HarvestCard({ onUser }: HarvestCardProps) {
+export function HarvestCard({ collected, onUser }: HarvestCardProps) {
   const [phase, setPhase] = useState<Phase>('idle');
   const [result, setResult] = useState<HarvestResult | null>(null);
   const [jackpotOpen, setJackpotOpen] = useState(false);
@@ -125,7 +128,7 @@ export function HarvestCard({ onUser }: HarvestCardProps) {
   };
 
   const harvest = async () => {
-    if (phase !== 'idle') return;
+    if (phase !== 'idle' || collected) return;
     setPhase('shaking');
     try {
       const [claimed] = await Promise.all([
@@ -154,8 +157,8 @@ export function HarvestCard({ onUser }: HarvestCardProps) {
         tone={golden || result?.jackpot ? 'dourada' : 'brand'}
         variant="solid"
         art="leaves"
-        shine={phase === 'idle'}
-        className={`home-harvest is-${phase}`}
+        shine={phase === 'idle' && !collected}
+        className={`home-harvest is-${phase}${collected && phase === 'idle' ? ' is-collected' : ''}`}
         aria-live="polite"
       >
         <span ref={iconRef} className="home-harvest__plant" aria-hidden>
@@ -173,18 +176,22 @@ export function HarvestCard({ onUser }: HarvestCardProps) {
         ) : (
           <>
             <div className="home-harvest__text">
-              <h2 className="ev-title-sm">Colheita do dia</h2>
-              <p className="ev-text-2">Suas Folhas estão prontas!</p>
+              <h2 className="ev-title-sm">{collected && phase === 'idle' ? 'Colheita feita' : 'Colheita do dia'}</h2>
+              <p className="ev-text-2">
+                {collected && phase === 'idle' ? 'Volte amanhã para colher de novo.' : 'Suas Folhas estão prontas!'}
+              </p>
             </div>
-            <Button
-              size="sm"
-              tone="brand"
-              className="home-harvest__cta"
-              aria-busy={phase === 'shaking'}
-              onClick={() => void harvest()}
-            >
-              Colher
-            </Button>
+            {collected && phase === 'idle' ? null : (
+              <Button
+                size="sm"
+                tone="brand"
+                className="home-harvest__cta"
+                aria-busy={phase === 'shaking'}
+                onClick={() => void harvest()}
+              >
+                Colher
+              </Button>
+            )}
           </>
         )}
       </Card>

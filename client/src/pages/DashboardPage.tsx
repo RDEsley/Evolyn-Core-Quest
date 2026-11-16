@@ -331,7 +331,6 @@ export function DashboardPage() {
   const routine = useRoutine(user?.id);
   const { home, error, reload } = useHome();
   const reduceMotion = useReducedMotion();
-  const [harvestShown, setHarvestShown] = useState(false);
   const today = getTodaySaoPaulo();
   useQuestCelebration(home?.quests, () => void refreshUser());
 
@@ -385,14 +384,9 @@ export function DashboardPage() {
         </Card>
       ) : null}
 
-      {home?.harvest.ready || harvestShown ? (
+      {home ? (
         <motion.div variants={rise}>
-          <HarvestCard
-            onUser={(next) => {
-              setHarvestShown(true);
-              applyUser(next);
-            }}
-          />
+          <HarvestCard collected={!home.harvest.ready} onUser={applyUser} />
         </motion.div>
       ) : null}
 
