@@ -314,7 +314,7 @@ function QuestsCard({ quests }: { quests: QuestStatus[] }) {
               </span>
             ) : (
               <Chip tone="xp" variant={quest.claimed ? 'solid' : 'soft'}>
-                {quest.claimed ? (quest.gift ? 'Aberto' : 'Feito') : `+${quest.xp} XP`}
+                {quest.claimed ? (quest.gift ? 'Coletado' : 'Feito') : `+${quest.xp} XP`}
               </Chip>
             )}
           </div>
