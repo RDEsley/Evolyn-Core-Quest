@@ -10,6 +10,7 @@ import { useAuth } from '@/hooks/useAuth';
 export interface EmailStatus {
   verified: boolean;
   required: boolean;
+  available: boolean;
 }
 
 interface Store {
@@ -186,7 +187,9 @@ export function EmailVerificationNotice({ email, userId }: { email: string; user
           <p>Ele protege sua conta e permite recuperar o acesso se você esquecer a senha.</p>
         </div>
       </div>
-      {open ? (
+      {!status.available ? (
+        <p className="email-verify__text">A confirmação por código ainda não está disponível. Assim que liberarmos, você confirma por aqui.</p>
+      ) : open ? (
         <EmailVerificationPanel email={email} />
       ) : (
         <Button size="sm" tone="brand" onClick={() => setOpen(true)}>

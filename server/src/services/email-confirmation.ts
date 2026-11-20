@@ -4,6 +4,13 @@ import { getSupabase } from '../db.js';
 export interface EmailStatus {
   verified: boolean;
   required: boolean;
+  /** false enquanto o envio de código não está configurado (template + SMTP no Supabase). */
+  available: boolean;
+}
+
+/** Só liga com EMAIL_VERIFICATION_ENABLED=true, depois de configurar o template e o SMTP no Supabase. */
+export function emailVerificationEnabled(): boolean {
+  return process.env.EMAIL_VERIFICATION_ENABLED === 'true';
 }
 
 function authClient() {
@@ -20,11 +27,13 @@ export async function getEmailStatus(userId: string): Promise<EmailStatus> {
     .eq('user_id', userId)
     .maybeSingle();
   if (error) throw error;
-  return { verified: Boolean(data?.verified_at), required: data?.required === true };
+  const available = emailVerificationEnabled();
+  return { verified: Boolean(data?.verified_at), required: available && data?.required === true, available };
 }
 
 /** Marca a conta recém-criada como "precisa verificar". Falha aqui não pode impedir o cadastro. */
 export async function markEmailVerificationRequired(userId: string): Promise<void> {
+  if (!emailVerificationEnabled()) return;
   const { error } = await getSupabase()
     .from('email_verification_status')
     .upsert({ user_id: userId, required: true, updated_at: new Date().toISOString() });
