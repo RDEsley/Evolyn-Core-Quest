@@ -1,0 +1,135 @@
+/* Conquistas e botões: acabamento final. Vem depois de todo o CSS antigo (ver ordem em index.css). */
+
+/* ——— Medalhão: cor chapada e glifo escuro, sem a mancha do brilho antigo ——— */
+.game-achievement__icon {
+  border: 2px solid color-mix(in srgb, var(--ev-ink) 28%, transparent);
+  background: var(--ev-surface-3);
+  color: var(--ev-ink-2);
+  box-shadow: none;
+}
+.game-achievement__icon--lit {
+  border-color: var(--medal-dark, #b45309);
+  background: var(--medal-mid, #fbbf24);
+  color: #20140a;
+  box-shadow: 0 3px 0 var(--medal-dark, #b45309);
+}
+.game-achievement__icon--lit::after { content: none; }
+
+/* ——— Cartão ——— */
+.game-achievement {
+  --ach-tone: var(--ev-brand);
+  --ach-edge: var(--ev-brand-edge);
+  border: 2px solid var(--ev-line-strong);
+  border-radius: var(--ev-radius-lg);
+  background: var(--ev-surface-2);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--ev-bg-deep) 80%, black);
+  color: var(--ev-ink);
+}
+.game-achievement--facil { --ach-tone: var(--ev-brand); --ach-edge: var(--ev-brand-edge); }
+.game-achievement--media { --ach-tone: var(--ev-rotina); --ach-edge: var(--ev-rotina-edge); }
+.game-achievement--dificil { --ach-tone: var(--ev-lilas); --ach-edge: var(--ev-lilas-edge); }
+.game-achievement--lendaria { --ach-tone: var(--ev-dourada); --ach-edge: var(--ev-dourada-edge); }
+
+.game-achievement--unlocked {
+  border-color: var(--ach-edge);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--ach-tone) 46%, var(--ev-surface-2)), color-mix(in srgb, var(--ach-tone) 24%, var(--ev-surface-2)));
+  box-shadow: 0 4px 0 var(--ach-edge);
+}
+.game-achievement--locked {
+  opacity: 1;
+  border-style: dashed;
+  background: var(--ev-surface-2);
+}
+.game-achievement--locked .game-achievement__title,
+.game-achievement--locked .game-achievement__desc { color: var(--ev-ink-2); }
+.game-achievement__ambient { display: none; }
+
+.game-achievement__title { color: var(--ev-ink); font-family: var(--ev-font-display); font-weight: 800; }
+.game-achievement__desc { color: var(--ev-ink); opacity: 0.88; }
+.game-achievement__rarity {
+  padding: 0.1rem 0.5rem;
+  border-radius: var(--ev-radius-pill);
+  background: color-mix(in srgb, var(--ach-tone) 70%, var(--ev-bg-deep));
+  color: #1a1030;
+  font-weight: 800;
+}
+.game-achievement--locked .game-achievement__rarity { background: var(--ev-surface-3); color: var(--ev-ink-2); }
+.game-achievement__community { color: var(--ev-ink-2); }
+.game-achievement--unlocked .game-achievement__community { color: var(--ev-ink); }
+
+/* Selinho de estado no canto do medalhão */
+.game-achievement__medal-state {
+  background: var(--ev-ink);
+  color: var(--ev-bg-deep);
+  border: 2px solid var(--ev-surface-2);
+}
+
+/* Ícone da direita: ficha sólida, com contraste de leitura */
+.game-achievement__status {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  border: 2px solid var(--ach-edge);
+  background: var(--ach-tone);
+  color: #1a1030;
+  opacity: 1;
+}
+.game-achievement--locked .game-achievement__status {
+  border-color: var(--ev-line-strong);
+  background: var(--ev-surface-3);
+  color: var(--ev-ink-2);
+}
+
+/* Na tela de perfil o tema anterior pintava tudo de dourado: volta a usar a cor da raridade. */
+.profile1 .game-achievement--unlocked {
+  border-color: var(--ach-edge);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--ach-tone) 46%, var(--ev-surface-2)), color-mix(in srgb, var(--ach-tone) 24%, var(--ev-surface-2)));
+}
+.profile1 .game-achievement--locked { opacity: 1; }
+.profile1 .game-achievement__rarity { color: #1a1030; }
+.profile1 .game-achievement--locked .game-achievement__rarity { color: var(--ev-ink-2); }
+.profile1 .game-achievement__community,
+.profile1 .game-achievement__status { color: inherit; }
+.profile1 .game-achievement__status { color: #1a1030; }
+.profile1 .game-achievement--locked .game-achievement__status { color: var(--ev-ink-2); }
+
+/* ——— Botões: relevo claro, "Cancelar" legível e nada com cara de desativado ——— */
+.ev-btn--soft {
+  border: 2px solid var(--ev-line-strong);
+  background: var(--ev-surface-3);
+  color: var(--ev-ink);
+}
+.ev-btn--ghost {
+  border: 2px solid color-mix(in srgb, var(--ev-ink) 40%, transparent);
+  color: var(--ev-ink);
+}
+.ev-btn--ghost:hover:not(:disabled) { background: color-mix(in srgb, var(--ev-ink) 8%, transparent); }
+
+:is(.ev, .app-surface) :is(.game-btn--secondary, .game-btn--outline) {
+  border: 2px solid var(--ev-line-strong);
+  background: var(--ev-surface-3);
+  color: var(--ev-ink);
+  font-family: var(--ev-font-display);
+  font-weight: 700;
+}
+:is(.ev, .app-surface) .game-btn--ghost {
+  border: 2px solid color-mix(in srgb, var(--ev-ink) 40%, transparent);
+  color: var(--ev-ink);
+}
+:is(.ev, .app-surface) .game-btn:disabled,
+.ev-btn:disabled {
+  opacity: 0.45;
+  filter: saturate(0.6);
+}
+:is(.ev, .app-surface) .game-btn:not(:disabled) { opacity: 1; }
+
+/* Janela de confirmação: Cancelar e Confirmar lado a lado, do mesmo tamanho. */
+.confirmation-dialog__actions { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+.confirmation-dialog__actions .game-btn { width: 100%; min-height: 3rem; }
+.confirmation-dialog__confirm--destructive {
+  background: var(--ev-perigo) !important;
+  box-shadow: 0 4px 0 var(--ev-perigo-edge) !important;
+  color: var(--ev-perigo-ink) !important;
+}

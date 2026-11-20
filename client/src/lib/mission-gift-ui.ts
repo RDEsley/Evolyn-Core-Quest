@@ -1,10 +1,27 @@
 import type { DailyGiftRewardPayload } from '@shared/economy/daily-gift';
+import { getTodaySaoPaulo } from '@shared/utils/timezone';
 import type { MissionGiftTier } from '@shared/economy/mission-gift';
 
 /** Abre a tela do presente de missão (MissionGiftHost, montado no AppLayout). */
 export const MISSION_GIFT_OPEN_EVENT = 'evolyn:mission-gift-open';
 /** Disparado depois que um presente de missão foi aberto (o Início recarrega as missões). */
 export const QUESTS_CHANGED_EVENT = 'evolyn:quests-changed';
+
+/** Presente já coletado (o servidor confirmou), antes de o Início recarregar as missões. */
+export const MISSION_GIFT_COLLECTED_EVENT = 'evolyn:mission-gift-collected';
+
+const collectedToday = new Set<string>();
+const collectedKey = (questId: string) => `${getTodaySaoPaulo()}:${questId}`;
+
+/** Marca na hora, para o botão "Coletar" sumir sem esperar a lista de missões atualizar. */
+export function markMissionGiftCollected(questId: string): void {
+  collectedToday.add(collectedKey(questId));
+  window.dispatchEvent(new Event(MISSION_GIFT_COLLECTED_EVENT));
+}
+
+export function isMissionGiftCollected(questId: string): boolean {
+  return collectedToday.has(collectedKey(questId));
+}
 
 export interface MissionGiftRequest {
   tier: MissionGiftTier;
