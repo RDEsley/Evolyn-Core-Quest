@@ -1,3 +1,4 @@
+import { EmailVerificationNotice } from '@/components/auth/EmailVerification';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -362,6 +363,8 @@ export function SettingsPage() {
       <header className="settings1__head">
         <h1 className="ev-title-xl">Configurações</h1>
       </header>
+
+      {user?.email ? <EmailVerificationNotice email={user.email} userId={user.id} /> : null}
 
       <SettingsSection label="Conta">
         <SettingsRow

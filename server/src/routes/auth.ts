@@ -12,7 +12,7 @@ import {
 } from '../types/index.js';
 import { getTodaySaoPaulo } from '../utils/timezone.js';
 import { verifyEmailIsReal } from '../services/email-verification.js';
-import { confirmEmailCode, getEmailStatus, markEmailVerificationRequired, sendEmailCode } from '../services/email-confirmation.js';
+import { confirmEmailCode, emailVerificationEnabled, getEmailStatus, markEmailVerificationRequired, sendEmailCode } from '../services/email-confirmation.js';
 import { consumeAuthRateLimit, type AuthRateLimitRule } from '../services/auth-rate-limit.js';
 
 export const authRouter = Router();
@@ -182,6 +182,10 @@ authRouter.get('/email/status', requireAuth, async (req: AuthRequest, res) => {
 
 authRouter.post('/email/send-code', requireAuth, async (req: AuthRequest, res) => {
   try {
+    if (!emailVerificationEnabled()) {
+      res.status(503).json({ error: 'A confirmação de email ainda não está disponível. Avisaremos quando liberar.' });
+      return;
+    }
     if (!(await allowAuthAttempt(req, res, AUTH_RATE_LIMITS.emailSend, req.userId))) return;
     const user = await User.findById(req.userId!, { lean: true });
     if (!user) {
@@ -208,6 +212,10 @@ authRouter.post('/email/send-code', requireAuth, async (req: AuthRequest, res) =
 
 authRouter.post('/email/verify', requireAuth, async (req: AuthRequest, res) => {
   try {
+    if (!emailVerificationEnabled()) {
+      res.status(503).json({ error: 'A confirmação de email ainda não está disponível. Avisaremos quando liberar.' });
+      return;
+    }
     if (!(await allowAuthAttempt(req, res, AUTH_RATE_LIMITS.emailVerify, req.userId))) return;
     const code = String((req.body as { code?: unknown }).code ?? '').replace(/\s/g, '');
     if (!/^\d{6,8}$/.test(code)) {
