@@ -1,17 +1,21 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Bell, Clock, ListChecks, Plus, Trash2, X } from 'lucide-react';
+import { Bell, Clock, ListChecks, Minus, Plus, Trash2, X } from 'lucide-react';
 import { AppSurface } from '@/components/ui/AppSurface';
 import { Button } from '@/components/ui/Button';
 import { GameSwitch } from '@/components/ui/GameSwitch';
 import { useConfirmation } from '@/context/confirmation-dialog-context';
 import {
   DEFAULT_ROUTINE_REMINDER,
+  minutesToTime,
   normalizeRoutineBlock,
+  ROUTINE_DURATION_MAX,
+  ROUTINE_DURATION_MIN,
   ROUTINE_ICONS,
   ROUTINE_STEPS_MAX,
   ROUTINE_TITLE_MAX,
   ROUTINE_TONES,
   suggestForTitle,
+  timeToMinutes,
   type RoutineBlock,
   type RoutineTone,
 } from '@shared/routine';
@@ -73,16 +77,12 @@ export function BlockEditor({ block, isNew, onClose, onSave, onDelete }: Props) 
   const [touchedLook, setTouchedLook] = useState(!isNew);
   const [error, setError] = useState('');
   const [mode, setMode] = useState<'weekly' | 'once'>(block?.once_date ? 'once' : 'weekly');
-  const [customDuration, setCustomDuration] = useState(false);
-  const [durationText, setDurationText] = useState('');
 
   useEffect(() => {
     setDraft(block);
     setTouchedLook(!isNew);
     setError('');
     setMode(block?.once_date ? 'once' : 'weekly');
-    setCustomDuration(Boolean(block && !DURATIONS.includes(block.duration_min)));
-    setDurationText(block ? String(block.duration_min) : '');
   }, [block, isNew]);
 
   const baseline = useMemo(() => JSON.stringify(block), [block]);
@@ -201,51 +201,57 @@ export function BlockEditor({ block, isNew, onClose, onSave, onDelete }: Props) 
               Qualquer hora
             </label>
           </div>
-          <div className="block-editor__chips" role="group" aria-label="Duração">
-            {DURATIONS.map((minutes) => (
-              <button
-                key={minutes}
-                type="button"
-                className={`ev-chip ev-chip--plain block-editor__chip${!customDuration && draft.duration_min === minutes ? ' is-active' : ''}`}
-                aria-pressed={!customDuration && draft.duration_min === minutes}
-                onClick={() => {
-                  setCustomDuration(false);
-                  patch({ duration_min: minutes });
-                }}
-              >
-                {formatDuration(minutes)}
-              </button>
-            ))}
-            <button
-              type="button"
-              className={`ev-chip ev-chip--plain block-editor__chip${customDuration ? ' is-active' : ''}`}
-              aria-pressed={customDuration}
-              onClick={() => {
-                setCustomDuration(true);
-                setDurationText(String(draft.duration_min));
-              }}
-            >
-              Outra
-            </button>
-          </div>
-          {customDuration ? (
+          {draft.start_time !== null ? (
             <label className="block-editor__field">
-              <span>Minutos</span>
+              <span>Termina</span>
               <input
-                type="number"
-                inputMode="numeric"
-                min={5}
-                max={720}
-                value={durationText}
+                type="time"
+                value={minutesToTime(timeToMinutes(draft.start_time) + draft.duration_min)}
                 onChange={(event) => {
-                  // Deixa apagar e digitar de novo; só grava quando vira um número válido.
-                  setDurationText(event.target.value);
-                  const minutes = Math.round(Number(event.target.value));
-                  if (minutes > 0) patch({ duration_min: minutes });
+                  if (!event.target.value || !draft.start_time) return;
+                  // Atravessar a meia-noite conta como o dia seguinte (ex.: 23:00 → 01:00 = 2 h).
+                  const span = (timeToMinutes(event.target.value) - timeToMinutes(draft.start_time) + 1440) % 1440;
+                  patch({ duration_min: Math.min(ROUTINE_DURATION_MAX, Math.max(ROUTINE_DURATION_MIN, span || ROUTINE_DURATION_MIN)) });
                 }}
               />
             </label>
           ) : null}
+          <div className="block-editor__duration" role="group" aria-label="Duração">
+            <button
+              type="button"
+              className="block-editor__step-btn"
+              aria-label="Diminuir 15 minutos"
+              disabled={draft.duration_min <= ROUTINE_DURATION_MIN}
+              onClick={() => patch({ duration_min: Math.max(ROUTINE_DURATION_MIN, draft.duration_min - 15) })}
+            >
+              <Minus size={18} aria-hidden />
+            </button>
+            <output className="block-editor__duration-value" aria-live="polite">
+              Dura <strong>{formatDuration(draft.duration_min)}</strong>
+            </output>
+            <button
+              type="button"
+              className="block-editor__step-btn"
+              aria-label="Aumentar 15 minutos"
+              disabled={draft.duration_min >= ROUTINE_DURATION_MAX}
+              onClick={() => patch({ duration_min: Math.min(ROUTINE_DURATION_MAX, draft.duration_min + 15) })}
+            >
+              <Plus size={18} aria-hidden />
+            </button>
+          </div>
+          <div className="block-editor__chips" role="group" aria-label="Durações comuns">
+            {DURATIONS.map((minutes) => (
+              <button
+                key={minutes}
+                type="button"
+                className={`ev-chip ev-chip--plain block-editor__chip${draft.duration_min === minutes ? ' is-active' : ''}`}
+                aria-pressed={draft.duration_min === minutes}
+                onClick={() => patch({ duration_min: minutes })}
+              >
+                {formatDuration(minutes)}
+              </button>
+            ))}
+          </div>
         </fieldset>
 
         <fieldset className="block-editor__group">

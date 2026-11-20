@@ -29,6 +29,9 @@
 .routine-weekstrip__day small { font-size: 0.68rem; font-weight: 800; }
 .routine-weekstrip__day b { font-family: var(--ev-font-display); font-size: 0.76rem; color: var(--ev-ink); }
 .routine-weekstrip__day.is-today small { color: var(--ev-rotina-tint); }
+.routine-weekstrip__check { color: var(--ev-brand-edge, var(--ev-ink)); }
+.routine-weekstrip__miss { color: var(--ev-perigo); }
+.routine-weekstrip__day.is-missed small { color: var(--ev-perigo); }
 .routine-weekstrip__day.is-selected { border-color: var(--ev-rotina); background: var(--ev-surface-1); color: var(--ev-ink); }
 
 /* Agenda */
@@ -196,6 +199,11 @@
 :root[data-palette='lavanda'] .block-editor__field input { color-scheme: light; }
 .block-editor__check { display: flex; align-items: center; gap: 0.4rem; min-height: 2.75rem; color: var(--ev-ink-2); font-size: 0.86rem; font-weight: 700; }
 .block-editor__check input { width: 1.2rem; height: 1.2rem; accent-color: var(--ev-brand); }
+.block-editor__duration { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.35rem; border: 1px solid var(--ev-line-strong); border-radius: var(--ev-radius-md); background: var(--ev-surface-1); }
+.block-editor__duration-value { flex: 1; text-align: center; color: var(--ev-ink-2); font-size: 0.85rem; font-weight: 700; }
+.block-editor__duration-value strong { color: var(--ev-ink); font-family: var(--ev-font-display); font-size: 1.05rem; }
+.block-editor__step-btn { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border: 0; border-radius: var(--ev-radius-md); background: var(--ev-surface-2, var(--ev-line)); color: var(--ev-ink); cursor: pointer; }
+.block-editor__step-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 .block-editor__chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .block-editor__chip { min-height: 2.3rem; padding: 0 0.8rem; border: 1px solid transparent; font-size: 0.82rem; cursor: pointer; }
 .block-editor__chip.is-active { border-color: var(--tone); background: var(--tone); color: var(--tone-ink); }
@@ -231,3 +239,13 @@
 .focus-mode__time { font-size: 3.2rem; line-height: 1; }
 .focus-mode__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.7rem; }
 .block-card__focus { display: inline-grid; place-items: center; width: 2.25rem; height: 2.25rem; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--tone) var(--ev-soft-mix), transparent); color: var(--tone-tint); cursor: pointer; }
+
+/* Sugestões ligando a Rotina aos planos de treino e alimentação */
+.routine-plan-tips { display: flex; flex-direction: column; gap: 0.5rem; }
+.routine-plan-tip { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.75rem; padding: 0.85rem 2.5rem 0.85rem 0.85rem; border: 1.5px solid color-mix(in srgb, var(--tone, var(--ev-line)) 55%, transparent); border-radius: var(--ev-radius-lg, 1.1rem); background: color-mix(in srgb, var(--tone, var(--ev-surface-2)) 12%, var(--ev-surface-1)); }
+.routine-plan-tip__icon { display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 0.75rem; background: color-mix(in srgb, var(--tone, var(--ev-line)) 30%, transparent); color: var(--tone-tint, var(--ev-ink)); }
+.routine-plan-tip__body { display: flex; flex-direction: column; align-items: flex-start; gap: 0.35rem; min-width: 0; }
+.routine-plan-tip__body strong { color: var(--ev-ink); font: 800 0.95rem/1.25 var(--ev-font-display); }
+.routine-plan-tip__body p { margin: 0; color: var(--ev-ink-2); font-size: 0.8rem; font-weight: 600; line-height: 1.4; }
+.routine-plan-tip__close { position: absolute; top: 0.4rem; right: 0.4rem; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border: 0; border-radius: 0.75rem; background: none; color: var(--ev-ink-3); cursor: pointer; }
+.routine-plan-tip__close:hover { background: var(--ev-line); color: var(--ev-ink); }
