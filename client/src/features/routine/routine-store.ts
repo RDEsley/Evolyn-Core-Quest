@@ -255,7 +255,9 @@ function onOutboxDone(event: Event) {
   if (sent) {
     const key = logKey(sent.block_id, sent.day_key);
     // Marcou e desmarcou rápido: a resposta do "feito" chega depois e não pode reverter o "desfeito".
-    if (latestLogOp.get(key) !== String(entry.meta?.opId ?? '')) {
+    const latest = latestLogOp.get(key);
+    // Sem registro (app reaberto com envio pendente) a resposta vale; só descarta a que ficou para trás.
+    if (latest !== undefined && latest !== String(entry.meta?.opId ?? '')) {
       if (outcome?.user) applyUserRef?.(outcome.user);
       return;
     }
