@@ -9,9 +9,6 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('@/hooks/useApp', () => ({ useApp: mocks.useApp }));
-vi.mock('@/hooks/useUnlockedExercises', () => ({
-  useUnlockedExercises: () => ({ isUnlocked: () => true, unlock: vi.fn(), unlockAll: vi.fn() }),
-}));
 vi.mock('@/hooks/useUserPreferences', () => ({
   useUserPreferences: () => ({
     fixedExerciseSlugs: [],
@@ -45,8 +42,6 @@ vi.mock('@/components/library/ExerciseCard', () => ({
     </article>
   ),
 }));
-vi.mock('@/lib/game-toast', () => ({ showGameToast: vi.fn() }));
-vi.mock('@/lib/sounds', () => ({ playUnlock: vi.fn() }));
 
 const exercise = (slug: string, name: string): IExerciseDocument => ({
   id: slug,

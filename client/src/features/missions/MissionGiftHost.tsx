@@ -16,6 +16,7 @@ import { emitLeafFlight } from '@/lib/leaf-flight';
 import {
   MISSION_GIFT_OPEN_EVENT,
   QUESTS_CHANGED_EVENT,
+  markMissionGiftCollected,
   missionGiftItems,
   type MissionGiftItem,
   type MissionGiftRequest,
@@ -142,6 +143,7 @@ export function MissionGiftHost() {
       const rewards = request.questId && !request.preview
         ? await claimMissionGift(request.questId).then((result) => {
             claimedUser.current = result.user;
+            markMissionGiftCollected(request.questId!);
             return result.rewards;
           })
         : (request.preview ?? []);

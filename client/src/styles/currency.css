@@ -16,55 +16,68 @@
 }
 
 .currency-icon__leaf {
-  stroke-width: 1.35;
+  stroke-width: 1.8;
   stroke-linejoin: round;
 }
 
-.currency-icon--leaf .currency-icon__leaf {
-  stroke: color-mix(in srgb, #036b52 20%, white);
-}
+.currency-icon--leaf .currency-icon__leaf { stroke: #0b5d2e; }
+.currency-icon--golden .currency-icon__leaf { stroke: #8a4705; }
 
-.currency-icon--golden .currency-icon__leaf {
-  stroke: color-mix(in srgb, #8d4707 20%, white);
+.currency-icon__stem {
+  fill: none;
+  stroke-width: 2.4;
+  stroke-linecap: round;
 }
+.currency-icon--leaf .currency-icon__stem { stroke: #0b5d2e; }
+.currency-icon--golden .currency-icon__stem { stroke: #8a4705; }
+
+/* Sombra do lado de baixo dá volume ao miolo da folha. */
+.currency-icon__shade { stroke: none; }
+.currency-icon--leaf .currency-icon__shade { fill: #0b5d2e; opacity: 0.22; }
+.currency-icon--golden .currency-icon__shade { fill: #8a4705; opacity: 0.26; }
 
 .currency-icon__highlight {
-  fill: color-mix(in srgb, var(--ev-surface-1) 24%, transparent);
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  opacity: 0.7;
 }
 
 .currency-icon__vein {
   fill: none;
-  stroke: rgba(255, 255, 255, 0.9);
-  stroke-width: 1.35;
+  stroke-width: 1.5;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+.currency-icon--leaf .currency-icon__vein { stroke: #eaffec; }
+.currency-icon--golden .currency-icon__vein { stroke: #fff4c4; }
+.currency-icon__vein--side { stroke-width: 1.15; opacity: 0.85; }
 
-.currency-icon__facet {
-  fill: color-mix(in srgb, var(--ev-surface-1) 20%, transparent);
-  stroke: color-mix(in srgb, rgba(146, 64, 14, 0.18) 45%, white);
-  stroke-width: 0.45;
+.currency-icon__ring {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1.2;
+  stroke-linecap: round;
+  opacity: 0.55;
 }
 
 .currency-icon__sparkle {
-  fill: none;
-  stroke: #fff7c2;
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  filter: drop-shadow(0 0 1.5px rgba(251, 191, 36, 0.9));
+  fill: #fffbe0;
+  stroke: #e0900c;
+  stroke-width: 0.8;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 1.5px rgba(255, 196, 40, 0.95));
 }
+.currency-icon__sparkle--small { opacity: 0.9; }
+.currency-icon--animated .currency-icon__sparkle { animation: currency-sparkle 2.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.currency-icon--animated .currency-icon__sparkle--small { animation-delay: -1.1s; }
+@keyframes currency-sparkle { 0%, 100% { transform: scale(0.8); opacity: 0.7; } 50% { transform: scale(1.15); opacity: 1; } }
 
-.currency-icon__dew {
-  fill: color-mix(in srgb, color-mix(in srgb, rgba(236, 253, 245, 0.88) 12%, var(--ev-surface-1)) 88%, transparent);
-}
+.currency-icon__dew { fill: #fff; opacity: 0.85; }
 
-.currency-icon--leaf {
-  filter: drop-shadow(0 2px 2px rgba(4, 120, 87, 0.24));
-}
-
-.currency-icon--golden {
-  filter: drop-shadow(0 2px 2px rgba(180, 83, 9, 0.3));
-}
+.currency-icon--leaf { filter: drop-shadow(0 2px 1.5px rgba(11, 93, 46, 0.35)); }
+.currency-icon--golden { filter: drop-shadow(0 2px 2px rgba(138, 71, 5, 0.4)); }
 
 .currency-icon--animated {
   animation: currency-icon-float 3.2s ease-in-out infinite;

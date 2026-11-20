@@ -44,6 +44,7 @@
 @import './styles/broto.css';
 @import './styles/ev-shell.css';
 @import './styles/ev-bridge.css';
+@import './styles/ev-achievements.css';
 
 .page-loader {
   box-sizing: border-box;

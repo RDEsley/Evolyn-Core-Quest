@@ -18,7 +18,16 @@ export type BrotoMood =
   | 'shy'
   | 'proud'
   | 'dizzy';
-export type PetAccessory = 'dumbbell' | 'none';
+export type PetAccessory = 'dumbbell' | 'agenda' | 'cutlery' | 'none';
+
+/** Cena em que o pet aparece: define o que ele segura, como se move e os efeitos dos pets raros. */
+export type PetScene = 'routine' | 'training' | 'nutrition';
+
+export const SCENE_ACCESSORY: Record<PetScene, PetAccessory> = {
+  routine: 'agenda',
+  training: 'dumbbell',
+  nutrition: 'cutlery',
+};
 
 /** Expressões de cada pet além de piscar: tocam sozinhas, uma por vez, quando o pet está feliz. */
 export const PET_IDLE_EXPRESSIONS: Record<PetId, BrotoMood[]> = {

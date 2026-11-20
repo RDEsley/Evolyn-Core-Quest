@@ -25,6 +25,7 @@ import { showGameToast } from '@/lib/game-toast';
 import { getErrorMessage } from '@/lib/api-errors';
 import { updateMe } from '@/lib/api/users';
 import { upsertNutritionProfile } from '@/lib/api/nutrition';
+import { describeSync, syncNutritionToRoutine } from '@/features/routine/plan-sync';
 import {
   DIET_STYLES,
   MEAL_TYPE_LABELS,
@@ -45,16 +46,20 @@ import {
   NUTRITION_CORE_MEALS,
 } from './nutrition-utils';
 
-type NumberedStep = 0 | 1 | 2 | 3 | 4 | 5;
+/**
+ * Ordem: objetivo → dados → preferências → "já tem plano?" → horários → resumo.
+ * Quem importa o PDF do nutricionista pula os horários: o plano importado já traz as refeições.
+ */
+type StepId = 'goal' | 'body' | 'prefs' | 'plan' | 'meals' | 'review';
 
-const STEP_TITLES = [
-  'Qual é o seu ritmo?',
-  'Seus dados',
-  'Preferências',
-  'Rotina de refeições',
-  'Você já tem um plano?',
-  'Seu plano',
-];
+const STEP_TITLES: Record<StepId, string> = {
+  goal: 'Qual é o seu ritmo?',
+  body: 'Seus dados',
+  prefs: 'Preferências',
+  plan: 'Você já tem um plano?',
+  meals: 'Rotina de refeições',
+  review: 'Seu plano',
+};
 
 const DIET_LABELS: Record<DietStyle, string> = {
   omnivore: 'Onívoro',
@@ -75,6 +80,14 @@ const ALLERGY_PRESETS = [
 
 const OTHER_ALLERGY = 'Outro';
 
+const WEIGHT_CADENCE_LABELS: Record<NutritionWeightReminder['cadence'], string> = {
+  off: 'Desligado',
+  daily: 'Diário',
+  weekly: 'Semanal',
+  monthly: 'Mensal',
+  custom: 'Personalizado',
+};
+
 interface BodyDraft {
   idade: string;
   altura_cm: string;
@@ -91,6 +104,7 @@ interface WizardDraft {
   meals: NutritionMealReminder[];
   weight_reminder: NutritionWeightReminder;
   import_pdf: boolean | null;
+  add_to_routine: boolean;
 }
 
 type CoreMealType = (typeof NUTRITION_CORE_MEALS)[number];
@@ -116,6 +130,7 @@ function emptyDraft(userBody: BodyDraft): WizardDraft {
     meals: defaultMealReminders(),
     weight_reminder: normalizeWeightReminder(null),
     import_pdf: null,
+    add_to_routine: true,
   };
 }
 
@@ -154,6 +169,7 @@ function draftFromProfile(profile: NutritionProfile | null, userBody: BodyDraft)
     meals: defaultMealReminders(prefs.meal_reminders),
     weight_reminder: normalizeWeightReminder(prefs.weight_reminder),
     import_pdf: null,
+    add_to_routine: true,
   };
 }
 
@@ -175,18 +191,24 @@ function needsBiometrics(goal: NutritionGoal | null): boolean {
   return goal != null && goal !== 'track';
 }
 
-function missingBodyFields(body: BodyDraft): string[] {
-  const missing: string[] = [];
-  const fields: BodyField[] = ['peso_kg', 'altura_cm', 'idade'];
+/** Campos do corpo com problema, já com a mensagem certa (vazio x fora do limite). */
+function bodyIssues(body: BodyDraft): Partial<Record<BodyField | 'sexo', string>> {
+  const issues: Partial<Record<BodyField | 'sexo', string>> = {};
+  const fields: BodyField[] = ['idade', 'altura_cm', 'peso_kg'];
   for (const field of fields) {
     const meta = BODY_META[field];
-    const value = body[field].trim() ? parseBodyNumber(body[field], Number.NaN) : Number.NaN;
+    const raw = body[field].trim();
+    if (!raw) {
+      issues[field] = `Informe ${meta.label.toLocaleLowerCase('pt-BR')}.`;
+      continue;
+    }
+    const value = parseBodyNumber(raw, Number.NaN);
     if (!Number.isFinite(value) || value < meta.min || value > meta.max) {
-      missing.push(meta.label.toLocaleLowerCase('pt-BR'));
+      issues[field] = `${meta.label} deve ficar entre ${meta.min} e ${meta.max} ${meta.unit}.`;
     }
   }
-  if (!body.sexo) missing.push('sexo');
-  return missing;
+  if (!body.sexo) issues.sexo = 'Escolha o sexo biológico.';
+  return issues;
 }
 
 function parseBodyNumber(value: string, fallback: number): number {
@@ -206,10 +228,12 @@ function BodyStepper({
   field,
   value,
   onChange,
+  invalid = false,
 }: {
   field: BodyField;
   value: string;
   onChange: (next: string) => void;
+  invalid?: boolean;
 }) {
   const meta = BODY_META[field];
   const [editing, setEditing] = useState(false);
@@ -255,7 +279,7 @@ function BodyStepper({
   }, [editing]);
 
   return (
-    <div className="nutrition-stepper">
+    <div className={`nutrition-stepper${invalid ? ' is-invalid' : ''}`}>
       <span className="nutrition-stepper__label">{meta.label}</span>
       <div className="nutrition-stepper__controls">
         <button
@@ -337,7 +361,7 @@ export function NutritionSetupWizard({
   const { ensureCanEnableReminder } = useEnsureReminderPermission();
   const reduceMotion = useReducedMotion();
   const [phase, setPhase] = useState<'intro' | 'steps'>(mode === 'first' ? 'intro' : 'steps');
-  const [step, setStep] = useState<NumberedStep>(0);
+  const [step, setStep] = useState(0);
   const [draft, setDraft] = useState<WizardDraft>(() =>
     mode === 'edit'
       ? draftFromProfile(profile, bodyFromUser(user))
@@ -345,6 +369,13 @@ export function NutritionSetupWizard({
   );
   const [hint, setHint] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [showIssues, setShowIssues] = useState(false);
+  const steps = useMemo<StepId[]>(
+    () => ['goal', 'body', 'prefs', 'plan', ...(draft.import_pdf ? [] : (['meals'] as const)), 'review'],
+    [draft.import_pdf],
+  );
+  const current: StepId = steps[Math.min(step, steps.length - 1)]!;
+  const lastStep = step >= steps.length - 1;
 
   const showIntro = open && phase === 'intro';
   const cooking = useLottieAsset('/assets/cooking.json', showIntro);
@@ -363,6 +394,7 @@ export function NutritionSetupWizard({
       setStep(0);
     }
     setHint(null);
+    setShowIssues(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, mode]);
 
@@ -395,35 +427,40 @@ export function NutritionSetupWizard({
     return estimated;
   }, [draft.goal, draft.body]);
 
-  const validate = (current: NumberedStep): string | null => {
-    if (current === 0 && !draft.goal) return 'Escolha um objetivo para continuar.';
-    if (current === 1 && needsBiometrics(draft.goal)) {
-      const missing = missingBodyFields(draft.body);
-      if (missing.length > 0) {
-        return `Confira ${missing.join(', ')} dentro dos limites e informe o sexo para estimar a referência.`;
-      }
+  const validate = (id: StepId): string | null => {
+    if (id === 'goal' && !draft.goal) return 'Escolha um objetivo para continuar.';
+    if (id === 'body' && needsBiometrics(draft.goal)) {
+      const issues = Object.values(bodyIssues(draft.body));
+      if (issues.length > 0) return issues[0]!;
     }
-    if (current === 3) {
+    if (id === 'meals') {
       const enabled = draft.meals.filter((meal) => meal.enabled);
       if (enabled.length === 0) return 'Ative ao menos uma refeição.';
       if (enabled.some((meal) => !/^\d{1,2}:\d{2}$/.test(meal.time))) {
         return 'Confira os horários das refeições.';
       }
     }
-    if (current === 4 && draft.import_pdf == null) {
+    if (id === 'plan' && draft.import_pdf == null) {
       return 'Escolha se já possui um plano em PDF.';
     }
     return null;
   };
 
+  const showHint = (message: string) => {
+    setHint(message);
+    // O aviso fica no fim do conteúdo: leva a tela até ele para não parecer que o botão não responde.
+    window.setTimeout(() => document.querySelector('.nutrition-wizard-hint')?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 30);
+  };
+
   const goForward = () => {
-    const message = validate(step);
+    const message = validate(current);
     if (message) {
-      setHint(message);
+      if (current === 'body') setShowIssues(true);
+      showHint(message);
       return;
     }
     setHint(null);
-    setStep((current) => Math.min(5, current + 1) as NumberedStep);
+    setStep((value) => Math.min(steps.length - 1, value + 1));
   };
 
   const goBack = () => {
@@ -432,20 +469,21 @@ export function NutritionSetupWizard({
       setPhase('intro');
       return;
     }
-    setStep((current) => Math.max(0, current - 1) as NumberedStep);
+    setStep((value) => Math.max(0, value - 1));
   };
 
   const save = async () => {
-    const message = validate(3) ?? (draft.goal ? null : 'Escolha um objetivo.');
+    const message =
+      validate('body') ?? (draft.import_pdf ? null : validate('meals')) ?? (draft.goal ? null : 'Escolha um objetivo.');
     if (message) {
-      setHint(message);
+      showHint(message);
       return;
     }
     if (
       draft.weight_reminder.cadence !== 'off' &&
       !(await ensureCanEnableReminder())
     ) {
-      setHint('Ative as notificações ou deixe o lembrete de pesagem desligado.');
+      showHint('Ative as notificações ou deixe o lembrete de pesagem desligado.');
       return;
     }
     setSaving(true);
@@ -515,11 +553,19 @@ export function NutritionSetupWizard({
       };
 
       const saved = await upsertNutritionProfile(body);
+      let routineNote: string | null = null;
+      if (draft.add_to_routine && !draft.import_pdf && user?.id) {
+        try {
+          routineNote = describeSync(await syncNutritionToRoutine(user.id, draft.meals));
+        } catch {
+          routineNote = 'Não foi possível atualizar a Rotina agora.';
+        }
+      }
       onCompleted(saved, { openImport: draft.import_pdf === true });
       void refreshUser().catch((error: unknown) => {
         console.error('[Nutrition] profile saved; user refresh failed', error);
       });
-      showGameToast('Plano alimentar pronto. Bora no seu ritmo.', { variant: 'success' });
+      showGameToast(routineNote ? `Plano alimentar pronto. ${routineNote}` : 'Plano alimentar pronto. Bora no seu ritmo.', { variant: 'success' });
     } catch (error) {
       showGameToast(getErrorMessage(error, 'Não foi possível salvar o plano.'), {
         variant: 'error',
@@ -560,6 +606,7 @@ export function NutritionSetupWizard({
     });
   };
 
+  const issues = needsBiometrics(draft.goal) ? bodyIssues(draft.body) : {};
   const enabledMeals = draft.meals.filter((meal) => meal.enabled);
   const availableMeals = NUTRITION_CORE_MEALS.filter(
     (mealType) => !draft.meals.find((meal) => meal.meal_type === mealType)?.enabled,
@@ -570,7 +617,7 @@ export function NutritionSetupWizard({
       ? [draft.allergies_other.trim()]
       : []),
   ];
-  const progressPct = ((step + 1) / STEP_TITLES.length) * 100;
+  const progressPct = ((step + 1) / steps.length) * 100;
 
   return (
     <Modal
@@ -619,9 +666,9 @@ export function NutritionSetupWizard({
           <header className="nutrition-wizard__header">
             <div>
               <small>
-                Plano alimentar · {step + 1} de {STEP_TITLES.length}
+                Plano alimentar · {step + 1} de {steps.length}
               </small>
-              <h2 id="nutrition-setup-title">{STEP_TITLES[step]}</h2>
+              <h2 id="nutrition-setup-title">{STEP_TITLES[current]}</h2>
             </div>
             <button type="button" className="game-icon-btn" onClick={onClose} aria-label="Fechar">
               <X size={18} />
@@ -632,9 +679,9 @@ export function NutritionSetupWizard({
             className="nutrition-wizard__progress"
             role="progressbar"
             aria-valuemin={1}
-            aria-valuemax={STEP_TITLES.length}
+            aria-valuemax={steps.length}
             aria-valuenow={step + 1}
-            aria-label={`Passo ${step + 1} de ${STEP_TITLES.length}`}
+            aria-label={`Passo ${step + 1} de ${steps.length}`}
           >
             <div className="nutrition-wizard__progress-track">
               <div
@@ -645,7 +692,7 @@ export function NutritionSetupWizard({
           </div>
 
           <div className="nutrition-wizard__content">
-            {step === 0 && (
+            {current === 'goal' && (
               <div className="nutrition-choice-grid">
                 {GOAL_OPTIONS.map((option) => (
                   <button
@@ -664,7 +711,7 @@ export function NutritionSetupWizard({
               </div>
             )}
 
-            {step === 1 && (
+            {current === 'body' && (
               <div className="nutrition-body-step">
                 {!needsBiometrics(draft.goal) ? (
                   <p className="nutrition-wizard-note">
@@ -678,6 +725,7 @@ export function NutritionSetupWizard({
                 <div className="nutrition-stepper-grid">
                   <BodyStepper
                     field="idade"
+                    invalid={showIssues && Boolean(issues.idade)}
                     value={draft.body.idade}
                     onChange={(idade) =>
                       setDraft((current) => ({
@@ -688,6 +736,7 @@ export function NutritionSetupWizard({
                   />
                   <BodyStepper
                     field="altura_cm"
+                    invalid={showIssues && Boolean(issues.altura_cm)}
                     value={draft.body.altura_cm}
                     onChange={(altura_cm) =>
                       setDraft((current) => ({
@@ -698,6 +747,7 @@ export function NutritionSetupWizard({
                   />
                   <BodyStepper
                     field="peso_kg"
+                    invalid={showIssues && Boolean(issues.peso_kg)}
                     value={draft.body.peso_kg}
                     onChange={(peso_kg) =>
                       setDraft((current) => ({
@@ -717,7 +767,7 @@ export function NutritionSetupWizard({
                     <button
                       key={id}
                       type="button"
-                      className={draft.body.sexo === id ? 'is-on' : undefined}
+                      className={`${draft.body.sexo === id ? 'is-on' : ''}${showIssues && issues.sexo ? ' is-invalid' : ''}`.trim() || undefined}
                       onClick={() =>
                         setDraft((current) => ({
                           ...current,
@@ -732,7 +782,7 @@ export function NutritionSetupWizard({
               </div>
             )}
 
-            {step === 2 && (
+            {current === 'prefs' && (
               <div className="nutrition-prefs-step">
                 <div>
                   <p className="nutrition-field-label">Estilo alimentar</p>
@@ -807,7 +857,7 @@ export function NutritionSetupWizard({
               </div>
             )}
 
-            {step === 3 && (
+            {current === 'meals' && (
               <div className="nutrition-meal-routine">
                 <p className="nutrition-wizard-note">
                   Monte as refeições do dia. Adicione ou remova conforme seu ritmo.
@@ -907,7 +957,7 @@ export function NutritionSetupWizard({
               </div>
             )}
 
-            {step === 4 && (
+            {current === 'plan' && (
               <div className="nutrition-choice-grid">
                 <p className="nutrition-wizard-note" style={{ gridColumn: '1 / -1' }}>
                   Você já possui um plano alimentar do nutricionista?
@@ -945,85 +995,97 @@ export function NutritionSetupWizard({
               </div>
             )}
 
-            {step === 5 && (
-              <div className="nutrition-review">
-                <div className="nutrition-review__hero">
+            {current === 'review' && (
+              <div className="nsum">
+                <section className="nsum__hero" aria-label="Objetivo e metas">
                   <small>Objetivo</small>
-                  <strong>
-                    {GOAL_OPTIONS.find((item) => item.id === draft.goal)?.title ?? '—'}
-                  </strong>
-                  <span>
-                    {draft.goal === 'track'
-                      ? 'Sem meta calórica'
-                      : preview.calorie_target != null
-                        ? `~${preview.calorie_target} kcal · ${preview.protein_target_g} P · ${preview.carbs_target_g} C · ${preview.fat_target_g} G`
-                        : 'Estimativa pendente'}
-                  </span>
-                </div>
+                  <strong>{GOAL_OPTIONS.find((item) => item.id === draft.goal)?.title ?? '—'}</strong>
+                  {draft.goal === 'track' ? (
+                    <p>Sem meta calórica: você só registra e acompanha.</p>
+                  ) : preview.calorie_target != null ? (
+                    <>
+                      <p className="nsum__kcal">
+                        <b>~{preview.calorie_target}</b> kcal por dia
+                      </p>
+                      <ul className="nsum__macros" aria-label="Macros do dia">
+                        <li><b>{preview.protein_target_g}</b> g<span>Proteína</span></li>
+                        <li><b>{preview.carbs_target_g}</b> g<span>Carbo</span></li>
+                        <li><b>{preview.fat_target_g}</b> g<span>Gordura</span></li>
+                      </ul>
+                    </>
+                  ) : (
+                    <p>Estimativa pendente.</p>
+                  )}
+                </section>
 
-                <div className="nutrition-review__grid">
-                  <div className="nutrition-review__tile">
-                    <Leaf size={16} aria-hidden />
+                <ul className="nsum__list">
+                  <li>
+                    <Leaf size={18} aria-hidden />
                     <div>
                       <small>Estilo</small>
                       <strong>{DIET_LABELS[draft.diet_style]}</strong>
                     </div>
-                  </div>
-                  <div className="nutrition-review__tile">
-                    <Clock3 size={16} aria-hidden />
+                  </li>
+                  <li>
+                    <Clock3 size={18} aria-hidden />
                     <div>
-                      <small>Rotina</small>
+                      <small>Rotina de refeições</small>
                       <strong>
-                        {enabledMeals.length}{' '}
-                        {enabledMeals.length === 1 ? 'refeição' : 'refeições'}
-                      </strong>
-                      {enabledMeals.length > 0 && (
-                        <span>
-                          {enabledMeals[0]!.time}
-                          {enabledMeals.length > 1
-                            ? ` → ${enabledMeals[enabledMeals.length - 1]!.time}`
-                            : ''}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                  <div className="nutrition-review__tile">
-                    <FileText size={16} aria-hidden />
-                    <div>
-                      <small>Plano PDF</small>
-                      <strong>
-                        {draft.import_pdf ? 'Importar após salvar' : 'Recomendações Evolyn'}
+                        {draft.import_pdf
+                          ? 'Vem do PDF importado'
+                          : `${enabledMeals.length} ${enabledMeals.length === 1 ? 'refeição' : 'refeições'}${
+                              enabledMeals.length > 0
+                                ? ` · ${enabledMeals[0]!.time}${enabledMeals.length > 1 ? ` a ${enabledMeals[enabledMeals.length - 1]!.time}` : ''}`
+                                : ''
+                            }`}
                       </strong>
                     </div>
-                  </div>
-                  <div className="nutrition-review__tile">
-                    <Scale size={16} aria-hidden />
+                  </li>
+                  <li>
+                    <FileText size={18} aria-hidden />
                     <div>
-                      <small>Pesagem</small>
-                      <strong>
-                        {draft.weight_reminder.cadence === 'off'
-                          ? 'Sem lembrete'
-                          : `${draft.weight_reminder.cadence === 'daily' ? 'Diário' : draft.weight_reminder.cadence === 'weekly' ? 'Semanal' : draft.weight_reminder.cadence === 'monthly' ? 'Mensal' : 'Personalizado'} · ${draft.weight_reminder.time}`}
-                      </strong>
+                      <small>Plano do nutricionista</small>
+                      <strong>{draft.import_pdf ? 'Importar PDF depois de salvar' : 'Recomendações do Evolyn'}</strong>
                     </div>
-                  </div>
-                </div>
-
-                {allergyChips.length > 0 && (
-                  <div className="nutrition-review__tile nutrition-review__tile--prefs">
-                    <AlertTriangle size={16} aria-hidden />
-                    <div>
-                      <small>Alergias</small>
-                      <div className="nutrition-chip-row nutrition-chip-row--static">
-                        {allergyChips.map((chip) => (
-                          <span key={chip} className="is-on">
-                            {chip}
-                          </span>
-                        ))}
+                  </li>
+                  {!draft.import_pdf ? (
+                    <li>
+                      <Scale size={18} aria-hidden />
+                      <div>
+                        <small>Pesagem</small>
+                        <strong>
+                          {draft.weight_reminder.cadence === 'off'
+                            ? 'Sem lembrete'
+                            : `${WEIGHT_CADENCE_LABELS[draft.weight_reminder.cadence]} · ${draft.weight_reminder.time}`}
+                        </strong>
                       </div>
-                    </div>
-                  </div>
-                )}
+                    </li>
+                  ) : null}
+                  {allergyChips.length > 0 ? (
+                    <li>
+                      <AlertTriangle size={18} aria-hidden />
+                      <div>
+                        <small>Alergias</small>
+                        <strong>{allergyChips.join(', ')}</strong>
+                      </div>
+                    </li>
+                  ) : null}
+                </ul>
+
+                {!draft.import_pdf ? (
+                  <label className="nsum__routine">
+                    <input
+                      type="checkbox"
+                      checked={draft.add_to_routine}
+                      onChange={(event) => setDraft((value) => ({ ...value, add_to_routine: event.target.checked }))}
+                    />
+                    <span>
+                      <strong>Adicionar à Rotina</strong>
+                      <small>As refeições entram como blocos com aviso. Se você já tem “Almoço” ou “Jantar” lá, o Evolyn aproveita e não duplica.</small>
+                    </span>
+                  </label>
+                ) : null}
+
                 <p className="nutrition-wizard-disclaimer">
                   Referência de bem-estar — não substitui orientação profissional.
                 </p>
@@ -1047,7 +1109,7 @@ export function NutritionSetupWizard({
                 <span>Voltar</span>
               </GameButton>
             )}
-            {step < 5 ? (
+            {!lastStep ? (
               <GameButton className="nutrition-wizard__next" onClick={goForward}>
                 <span>Continuar</span>
                 <ChevronRight size={16} aria-hidden />

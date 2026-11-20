@@ -64,6 +64,7 @@ import {
 import { Modal } from '@/components/ui/Modal';
 import { GameButton } from '@/components/ui/GameButton';
 import { showGameToast } from '@/lib/game-toast';
+import { describeSync, syncTrainingToRoutine } from '@/features/routine/plan-sync';
 import { LottieView } from '@/components/ui/LottieView';
 import { Broto } from '@/components/ui/Broto';
 import { useLottieAsset } from '@/hooks/useLottieAsset';
@@ -141,14 +142,6 @@ const TITLES = [
 ];
 const TOTAL_STEPS = 4;
 const REST_OPTIONS = [20, 30, 45, 60] as const;
-const STEP_LEAVES = Array.from({ length: 18 }, (_, index) => ({
-  id: index,
-  left: 3 + ((index * 29) % 94),
-  delay: (index % 6) * 0.11,
-  duration: 2.45 + (index % 5) * 0.2,
-  drift: (index % 2 === 0 ? 1 : -1) * (22 + (index % 4) * 9),
-  scale: 0.72 + (index % 4) * 0.12,
-}));
 
 function emptyDraft(): WizardDraft {
   return {
@@ -248,8 +241,8 @@ export function AbTrainingProfileWizard({
   );
   const [shakeNonce, setShakeNonce] = useState(0);
   const [hint, setHint] = useState<string | null>(null);
-  const [leafBurst, setLeafBurst] = useState(0);
   const [fieldTip, setFieldTip] = useState<FieldTipKey | null>(null);
+  const [addToRoutine, setAddToRoutine] = useState(true);
   const lastSliderValue = useRef<Partial<Record<FieldTipKey, number>>>({});
   const maxHapticOnce = useRef<Partial<Record<FieldTipKey, boolean>>>({});
   const lastHapticAt = useRef(0);
@@ -283,7 +276,6 @@ export function AbTrainingProfileWizard({
       setStep(0);
     }
     setHint(null);
-    setLeafBurst(0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, entryScreen]);
 
@@ -333,7 +325,6 @@ export function AbTrainingProfileWizard({
       void errorHaptic();
       return;
     }
-    if (!reduceMotion) setLeafBurst((value) => value + 1);
     setHint(null);
     setStep((current) => (current + 1) as NumberedStep);
   };
@@ -345,7 +336,22 @@ export function AbTrainingProfileWizard({
       const updated = await updateAbTrainingProfileV2(profile);
       applyUser(updated);
       await successHaptic();
-      showGameToast('Plano de core atualizado.', { variant: 'success' });
+      let routineNote = '';
+      if (addToRoutine && user?.id) {
+        try {
+          routineNote = ` ${describeSync(
+            await syncTrainingToRoutine(user.id, {
+              days: profile.training_days,
+              time: draft.reminderTime,
+              reminder: draft.reminderEnabled,
+              minutes: estimateSessionMinutesForProfile(profile),
+            }),
+          )}`;
+        } catch {
+          routineNote = ' Não foi possível atualizar a Rotina agora.';
+        }
+      }
+      showGameToast(`Plano de core atualizado.${routineNote}`, { variant: 'success' });
       if (onReady) onReady();
       else onClose?.();
     } catch {
@@ -364,31 +370,6 @@ export function AbTrainingProfileWizard({
           document.body,
         )
       : null;
-  const fallingLeaves =
-    open && phase === 'steps' && leafBurst > 0 && !finalStep && !reduceMotion
-      ? createPortal(
-          <div key={`ab-plan-leaves-${leafBurst}`} className="ab-plan-leaves-layer" aria-hidden>
-            {STEP_LEAVES.map((leaf) => (
-              <span
-                key={leaf.id}
-                className="ab-plan-falling-leaf"
-                style={
-                  {
-                    '--leaf-left': `${leaf.left}%`,
-                    '--leaf-delay': `${leaf.delay}s`,
-                    '--leaf-duration': `${leaf.duration}s`,
-                    '--leaf-drift': `${leaf.drift}px`,
-                    '--leaf-end-drift': `${leaf.drift * -0.45}px`,
-                    '--leaf-scale': leaf.scale,
-                  } as CSSProperties
-                }
-              />
-            ))}
-          </div>,
-          document.body,
-        )
-      : null;
-
   return (
     <>
       <Modal
@@ -849,6 +830,30 @@ export function AbTrainingProfileWizard({
                       </strong>
                     </span>
                   </div>
+                  <label className="ab-plan-routine">
+                    <input
+                      type="checkbox"
+                      checked={addToRoutine}
+                      onChange={(event) => setAddToRoutine(event.target.checked)}
+                    />
+                    <span>
+                      <strong>Adicionar à Rotina</strong>
+                      <small>
+                        O treino entra nos dias escolhidos. Se você já tem um bloco “Treino”, o Evolyn
+                        aproveita e não duplica.
+                      </small>
+                    </span>
+                  </label>
+                  {addToRoutine ? (
+                    <label className="ab-plan-routine__time">
+                      <span>Horário do treino na Rotina</span>
+                      <input
+                        type="time"
+                        value={draft.reminderTime}
+                        onChange={(event) => choose({ reminderTime: event.target.value })}
+                      />
+                    </label>
+                  ) : null}
                 </motion.div>
               )}
               {hint && <p className="ab-plan-wizard__hint">{hint}</p>}
@@ -915,7 +920,6 @@ export function AbTrainingProfileWizard({
         ) : null}
       </Modal>
       {celebration}
-      {fallingLeaves}
     </>
   );
 }

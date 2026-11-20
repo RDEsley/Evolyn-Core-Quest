@@ -1035,70 +1035,6 @@
   height: 100% !important;
 }
 
-.ab-plan-leaves-layer {
-  position: fixed;
-  inset: 0;
-  z-index: 65;
-  overflow: hidden;
-  pointer-events: none;
-  contain: strict;
-}
-
-.ab-plan-falling-leaf {
-  --leaf-left: 50%;
-  --leaf-delay: 0s;
-  --leaf-duration: 2.8s;
-  --leaf-drift: 28px;
-  --leaf-end-drift: -13px;
-  --leaf-scale: 1;
-  position: absolute;
-  top: -28px;
-  left: var(--leaf-left);
-  width: 12px;
-  height: 19px;
-  border-radius: 85% 15% 75% 25%;
-  background: linear-gradient(145deg, #71e8b4 0%, #15b884 48%, #087b61 100%);
-  box-shadow: inset -2px -2px 3px rgba(4, 93, 69, 0.2),
-    0 3px 7px rgba(9, 129, 94, 0.16);
-  opacity: 0;
-  transform-origin: 50% 100%;
-  animation: ab-plan-leaf-fall var(--leaf-duration) cubic-bezier(0.3, 0.05, 0.72, 0.95)
-    var(--leaf-delay) both;
-}
-
-.ab-plan-falling-leaf::after {
-  content: '';
-  position: absolute;
-  top: 3px;
-  left: 5px;
-  width: 1px;
-  height: 14px;
-  border-radius: 999px;
-  background: color-mix(in srgb, color-mix(in srgb, rgba(235, 255, 246, 0.72) 12%, var(--ev-surface-1)) 72%, transparent);
-  transform: rotate(27deg);
-  transform-origin: bottom;
-}
-
-@keyframes ab-plan-leaf-fall {
-  0% {
-    opacity: 0;
-    transform: translate3d(0, -4vh, 0) rotate(-35deg) scale(var(--leaf-scale));
-  }
-  9% {
-    opacity: 0.92;
-  }
-  48% {
-    transform: translate3d(var(--leaf-drift), 48vh, 0) rotate(225deg) scale(var(--leaf-scale));
-  }
-  88% {
-    opacity: 0.82;
-  }
-  100% {
-    opacity: 0;
-    transform: translate3d(var(--leaf-end-drift), 108vh, 0) rotate(510deg) scale(var(--leaf-scale));
-  }
-}
-
 .ab-plan-options {
   display: grid;
   gap: 10px;
@@ -1927,3 +1863,11 @@
   flex-direction: column;
   gap: 0.45rem;
 }
+
+/* Plano de core: opção de adicionar à Rotina */
+.ab-plan-routine { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.75rem; align-items: start; margin-top: 0.75rem; padding: 0.85rem 0.9rem; border: 1.5px solid var(--ev-line-strong, var(--ev-line)); border-radius: 1rem; background: var(--ev-surface-2, var(--ev-surface-1)); text-align: left; cursor: pointer; }
+.ab-plan-routine input { width: 1.25rem; height: 1.25rem; margin-top: 0.15rem; accent-color: var(--ev-brand, #22c55e); }
+.ab-plan-routine strong { display: block; color: var(--ev-ink); font-size: 0.92rem; font-weight: 800; }
+.ab-plan-routine small { display: block; margin-top: 0.15rem; color: var(--ev-ink-2); font-size: 0.76rem; font-weight: 600; line-height: 1.35; }
+.ab-plan-routine__time { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-top: 0.5rem; padding: 0.6rem 0.9rem; border: 1px solid var(--ev-line); border-radius: 1rem; color: var(--ev-ink-2); font-size: 0.82rem; font-weight: 700; text-align: left; }
+.ab-plan-routine__time input { min-height: 2.5rem; padding: 0 0.6rem; border: 1px solid var(--ev-line-strong, var(--ev-line)); border-radius: 0.75rem; background: var(--ev-surface-1); color: var(--ev-ink); font: 700 1rem var(--ev-font-body); }

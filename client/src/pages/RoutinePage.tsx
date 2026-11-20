@@ -15,6 +15,7 @@ import { BlockEditor, newBlockDraft } from '@/features/routine/BlockEditor';
 import { AgendaView, BoardView, WeekGrid, WeekStrip } from '@/features/routine/RoutineViews';
 import { AlertsTab } from '@/features/routine/AlertsTab';
 import { FocusMode } from '@/features/routine/FocusMode';
+import { PlanSuggestions } from '@/features/routine/PlanSuggestions';
 import {
   archiveRoutineBlock,
   nowMinutesSaoPaulo,
@@ -95,7 +96,10 @@ export function RoutinePage() {
   return (
     <div className="ev routine-page" data-tone="rotina">
       <header className="routine-page__head">
-        <h1 className="ev-title-xl">Rotina</h1>
+        <div className="page-pet-head">
+          <Broto scene="routine" size={72} idle={false} />
+          <h1 className="ev-title-xl">Rotina</h1>
+        </div>
         <Button size="sm" tone="brand" onClick={() => openNew({ weekdays: [new Date(`${dayKey}T12:00:00Z`).getUTCDay()] })}>
           <Plus size={16} aria-hidden /> Bloco
         </Button>
@@ -123,6 +127,8 @@ export function RoutinePage() {
           <p>Não foi possível carregar sua rotina.</p>
         </div>
       ) : null}
+
+      {user && routine.loaded ? <PlanSuggestions user={user} blocks={routine.blocks} /> : null}
 
       {tab !== 'avisos' ? (
         <>

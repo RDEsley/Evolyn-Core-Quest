@@ -33,6 +33,10 @@ const KIND_BLOCK = 'routine.block';
 const KIND_ARCHIVE = 'routine.archive';
 const KIND_LOG = 'routine.log';
 
+/** Última operação enviada por bloco/dia: respostas de operações antigas não podem desfazer a mais recente. */
+const latestLogOp = new Map<string, string>();
+const logKey = (blockId: string, dayKey: string) => `${blockId}:${dayKey}`;
+
 export const ROUTINE_CHANGED_EVENT = 'evolyn:routine-changed';
 
 interface RoutineState {
@@ -212,6 +216,7 @@ export async function setRoutineLog(
     on_time: onTime,
     xp_awarded: 0,
   };
+  latestLogOp.set(logKey(block.id, dayKey), opId);
   const nextLogs = upsertLog(state.logs, log);
   setState({ logs: nextLogs });
   if (status === 'done') {
@@ -246,6 +251,18 @@ function onOutboxDone(event: Event) {
   }
   if (entry.kind !== KIND_LOG) return;
   const outcome = result as RoutineLogResult & { user?: IUserDocument; streak_celebration?: unknown };
+  const sent = entry.meta?.log as RoutineBlockLog | undefined;
+  if (sent) {
+    const key = logKey(sent.block_id, sent.day_key);
+    // Marcou e desmarcou rápido: a resposta do "feito" chega depois e não pode reverter o "desfeito".
+    const latest = latestLogOp.get(key);
+    // Sem registro (app reaberto com envio pendente) a resposta vale; só descarta a que ficou para trás.
+    if (latest !== undefined && latest !== String(entry.meta?.opId ?? '')) {
+      if (outcome?.user) applyUserRef?.(outcome.user);
+      return;
+    }
+    latestLogOp.delete(key);
+  }
   if (outcome?.log) setState({ logs: upsertLog(state.logs, outcome.log) });
   if (outcome?.user) applyUserRef?.(outcome.user);
   if (!outcome || outcome.duplicate) return;
