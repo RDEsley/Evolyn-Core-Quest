@@ -1,14 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { BarChart3, Flame, LockOpen, Search, SlidersHorizontal, Star, X } from 'lucide-react';
+import { BarChart3, Flame, Search, SlidersHorizontal, Star, X } from 'lucide-react';
 import { ExerciseCard } from '@/components/library/ExerciseCard';
-import { GameButton } from '@/components/ui/GameButton';
 import { GamePageHeader } from '@/components/ui/GamePageHeader';
-import { showGameToast } from '@/lib/game-toast';
-import { useUnlockedExercises } from '@/hooks/useUnlockedExercises';
 import { useApp } from '@/hooks/useApp';
 import { useUserPreferences } from '@/hooks/useUserPreferences';
-import { playUnlock } from '@/lib/sounds';
 import type { IExerciseDocument, MusculoPrincipal, Prioridade, WorkoutQueueItem } from '@/types';
 import { formatExerciseName, MUSCULO_HINTS, MUSCULO_LABELS, PRIORIDADE_LABELS } from '@/types';
 import { matchesAbdominalExerciseSearch } from '@shared/abdominal-training-catalog';
@@ -35,7 +31,6 @@ export function ExerciseLibraryContent({
     exercisesLoading,
     loadRecommendations,
   } = useApp();
-  const { isUnlocked, unlock, unlockAll } = useUnlockedExercises();
   const [nivelFilter, setNivelFilter] = useState<number | ''>('');
   const [prioridadeFilter, setPrioridadeFilter] = useState<Prioridade | ''>('');
   const [search, setSearch] = useState('');
@@ -69,10 +64,6 @@ export function ExerciseLibraryContent({
     });
   }, [exercises, muscleFilter, nivelFilter, prioridadeFilter, search]);
 
-  const lockedInView = useMemo(
-    () => filtered.filter((exercise) => !isUnlocked(exercise.slug)),
-    [filtered, isUnlocked],
-  );
   const selectedSlugs = useMemo(() => new Set(selectedQueue.map((item) => item.slug)), [selectedQueue]);
 
   const secondaryFilterCount = (nivelFilter !== '' ? 1 : 0) + (prioridadeFilter !== '' ? 1 : 0);
@@ -84,17 +75,6 @@ export function ExerciseLibraryContent({
     setPrioridadeFilter('');
     setSearch('');
   }, [setMuscleFilter]);
-
-  const handleUnlockAll = useCallback(() => {
-    const slugs = lockedInView.map((exercise) => exercise.slug);
-    if (slugs.length === 0) return;
-    unlockAll(slugs);
-    playUnlock();
-    showGameToast(
-      `${slugs.length} exercício${slugs.length === 1 ? '' : 's'} desbloqueado${slugs.length === 1 ? '' : 's'}!`,
-      { variant: 'success' },
-    );
-  }, [lockedInView, unlockAll]);
 
   return (
     <div className="library-page flex flex-col gap-5">
@@ -266,23 +246,12 @@ export function ExerciseLibraryContent({
 
       {muscleFilter && <p className="muscle-zone-hint">{MUSCULO_HINTS[muscleFilter]}</p>}
 
-      {!exercisesLoading && lockedInView.length > 0 && (
-        <div className="library-unlock-row">
-          <p>Há novos movimentos disponíveis nesta seleção.</p>
-          <GameButton size="sm" onClick={handleUnlockAll} className="library-unlock-all-btn">
-            <LockOpen size={14} aria-hidden /> Desbloquear
-          </GameButton>
-        </div>
-      )}
-
       <div className="grid gap-3 sm:grid-cols-2" aria-live="polite">
         {!exercisesLoading &&
           filtered.map((exercise: IExerciseDocument) => (
             <ExerciseCard
               key={exercise.slug}
               exercise={exercise}
-              unlocked={isUnlocked(exercise.slug)}
-              onUnlock={unlock}
               isPinned={fixedExerciseSlugs.includes(exercise.slug)}
               isBlocked={blockedExerciseSlugs.includes(exercise.slug)}
               isAddedToWorkout={selectedSlugs.has(exercise.slug)}

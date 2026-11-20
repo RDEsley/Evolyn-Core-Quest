@@ -225,6 +225,24 @@
 .training1 .builder-level-switch__sub { color: var(--ev-ink-3); font-size: 0.75rem; font-weight: 600; }
 .training1 .builder-level-switch__selected { display: inline-flex; align-items: center; gap: 0.25rem; color: var(--ev-treino-tint); font-size: 0.75rem; font-weight: 800; }
 .training1 .builder-level-switch.is-active { border-color: var(--ev-treino); background: color-mix(in srgb, var(--ev-treino) 18%, transparent); }
+.training1 .builder-level-switch {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  /* Zera o recuo de 7.6rem do estilo antigo (reservava espaço para o selo "Selecionado"). */
+  padding: 0.7rem 0.85rem;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.training1 .builder-level-switch__selected {
+  position: static;
+  min-height: 0;
+  margin-top: 0.2rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  transform: none;
+}
 .training1 .builder-level-switch:disabled { opacity: 0.55; cursor: not-allowed; }
 
 /* Jornada de Core */
