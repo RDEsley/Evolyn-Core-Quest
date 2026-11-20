@@ -353,3 +353,11 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
 - Conquistas `streak_*` mantêm os ids antigos, mas medem semanas seguidas (`semanas_atual`/`semanas_maior`). Não renomear.
 - Folga = item `frozen_streak` (aceita o legado `energy_drink`). Estoque máximo 2, preço em `shared/economy/folga.ts`.
 - `20261113090000_launch_conversions.sql` só cria `evolyn_apply_launch_conversion(s)`; rodar uma vez no lançamento. Os preços de reembolso estão fixos na função e o teste compara com `shared/cosmetics.ts`.
+
+## Rotina × planos, verificação de email e pets por cena
+
+- Blocos criados pelos planos de Treino/Alimentação carregam `routine_blocks.plan_ref` (`training`, `nutrition:<refeição>`). `features/routine/plan-sync.ts` atualiza o bloco já ligado, adota um bloco manual de mesmo nome (Almoço, Treino…) ou cria; nunca duplica. Com bloco do plano avisando, `routineCoversPlanReminders` desliga o lembrete próprio do plano (cliente e `reminder-push`).
+- A Rotina só aceita marcar/desmarcar o dia corrente: o servidor recusa `day_key` anterior ao dia de `completed_at` (offline segue valendo). Respostas atrasadas do servidor não revertem o último toque (`latestLogOp` em `routine-store.ts`).
+- Email: login continua próprio. `/api/auth/email/*` usa o Supabase Auth só para enviar/conferir o código OTP (usuário temporário apagado após conferir). Tabela `email_verification_status`: `required=true` só em contas criadas após a entrega (bloqueio por tela); contas antigas veem aviso no perfil. **Exige** o template "Magic Link" do Supabase com `{{ .Token }}` e SMTP próprio (o padrão limita a poucos emails/hora).
+- `Broto` aceita `scene` (`routine|training|nutrition`): define acessório, movimento e efeitos exclusivos dos pets lendários/míticos/secretos (`SceneFx` em `PetArt.tsx`).
+- Folhas de presente: sorteio de 10–55 por recompensa (`loot-box.ts`); épico = 3 sorteios, lendário = 4.

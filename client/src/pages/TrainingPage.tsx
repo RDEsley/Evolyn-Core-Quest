@@ -1,3 +1,4 @@
+import { Broto } from '@/components/ui/Broto';
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -1113,7 +1114,10 @@ export function TrainingPage() {
   return (
     <div className="ev training1" data-tone="treino">
       <header className="training1__head">
-        <h1 className="ev-title-xl">Treino</h1>
+        <div className="page-pet-head">
+          <Broto scene="training" mood="worried" size={72} idle={false} />
+          <h1 className="ev-title-xl">Treino</h1>
+        </div>
       </header>
 
       <BuilderTabs active={activeTab} onChange={handleTabChange} />

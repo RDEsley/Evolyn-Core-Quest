@@ -1,3 +1,4 @@
+import { Broto } from '@/components/ui/Broto';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { PageLoader } from '@/components/ui/PageLoader';
@@ -399,7 +400,10 @@ export function NutritionPage() {
       aria-busy={initialLoading || refreshing || undefined}
     >
       <header className="nutrition1__head">
-        <h1 className="ev-title-xl">Alimentação</h1>
+        <div className="page-pet-head">
+          <Broto scene="nutrition" size={72} idle={false} />
+          <h1 className="ev-title-xl">Alimentação</h1>
+        </div>
       </header>
 
       <GameTabs

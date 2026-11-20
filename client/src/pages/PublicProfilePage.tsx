@@ -4,6 +4,7 @@ import { ArrowLeft, Check, Flag, Flame, Gavel, Medal, Timer, Trophy, UserPlus, X
 import { AchievementBadge } from '@/components/gamification/AchievementBadge';
 import { ModerationModal } from '@/components/admin/ModerationModal';
 import { ReportUserModal } from '@/components/social/ReportUserModal';
+import { PET_BY_ID, PET_RARITY_LABEL, resolvePetId } from '@shared/pets';
 import { UserAvatar } from '@/components/profile/UserAvatar';
 import { AnimatedTitleText } from '@/components/ui/AnimatedTitleText';
 import { Broto } from '@/components/ui/Broto';
@@ -126,6 +127,8 @@ export function PublicProfilePage() {
         ? 'Aceitar pedido'
         : 'Adicionar';
 
+  const pet = profile.pet_equipado ? PET_BY_ID[resolvePetId(profile.pet_equipado)] : null;
+
   return (
     <div className="ev profile1">
       <header className="profile1__head">
@@ -164,6 +167,16 @@ export function PublicProfilePage() {
             {profile.tag ? <span className="profile1__tag">#{profile.tag}</span> : null}
           </div>
         </div>
+        {pet ? (
+          <div className="profile1__pet" data-rarity={pet.raridade}>
+            <Broto pet={pet.id} size={72} title={`Pet de ${profile.nome}: ${pet.nome}`} />
+            <span>
+              <small>Pet</small>
+              <strong>{pet.nome}</strong>
+              <em>{PET_RARITY_LABEL[pet.raridade]}</em>
+            </span>
+          </div>
+        ) : null}
         {profile.descricao ? <p className="profile1__bio">{profile.descricao}</p> : null}
         {relacao.segue_voce && !relacao.amigo ? <p className="profile1__bio">Quer ser seu amigo no Evolyn.</p> : null}
 
