@@ -45,6 +45,8 @@ export interface RoutineBlock {
   reminder: RoutineBlockReminder;
   steps: RoutineBlockStep[];
   sort_order: number;
+  /** Origem quando o bloco vem de um plano: 'training' ou 'nutrition:<refeição>'. */
+  plan_ref?: string | null;
   archived_at?: string | null;
   created_at?: string;
   updated_at?: string;
@@ -97,6 +99,7 @@ export const ROUTINE_TONES: readonly RoutineTone[] = [
   'lilas',
 ];
 
+const PLAN_REF_RE = /^[a-z]+(?::[a-z_]+)?$/;
 const TIME_RE = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
 const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -163,6 +166,7 @@ export function normalizeRoutineBlock(
     })
     .filter((step) => step.id && step.title)
     .slice(0, ROUTINE_STEPS_MAX);
+  const plan_ref = typeof v.plan_ref === 'string' && PLAN_REF_RE.test(v.plan_ref) ? v.plan_ref : null;
   const order = Math.round(Number(v.sort_order));
   return {
     ok: true,
@@ -179,6 +183,7 @@ export function normalizeRoutineBlock(
       reminder,
       steps,
       sort_order: Number.isFinite(order) ? order : 0,
+      plan_ref,
     },
   };
 }

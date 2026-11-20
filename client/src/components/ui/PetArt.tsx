@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 import type { PetId } from '@shared/pets';
 
-import { type BrotoMood, type PetAccessory } from './pet-moods';
+import { type BrotoMood, type PetAccessory, type PetScene } from './pet-moods';
 
-export type { BrotoMood, PetAccessory } from './pet-moods';
+export type { BrotoMood, PetAccessory, PetScene } from './pet-moods';
 
 const INK = '#2b2550';
 const LEAF_DARK = '#2fae63';
@@ -395,12 +395,119 @@ interface PetArtProps {
   pet: PetId;
   mood?: BrotoMood;
   accessory?: PetAccessory;
+  /** Cena da tela: liga o suor do treino e os efeitos exclusivos dos pets lendários, míticos e secretos. */
+  scene?: PetScene;
   /** Prefixo único para os ids de gradiente (vários pets na mesma tela). */
   uid: string;
 }
 
+
+/** O que o pet segura. Fica na frente do corpo; `broto__acc` recebe a animação da cena. */
+function Accessory({ kind }: { kind: PetAccessory }) {
+  if (kind === 'dumbbell') {
+    return (
+      <g className="broto__acc">
+        <rect x="24" y="104" width="72" height="6" rx="3" fill="#8b8fa8" />
+        <rect x="16" y="95" width="11" height="24" rx="4" fill="#ff7d4d" />
+        <rect x="93" y="95" width="11" height="24" rx="4" fill="#ff7d4d" />
+        <rect x="11" y="99" width="6" height="16" rx="3" fill="#e2582a" />
+        <rect x="103" y="99" width="6" height="16" rx="3" fill="#e2582a" />
+        <ellipse cx="45" cy="107" rx="8" ry="5.4" fill="#fffaf0" stroke="#d9cfb2" strokeWidth="1.4" />
+        <ellipse cx="75" cy="107" rx="8" ry="5.4" fill="#fffaf0" stroke="#d9cfb2" strokeWidth="1.4" />
+      </g>
+    );
+  }
+  if (kind === 'agenda') {
+    return (
+      <g className="broto__acc">
+        <rect x="34" y="90" width="52" height="38" rx="6" fill="#fff7e0" stroke="#c9a24a" strokeWidth="2" />
+        <rect x="50" y="85" width="20" height="8" rx="3" fill="#8b8fa8" />
+        <path d="M42 102h6M42 111h6M42 120h6" stroke="#c9a24a" strokeWidth="2.4" strokeLinecap="round" />
+        <path d="M52 102h24M52 111h24M52 120h16" stroke="#e1d3a8" strokeWidth="2.4" strokeLinecap="round" />
+        <path className="broto__tick" d="M41 101l2.4 2.6 4.4-5.4" fill="none" stroke="#2fae63" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+        <ellipse cx="33" cy="110" rx="7" ry="5.2" fill="#fffaf0" stroke="#d9cfb2" strokeWidth="1.4" />
+        <ellipse cx="87" cy="110" rx="7" ry="5.2" fill="#fffaf0" stroke="#d9cfb2" strokeWidth="1.4" />
+      </g>
+    );
+  }
+  if (kind === 'cutlery') {
+    return (
+      <g className="broto__acc">
+        <g className="broto__fork">
+          <path d="M28 88v9a6 6 0 0 0 12 0v-9M34 97v31" stroke="#b9bfd6" strokeWidth="3.6" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+          <ellipse cx="34" cy="109" rx="7" ry="5.2" fill="#fffaf0" stroke="#d9cfb2" strokeWidth="1.4" />
+        </g>
+        <g className="broto__knife">
+          <path d="M86 128V90c8 3 11 12 9 24h-9z" fill="#e8ecf6" stroke="#b9bfd6" strokeWidth="2.4" strokeLinejoin="round" />
+          <ellipse cx="86" cy="112" rx="7" ry="5.2" fill="#fffaf0" stroke="#d9cfb2" strokeWidth="1.4" />
+        </g>
+      </g>
+    );
+  }
+  return null;
+}
+
+/** Gotas de suor do treino: o pet está cansado. */
+function Sweat() {
+  return (
+    <g className="broto__sweat" fill="#7fd3ff" stroke="#3aa6e0" strokeWidth="1">
+      <path className="broto__drop broto__drop--a" d="M92 52c3 5 5 8 5 11a5 5 0 0 1-10 0c0-3 2-6 5-11z" />
+      <path className="broto__drop broto__drop--b" d="M26 62c2 4 4 6 4 9a4 4 0 0 1-8 0c0-3 2-5 4-9z" />
+    </g>
+  );
+}
+
+/** Efeitos exclusivos dos pets lendários, míticos e secretos (o que faz valer a compra). */
+function SceneFx({ pet, scene }: { pet: PetId; scene: PetScene }) {
+  switch (pet) {
+    case 'tech':
+      return (
+        <g className="broto__fx broto__fx--scan">
+          <rect x="14" y="40" width="92" height="3" rx="1.5" fill="#6be3ff" opacity="0.85" />
+          <rect x="14" y="40" width="92" height="9" rx="3" fill="#6be3ff" opacity="0.18" />
+          {scene === 'routine' ? <path d="M10 28l6 0M104 28l6 0" stroke="#6be3ff" strokeWidth="2" strokeLinecap="round" /> : null}
+        </g>
+      );
+    case 'anime':
+      return (
+        <g className="broto__fx broto__fx--speed" stroke="#ffd34d" strokeWidth="3" strokeLinecap="round">
+          <path d="M6 56h16M2 72h14M8 88h14" />
+          <path d="M98 56h16M104 72h14M98 88h14" />
+          <path d="M60 4v-0" />
+        </g>
+      );
+    case 'luminho':
+    case 'espirito':
+      return (
+        <g className="broto__fx broto__fx--rings" fill="none" stroke={pet === 'luminho' ? '#f3ff9e' : '#ffffff'} strokeWidth="2">
+          <ellipse cx="60" cy="86" rx="52" ry="40" opacity="0.5" />
+          <ellipse cx="60" cy="86" rx="62" ry="48" opacity="0.28" />
+        </g>
+      );
+    case 'violinista':
+      return (
+        <g className="broto__fx broto__fx--notes" fill="#7a5cff" fontFamily="var(--ev-font-display, sans-serif)" fontWeight="800">
+          <text x="100" y="52" fontSize="16">♪</text>
+          <text x="10" y="62" fontSize="13">♫</text>
+          <text x="104" y="86" fontSize="11">♪</text>
+        </g>
+      );
+    case 'pixelado':
+      return (
+        <g className="broto__fx broto__fx--pixels" shapeRendering="crispEdges" fill="#ff5d8f">
+          <rect x="10" y="50" width="6" height="6" />
+          <rect x="104" y="64" width="6" height="6" fill="#4dd6ff" />
+          <rect x="16" y="90" width="6" height="6" fill="#ffd34d" />
+          <rect x="100" y="38" width="6" height="6" fill="#7dff6b" />
+        </g>
+      );
+    default:
+      return null;
+  }
+}
+
 /** Desenho de um pet. Puro SVG: também é usado para gerar as imagens estáticas (avisos e compartilhamento). */
-export function PetArt({ pet, mood = 'happy', accessory = 'none', uid }: PetArtProps) {
+export function PetArt({ pet, mood = 'happy', accessory = 'none', scene, uid }: PetArtProps) {
   if (pet === 'pixelado') {
     return (
       <g shapeRendering="crispEdges">
@@ -412,6 +519,9 @@ export function PetArt({ pet, mood = 'happy', accessory = 'none', uid }: PetArtP
           </g>
         </g>
         <MoodExtras mood={mood} />
+        {scene ? <SceneFx pet={pet} scene={scene} /> : null}
+        <Accessory kind={accessory} />
+        {scene === 'training' ? <Sweat /> : null}
       </g>
     );
   }
@@ -823,17 +933,9 @@ export function PetArt({ pet, mood = 'happy', accessory = 'none', uid }: PetArtP
         <g className="broto__body">{character}</g>
       )}
 
-      {accessory === 'dumbbell' ? (
-        <g>
-          <rect x="24" y="104" width="72" height="6" rx="3" fill="#8b8fa8" />
-          <rect x="16" y="95" width="11" height="24" rx="4" fill="#ff7d4d" />
-          <rect x="93" y="95" width="11" height="24" rx="4" fill="#ff7d4d" />
-          <rect x="11" y="99" width="6" height="16" rx="3" fill="#e2582a" />
-          <rect x="103" y="99" width="6" height="16" rx="3" fill="#e2582a" />
-          <ellipse cx="45" cy="107" rx="8" ry="5.4" fill="#fffaf0" stroke="#d9cfb2" strokeWidth="1.4" />
-          <ellipse cx="75" cy="107" rx="8" ry="5.4" fill="#fffaf0" stroke="#d9cfb2" strokeWidth="1.4" />
-        </g>
-      ) : null}
+      {scene ? <SceneFx pet={pet} scene={scene} /> : null}
+      <Accessory kind={accessory} />
+      {scene === 'training' ? <Sweat /> : null}
 
       {pet === 'luminho' || pet === 'espirito' ? (
         <g className="broto__extras">

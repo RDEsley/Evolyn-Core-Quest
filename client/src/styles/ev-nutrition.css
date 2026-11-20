@@ -110,3 +110,32 @@
 }
 .nutrition1 .nutrition-reminder-card > span[aria-hidden] { color: var(--ev-ink-2); font-size: 1.4rem; }
 .nutrition1 .nutrition-latest-log b { margin-left: auto; font: 800 1.05rem var(--ev-font-display); }
+
+/* Resumo do plano alimentar (último passo do assistente) */
+.nsum { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
+.nsum__hero {
+  display: flex; flex-direction: column; gap: 0.25rem; padding: 1rem;
+  border: 1.5px solid color-mix(in srgb, var(--ev-alimentacao, #34d399) 55%, transparent);
+  border-radius: var(--ev-radius-lg, 1.1rem);
+  background: color-mix(in srgb, var(--ev-alimentacao, #34d399) 14%, var(--ev-surface-1));
+  min-width: 0;
+}
+.nsum__hero small { color: var(--ev-ink-2); font-size: 0.7rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
+.nsum__hero strong { color: var(--ev-ink); font: 800 1.15rem/1.2 var(--ev-font-display); overflow-wrap: anywhere; }
+.nsum__hero p { margin: 0; color: var(--ev-ink-2); font-size: 0.85rem; font-weight: 600; }
+.nsum__kcal b { color: var(--ev-ink); font: 800 1.5rem var(--ev-font-display); }
+.nsum__macros { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.4rem; margin: 0.35rem 0 0; padding: 0; list-style: none; }
+.nsum__macros li { display: flex; flex-direction: column; align-items: center; padding: 0.5rem 0.25rem; border-radius: var(--ev-radius-md, 0.8rem); background: var(--ev-surface-1); color: var(--ev-ink-2); font-size: 0.72rem; font-weight: 700; min-width: 0; }
+.nsum__macros b { color: var(--ev-ink); font: 800 1.05rem var(--ev-font-display); }
+.nsum__macros span { margin-top: 0.1rem; font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.03em; }
+.nsum__list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; border: 1px solid var(--ev-line); border-radius: var(--ev-radius-lg, 1.1rem); background: var(--ev-surface-1); overflow: hidden; }
+.nsum__list li { display: grid; grid-template-columns: 1.25rem minmax(0, 1fr); align-items: start; gap: 0.75rem; padding: 0.75rem 0.9rem; color: var(--ev-alimentacao-tint, var(--ev-ink-2)); }
+.nsum__list li + li { border-top: 1px solid var(--ev-line); }
+.nsum__list small { display: block; color: var(--ev-ink-2); font-size: 0.68rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
+.nsum__list strong { display: block; margin-top: 0.1rem; color: var(--ev-ink); font-size: 0.92rem; font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; }
+.nsum__routine { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.75rem; align-items: start; padding: 0.85rem 0.9rem; border: 1.5px solid var(--ev-line-strong, var(--ev-line)); border-radius: var(--ev-radius-lg, 1.1rem); background: var(--ev-surface-2, var(--ev-surface-1)); cursor: pointer; }
+.nsum__routine input { width: 1.25rem; height: 1.25rem; margin-top: 0.15rem; accent-color: var(--ev-brand, #22c55e); }
+.nsum__routine strong { display: block; color: var(--ev-ink); font-size: 0.92rem; font-weight: 800; }
+.nsum__routine small { display: block; margin-top: 0.15rem; color: var(--ev-ink-2); font-size: 0.76rem; font-weight: 600; line-height: 1.35; }
+.nutrition-stepper.is-invalid .nutrition-stepper__controls { border-color: var(--ev-perigo); box-shadow: 0 0 0 2px color-mix(in srgb, var(--ev-perigo) 30%, transparent); }
+.nutrition-sex-row .is-invalid { border-color: var(--ev-perigo); box-shadow: 0 0 0 2px color-mix(in srgb, var(--ev-perigo) 30%, transparent); }

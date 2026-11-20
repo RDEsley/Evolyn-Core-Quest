@@ -5,6 +5,7 @@ import { notificationScheduler, PERSONAL_REMINDER_DELIVERED_EVENT } from '@/lib/
 import {
   deriveRoutineBlockReminders,
   deriveNutritionReminders,
+  routineCoversPlanReminders,
   deriveTrainingReminder,
   deriveWeightReminder,
   normalizePersonalizedReminders,
@@ -133,9 +134,11 @@ export function usePersonalizedReminders() {
             .map((log) => log.block_id),
         ),
       }),
-      ...deriveNutritionReminders(mealReminders, undefined, skippedMealsToday),
+      ...(routineCoversPlanReminders(routine.blocks, 'nutrition')
+        ? []
+        : deriveNutritionReminders(mealReminders, undefined, skippedMealsToday)),
       ...deriveWeightReminder(weightReminder, latestWeightDay, getTodaySaoPaulo()),
-      ...deriveTrainingReminder(user?.ab_training_profile_v2),
+      ...(routineCoversPlanReminders(routine.blocks, 'training') ? [] : deriveTrainingReminder(user?.ab_training_profile_v2)),
     ],
     [
       personal,

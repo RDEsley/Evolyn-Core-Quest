@@ -94,7 +94,7 @@ export function TransientRewardHud() {
 
   if (typeof document === 'undefined' || !user) return null;
 
-  const xpTotal = (stats?.nivel_xp ?? user.gamificacao.nivel_xp ?? 0) + xpDisplayOffset;
+  const xpTotal = Math.max(stats?.nivel_xp ?? 0, user.gamificacao.nivel_xp ?? 0) + xpDisplayOffset;
   const { level, xpInLevel, xpToNext, isMaxLevel } = xpProgressFromTotal(xpTotal);
 
   return createPortal(

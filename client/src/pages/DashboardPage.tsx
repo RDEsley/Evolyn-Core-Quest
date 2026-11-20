@@ -14,7 +14,12 @@ import { useAuth } from '@/hooks/useAuth';
 import { getHomeSnapshot, type HomeSnapshot } from '@/lib/api/home';
 import { type QuestStatus } from '@/lib/api/rewards';
 import { DAILY_GOAL_CLAIMED_EVENT } from '@/lib/daily-gift-ui';
-import { openMissionGift, QUESTS_CHANGED_EVENT } from '@/lib/mission-gift-ui';
+import {
+  isMissionGiftCollected,
+  MISSION_GIFT_COLLECTED_EVENT,
+  openMissionGift,
+  QUESTS_CHANGED_EVENT,
+} from '@/lib/mission-gift-ui';
 import { GiftBox } from '@/features/missions/GiftBox';
 import { MISSION_GIFT_LABEL } from '@shared/economy/mission-gift';
 import { emitLeafFlight } from '@/lib/leaf-flight';
@@ -271,7 +276,13 @@ function PetNudge() {
 
 function QuestsCard({ quests }: { quests: QuestStatus[] }) {
   const [scope, setScope] = useState<QuestStatus['scope']>('daily');
-  const list = quests.filter((quest) => quest.scope === scope);
+  const [, bump] = useState(0);
+  useEffect(() => {
+    const refresh = () => bump((value) => value + 1);
+    window.addEventListener(MISSION_GIFT_COLLECTED_EVENT, refresh);
+    return () => window.removeEventListener(MISSION_GIFT_COLLECTED_EVENT, refresh);
+  }, []);
+  const list = quests.map((quest) => (quest.gift && !quest.gift_claimed && isMissionGiftCollected(quest.id) ? { ...quest, gift_claimed: true } : quest)).filter((quest) => quest.scope === scope);
   return (
     <section>
       <div className="ev-section-head">

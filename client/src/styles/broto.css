@@ -274,3 +274,48 @@
     animation: none !important;
   }
 }
+
+
+/* ——— Cenas: Rotina, Treino e Alimentação ——— */
+.broto__sweat, .broto__fx { pointer-events: none; }
+.broto--animated .broto__acc { transform-box: fill-box; transform-origin: 50% 80%; }
+
+/* Treino: levanta o peso, respira fundo e pinga suor */
+.broto--animated.broto--scene-training .broto__acc { animation: scene-lift 1.9s ease-in-out infinite; }
+.broto--animated.broto--scene-training .broto__body { animation: scene-strain 1.9s ease-in-out infinite; transform-origin: 60px 116px; }
+.broto--animated .broto__drop { transform-box: fill-box; animation: scene-drop 1.7s ease-in infinite; opacity: 0; }
+.broto--animated .broto__drop--b { animation-delay: 0.85s; }
+@keyframes scene-lift { 0%, 100% { transform: translateY(0); } 45%, 60% { transform: translateY(-14px); } }
+@keyframes scene-strain { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.03, 0.96); } }
+@keyframes scene-drop { 0% { opacity: 0; transform: translateY(-4px); } 25% { opacity: 1; } 100% { opacity: 0; transform: translateY(18px); } }
+
+/* Rotina: confere a agenda e marca o visto */
+.broto--animated.broto--scene-routine .broto__acc { animation: scene-agenda 3.4s ease-in-out infinite; }
+.broto--animated.broto--scene-routine .broto__tick { stroke-dasharray: 14; animation: scene-tick 3.4s ease-in-out infinite; }
+@keyframes scene-agenda { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(3deg) translateY(-2px); } }
+@keyframes scene-tick { 0%, 15% { stroke-dashoffset: 14; } 45%, 90% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 14; } }
+
+/* Alimentação: garfo e faca se alternam, como quem vai comer */
+.broto--animated.broto--scene-nutrition .broto__fork { transform-box: fill-box; transform-origin: 50% 100%; animation: scene-fork 1.6s ease-in-out infinite; }
+.broto--animated.broto--scene-nutrition .broto__knife { transform-box: fill-box; transform-origin: 50% 100%; animation: scene-fork 1.6s ease-in-out 0.8s infinite; }
+@keyframes scene-fork { 0%, 100% { transform: rotate(-6deg) translateY(0); } 50% { transform: rotate(8deg) translateY(-8px); } }
+
+/* Efeitos exclusivos (lendários, míticos e secretos) */
+.broto--animated .broto__fx--scan rect { animation: fx-scan 2.2s ease-in-out infinite; }
+@keyframes fx-scan { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(70px); } }
+.broto--animated .broto__fx--speed { animation: fx-speed 0.7s linear infinite; }
+@keyframes fx-speed { 0% { opacity: 0.2; transform: translateX(-4px); } 50% { opacity: 1; } 100% { opacity: 0.2; transform: translateX(4px); } }
+.broto--animated .broto__fx--rings { transform-origin: 60px 86px; animation: fx-rings 2.6s ease-in-out infinite; }
+@keyframes fx-rings { 0%, 100% { transform: scale(0.94); opacity: 0.5; } 50% { transform: scale(1.06); opacity: 1; } }
+.broto--animated .broto__fx--notes { animation: fx-notes 2.4s ease-in-out infinite; }
+@keyframes fx-notes { 0%, 100% { transform: translateY(4px); opacity: 0.4; } 50% { transform: translateY(-10px); opacity: 1; } }
+.broto--animated .broto__fx--pixels { animation: fx-pixels 0.9s steps(3, end) infinite; }
+@keyframes fx-pixels { 0% { transform: translateY(0); } 100% { transform: translateY(-12px); opacity: 0.3; } }
+
+/* Cena no cabeçalho das páginas */
+.page-pet-head { display: flex; align-items: center; gap: 0.6rem; min-width: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .broto__acc, .broto__body, .broto__drop, .broto__fork, .broto__knife, .broto__tick, .broto__fx, .broto__fx rect { animation: none !important; }
+  .broto__drop { opacity: 1; }
+}

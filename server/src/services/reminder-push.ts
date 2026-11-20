@@ -3,6 +3,7 @@ import { buildWebPushNotificationPayload } from '../../../shared/notification-ca
 import {
   deriveRoutineBlockReminders,
   deriveNutritionReminders,
+  routineCoversPlanReminders,
   deriveTrainingReminder,
   deriveWeightReminder,
   filterRoutineRemindersForDelivery,
@@ -148,18 +149,20 @@ export async function dispatchDuePersonalReminders(now = new Date()): Promise<{
           : [null, []];
         derived = [
           ...deriveRoutineBlockReminders(routine.blocks, { doneToday: routine.doneToday, nowIso: now.toISOString() }),
-          ...deriveNutritionReminders(
-            nutritionProfile?.preferences?.meal_reminders,
-            now.toISOString(),
-            skippedMealsToday,
-          ),
+          ...(routineCoversPlanReminders(routine.blocks, 'nutrition')
+            ? []
+            : deriveNutritionReminders(
+                nutritionProfile?.preferences?.meal_reminders,
+                now.toISOString(),
+                skippedMealsToday,
+              )),
           ...deriveWeightReminder(
             nutritionProfile?.preferences?.weight_reminder,
             latestWeight?.day_key ?? null,
             getTodaySaoPaulo(),
             now.toISOString(),
           ),
-          ...deriveTrainingReminder(user.ab_training_profile_v2),
+          ...(routineCoversPlanReminders(routine.blocks, 'training') ? [] : deriveTrainingReminder(user.ab_training_profile_v2)),
         ];
       } catch (error) {
         console.error('Falha ao derivar lembretes da rotina:', error);
