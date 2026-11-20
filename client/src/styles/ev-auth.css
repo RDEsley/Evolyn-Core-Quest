@@ -37,3 +37,21 @@
 .ev .welcome-install__lead, .ev .welcome-install__steps { color: var(--ev-ink-2); }
 .ev .welcome-install__cta { background: var(--ev-brand); color: var(--ev-brand-ink); }
 .ev .welcome-install__close { color: var(--ev-ink-2); }
+
+/* Verificação de email */
+.email-gate { display: grid; place-items: center; min-height: 100dvh; padding: 1rem; background: var(--ev-bg); }
+.email-gate__card { display: flex; flex-direction: column; align-items: center; gap: 0.75rem; width: min(100%, 26rem); padding: 1.5rem 1.25rem; text-align: center; color: var(--ev-ink); }
+.email-gate__card svg { color: var(--ev-brand-tint, var(--ev-brand)); }
+.email-verify { display: flex; flex-direction: column; gap: 0.75rem; width: 100%; text-align: left; }
+.email-verify__text { margin: 0; color: var(--ev-ink-2); font-size: 0.85rem; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
+.email-verify__text strong { color: var(--ev-ink); }
+.email-verify__field { display: flex; flex-direction: column; gap: 0.3rem; color: var(--ev-ink-2); font-size: 0.8rem; font-weight: 700; }
+.email-verify__field input { min-height: 3rem; padding: 0 0.9rem; border: 1.5px solid var(--ev-line-strong, var(--ev-line)); border-radius: var(--ev-radius-md); background: var(--ev-surface-1); color: var(--ev-ink); font: 800 1.4rem var(--ev-font-display); letter-spacing: 0.35em; text-align: center; }
+.email-verify__error { margin: 0; color: var(--ev-perigo); font-size: 0.8rem; font-weight: 700; }
+.email-verify__actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.email-verify__actions > * { flex: 1 1 8rem; }
+.email-notice { display: flex; flex-direction: column; gap: 0.75rem; margin-block: 0.75rem; padding: 0.9rem; border: 1.5px solid color-mix(in srgb, var(--ev-xp, #f5b700) 60%, transparent); background: color-mix(in srgb, var(--ev-xp, #f5b700) 12%, var(--ev-surface-1)); }
+.email-notice__head { display: flex; gap: 0.7rem; align-items: flex-start; color: var(--ev-ink); }
+.email-notice__head svg { flex: none; margin-top: 0.1rem; }
+.email-notice__head strong { display: block; font: 800 0.95rem var(--ev-font-display); }
+.email-notice__head p { margin: 0.15rem 0 0; color: var(--ev-ink-2); font-size: 0.8rem; font-weight: 600; line-height: 1.4; }

@@ -1,3 +1,4 @@
+import { EmailVerificationNotice } from '@/components/auth/EmailVerification';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
@@ -243,6 +244,8 @@ export function ProfilePage() {
           </button>
         </nav>
       </Card>
+
+      {profile.email ? <EmailVerificationNotice email={profile.email} userId={profile.id} /> : null}
 
       <div className="ev-seg profile1__tabs" role="tablist" aria-label="Seções do perfil" data-tone="lilas">
         {PROFILE_TABS.map((id) => (
