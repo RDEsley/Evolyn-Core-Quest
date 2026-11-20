@@ -9,7 +9,7 @@ import {
   useSensors,
   type DragEndEvent,
 } from '@dnd-kit/core';
-import { Plus } from 'lucide-react';
+import { Check, Plus, X } from 'lucide-react';
 import { ProgressRing } from '@/components/ui/ProgressRing';
 import { Broto } from '@/components/ui/Broto';
 import { Button } from '@/components/ui/Button';
@@ -30,6 +30,7 @@ import { BlockCard } from './BlockCard';
 import { BlockIcon } from './BlockIcon';
 
 const SHORT_DAYS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+const DAY_LETTERS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
 
 export interface DayViewProps {
   blocks: RoutineBlock[];
@@ -71,20 +72,30 @@ export function WeekStrip({
       {weekDays(dayKey).map((day) => {
         const progress = dayProgress(blocks, logs, day);
         const selected = day === dayKey;
+        const complete = progress.tasks > 0 && progress.done >= progress.tasks;
+        // Dia que já passou sem nenhuma tarefa feita: X vermelho no lugar do número.
+        const missed = day < today && progress.tasks > 0 && progress.done === 0;
+        const status = complete ? ' (completo)' : missed ? ' (nenhuma feita)' : '';
         return (
           <button
             key={day}
             type="button"
             role="tab"
             aria-selected={selected}
-            className={`routine-weekstrip__day${selected ? ' is-selected' : ''}${day === today ? ' is-today' : ''}`}
+            className={`routine-weekstrip__day${selected ? ' is-selected' : ''}${day === today ? ' is-today' : ''}${missed ? ' is-missed' : ''}${complete ? ' is-complete' : ''}`}
             data-tone="rotina"
             onClick={() => onSelect(day)}
-            aria-label={`${SHORT_DAYS[weekdayOfDayKey(day)]} ${Number(day.slice(8))}: ${progress.done} de ${progress.tasks} tarefas`}
+            aria-label={`${SHORT_DAYS[weekdayOfDayKey(day)]} ${Number(day.slice(8))}: ${progress.done} de ${progress.tasks} tarefas${status}`}
           >
-            <small>{SHORT_DAYS[weekdayOfDayKey(day)]}</small>
-            <ProgressRing value={progress.tasks ? progress.done / progress.tasks : 0} size={34} stroke={4} tone={progress.tasks && progress.done >= progress.tasks ? 'brand' : 'rotina'}>
-              <b>{Number(day.slice(8))}</b>
+            <small>{DAY_LETTERS[weekdayOfDayKey(day)]}</small>
+            <ProgressRing value={progress.tasks ? progress.done / progress.tasks : 0} size={34} stroke={4} tone={complete ? 'brand' : 'rotina'}>
+              {complete ? (
+                <Check size={16} strokeWidth={3.4} aria-hidden className="routine-weekstrip__check" />
+              ) : missed ? (
+                <X size={16} strokeWidth={3.4} aria-hidden className="routine-weekstrip__miss" />
+              ) : (
+                <b>{Number(day.slice(8))}</b>
+              )}
             </ProgressRing>
           </button>
         );
@@ -98,7 +109,8 @@ export function AgendaView(props: DayViewProps & { onCreate: () => void }) {
   const timed = items.filter((item) => item.block.start_time);
   const anytime = items.filter((item) => !item.block.start_time);
   const relation = relationOf(props.dayKey, props.today);
-  const canLog = relation !== 'future';
+  // Só o dia de hoje pode ser marcado: à meia-noite o dia fecha e o progresso fica salvo.
+  const canLog = relation === 'today';
 
   if (items.length === 0) {
     return (
@@ -188,7 +200,7 @@ function DraggableCard({ id, disabled, children }: { id: string; disabled: boole
 /** Quadro do dia: A fazer · Agora · Feito. Arrastar para Feito conclui; de volta para A fazer desfaz. */
 export function BoardView(props: DayViewProps) {
   const items = useDayItems(props).filter((item) => item.block.kind === 'task');
-  const canLog = relationOf(props.dayKey, props.today) !== 'future';
+  const canLog = relationOf(props.dayKey, props.today) === 'today';
   // Segurar um instante antes de arrastar: no celular, deslizar continua rolando a tela.
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
@@ -252,7 +264,7 @@ export function WeekGrid({
         <span />
         {days.map((day) => (
           <span key={day} className={day === today ? 'is-today' : ''}>
-            {SHORT_DAYS[weekdayOfDayKey(day)].slice(0, 1)}
+            {DAY_LETTERS[weekdayOfDayKey(day)]}
             <b>{Number(day.slice(8))}</b>
           </span>
         ))}
