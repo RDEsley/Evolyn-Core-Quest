@@ -809,6 +809,19 @@ export function deriveRoutineBlockReminders(
   return result;
 }
 
+/**
+ * A Rotina já avisa os horários deste plano (blocos criados a partir dele)? Então o lembrete próprio
+ * do plano fica de fora, para a pessoa não receber o mesmo aviso duas vezes.
+ */
+export function routineCoversPlanReminders(
+  blocks: ReadonlyArray<Pick<RoutineBlock, 'plan_ref' | 'start_time' | 'reminder' | 'archived_at'>>,
+  scope: 'nutrition' | 'training',
+): boolean {
+  return blocks.some(
+    (block) => !block.archived_at && block.reminder?.enabled === true && block.start_time != null && block.plan_ref?.startsWith(scope),
+  );
+}
+
 /** Lembrete de pesagem derivado do perfil nutricional, sem tabela/scheduler paralelo. */
 export function deriveWeightReminder(
   raw: NutritionWeightReminder | null | undefined,

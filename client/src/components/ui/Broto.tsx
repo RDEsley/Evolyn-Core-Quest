@@ -2,9 +2,9 @@ import { useEffect, useId, useState, type CSSProperties } from 'react';
 import type { PetId } from '@shared/pets';
 import { usePetId } from '@/lib/pet-store';
 import { PetArt } from './PetArt';
-import { PET_IDLE_EXPRESSIONS, type BrotoMood, type PetAccessory } from './pet-moods';
+import { PET_IDLE_EXPRESSIONS, SCENE_ACCESSORY, type BrotoMood, type PetAccessory, type PetScene } from './pet-moods';
 
-export type { BrotoMood, PetAccessory } from './pet-moods';
+export type { BrotoMood, PetAccessory, PetScene } from './pet-moods';
 
 interface BrotoProps {
   mood?: BrotoMood;
@@ -19,6 +19,8 @@ interface BrotoProps {
   pet?: PetId;
   /** Algo nas mãos, como o halter no Treino. */
   accessory?: PetAccessory;
+  /** Cena da tela (Rotina, Treino, Alimentação): o pet segura algo e se move de acordo. */
+  scene?: PetScene;
   /** Desliga as caretas automáticas (ex.: quando a tela controla o humor). */
   idle?: boolean;
 }
@@ -68,7 +70,8 @@ export function Broto({
   className = '',
   title,
   pet,
-  accessory = 'none',
+  accessory,
+  scene,
   idle = true,
 }: BrotoProps) {
   const uid = useId().replace(/:/g, '');
@@ -78,14 +81,14 @@ export function Broto({
 
   return (
     <span
-      className={`broto broto--${shown} broto--pet-${petId}${animated ? ' broto--animated' : ''}${className ? ` ${className}` : ''}`}
+      className={`broto broto--${shown} broto--pet-${petId}${scene ? ` broto--scene-${scene}` : ''}${animated ? ' broto--animated' : ''}${className ? ` ${className}` : ''}`}
       style={{ '--broto-size': `${size}px` } as CSSProperties}
       role={title ? 'img' : undefined}
       aria-label={title}
       aria-hidden={title ? undefined : true}
     >
       <svg viewBox="0 0 120 132" width="100%" height="100%" focusable="false">
-        <PetArt pet={petId} mood={shown} accessory={accessory} uid={uid} />
+        <PetArt pet={petId} mood={shown} accessory={accessory ?? (scene ? SCENE_ACCESSORY[scene] : 'none')} scene={scene} uid={uid} />
       </svg>
     </span>
   );

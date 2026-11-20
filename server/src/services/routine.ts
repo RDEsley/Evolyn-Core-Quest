@@ -18,7 +18,7 @@ import {
 } from '../../../shared/routine/index.js';
 
 const BLOCK_COLUMNS =
-  'id,title,icon,tone,kind,start_time,duration_min,weekdays,once_date,reminder,steps,sort_order,archived_at,created_at,updated_at';
+  'id,title,icon,tone,kind,start_time,duration_min,weekdays,once_date,reminder,steps,sort_order,plan_ref,archived_at,created_at,updated_at';
 const LOG_COLUMNS = 'id,block_id,day_key,status,completed_at,on_time,xp_awarded';
 
 function httpError(status: number, message: string) {
@@ -136,6 +136,9 @@ export async function logRoutineBlock(userId: string, blockId: string, input: Ro
   const completedAt = input.completed_at && Number.isFinite(Date.parse(input.completed_at))
     ? new Date(Math.min(Date.parse(input.completed_at), Date.now()))
     : new Date();
+  // O dia fecha à meia-noite: só dá para marcar/desmarcar enquanto o registro é do próprio dia.
+  // Offline continua valendo, porque `completed_at` é a hora em que a pessoa tocou.
+  if (input.day_key < getTodaySaoPaulo(completedAt)) throw httpError(422, 'Esse dia já foi encerrado e não pode mais ser alterado.');
 
   const before = await User.findById(userId, { lean: true });
   if (!before) throw httpError(404, 'Usuário não encontrado.');
