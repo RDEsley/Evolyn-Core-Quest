@@ -18,14 +18,14 @@ export const LOOT_RARITY_PPM: ReadonlyArray<{ rarity: LootRarity; ppm: number }>
 /** Sorteio à parte: o pet secreto (Violinista) sai em 0,001% dos presentes. */
 export const LOOT_SECRET_PET_PPM = 10;
 
-/** Quando sai Folhas (o resto, ~44,5%). */
-export const LOOT_LEAVES_MIN = 30;
-export const LOOT_LEAVES_MAX = 120;
+/** Quando sai Folhas (o resto, ~44,5%): por recompensa; presente épico = 3 sorteios (máx. 165), lendário = 4 (máx. 220). */
+export const LOOT_LEAVES_MIN = 10;
+export const LOOT_LEAVES_MAX = 55;
 
 /** Borda repetida (a pessoa já tem todas daquela raridade) vira Folhas. */
 export const LOOT_DUPLICATE_LEAVES: Record<LootRarity, number> = {
-  comum: 80,
-  raro: 200,
+  comum: 40,
+  raro: 55,
   epico: 600,
   lendario: 2_000,
   secreto: 10_000,

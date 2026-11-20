@@ -34,6 +34,7 @@ export function GameHud({ below }: { below?: React.ReactNode } = {}) {
   const landPulseTimer = useRef<number | undefined>(undefined);
   const landGroupTimer = useRef<number | undefined>(undefined);
   const pendingLands = useRef(0);
+  const offsetSafetyTimer = useRef<number | undefined>(undefined);
 
   useEffect(() => {
     const flashLand = () => {
@@ -47,6 +48,10 @@ export function GameHud({ below }: { below?: React.ReactNode } = {}) {
       const amount = detail?.amount ?? 0;
       if (amount <= 0) return;
       setXpDisplayOffset((prev) => prev - amount);
+      // Rede de segurança: se as bolinhas não pousarem (aba em segundo plano, layer ausente), a barra
+      // não pode ficar presa no valor antigo — foi o que escondia o nível novo logo após subir de nível.
+      if (offsetSafetyTimer.current) window.clearTimeout(offsetSafetyTimer.current);
+      offsetSafetyTimer.current = window.setTimeout(() => setXpDisplayOffset(0), 4500);
     };
     const onOrbLanded = (event: Event) => {
       const amount = (event as CustomEvent<XpOrbLandedDetail>).detail?.amount ?? 0;
@@ -67,10 +72,12 @@ export function GameHud({ below }: { below?: React.ReactNode } = {}) {
       window.removeEventListener(XP_ORB_LANDED_EVENT, onOrbLanded);
       if (landPulseTimer.current) window.clearTimeout(landPulseTimer.current);
       if (landGroupTimer.current) window.clearTimeout(landGroupTimer.current);
+      if (offsetSafetyTimer.current) window.clearTimeout(offsetSafetyTimer.current);
     };
   }, []);
 
-  const xpTotal = (stats?.nivel_xp ?? user?.gamificacao.nivel_xp ?? 0) + xpDisplayOffset;
+  // `stats` pode estar defasado depois de um ganho; o usuário atualizado pela resposta da API vale mais.
+  const xpTotal = Math.max(stats?.nivel_xp ?? 0, user?.gamificacao.nivel_xp ?? 0) + xpDisplayOffset;
   const { level, xpInLevel, xpToNext, isMaxLevel } = xpProgressFromTotal(xpTotal);
 
   return (
