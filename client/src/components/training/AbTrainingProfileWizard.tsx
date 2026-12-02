@@ -638,7 +638,9 @@ export function AbTrainingProfileWizard({
                     ))}
                   </div>
                   <p className="ab-plan-days-step__count">
-                    {draft.training_days.length} dias selecionados
+                    {draft.training_days.length === 1
+                      ? '1 dia selecionado'
+                      : `${draft.training_days.length} dias selecionados`}
                   </p>
                   <section
                     className="ab-plan-week-organizer"
