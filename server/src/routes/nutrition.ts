@@ -15,6 +15,7 @@ import {
   buildRecommendedMealPlan,
   enrichMealPlanWithCatalog,
   estimateNutritionTargets,
+  scaleMealPlanToTarget,
   FOOD_NAME_MAX,
   FOOD_NOTE_MAX,
   FOOD_SEARCH_LIMIT,
@@ -371,7 +372,10 @@ nutritionRouter.get('/day', async (req: AuthRequest, res) => {
     const catalogFoods = baseRecommendedPlan.length > 0
       ? await Foods.visibleByNames(req.userId!, baseRecommendedPlan.flatMap((meal) => meal.foods.map((food) => food.name)))
       : [];
-    const recommended_plan = enrichMealPlanWithCatalog(baseRecommendedPlan, catalogFoods);
+    const recommended_plan = scaleMealPlanToTarget(
+      enrichMealPlanWithCatalog(baseRecommendedPlan, catalogFoods),
+      profile?.calorie_target,
+    );
     const skipped_meals = await NutritionDailyMealStates.listSkippedMealTypes(
       req.userId!,
       dayKey,

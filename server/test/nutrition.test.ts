@@ -5,6 +5,7 @@ import {
   normalizeWeightReminder,
   NUTRITION_DATASET_PROVENANCE_V1,
   estimateNutritionTargets,
+  scaleMealPlanToTarget,
   resolveServingMultiplier,
   scaleMacros,
   sumMacros,
@@ -228,3 +229,36 @@ describe('nutrition weight progression', () => {
   });
 });
 
+describe('scaleMealPlanToTarget', () => {
+  const food = (calories: number) => ({
+    name: 'Arroz',
+    pinned: false,
+    food_id: 'f1',
+    resolved_quantity: 1,
+    catalog_macros: { calories, protein_g: 5, carbs_g: 40, fat_g: 1, fiber_g: 1 },
+    macros: { calories, protein_g: 5, carbs_g: 40, fat_g: 1, fiber_g: 1 },
+  });
+  const meal = (meal_type: 'breakfast' | 'lunch' | 'snack' | 'dinner', calories: number, slot_id?: string) => ({
+    slot_id: slot_id ?? `planned:${meal_type}`,
+    meal_type,
+    message: '',
+    foods: [food(calories)],
+    macros: { calories, protein_g: 5, carbs_g: 40, fat_g: 1, known: true },
+  });
+
+  it('aproxima o dia da meta ajustando porções', () => {
+    const plan = [meal('breakfast', 250), meal('lunch', 300), meal('snack', 150), meal('dinner', 300)];
+    const scaled = scaleMealPlanToTarget(plan, 2400);
+    const total = scaled.reduce((sum, item) => sum + item.macros.calories, 0);
+    expect(total).toBeGreaterThan(2400 * 0.85);
+    expect(total).toBeLessThan(2400 * 1.15);
+    expect(scaled[1]!.foods[0]!.quantity).toBeGreaterThan(1);
+  });
+
+  it('não mexe em plano importado nem sem meta', () => {
+    const plan = [meal('lunch', 300, 'imported:0:lunch')];
+    expect(scaleMealPlanToTarget(plan, 2400)).toEqual(plan);
+    const auto = [meal('lunch', 300)];
+    expect(scaleMealPlanToTarget(auto, null)).toEqual(auto);
+  });
+});
