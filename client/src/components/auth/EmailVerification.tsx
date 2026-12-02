@@ -177,7 +177,8 @@ export function EmailVerificationGate({ email }: { email: string }) {
 export function EmailVerificationNotice({ email, userId }: { email: string; userId: string }) {
   const status = useEmailStatus(userId);
   const [open, setOpen] = useState(false);
-  if (!status || status.verified) return null;
+  // Enquanto a confirmação estiver desligada no servidor, não há o que pedir: o aviso só fazia barulho.
+  if (!status || status.verified || !status.available) return null;
   return (
     <section className="email-notice ev-card" aria-label="Verificação de email">
       <div className="email-notice__head">
@@ -187,9 +188,7 @@ export function EmailVerificationNotice({ email, userId }: { email: string; user
           <p>Ele protege sua conta e permite recuperar o acesso se você esquecer a senha.</p>
         </div>
       </div>
-      {!status.available ? (
-        <p className="email-verify__text">A confirmação por código ainda não está disponível. Assim que liberarmos, você confirma por aqui.</p>
-      ) : open ? (
+      {open ? (
         <EmailVerificationPanel email={email} />
       ) : (
         <Button size="sm" tone="brand" onClick={() => setOpen(true)}>
