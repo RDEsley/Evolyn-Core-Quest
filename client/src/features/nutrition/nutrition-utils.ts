@@ -158,18 +158,6 @@ export function findNextPendingMeal(
   return findNextMeal(pending, now);
 }
 
-export function dietStyleFlags(style: string | undefined): {
-  vegetarian: boolean;
-  vegan: boolean;
-  lactose_free: boolean;
-} {
-  return {
-    vegetarian: style === 'vegetarian' || style === 'vegan',
-    vegan: style === 'vegan',
-    lactose_free: style === 'lactose_free',
-  };
-}
-
 export function isMealTypeParam(value: string | null): value is MealType {
   return (
     value === 'breakfast' ||
