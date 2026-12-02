@@ -443,9 +443,9 @@ export function NutritionRecommendedPlan({
                                 <span>
                                   {line.name}
                                   {importedQuantity != null
-                                    ? ` · ${importedQuantity}${importedUnit ? ` ${importedUnit}` : '×'}`
+                                    ? ` · ${importedQuantity.toLocaleString('pt-BR')}${importedUnit ? ` ${importedUnit}` : '×'}`
                                     : line.quantity !== 1
-                                      ? ` · ${line.quantity}×`
+                                      ? ` · ${line.quantity.toLocaleString('pt-BR')}×`
                                       : ''}
                                 </span>
                                 {pinned ? (

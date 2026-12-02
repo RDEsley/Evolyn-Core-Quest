@@ -838,6 +838,54 @@ export function enrichMealPlanWithCatalog(
   });
 }
 
+/** Peso de cada refeição na meta do dia (normalizado entre as refeições planejadas). */
+const MEAL_TARGET_SHARE: Record<MealType, number> = {
+  breakfast: 0.25,
+  lunch: 0.35,
+  snack: 0.15,
+  dinner: 0.25,
+  supper: 0.1,
+  other: 0.15,
+};
+
+const PORTION_MIN = 0.5;
+const PORTION_MAX = 3;
+
+/**
+ * Ajusta as porções do plano sugerido para que o dia chegue perto da meta de calorias.
+ * Sem isso o plano usava sempre 1 porção e cobria só metade da meta de quem quer ganhar peso.
+ * Plano importado do nutricionista nunca é alterado; refeição com macros desconhecidos também não.
+ */
+export function scaleMealPlanToTarget(
+  plan: MealPlanSuggestion[],
+  calorieTarget: number | null | undefined,
+): MealPlanSuggestion[] {
+  if (!calorieTarget || calorieTarget <= 0) return plan;
+  const scalable = plan.filter(
+    (meal) => !meal.slot_id?.startsWith('imported:') && meal.macros.known !== false && meal.macros.calories > 0,
+  );
+  const shareTotal = scalable.reduce((sum, meal) => sum + MEAL_TARGET_SHARE[meal.meal_type], 0);
+  if (shareTotal <= 0) return plan;
+
+  return plan.map((meal) => {
+    if (!scalable.includes(meal)) return meal;
+    const mealTarget = (calorieTarget * MEAL_TARGET_SHARE[meal.meal_type]) / shareTotal;
+    const raw = mealTarget / meal.macros.calories;
+    const factor = Math.min(PORTION_MAX, Math.max(PORTION_MIN, Math.round(raw * 4) / 4));
+    if (factor === 1) return meal;
+    const foods = meal.foods.map((food) => {
+      if (!food.macros || food.resolved_quantity == null) return food;
+      return {
+        ...food,
+        quantity: Math.round((food.quantity ?? 1) * factor * 100) / 100,
+        resolved_quantity: Math.round(food.resolved_quantity * factor * 100) / 100,
+        macros: scaleMacros(food.macros, factor),
+      };
+    });
+    return { ...meal, foods, macros: sumMealMacros(foods) };
+  });
+}
+
 const POOL_SIZE = 3;
 
 function mealFoodPool(
