@@ -176,3 +176,45 @@ body {
 .ev :is(.ab-plan-wizard, .nutrition-wizard) { border-color: var(--ev-line); background: var(--ev-surface-2); color: var(--ev-ink); }
 .ev .ab-plan-experience__options button { color: var(--ev-ink-2); }
 .ev .ab-plan-experience__options button[aria-pressed='true'] { border-color: var(--ev-brand); background: color-mix(in srgb, var(--ev-brand) 18%, var(--ev-surface-1)); box-shadow: 0 0 0 1px var(--ev-brand); color: var(--ev-ink); }
+
+/* Plano de treino (AbTrainingProfileWizard): escolhas com forma de botão e estado marcado inequívoco.
+   Antes a opção marcada só ganhava uma borda fina, o ícone vermelho do "Evolyn" parecia sempre escolhido
+   e os dias da semana apareciam como texto solto. */
+.ev .ab-plan-wizard .ab-plan-option {
+  border: 2px solid var(--ev-line-strong);
+  background: var(--ev-surface-2);
+  color: var(--ev-ink);
+  box-shadow: none;
+}
+.ev .ab-plan-wizard .ab-plan-option strong { color: var(--ev-ink); }
+.ev .ab-plan-wizard .ab-plan-option small { color: var(--ev-ink-2); }
+.ev .ab-plan-wizard .ab-plan-option .ab-plan-option__icon { background: rgb(10 12 40 / 0.3); color: var(--ev-treino-tint); box-shadow: none; }
+.ev .ab-plan-wizard .ab-plan-option .ab-plan-option__ambient { opacity: 0.12; }
+.ev .ab-plan-wizard .ab-plan-option.is-selected {
+  border-color: var(--ev-treino);
+  background: var(--ev-treino);
+  box-shadow: 0 3px 0 var(--ev-treino-edge);
+}
+.ev .ab-plan-wizard .ab-plan-option.is-selected :is(strong, small, .ab-plan-option__check) { color: var(--ev-treino-ink); }
+.ev .ab-plan-wizard .ab-plan-option.is-selected .ab-plan-option__icon { background: rgb(255 255 255 / 0.45); color: var(--ev-treino-ink); }
+
+.ev .ab-plan-wizard :is(.ab-plan-experience__options, .ab-plan-days) button,
+.ev .ab-plan-wizard .ab-plan-rest-options > button {
+  min-height: 2.75rem;
+  border: 2px solid var(--ev-line-strong);
+  border-radius: var(--ev-radius-sm);
+  background: var(--ev-surface-2);
+  color: var(--ev-ink);
+  box-shadow: none;
+  font-weight: 800;
+}
+.ev .ab-plan-wizard .ab-plan-days button { padding: 0; min-width: 0; }
+.ev .ab-plan-wizard :is(.ab-plan-experience__options, .ab-plan-days) button[aria-pressed='true'],
+.ev .ab-plan-wizard .ab-plan-rest-options > button.is-selected {
+  border-color: var(--ev-treino);
+  background: var(--ev-treino);
+  box-shadow: 0 3px 0 var(--ev-treino-edge);
+  color: var(--ev-treino-ink);
+}
+.ev .ab-plan-wizard .ab-plan-rest-options > button.is-selected :is(small, svg) { color: var(--ev-treino-ink); }
+.ev .ab-plan-wizard .ab-plan-rest-options > button :is(small) { color: var(--ev-ink-2); }
