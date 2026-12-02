@@ -157,8 +157,6 @@ body:has(> .app-surface-layer--cover-navigation) .game-app :is(.top-navbar, nav,
 }
 
 .personal-notifications__header > div > p:last-child { max-width: 40rem; }
-.personal-notifications__create { color: color-mix(in srgb, #15583f 20%, white); border-color: #a8d2b6; background: var(--ev-surface-2); }
-.personal-notifications__create:hover { background: color-mix(in srgb, #d9efdf 12%, var(--ev-surface-1)); }
 .personal-notification-card__action { display: grid; width: 2.75rem; height: 2.75rem; place-items: center; border: 1px solid var(--ev-line); border-radius: .85rem; color: color-mix(in srgb, #155d43 20%, white); background: var(--ev-surface-2); }
 .personal-notification-card__action:hover { background: color-mix(in srgb, #d9efdf 12%, var(--ev-surface-1)); border-color: #94c8a6; }
 .personal-notification-card__action:focus-visible { outline: 3px solid #70c895; outline-offset: 2px; }
@@ -285,8 +283,6 @@ body:has(> .app-surface-layer--cover-navigation) .game-app :is(.top-navbar, nav,
 
 .notification-source-editor .game-switch { padding: 0; border: 0; background: transparent; }
 .notification-source-editor .game-switch:hover { background: transparent; }
-.notification-source-editor .game-switch__track { width: 2.55rem; height: 1.55rem; }
-.notification-source-editor .game-switch__thumb { width: 1.2rem; height: 1.2rem; }
 .notification-source-editor select { border-color: var(--ev-line); border-radius: .85rem; color: color-mix(in srgb, #254333 20%, white); font-size: .875rem; font-weight: 700; }
 .notification-source-editor :is(input, select):focus-visible { border-color: #16835b; outline: 3px solid rgb(22 131 91 / 18%); outline-offset: 1px; }
 
