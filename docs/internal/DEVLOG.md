@@ -4,6 +4,10 @@ Memória curta de desenvolvimento para continuidade entre agentes e sessões.
 
 O Git continua sendo a fonte de verdade do histórico detalhado.
 
+## 2026-12-02 — Setup da Alimentação refeito e contraste dos controles
+
+- O setup da Alimentação não salvava para pessoas magras (estimativa devolvia `null` em "manter"/"ganhar" → 400 no servidor). Estimador corrigido e setup refeito: objetivo → dados (só com meta) → nível de atividade → estilo e restrições → refeições (3/4/5 + horários) e pesagem → resumo com Rotina e PDF do nutricionista como interruptores. Nada vem pré-marcado na primeira vez; dados do perfil aparecem avisando de onde vieram.
+- Controles: `GameSwitch` novo (botão claro, verde com check quando ligado), botões "Nova notificação" e "Ativar" cheios, plano de treino com opção/dias marcados bem visíveis. Aviso "Confirme seu email" some enquanto a verificação estiver desligada.
 ## 2026-11-15 — Presentes das missões e visual mais cheio
 
 - Missões diárias dão presente (Comum 1, Épico 3, Lendário 4 recompensas): botão Coletar no Início abre a tela do presente pulando ("Toque para abrir" depois de 2 s), revela as Folhas juntas e depois cada borda/pet com contador do que falta. Migration `mission_gifts` (tabela + RPC).

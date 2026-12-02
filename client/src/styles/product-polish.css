@@ -2419,6 +2419,16 @@ body {
   cursor: pointer;
 }
 
+/* O botão do aviso de permissão é a ação principal do cartão: cheio, na cor do cartão.
+   Vem depois da regra genérica acima, que o deixava escuro sobre o fundo amarelado. */
+.notification-permission-banner button {
+  border: 0;
+  background: var(--ev-xp);
+  box-shadow: 0 3px 0 var(--ev-xp-edge);
+  color: var(--ev-xp-ink);
+  font-size: 0.8rem;
+}
+
 .evolyn-notifications .personal-notification-card--derived {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

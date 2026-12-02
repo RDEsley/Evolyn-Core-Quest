@@ -434,8 +434,15 @@ describe('nutrition target estimator safety', () => {
     expect(estimateNutritionTargets({ ...base, idade: 17 })).toBeNull();
   });
 
-  it('não mascara um alvo fora do envelope calórico', () => {
-    expect(estimateNutritionTargets(base)).toBeNull();
+  it('pessoa magra recebe meta de manutenção (antes ficava sem meta e o setup travava)', () => {
+    const result = estimateNutritionTargets(base);
+    expect(result).not.toBeNull();
+    expect(result!.calorie_target).toBe(Math.round(result!.tdee / 10) * 10);
+  });
+
+  it('perder peso nunca fica abaixo do metabolismo basal', () => {
+    const result = estimateNutritionTargets({ ...base, goal: 'lose', activity_factor: 1.2 });
+    expect(result!.calorie_target).toBeGreaterThanOrEqual(Math.max(1500, result!.bmr) - 5);
   });
 });
 

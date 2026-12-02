@@ -35,30 +35,49 @@
 .game-switch__track {
   position: relative;
   display: block;
-  width: 2.55rem;
-  height: 1.55rem;
-  border: 1px solid #9caea2;
+  width: 2.75rem;
+  height: 1.6rem;
+  border: 2px solid var(--ev-line-strong, rgb(255 255 255 / 0.26));
   border-radius: 999px;
-  background: var(--ev-surface-2);
+  background: rgb(10 12 40 / 0.38);
+  box-shadow: inset 0 2px 3px rgb(0 0 0 / 0.25);
   transition: background .16s ease, border-color .16s ease;
 }
 .game-switch__thumb {
   position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 1.2rem;
-  height: 1.2rem;
+  top: 50%;
+  left: 3px;
+  display: grid;
+  place-items: center;
+  width: 1.1rem;
+  height: 1.1rem;
   border-radius: 50%;
-  background: var(--ev-surface-1);
-  box-shadow: 0 1px 4px rgb(17 49 31 / 24%);
-  transition: transform .16s ease;
+  background: #c9c6ee;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
+  transform: translateY(-50%);
+  transition: transform .16s ease, background .16s ease;
 }
-.game-switch.is-on .game-switch__track { border-color: #168257; background: #168257; }
-.game-switch.is-on .game-switch__thumb { transform: translateX(1rem); }
-.game-switch:focus-visible { outline: 3px solid #70c895; outline-offset: 1px; }
-.game-switch:disabled { cursor: not-allowed; }
-.game-switch:disabled .game-switch__track { border-color: #b9c0b9; background: var(--ev-surface-2); }
-.game-switch:disabled .game-switch__thumb { background: var(--ev-surface-2); }
+.game-switch.is-on .game-switch__track {
+  border-color: var(--ev-brand-edge, #2fae63);
+  background: var(--ev-brand, #5fe391);
+  box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.12);
+}
+.game-switch.is-on .game-switch__thumb {
+  background: #ffffff;
+  transform: translate(1.02rem, -50%);
+}
+/* Marca de "ligado" dentro do botão: o estado não depende só da cor. */
+.game-switch.is-on .game-switch__thumb::after {
+  content: '';
+  width: 0.32rem;
+  height: 0.55rem;
+  margin-top: -0.1rem;
+  border: solid var(--ev-brand-ink, #06301b);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.game-switch:focus-visible { outline: 3px solid var(--ev-brand-tint, #8ff0b3); outline-offset: 1px; }
+.game-switch:disabled { cursor: not-allowed; opacity: 0.55; }
 @media (prefers-reduced-motion: reduce) {
   .game-switch__track, .game-switch__thumb { transition: none; }
 }

@@ -92,6 +92,8 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
 - Domínio próprio: tabelas `nutrition_profiles`, `foods`, `food_favorites`, `food_logs`, `weight_logs`, `nutrition_recipes`, `nutrition_recipe_items`, `nutrition_recipe_favorites` (não em `preferencias`).
 - Fonte de verdade: Express + service_role; macros do log são snapshot no registro; macros de receita são calculados nos itens em leitura (não persistidos na receita).
 - Metas: `none` | `manual` | `estimated` (Mifflin–St Jeor conservador). Wellness — não é orientação clínica.
+- Estimativa (`shared/nutrition/targets.ts`): fator de atividade escolhido no setup (1,2 / 1,375 / 1,55 / 1,725); piso = maior entre BMR e 1500 (H) / 1200 (M); **sem teto por kg** — o teto antigo (40 kcal/kg) deixava pessoas magras sem meta em "manter"/"ganhar" e o setup não salvava. Só devolve `null` sem dados, com menos de 18 anos ou acima de 6000 kcal.
+- Plano do dia: `scaleMealPlanToTarget` ajusta as porções das sugestões automáticas à meta (fatias por refeição, 0,5×–3×). Plano importado nunca é alterado.
 - Rota `/alimentacao` no primary nav; Perfil via avatar TopNavbar.
 - Busca usa `name_fold` + `foldText`. Catálogo global enxuto BR; alimentos/receitas do usuário privados.
 - Preferências: booleanos `vegetarian` / `vegan` / `lactose_free` + opcional `diet_style`.
@@ -192,7 +194,7 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
 
 ## QA local
 
-- `scripts/start-local-qa.ps1` sobe Supabase local + API + app. A API de QA precisa de porta livre (o script recusa porta ocupada; use `-ApiPort`). Um `npm run dev` comum lê `server/.env`, que aponta para **produção**: nunca rode capturas ou contas de teste contra ele.
+- `scripts/start-local-qa.ps1` sobe Supabase local + API + app. Migrations novas do repositório são copiadas e aplicadas no banco de QA a cada execução. A API de QA precisa de porta livre (o script recusa porta ocupada; use `-ApiPort`). Um `npm run dev` comum lê `server/.env`, que aponta para **produção**: nunca rode capturas ou contas de teste contra ele.
 
 ## Economia anterior (até a 0.8)
 
@@ -357,6 +359,7 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
 ## Rotina × planos, verificação de email e pets por cena
 
 - Blocos criados pelos planos de Treino/Alimentação carregam `routine_blocks.plan_ref` (`training`, `nutrition:<refeição>`). `features/routine/plan-sync.ts` atualiza o bloco já ligado, adota um bloco manual de mesmo nome (Almoço, Treino…) ou cria; nunca duplica. Com bloco do plano avisando, `routineCoversPlanReminders` desliga o lembrete próprio do plano (cliente e `reminder-push`).
+- `blockOccursOn` ignora a ocorrência cujo horário já tinha terminado quando o bloco foi criado (`created_at`): plano montado à noite não cobra o café da manhã do mesmo dia nem dias anteriores. Vale para agenda, Início e `dayProgress` do servidor.
 - A Rotina só aceita marcar/desmarcar o dia corrente: o servidor recusa `day_key` anterior ao dia de `completed_at` (offline segue valendo). Respostas atrasadas do servidor não revertem o último toque (`latestLogOp` em `routine-store.ts`).
 - Email: login continua próprio. `/api/auth/email/*` usa o Supabase Auth só para enviar/conferir o código OTP (usuário temporário apagado após conferir). Tabela `email_verification_status`: tudo fica desligado até `EMAIL_VERIFICATION_ENABLED=true` (env do servidor, após configurar template e SMTP); ligado, `required=true` vale só para contas criadas depois (bloqueio por tela); contas antigas veem aviso no perfil. **Exige** o template "Magic Link" do Supabase com `{{ .Token }}` e SMTP próprio (o padrão limita a poucos emails/hora).
 - `Broto` aceita `scene` (`routine|training|nutrition`): define acessório, movimento e efeitos exclusivos dos pets lendários/míticos/secretos (`SceneFx` em `PetArt.tsx`).
