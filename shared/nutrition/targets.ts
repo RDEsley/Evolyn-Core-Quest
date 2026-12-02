@@ -56,16 +56,13 @@ export function estimateNutritionTargets(input: EstimateTargetsInput): Estimated
   const tdee = bmr * activity;
 
   let calories = tdee;
-  if (input.goal === 'lose') calories = tdee - 300;
+  if (input.goal === 'lose') calories = tdee - Math.min(500, tdee * 0.15);
   if (input.goal === 'gain') calories = tdee + 250;
-  // Conservador: não abaixo de ~22 kcal/kg nem acima de ~40 kcal/kg.
-  const minCal = Math.max(1400, Math.round(peso * 22));
-  const maxCal = Math.round(peso * 40);
-  const desiredCalories = Math.round(calories / 10) * 10;
-  // A conflicting envelope is unavailable, not a reason to silently clamp a
-  // maintain/gain/lose target to an unrelated value.
-  if (maxCal < minCal || desiredCalories < minCal || desiredCalories > maxCal) return null;
-  calories = desiredCalories;
+  // Piso conservador: nunca abaixo do metabolismo basal nem de um mínimo por sexo.
+  // Não há teto por kg: ele travava pessoas magras justamente em "manter" e "ganhar".
+  const floor = Math.max(sexo === 'masculino' ? 1500 : 1200, bmr);
+  calories = Math.round(Math.max(floor, calories) / 10) * 10;
+  if (calories > 6000) return null;
 
   const protein = Math.round(peso * (input.goal === 'gain' ? 1.8 : 1.6));
   const fat = Math.round((calories * 0.28) / 9);

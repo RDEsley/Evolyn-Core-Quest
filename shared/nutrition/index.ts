@@ -51,6 +51,7 @@ export {
   buildNutritionRecommendations,
   buildRecommendedMealPlan,
   enrichMealPlanWithCatalog,
+  scaleMealPlanToTarget,
   summarizeMealPlanDay,
   pinMealPlanFood,
   swapMealPlanFood,

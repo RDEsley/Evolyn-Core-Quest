@@ -24,6 +24,17 @@ describe('Rotina: agenda', () => {
     const list = blocksForDay([block({ id: 'b', start_time: null }), block({ id: 'a', start_time: '07:30' }), block()], '2026-11-09');
     expect(list.map((item) => item.id)).toEqual(['a', ID, 'b']);
   });
+  it('bloco criado depois do horário não cobra aquele dia (plano montado à noite)', () => {
+    // 2026-11-09 é segunda; criado às 21h de Brasília (00h UTC do dia 10).
+    const breakfast = block({ start_time: '07:30', duration_min: 20, created_at: '2026-11-10T00:00:00.000Z' });
+    const lateNight = block({ id: 'late', start_time: '22:00', created_at: '2026-11-10T00:00:00.000Z' });
+    expect(blocksForDay([breakfast, lateNight], '2026-11-09').map((item) => item.id)).toEqual(['late']);
+    expect(dayProgress([breakfast, lateNight], [], '2026-11-09').tasks).toBe(1);
+    // Na próxima ocorrência o bloco aparece normalmente.
+    expect(blocksForDay([breakfast], '2026-11-11')).toHaveLength(1);
+    // Sem data de criação (bloco ainda só no aparelho) nada muda.
+    expect(blocksForDay([block({ start_time: '07:30' })], '2026-11-09')).toHaveLength(1);
+  });
   it('bloco de data única só aparece naquele dia', () => {
     const once = block({ weekdays: [], once_date: '2026-11-12' });
     expect(blocksForDay([once], '2026-11-12')).toHaveLength(1);

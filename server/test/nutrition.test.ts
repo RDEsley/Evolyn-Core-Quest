@@ -5,6 +5,7 @@ import {
   normalizeWeightReminder,
   NUTRITION_DATASET_PROVENANCE_V1,
   estimateNutritionTargets,
+  scaleMealPlanToTarget,
   resolveServingMultiplier,
   scaleMacros,
   sumMacros,
@@ -85,6 +86,23 @@ describe('nutrition targets', () => {
     })!;
     expect(lose.calorie_target).toBeLessThan(maintain.calorie_target);
     expect(maintain.calorie_target - lose.calorie_target).toBeLessThanOrEqual(400);
+  });
+
+  it('estima manter e ganhar para pessoas magras (antes travava o setup)', () => {
+    const lean = { sexo: 'masculino' as const, idade: 21, peso_kg: 50.5, altura_cm: 176 };
+    const maintain = estimateNutritionTargets({ goal: 'maintain', ...lean });
+    const gain = estimateNutritionTargets({ goal: 'gain', ...lean });
+    const lose = estimateNutritionTargets({ goal: 'lose', ...lean });
+    expect(maintain).not.toBeNull();
+    expect(gain!.calorie_target).toBeGreaterThan(maintain!.calorie_target);
+    expect(lose!.calorie_target).toBeGreaterThanOrEqual(lose!.bmr - 10);
+  });
+
+  it('nível de atividade aumenta a meta', () => {
+    const base = { goal: 'maintain' as const, sexo: 'feminino' as const, idade: 30, peso_kg: 60, altura_cm: 165 };
+    const sedentary = estimateNutritionTargets({ ...base, activity_factor: 1.2 })!;
+    const intense = estimateNutritionTargets({ ...base, activity_factor: 1.725 })!;
+    expect(intense.calorie_target).toBeGreaterThan(sedentary.calorie_target);
   });
 
   it('sem dados não estima', () => {
@@ -208,5 +226,39 @@ describe('nutrition weight progression', () => {
   it('keeps explicit dataset provenance instead of claiming an external import', () => {
     expect(NUTRITION_DATASET_PROVENANCE_V1.externalImportsEnabled).toBe(false);
     expect(NUTRITION_DATASET_PROVENANCE_V1.catalog).toBe('evolyn_br_curated');
+  });
+});
+
+describe('scaleMealPlanToTarget', () => {
+  const food = (calories: number) => ({
+    name: 'Arroz',
+    pinned: false,
+    food_id: 'f1',
+    resolved_quantity: 1,
+    catalog_macros: { calories, protein_g: 5, carbs_g: 40, fat_g: 1, fiber_g: 1 },
+    macros: { calories, protein_g: 5, carbs_g: 40, fat_g: 1, fiber_g: 1 },
+  });
+  const meal = (meal_type: 'breakfast' | 'lunch' | 'snack' | 'dinner', calories: number, slot_id?: string) => ({
+    slot_id: slot_id ?? `planned:${meal_type}`,
+    meal_type,
+    message: '',
+    foods: [food(calories)],
+    macros: { calories, protein_g: 5, carbs_g: 40, fat_g: 1, known: true },
+  });
+
+  it('aproxima o dia da meta ajustando porções', () => {
+    const plan = [meal('breakfast', 250), meal('lunch', 300), meal('snack', 150), meal('dinner', 300)];
+    const scaled = scaleMealPlanToTarget(plan, 2400);
+    const total = scaled.reduce((sum, item) => sum + item.macros.calories, 0);
+    expect(total).toBeGreaterThan(2400 * 0.85);
+    expect(total).toBeLessThan(2400 * 1.15);
+    expect(scaled[1]!.foods[0]!.quantity).toBeGreaterThan(1);
+  });
+
+  it('não mexe em plano importado nem sem meta', () => {
+    const plan = [meal('lunch', 300, 'imported:0:lunch')];
+    expect(scaleMealPlanToTarget(plan, 2400)).toEqual(plan);
+    const auto = [meal('lunch', 300)];
+    expect(scaleMealPlanToTarget(auto, null)).toEqual(auto);
   });
 });
