@@ -673,7 +673,6 @@
     translate 0.15s ease;
 }
 
-
 .activities-toolbar__primary:hover {
   background: linear-gradient(165deg, #10a874, #0b896f 45%, #075f50);
   box-shadow: 0 3px 0 #16332e;
@@ -2659,61 +2658,11 @@
   box-shadow: 0 18px 48px rgb(15 23 42 / 0.18);
 }
 
-.nutrition-wizard-intro {
-  position: relative;
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.75rem;
-  min-height: 0;
-  padding: 1.5rem 1.25rem 1.35rem;
-  text-align: center;
-}
-
-.nutrition-wizard-intro__lottie {
-  width: min(100%, 13rem);
-  max-height: 13rem;
-  aspect-ratio: 1;
-  margin-top: 0.35rem;
-  padding: 0.6rem;
-  border-radius: 1.6rem;
-  background: #ffffff;
-  box-shadow: 0 4px 0 rgb(0 0 0 / 0.18);
-}
-
-.nutrition-wizard-intro__close {
-  position: absolute;
-  top: 0.85rem;
-  right: 0.85rem;
-}
-
-.nutrition-wizard-intro h2,
 .nutrition-wizard__header h2 {
   margin: 0.2rem 0 0;
   color: color-mix(in srgb, #17332c 20%, white);
   font-size: 1.35rem;
   font-weight: 850;
-}
-
-.nutrition-wizard-intro__tag {
-  margin: 0;
-  color: color-mix(in srgb, #087c66 20%, white);
-  font-weight: 800;
-}
-
-.nutrition-wizard-intro p {
-  margin: 0;
-  max-width: 22rem;
-  color: var(--ev-ink-2);
-  font-weight: 650;
-  line-height: 1.45;
-}
-
-.nutrition-wizard-intro__cta {
-  width: min(100%, 16rem);
-  margin-top: 0.5rem;
 }
 
 .nutrition-wizard__header {
@@ -2729,39 +2678,6 @@
   color: color-mix(in srgb, #0f766e 20%, white);
   font-size: 0.72rem;
   font-weight: 750;
-}
-
-.nutrition-wizard__progress {
-  flex: none;
-  padding: 0.15rem 1rem 0.35rem;
-}
-
-.nutrition-wizard__progress-track {
-  height: 0.55rem;
-  overflow: hidden;
-  border-radius: 999px;
-  background: var(--ev-surface-2);
-  border: 1.5px solid var(--ev-line);
-  box-shadow: inset 1px 1px 0 rgb(0 0 0 / 0.06);
-}
-
-.nutrition-wizard__progress-fill {
-  height: 100%;
-  border-radius: inherit;
-  background: repeating-linear-gradient(
-    90deg,
-    #34d399 0,
-    #34d399 8px,
-    #10b981 8px,
-    #10b981 16px
-  );
-  transition: width 0.3s ease;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .nutrition-wizard__progress-fill {
-    transition: none;
-  }
 }
 
 .nutrition-wizard__content {
@@ -2814,61 +2730,6 @@
   max-width: none;
 }
 
-.nutrition-choice-grid {
-  display: grid;
-  gap: 0.55rem;
-}
-
-.nutrition-choice-grid--compact {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.nutrition-choice-grid > button {
-  display: grid;
-  gap: 0.2rem;
-  padding: 0.85rem 0.9rem;
-  border: 1px solid var(--ev-line);
-  border-radius: 1rem;
-  background: var(--ev-surface-1);
-  text-align: left;
-}
-
-.nutrition-choice-grid > button.is-selected {
-  border-color: rgb(16 185 129 / 0.45);
-  background: color-mix(in srgb, #ecfdf5 12%, var(--ev-surface-1));
-  box-shadow: inset 0 0 0 1px rgb(16 185 129 / 0.2);
-}
-
-.nutrition-choice-grid strong {
-  color: var(--ev-ink);
-  font-size: 0.92rem;
-}
-
-.nutrition-choice-grid small {
-  color: var(--ev-ink-2);
-  font-size: 0.74rem;
-  line-height: 1.35;
-}
-
-.nutrition-wizard-note,
-.nutrition-wizard-disclaimer,
-.nutrition-wizard-hint {
-  margin: 0;
-  color: var(--ev-ink-2);
-  font-size: 0.78rem;
-  line-height: 1.4;
-}
-
-.nutrition-wizard-disclaimer {
-  color: var(--ev-ink-2);
-}
-
-.nutrition-wizard-hint {
-  margin-top: 0.75rem;
-  color: color-mix(in srgb, #b45309 20%, white);
-  font-weight: 650;
-}
-
 .nutrition-field-label {
   margin: 0 0 0.45rem;
   color: var(--ev-ink);
@@ -2879,31 +2740,6 @@
 .nutrition-field-block {
   display: grid;
   gap: 0.35rem;
-}
-
-.nutrition-body-step,
-.nutrition-prefs-step {
-  display: grid;
-  gap: 0.85rem;
-}
-
-.nutrition-stepper-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.55rem;
-}
-
-.nutrition-stepper-grid .nutrition-stepper:last-child {
-  grid-column: 1 / -1;
-}
-
-.nutrition-stepper {
-  display: grid;
-  gap: 0.35rem;
-  padding: 0.65rem 0.7rem;
-  border: 1px solid var(--ev-line);
-  border-radius: 1rem;
-  background: var(--ev-surface-1);
 }
 
 .nutrition-stepper__label {
@@ -2964,29 +2800,6 @@
   font-weight: 650;
 }
 
-.nutrition-sex-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.5rem;
-}
-
-.nutrition-sex-row button {
-  min-height: 2.75rem;
-  border: 1px solid var(--ev-line);
-  border-radius: 0.95rem;
-  background: var(--ev-surface-1);
-  color: var(--ev-ink);
-  font-size: 0.86rem;
-  font-weight: 700;
-}
-
-.nutrition-sex-row button.is-on {
-  border-color: rgb(16 185 129 / 0.45);
-  background: color-mix(in srgb, #ecfdf5 12%, var(--ev-surface-1));
-  color: color-mix(in srgb, #047857 20%, white);
-  box-shadow: inset 0 0 0 1px rgb(16 185 129 / 0.18);
-}
-
 .nutrition-chip-row {
   display: flex;
   flex-wrap: wrap;
@@ -3018,23 +2831,6 @@
 
 .nutrition-chip-row--static > span {
   cursor: default;
-}
-
-.nutrition-diet-chips > button,
-.nutrition-allergy-chips > button {
-  min-height: 2.15rem;
-  padding: 0.4rem 0.85rem;
-  font-size: 0.8rem;
-  font-weight: 700;
-}
-
-.nutrition-allergy-other {
-  margin-top: 0.55rem;
-}
-
-.nutrition-meal-routine {
-  display: grid;
-  gap: 0.55rem;
 }
 
 .nutrition-meal-routine__empty {
@@ -3132,11 +2928,6 @@
   display: inline-flex;
   align-items: center;
   gap: 0.28rem;
-}
-
-.nutrition-review {
-  display: grid;
-  gap: 0.65rem;
 }
 
 .nutrition-review__hero {
@@ -3307,11 +3098,6 @@
 .nutrition-weekdays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: .25rem; }
 .nutrition-weekdays button { aspect-ratio: 1; min-width: 0; border: 1px solid var(--ev-line); border-radius: .65rem; background: var(--ev-surface-1); color: var(--ev-ink-2); font-size: .7rem; font-weight: 800; }
 .nutrition-weekdays button.is-on { border-color: #0a9875; background: color-mix(in srgb, #dff8ee 12%, var(--ev-surface-1)); color: color-mix(in srgb, #047857 20%, white); }
-.nutrition-weight-reminder-inline { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .45rem; padding: .7rem; border: 1px solid rgb(15 118 110 / .13); border-radius: 1rem; background: var(--ev-surface-1); }
-.nutrition-weight-reminder-inline strong, .nutrition-weight-reminder-inline small { display: block; }
-.nutrition-weight-reminder-inline strong { color: color-mix(in srgb, #17332c 20%, white); font-size: .8rem; }
-.nutrition-weight-reminder-inline small { color: var(--ev-ink-2); font-size: .65rem; }
-.nutrition-weight-reminder-inline .game-input { min-width: 6.7rem; max-width: 8.5rem; }
 
 @media (min-width: 760px) {
   .nutrition-progress-layout { grid-template-columns: minmax(0, 1.55fr) minmax(15rem, .8fr); align-items: start; }
@@ -3323,11 +3109,6 @@
   .nutrition-summary__calories strong { font-size: 1.55rem; }
   .nutrition-macro-tile { padding: 0.5rem 0.4rem; }
   .nutrition-quick-entry__meals button { font-size: 0.66rem; padding: 0.55rem 0.4rem; }
-}
-
-@media (max-width: 350px) {
-  .nutrition-weight-reminder-inline { grid-template-columns: 1fr; }
-  .nutrition-weight-reminder-inline .game-input { width: 100%; max-width: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
