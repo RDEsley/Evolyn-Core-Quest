@@ -113,6 +113,20 @@ if ($startResult.ExitCode -ne 0) {
   throw 'Local Supabase QA startup failed. No linked/remote project was used.'
 }
 
+# Migrations criadas depois da primeira preparação do QA: copia as novas e aplica só no banco local.
+$knownMigrations = @(Get-ChildItem -LiteralPath $migrationsRoot -Filter '*.sql' | ForEach-Object Name)
+$newMigrations = @(Get-ChildItem -LiteralPath (Join-Path $repositoryRoot 'supabase/migrations') -Filter '*.sql' |
+  Where-Object { $_.Name -ge '20260626021937' -and $knownMigrations -notcontains $_.Name })
+if ($newMigrations.Count -gt 0) {
+  $newMigrations | Copy-Item -Destination $migrationsRoot
+  $upResult = Invoke-Supabase @('migration', 'up', '--workdir', $qaRoot, '--local')
+  if ($upResult.ExitCode -ne 0) {
+    Show-SafeSupabaseErrors $upResult.Output
+    throw 'Could not apply new migrations to the local QA database.'
+  }
+  Write-Host "Applied $($newMigrations.Count) new migration(s) to the local QA database."
+}
+
 $statusResult = Invoke-Supabase @('status', '--workdir', $qaRoot, '-o', 'env')
 if ($statusResult.ExitCode -ne 0) {
   Show-SafeSupabaseErrors $statusResult.Output
