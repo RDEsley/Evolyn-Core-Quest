@@ -87,6 +87,23 @@ describe('nutrition targets', () => {
     expect(maintain.calorie_target - lose.calorie_target).toBeLessThanOrEqual(400);
   });
 
+  it('estima manter e ganhar para pessoas magras (antes travava o setup)', () => {
+    const lean = { sexo: 'masculino' as const, idade: 21, peso_kg: 50.5, altura_cm: 176 };
+    const maintain = estimateNutritionTargets({ goal: 'maintain', ...lean });
+    const gain = estimateNutritionTargets({ goal: 'gain', ...lean });
+    const lose = estimateNutritionTargets({ goal: 'lose', ...lean });
+    expect(maintain).not.toBeNull();
+    expect(gain!.calorie_target).toBeGreaterThan(maintain!.calorie_target);
+    expect(lose!.calorie_target).toBeGreaterThanOrEqual(lose!.bmr - 10);
+  });
+
+  it('nível de atividade aumenta a meta', () => {
+    const base = { goal: 'maintain' as const, sexo: 'feminino' as const, idade: 30, peso_kg: 60, altura_cm: 165 };
+    const sedentary = estimateNutritionTargets({ ...base, activity_factor: 1.2 })!;
+    const intense = estimateNutritionTargets({ ...base, activity_factor: 1.725 })!;
+    expect(intense.calorie_target).toBeGreaterThan(sedentary.calorie_target);
+  });
+
   it('sem dados não estima', () => {
     expect(estimateNutritionTargets({ goal: 'maintain' })).toBeNull();
     expect(estimateNutritionTargets({ goal: 'track', peso_kg: 70, altura_cm: 170, idade: 25, sexo: 'masculino' })).toBeNull();
@@ -210,3 +227,4 @@ describe('nutrition weight progression', () => {
     expect(NUTRITION_DATASET_PROVENANCE_V1.catalog).toBe('evolyn_br_curated');
   });
 });
+
