@@ -70,9 +70,8 @@ export function WeekStrip({
   return (
     <div className="routine-weekstrip" role="tablist" aria-label="Dias da semana">
       {weekDays(dayKey).map((day) => {
-        // Bloco criado depois de um dia passado não conta contra ele (evita X em dias anteriores ao bloco).
-        const scoped = day < today ? blocks.filter((block) => !block.created_at || block.created_at.slice(0, 10) <= day) : blocks;
-        const progress = dayProgress(scoped, logs, day);
+        // Blocos criados depois do horário de um dia não contam contra ele (regra em blockOccursOn).
+        const progress = dayProgress(blocks, logs, day);
         const selected = day === dayKey;
         const complete = progress.tasks > 0 && progress.done >= progress.tasks;
         // Dia que já passou sem nenhuma tarefa feita: X vermelho no lugar do número.

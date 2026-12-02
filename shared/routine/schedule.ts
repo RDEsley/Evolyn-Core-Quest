@@ -1,3 +1,4 @@
+import { startOfDayKeySaoPaulo } from '../utils/timezone.js';
 import { timeToMinutes, type RoutineBlock, type RoutineBlockLog } from './types.js';
 
 /** Dia da semana (0 = domingo) de uma chave YYYY-MM-DD, sem depender do fuso do aparelho. */
@@ -22,10 +23,35 @@ export function weekDays(dayKey: string): string[] {
   return Array.from({ length: 7 }, (_, i) => addDays(start, i));
 }
 
-export function blockOccursOn(block: Pick<RoutineBlock, 'weekdays' | 'once_date' | 'archived_at'>, dayKey: string): boolean {
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * O horário do bloco nesse dia já tinha terminado quando o bloco foi criado.
+ * Ex.: plano montado às 20h não cobra o café das 07h30 do mesmo dia nem conta contra dias anteriores.
+ */
+function endedBeforeCreation(
+  block: Pick<RoutineBlock, 'start_time' | 'duration_min' | 'created_at'>,
+  dayKey: string,
+): boolean {
+  if (!block.created_at) return false;
+  const created = Date.parse(block.created_at);
+  if (!Number.isFinite(created)) return false;
+  const dayStart = startOfDayKeySaoPaulo(dayKey).getTime();
+  const end = block.start_time
+    ? dayStart + (timeToMinutes(block.start_time) + (block.duration_min ?? 0)) * 60_000
+    : dayStart + DAY_MS;
+  return end <= created;
+}
+
+export function blockOccursOn(
+  block: Pick<RoutineBlock, 'weekdays' | 'once_date' | 'archived_at'> &
+    Partial<Pick<RoutineBlock, 'start_time' | 'duration_min' | 'created_at'>>,
+  dayKey: string,
+): boolean {
   if (block.archived_at) return false;
-  if (block.once_date) return block.once_date === dayKey;
-  return block.weekdays.includes(weekdayOfDayKey(dayKey));
+  const scheduled = block.once_date ? block.once_date === dayKey : block.weekdays.includes(weekdayOfDayKey(dayKey));
+  if (!scheduled) return false;
+  return !endedBeforeCreation({ start_time: block.start_time ?? null, duration_min: block.duration_min ?? 0, created_at: block.created_at }, dayKey);
 }
 
 /** Blocos do dia em ordem: com horário primeiro (por horário), depois "qualquer hora". */
