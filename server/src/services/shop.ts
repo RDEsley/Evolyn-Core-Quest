@@ -394,7 +394,8 @@ export function unlockEverythingForUser(user: UserMutable): {
   exerciseCount: number;
 } {
   const todosCosmeticos = COSMETICS.map((item) => item.id);
-  user.cosmeticos.desbloqueados = todosCosmeticos;
+  // Soma ao que a conta já tem: pets (`pet_*`) comprados ou ganhos não são cosméticos da loja antiga.
+  user.cosmeticos.desbloqueados = [...new Set([...(user.cosmeticos.desbloqueados ?? []), ...todosCosmeticos])];
   syncCurrencyProgressBlocks(user);
 
   const todosExercicios = allExercises.map((ex) => ex.slug);
