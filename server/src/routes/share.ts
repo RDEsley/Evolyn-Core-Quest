@@ -1,7 +1,7 @@
 import { Router, type Request } from 'express';
 import { User } from '../domain/User.js';
 import { xpLevelFromTotal } from '../types/index.js';
-import { petShareImage, PET_BY_ID, resolvePetId } from '../../../shared/pets.js';
+import { petShareImage, PET_BY_ID, equippedPetId } from '../../../shared/pets.js';
 
 /**
  * Links de convite com prévia bonita: `/u/<id>` devolve um HTML mínimo com as tags
@@ -83,7 +83,11 @@ async function profileShare(req: Request, res: import('express').Response) {
     const firstName = user.nome.split(' ')[0] || user.nome;
     const level = xpLevelFromTotal(user.gamificacao.nivel_xp);
     const weeks = Number(user.gamificacao.semanas_atual ?? 0);
-    const pet = resolvePetId(user.cosmeticos?.pet_equipado);
+    const pet = equippedPetId({
+      pet_equipado: user.cosmeticos?.pet_equipado,
+      desbloqueados: user.cosmeticos?.desbloqueados,
+      conquistas: user.gamificacao?.conquistas,
+    });
     const parts = [`Nível ${level}`];
     if (weeks > 0) parts.push(`${weeks} ${weeks === 1 ? 'semana seguida' : 'semanas seguidas'}`);
     const tag = user.tag ? ` Me adiciona: #${user.tag}.` : '';
