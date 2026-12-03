@@ -22,6 +22,18 @@ export function getCurrentPet(): PetId {
   return current;
 }
 
+/** Ao sair da conta: o próximo login no aparelho não herda o pet de outra pessoa. */
+export function clearCurrentPet(): void {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    /* sem armazenamento */
+  }
+  if (current === DEFAULT_PET_ID) return;
+  current = DEFAULT_PET_ID;
+  listeners.forEach((listener) => listener());
+}
+
 export function setCurrentPet(next: unknown): void {
   const id = resolvePetId(next);
   if (id === current) return;
@@ -42,3 +54,4 @@ function subscribe(listener: () => void) {
 export function usePetId(): PetId {
   return useSyncExternalStore(subscribe, getCurrentPet, () => DEFAULT_PET_ID);
 }
+
