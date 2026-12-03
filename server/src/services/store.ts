@@ -3,13 +3,12 @@ import { User } from '../domain/User.js';
 import { sanitizeUser } from '../utils/sanitize-user.js';
 import { ACHIEVEMENT_BY_ID } from '../data/achievements.js';
 import {
-  DEFAULT_PET_ID,
+  equippedPetId,
   ownedPetIds,
   PET_BY_ID,
   PETS,
   isPetId,
   petUnlockKey,
-  resolvePetId,
   type PetDefinition,
   type PetId,
 } from '../../../shared/pets.js';
@@ -41,10 +40,11 @@ function unlockLabel(pet: PetDefinition): string {
 }
 
 export function buildPetsResponse(user: StoreUser) {
-  const owned = ownedPetIds({ desbloqueados: user.cosmeticos?.desbloqueados, conquistas: user.gamificacao?.conquistas });
-  const equipped = resolvePetId(user.cosmeticos?.pet_equipado);
+  const desbloqueados = user.cosmeticos?.desbloqueados;
+  const conquistas = user.gamificacao?.conquistas;
+  const owned = ownedPetIds({ desbloqueados, conquistas });
   return {
-    equipped: owned.has(equipped) ? equipped : DEFAULT_PET_ID,
+    equipped: equippedPetId({ pet_equipado: user.cosmeticos?.pet_equipado, desbloqueados, conquistas }),
     chosen: Boolean(user.cosmeticos?.pet_equipado),
     leaves: Number(user.cosmeticos?.moedas ?? 0),
     golden: Number(user.gems ?? 0),

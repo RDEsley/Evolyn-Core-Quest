@@ -17,7 +17,7 @@ import {
   type PersonalizedReminder,
 } from '../../../shared/reminders.js';
 import { signRoutineActionToken } from '../middleware/auth.js';
-import { petNotificationIcon, resolvePetId } from '../../../shared/pets.js';
+import { petNotificationIcon, equippedPetId } from '../../../shared/pets.js';
 import { getTodaySaoPaulo } from '../../../shared/utils/timezone.js';
 import { loadRoutineReminderState } from './routine.js';
 import { getSupabase } from '../db.js';
@@ -234,7 +234,11 @@ export async function dispatchDuePersonalReminders(now = new Date()): Promise<{
       }
 
       try {
-        await sendPush(subscription, occurrence.reminder, occurrence.occurrenceKey, now, resolvePetId(user?.cosmeticos?.pet_equipado));
+        await sendPush(subscription, occurrence.reminder, occurrence.occurrenceKey, now, equippedPetId({
+          pet_equipado: user?.cosmeticos?.pet_equipado,
+          desbloqueados: user?.cosmeticos?.desbloqueados,
+          conquistas: user?.gamificacao?.conquistas,
+        }));
         await PushDeliveryLog.markSent(subscription.id, occurrence.occurrenceKey, now);
         sent += 1;
         if (onceDelivery) onceDelivery.confirmed = true;

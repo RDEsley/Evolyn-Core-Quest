@@ -103,6 +103,19 @@ export function ownedPetIds(input: { desbloqueados?: readonly string[] | null; c
   return owned;
 }
 
+/**
+ * Pet que a conta mostra em qualquer lugar (app, perfil público, convite, avisos):
+ * o escolhido, se ainda for dela; senão o padrão. Nunca exibe pet que a conta não tem.
+ */
+export function equippedPetId(input: {
+  pet_equipado?: unknown;
+  desbloqueados?: readonly string[] | null;
+  conquistas?: readonly string[] | null;
+}): PetId {
+  const chosen = resolvePetId(input.pet_equipado);
+  return ownedPetIds(input).has(chosen) ? chosen : DEFAULT_PET_ID;
+}
+
 /** Ícone de aviso (web push) e imagem de compartilhamento de cada pet. */
 export function petNotificationIcon(id: unknown): string {
   return `/media/pets/${resolvePetId(id)}-192.png`;
