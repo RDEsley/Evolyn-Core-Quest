@@ -137,7 +137,7 @@ interface WizardDraft {
   goal: NutritionGoal | null;
   body: BodyDraft;
   activity_factor: number | null;
-  diet: DietChoice;
+  diet: DietChoice | null;
   restrictions: string[];
   restrictions_other: string;
   meals: NutritionMealReminder[];
@@ -204,7 +204,7 @@ function buildDraft(mode: 'first' | 'edit', profile: NutritionProfile | null, bo
     goal: mode === 'edit' ? profile?.goal ?? null : null,
     body,
     activity_factor: mode === 'edit' ? nearestActivity(profile?.activity_factor) : null,
-    diet: mode === 'edit' ? dietFromProfile(prefs) : 'omnivore',
+    diet: mode === 'edit' ? dietFromProfile(prefs) : null,
     restrictions: mode === 'edit' ? restrictions.restrictions : [],
     restrictions_other: mode === 'edit' ? restrictions.restrictions_other : '',
     meals: defaultMealReminders(mode === 'edit' ? prefs?.meal_reminders : null),
@@ -255,6 +255,14 @@ function bmiOf(body: BodyDraft): number | null {
   const altura = parseBodyNumber(body.altura_cm) / 100;
   if (!Number.isFinite(peso) || !Number.isFinite(altura) || altura <= 0) return null;
   return peso / (altura * altura);
+}
+
+/**
+ * No celular, tocar no rodapé com um campo em foco fechava o teclado no pointerdown; o layout
+ * subia e o clique se perdia (era preciso tocar de novo ou mexer numa opção). Mantém o foco até o clique.
+ */
+function keepTap(event: PointerEvent) {
+  if (event.pointerType !== 'mouse') event.preventDefault();
 }
 
 const HOLD_DELAY_MS = 420;
@@ -462,6 +470,7 @@ export function NutritionSetupWizard({
     setStep(0);
     setHint(null);
     setShowIssues(false);
+    setSaving(false);
     // Reinicia só ao abrir; o usuário recarregado durante o uso não apaga o que foi digitado.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, mode]);
@@ -502,6 +511,7 @@ export function NutritionSetupWizard({
     if (id === 'activity' && needsTargets(draft.goal) && draft.activity_factor == null) {
       return 'Escolha o nível que mais parece com a sua semana.';
     }
+    if (id === 'prefs' && !draft.diet) return 'Escolha como você come.';
     if (id === 'prefs' && draft.restrictions.includes('Outra') && !draft.restrictions_other.trim()) {
       return 'Escreva qual é a outra restrição ou desmarque “Outra”.';
     }
@@ -514,6 +524,12 @@ export function NutritionSetupWizard({
     return null;
   };
 
+  /** Fecha o teclado antes de validar: o campo em foco já mandou o valor para o rascunho. */
+  const releaseFocus = () => {
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && contentRef.current?.contains(active)) active.blur();
+  };
+
   const showHint = (message: string) => {
     setHint(message);
     window.setTimeout(
@@ -523,6 +539,7 @@ export function NutritionSetupWizard({
   };
 
   const goForward = () => {
+    releaseFocus();
     const message = validate(current);
     if (message) {
       if (current === 'body') setShowIssues(true);
@@ -544,6 +561,7 @@ export function NutritionSetupWizard({
   };
 
   const save = async () => {
+    releaseFocus();
     const message = steps.map(validate).find(Boolean) ?? null;
     if (message) {
       showHint(message);
@@ -580,7 +598,7 @@ export function NutritionSetupWizard({
       const lactoseFree = draft.restrictions.includes('Lactose');
 
       const preferences = {
-        diet_style: draft.diet,
+        diet_style: draft.diet ?? 'omnivore',
         vegetarian: draft.diet === 'vegetarian' || draft.diet === 'vegan',
         vegan: draft.diet === 'vegan',
         lactose_free: lactoseFree,
@@ -832,7 +850,10 @@ export function NutritionSetupWizard({
                         selected={draft.diet === option.id}
                         title={option.title}
                         hint={option.hint}
-                        onSelect={() => setDraft((value) => ({ ...value, diet: option.id }))}
+                        onSelect={() => {
+                          setHint(null);
+                          setDraft((value) => ({ ...value, diet: option.id }));
+                        }}
                       />
                     ))}
                   </div>
@@ -973,7 +994,7 @@ export function NutritionSetupWizard({
                     <Leaf size={18} aria-hidden />
                     <div>
                       <small>Estilo</small>
-                      <strong>{DIET_OPTIONS.find((option) => option.id === draft.diet)?.title}{restrictionLabels.length ? ` · ${restrictionLabels.join(', ').toLocaleLowerCase('pt-BR')}` : ''}</strong>
+                      <strong>{DIET_OPTIONS.find((option) => option.id === draft.diet)?.title ?? 'Estilo'}{restrictionLabels.length ? ` · ${restrictionLabels.join(', ').toLocaleLowerCase('pt-BR')}` : ''}</strong>
                     </div>
                   </li>
                   <li>
@@ -1031,17 +1052,17 @@ export function NutritionSetupWizard({
           </div>
 
           <footer className="nutrition-wizard__footer">
-            <GameButton variant="secondary" className="nutrition-wizard__back" disabled={saving} onClick={goBack}>
+            <GameButton variant="secondary" className="nutrition-wizard__back" disabled={saving} onPointerDown={keepTap} onClick={goBack}>
               <ChevronLeft size={16} aria-hidden />
               <span>Voltar</span>
             </GameButton>
             {!lastStep ? (
-              <GameButton className="nutrition-wizard__next" onClick={goForward}>
+              <GameButton className="nutrition-wizard__next" onPointerDown={keepTap} onClick={goForward}>
                 <span>Continuar</span>
                 <ChevronRight size={16} aria-hidden />
               </GameButton>
             ) : (
-              <GameButton className="nutrition-wizard__next" disabled={saving} onClick={() => void save()}>
+              <GameButton className="nutrition-wizard__next" disabled={saving} onPointerDown={keepTap} onClick={() => void save()}>
                 <span>{saving ? 'Salvando…' : 'Salvar plano'}</span>
               </GameButton>
             )}

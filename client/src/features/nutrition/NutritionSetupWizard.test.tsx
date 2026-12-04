@@ -68,6 +68,9 @@ describe('NutritionSetupWizard', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Escolha o nível');
     fireEvent.click(screen.getByRole('radio', { name: /Moderado/ }));
     next();
+    next();
+    expect(screen.getByRole('alert')).toHaveTextContent('Escolha como você come');
+    fireEvent.click(screen.getByRole('radio', { name: /Como de tudo/ }));
     fireEvent.click(screen.getByRole('button', { name: /Sem lactose/ }));
     next();
     next();
@@ -95,6 +98,7 @@ describe('NutritionSetupWizard', () => {
     fireEvent.click(screen.getByRole('radio', { name: /Só quero acompanhar/ }));
     next();
     expect(screen.getByText('Como você come?')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('radio', { name: /Vegano/ }));
     next();
     next();
     fireEvent.click(screen.getByRole('button', { name: 'Salvar plano' }));
@@ -109,11 +113,30 @@ describe('NutritionSetupWizard', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Começar' }));
     fireEvent.click(screen.getByRole('radio', { name: /Só quero acompanhar/ }));
     next();
+    fireEvent.click(screen.getByRole('radio', { name: /Como de tudo/ }));
     next();
     fireEvent.click(screen.getByRole('radio', { name: 'Todo dia' }));
     next();
     fireEvent.click(screen.getByRole('button', { name: 'Salvar plano' }));
     await waitFor(() => expect(onCompleted).toHaveBeenCalled());
     expect(mocks.upsert.mock.calls[0]![0].preferences.weight_reminder.cadence).toBe('off');
+  });
+
+  it('Continuar funciona no primeiro toque com o campo de peso em foco', () => {
+    mount();
+    fireEvent.click(screen.getByRole('button', { name: 'Começar' }));
+    fireEvent.click(screen.getByRole('radio', { name: /Ganhar peso ou massa/ }));
+    next();
+    const peso = screen.getByLabelText('Peso');
+    peso.focus();
+    fireEvent.change(peso, { target: { value: '72' } });
+    const button = screen.getByRole('button', { name: /Continuar/ });
+    const down = new Event('pointerdown', { bubbles: true, cancelable: true });
+    Object.assign(down, { pointerType: 'touch', button: 0 });
+    button.dispatchEvent(down);
+    expect(down.defaultPrevented).toBe(true);
+    fireEvent.click(button);
+    expect(document.activeElement).not.toBe(peso);
+    expect(screen.getByRole('radio', { name: /Moderado/ })).toBeInTheDocument();
   });
 });
