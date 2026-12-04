@@ -43,12 +43,14 @@ export function getDefaultChannelId(): string {
 }
 
 /** Ícone grande do aviso: o pet escolhido pela pessoa. */
+/**
+ * Ícone grande dos avisos: o pet da conta. No Android o plugin só aceita o nome de um
+ * recurso drawable (gerado por `scripts/render-pet-images.mjs` em `drawable-nodpi`).
+ */
 export function resolveNativeLargeIconPath(): string {
-  const icon = petNotificationIcon(getCurrentPet());
-  if (Capacitor.getPlatform() === 'android') {
-    return `file:///android_asset/public${icon}`;
-  }
-  return icon;
+  const pet = getCurrentPet();
+  if (Capacitor.getPlatform() === 'android') return `pet_${pet}`;
+  return petNotificationIcon(pet);
 }
 
 function channelSpecForSound(sound: ReminderSoundId): AndroidChannelSpec {
