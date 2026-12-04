@@ -2,7 +2,7 @@
 // a partir de client/public/media/pets/*.svg. Precisa do Google Chrome instalado e do
 // puppeteer-core disponível (npx --yes -p puppeteer-core@24 node scripts/render-pet-images.mjs).
 // Uso: node scripts/render-pet-images.mjs [caminho-do-chrome]
-import { mkdirSync, readdirSync, readFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import puppeteer from 'puppeteer-core';
@@ -11,6 +11,8 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const pub = join(root, 'client/public');
 const chrome = process.argv[2] ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 // Todos os pets com SVG gerado (scripts/render-pet-svgs.tsx).
+const androidDrawables = join(root, 'android/app/src/main/res/drawable-nodpi');
+mkdirSync(androidDrawables, { recursive: true });
 const PETS = readdirSync(join(pub, 'media/pets')).filter((file) => file.endsWith('.svg')).map((file) => file.slice(0, -4));
 
 const font = (file) => `data:font/woff2;base64,${readFileSync(join(pub, 'fonts', file)).toString('base64')}`;
@@ -41,6 +43,8 @@ for (const pet of PETS) {
       <div style="width:${Math.round(size * 0.86)}px">${svgOf(pet).replace(/width="240" height="264"/, 'width="100%" height="100%"')}</div></body></html>`;
     await shot(html, size, size, join(pub, 'media/pets', `${pet}-${size}.png`), true);
   }
+  // Android: o ícone grande dos avisos nativos só aceita recurso drawable (`pet_<id>`).
+  copyFileSync(join(pub, 'media/pets', `${pet}-192.png`), join(androidDrawables, `pet_${pet}.png`));
 }
 
 function ogHtml({ pet, title, subtitle, chip }) {
