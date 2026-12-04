@@ -3,7 +3,7 @@ import { unlockEverythingForUser } from '../src/services/shop.js';
 import { COSMETICS } from '../../shared/cosmetics.js';
 import type { UserMutable } from '../src/repositories/user-repository.js';
 import { sanitizeUser } from '../src/utils/sanitize-user.js';
-import { equippedPetId } from '../../shared/pets.js';
+import { PET_IDS, equippedPetId } from '../../shared/pets.js';
 
 function adminUser(desbloqueados: string[]) {
   return {
@@ -19,6 +19,7 @@ describe('pets: posse', () => {
     unlockEverythingForUser(user);
     expect(user.cosmeticos.desbloqueados).toEqual(expect.arrayContaining(['pet_violinista', 'pet_neko']));
     for (const item of COSMETICS) expect(user.cosmeticos.desbloqueados).toContain(item.id);
+    for (const pet of PET_IDS) expect(user.cosmeticos.desbloqueados).toContain(`pet_${pet}`);
     expect(new Set(user.cosmeticos.desbloqueados).size).toBe(user.cosmeticos.desbloqueados.length);
   });
 });
