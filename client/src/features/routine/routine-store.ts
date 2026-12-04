@@ -12,6 +12,7 @@ import {
 import { emitXpEarned, type XpEarnedOriginRect } from '@/lib/xp-orbs';
 import { emitProgressionFeedback } from '@/lib/progression-feedback';
 import { showGameToast } from '@/lib/game-toast';
+import { emitPetEvent } from '@/lib/pet-store';
 import { playRoutineCheck, playSuccess } from '@/lib/sounds';
 import { routineDayXp } from '@shared/economy/xp-rules';
 import { successHaptic } from '@/lib/platform/native-runtime';
@@ -227,8 +228,10 @@ export async function setRoutineLog(
     if (closesDay) {
       // O XP da rotina é do dia inteiro: aparece na hora em que a última tarefa é marcada.
       celebrateDayComplete(dayKey, routineDayXp({ tasks: progress.tasks, onTime: progress.onTime }), origin ?? null);
+      if (dayKey === getTodaySaoPaulo(now)) emitPetEvent('milestone');
     } else {
       playRoutineCheck(block.kind === 'task' ? progress.done - 1 : 0);
+      if (dayKey === getTodaySaoPaulo(now)) emitPetEvent('celebrate');
     }
   }
   await enqueueOutbox({

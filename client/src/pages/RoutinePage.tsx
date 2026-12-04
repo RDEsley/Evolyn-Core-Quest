@@ -97,7 +97,7 @@ export function RoutinePage() {
     <div className="ev routine-page" data-tone="rotina">
       <header className="routine-page__head">
         <div className="page-pet-head">
-          <Broto scene="routine" size={72} idle={false} />
+          <Broto scene="routine" size={72} companion />
           <h1 className="ev-title-xl">Rotina</h1>
         </div>
         <Button size="sm" tone="brand" onClick={() => openNew({ weekdays: [new Date(`${dayKey}T12:00:00Z`).getUTCDay()] })}>

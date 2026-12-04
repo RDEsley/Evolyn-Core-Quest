@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import {
   ChevronRight,
@@ -26,6 +26,7 @@ import { CURRENCY_NAME, type LevelUpCelebration as LevelUpData } from '@/types';
 import type { XpBreakdown } from '@/types';
 import { GameLeafIcon } from '@/components/ui/CurrencyIcon';
 import { Broto } from '@/components/ui/Broto';
+import { emitPetEvent } from '@/lib/pet-store';
 import { Button } from '@/components/ui/Button';
 import { CountUp } from '@/components/ui/CountUp';
 import { normalizeWeeklyGoal } from '@shared/streak/weekly';
@@ -132,6 +133,11 @@ export function WorkoutVictoryScreen({
   const [feedbackSaving, setFeedbackSaving] = useState(false);
   const compact = saved && !firstWorkoutToday;
 
+  // Treino salvo é marco: o pet comemora (os pagos fazem a apresentação deles).
+  useEffect(() => {
+    if (saved) emitPetEvent('milestone');
+  }, [saved]);
+
   const week = useMemo(() => {
     const todayKey = toLocalDateKey(new Date());
     const monday = getWeekStartSaoPaulo();
@@ -191,7 +197,7 @@ export function WorkoutVictoryScreen({
         className={`victory1__panel game-victory--summary${compact ? ' is-compact' : ''}`}
       >
         <header className="victory1__head">
-          <Broto mood={saved ? 'party' : 'happy'} size={compact ? 72 : 104} />
+          <Broto mood={saved ? 'party' : 'happy'} size={compact ? 72 : 104} reacts />
           <h2 className="victory1__title">TREINO CONCLUÍDO!</h2>
           <p className="victory1__name">{workoutName}</p>
           {levelUpCelebration && (

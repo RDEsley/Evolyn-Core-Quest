@@ -169,7 +169,7 @@ export function PublicProfilePage() {
         </div>
         {pet ? (
           <div className="profile1__pet" data-rarity={pet.raridade}>
-            <Broto pet={pet.id} size={72} title={`Pet de ${profile.nome}: ${pet.nome}`} />
+            <Broto pet={pet.id} size={72} title={`Pet de ${profile.nome}: ${pet.nome}`} interactive />
             <span>
               <small>Pet</small>
               <strong>{pet.nome}</strong>
