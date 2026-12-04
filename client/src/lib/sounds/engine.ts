@@ -721,3 +721,104 @@ export async function previewSfxPack(pack: string) {
     Math.max(previewMs + 120, 600),
   );
 }
+
+/*
+ * Violino do pet Violinista, sintetizado (sem arquivo): dente-de-serra filtrado, ressonância
+ * de corpo e vibrato que entra depois do ataque. Segue o som do app (desligado = mudo) e,
+ * no iPhone, a chave de silencioso. Uma frase por vez, mesmo com dois violinistas na tela.
+ */
+type ViolinNote = { midi: number; beats: number };
+
+// Frases originais em Ré maior (semínima = 1).
+const VIOLIN_PHRASES: Record<'soft' | 'vivace', { bpm: number; notes: ViolinNote[] }> = {
+  soft: {
+    bpm: 96,
+    notes: [
+      { midi: 74, beats: 0.5 },
+      { midi: 78, beats: 0.5 },
+      { midi: 81, beats: 1 },
+      { midi: 79, beats: 0.5 },
+      { midi: 78, beats: 1.5 },
+    ],
+  },
+  vivace: {
+    bpm: 150,
+    notes: [
+      { midi: 74, beats: 0.5 },
+      { midi: 78, beats: 0.5 },
+      { midi: 81, beats: 0.5 },
+      { midi: 86, beats: 1 },
+      { midi: 85, beats: 0.5 },
+      { midi: 83, beats: 0.5 },
+      { midi: 81, beats: 1 },
+      { midi: 79, beats: 0.5 },
+      { midi: 78, beats: 0.5 },
+      { midi: 76, beats: 0.5 },
+      { midi: 78, beats: 0.5 },
+      { midi: 81, beats: 1 },
+      { midi: 83, beats: 0.5 },
+      { midi: 85, beats: 0.5 },
+      { midi: 86, beats: 2.5 },
+    ],
+  },
+};
+
+let violinBusyUntil = 0;
+
+function midiToHz(midi: number): number {
+  return 440 * 2 ** ((midi - 69) / 12);
+}
+
+export function playPetViolin(kind: 'soft' | 'vivace') {
+  const ctx = getAudioContext();
+  if (!ctx) return;
+  if (ctx.state === 'suspended') void ctx.resume().catch(() => undefined);
+  if (ctx.currentTime < violinBusyUntil) return;
+
+  const phrase = VIOLIN_PHRASES[kind];
+  const beat = 60 / phrase.bpm;
+  const peak = 0.06 * channelVolume('sfx');
+  if (peak <= 0) return;
+
+  // Corpo do instrumento: um passa-faixa largo e um passa-baixa para tirar o "zumbido".
+  const body = ctx.createBiquadFilter();
+  body.type = 'peaking';
+  body.frequency.value = 2800;
+  body.Q.value = 1.1;
+  body.gain.value = 5;
+  const tone = ctx.createBiquadFilter();
+  tone.type = 'lowpass';
+  tone.frequency.value = 4200;
+  tone.Q.value = 0.7;
+  body.connect(tone);
+  tone.connect(ctx.destination);
+
+  let at = ctx.currentTime + 0.04;
+  for (const note of phrase.notes) {
+    const length = note.beats * beat;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    const vibrato = ctx.createOscillator();
+    const depth = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.value = midiToHz(note.midi);
+    vibrato.frequency.value = 5.6;
+    depth.gain.setValueAtTime(0, at);
+    // Vibrato só nas notas longas, depois do ataque (como um violinista faz).
+    depth.gain.linearRampToValueAtTime(length > beat * 0.75 ? midiToHz(note.midi) * 0.006 : 0, at + Math.min(0.25, length * 0.5));
+    vibrato.connect(depth);
+    depth.connect(osc.frequency);
+    gain.gain.setValueAtTime(0.0001, at);
+    gain.gain.linearRampToValueAtTime(peak, at + 0.05);
+    gain.gain.setValueAtTime(peak * 0.85, at + Math.max(0.06, length - 0.08));
+    gain.gain.exponentialRampToValueAtTime(0.0001, at + length + 0.06);
+    osc.connect(gain);
+    gain.connect(body);
+    osc.start(at);
+    vibrato.start(at);
+    osc.stop(at + length + 0.08);
+    vibrato.stop(at + length + 0.08);
+    at += length;
+  }
+  violinBusyUntil = at;
+}
