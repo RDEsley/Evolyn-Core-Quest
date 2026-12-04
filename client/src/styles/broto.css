@@ -1,6 +1,18 @@
-/* Broto (mascote) e o carregamento padrão. Animações só com transform/opacity. */
+/*
+ * Pets do Evolyn e o carregamento padrão.
+ *
+ * Animado, cada camada do pet é um <svg> próprio e o movimento acontece no elemento HTML
+ * (só transform/opacity): o navegador compõe as camadas sem repintar o desenho.
+ *   .broto            raiz (data-state, data-action, data-play, data-motion, data-paused)
+ *   .broto__pose      postura do estado (triste, cansado): muda com transição suave
+ *   .broto__act       ações de uma vez (toque, comemoração, assinatura): começam e terminam paradas
+ *   .broto__rig       respiração contínua do corpo
+ *   .broto__layer--*  movimento próprio de cada peça (folhas, rabo, arco do violino...)
+ * Medidas em % da caixa do pet (120 × 132 no desenho), então tudo escala com o tamanho.
+ */
 
 .broto {
+  position: relative;
   display: inline-block;
   flex: none;
   width: var(--broto-size, 6rem);
@@ -9,206 +21,475 @@
   vertical-align: middle;
 }
 
-.broto svg {
+.broto > svg {
   display: block;
   overflow: visible;
 }
 
-.broto--animated .broto__body {
-  transform-origin: 60px 116px;
-  animation: broto-breathe 3.2s ease-in-out infinite;
+.broto--live .broto__layer,
+.broto--live .broto__pose,
+.broto--live .broto__act,
+.broto--live .broto__rig,
+.broto--live .broto__part {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
 }
 
-.broto--animated .broto__leaf--l {
-  transform-origin: 60px 34px;
-  animation: broto-sway-l 3.2s ease-in-out infinite;
+.broto__layer {
+  pointer-events: none;
 }
 
-.broto--animated .broto__leaf--r {
-  transform-origin: 60px 34px;
-  animation: broto-sway-r 3.2s ease-in-out infinite;
+.broto--interactive {
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
 }
 
-.broto--animated .broto__eyes {
-  transform-origin: 60px 84px;
-  animation: broto-blink 4.6s linear infinite;
+/* Fora da tela ou com a aba escondida: tudo parado (sem gastar bateria). */
+.broto[data-paused],
+.broto[data-paused] * {
+  animation-play-state: paused !important;
 }
 
-.broto--animated .broto__shadow {
-  transform-origin: 60px 123px;
-  animation: broto-shadow 3.2s ease-in-out infinite;
+/* ——— Respiração (personalidade no movimento) ——— */
+
+.broto__pose,
+.broto__act,
+.broto__rig {
+  transform-origin: 50% var(--pet-ground, 87.9%);
 }
 
-.broto--animated .broto__extras {
-  transform-origin: 60px 60px;
-  animation: broto-extras 1.6s ease-in-out infinite;
+.broto--live .broto__rig {
+  animation: pet-breathe var(--pet-breathe, 3.4s) ease-in-out var(--pet-phase, 0s) infinite;
 }
 
-/* Partes que alguns pets têm */
-.broto--animated .broto__wing--l { transform-origin: 30px 88px; animation: broto-wing-l 1.8s ease-in-out infinite; }
-.broto--animated .broto__wing--r { transform-origin: 90px 88px; animation: broto-wing-r 1.8s ease-in-out infinite; }
-.broto--animated .broto__tail { transform-origin: 90px 110px; animation: broto-tail 2.4s ease-in-out infinite; }
-.broto--animated .broto__papers { animation: broto-papers 2.6s ease-in-out infinite; }
-.broto--animated .broto__rays { transform-origin: 60px 80px; animation: broto-rays 2.4s ease-in-out infinite; }
+.broto--live[data-motion='float'] .broto__rig { animation-name: pet-float; }
+.broto--live[data-motion='bounce'] .broto__rig { animation-name: pet-bounce; }
+.broto--live[data-motion='steps'] .broto__rig { animation-name: pet-float; animation-timing-function: steps(3, jump-none); }
+.broto--live[data-motion='jitter'] .broto__rig { animation-name: pet-jitter; }
+.broto--live[data-motion='sway'] .broto__rig { animation-name: pet-sway; }
 
-@keyframes broto-wing-l { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-14deg); } }
-@keyframes broto-wing-r { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(14deg); } }
-@keyframes broto-tail { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-12deg); } }
-@keyframes broto-papers { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px) rotate(2deg); } }
-@keyframes broto-rays { 0%, 100% { opacity: 0.45; transform: scale(0.96); } 50% { opacity: 1; transform: scale(1.04); } }
-
-/* Pulo: usado em comemorações. */
-.broto--hop.broto--animated .broto__body { animation: broto-hop 1.15s cubic-bezier(0.34, 1.2, 0.64, 1) infinite; }
-.broto--hop.broto--animated .broto__shadow { animation: broto-hop-shadow 1.15s ease-in-out infinite; }
-.broto--hop.broto--animated .broto__leaf--l { animation: broto-flap-l 1.15s ease-in-out infinite; }
-.broto--hop.broto--animated .broto__leaf--r { animation: broto-flap-r 1.15s ease-in-out infinite; }
-
-@keyframes broto-breathe {
+@keyframes pet-breathe {
   0%, 100% { transform: translateY(0) scale(1, 1); }
-  50% { transform: translateY(-2px) scale(0.985, 1.02); }
+  50% { transform: translateY(var(--pet-lift, -1.5%)) scale(0.985, 1.02); }
 }
 
-@keyframes broto-sway-l {
-  0%, 100% { transform: rotate(0deg); }
-  50% { transform: rotate(-7deg); }
+@keyframes pet-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(var(--pet-lift, -3%)); }
 }
 
-@keyframes broto-sway-r {
-  0%, 100% { transform: rotate(0deg); }
-  50% { transform: rotate(6deg); }
+@keyframes pet-bounce {
+  0%, 100% { transform: translateY(0) scale(1.03, 0.97); }
+  40% { transform: translateY(var(--pet-lift, -1.5%)) scale(0.98, 1.03); }
+  60% { transform: translateY(var(--pet-lift, -1.5%)) scale(0.99, 1.02); }
 }
 
-@keyframes broto-blink {
-  0%, 91%, 100% { transform: scaleY(1); }
-  94.5% { transform: scaleY(0.12); }
+@keyframes pet-jitter {
+  0%, 100% { transform: translate(0, 0) scale(1, 1); }
+  12% { transform: translate(-0.5%, 0) scale(1, 1); }
+  24% { transform: translate(0.5%, -0.3%) scale(0.995, 1.01); }
+  36% { transform: translate(-0.4%, -0.6%) scale(0.99, 1.015); }
+  50% { transform: translate(0.4%, var(--pet-lift, -1%)) scale(0.985, 1.02); }
+  64% { transform: translate(-0.5%, -0.6%) scale(0.99, 1.015); }
+  78% { transform: translate(0.5%, -0.3%) scale(0.995, 1.01); }
+  90% { transform: translate(-0.3%, 0) scale(1, 1); }
 }
 
-@keyframes broto-shadow {
-  0%, 100% { transform: scale(1); }
-  50% { transform: scale(0.94); }
+@keyframes pet-sway {
+  0%, 100% { transform: rotate(-1.6deg); }
+  50% { transform: translateY(var(--pet-lift, -1%)) rotate(1.6deg); }
 }
 
-@keyframes broto-extras {
-  0%, 100% { transform: scale(1) rotate(0deg); opacity: 1; }
-  50% { transform: scale(1.08) rotate(6deg); opacity: 0.75; }
+/* Sombra e folhas acompanham a respiração. */
+.broto--live .broto__layer--shadow { animation: pet-shadow var(--pet-breathe, 3.4s) ease-in-out var(--pet-phase, 0s) infinite; }
+.broto--live[data-motion='float'] .broto__layer--shadow { animation-name: pet-shadow-float; }
+.broto--live .broto__layer--leaf-l { animation: pet-leaf-l var(--pet-breathe, 3.4s) ease-in-out var(--pet-phase, 0s) infinite; }
+.broto--live .broto__layer--leaf-r { animation: pet-leaf-r var(--pet-breathe, 3.4s) ease-in-out var(--pet-phase, 0s) infinite; }
+
+@keyframes pet-shadow { 0%, 100% { transform: scale(1); } 50% { transform: scale(0.94); } }
+@keyframes pet-shadow-float { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(0.8); opacity: 0.6; } }
+@keyframes pet-leaf-l { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-7deg); } }
+@keyframes pet-leaf-r { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(6deg); } }
+
+/* ——— Estado: triste (2+ dias parados) e cansado (5+) ——— */
+
+.broto--live .broto__pose,
+.broto--live .broto__part {
+  transition: transform 0.9s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-@keyframes broto-hop {
-  0%, 100% { transform: translateY(0) scale(1, 1); }
-  14% { transform: translateY(0) scale(1.09, 0.89); }
-  42% { transform: translateY(-16px) scale(0.95, 1.07); }
-  66% { transform: translateY(0) scale(1.07, 0.92); }
-  82% { transform: translateY(0) scale(0.99, 1.02); }
+.broto[data-state='sad'] .broto__pose { transform: translateY(1.5%) scale(1.03, 0.95); }
+.broto[data-state='tired'] .broto__pose { transform: translateY(2.5%) scale(1.05, 0.92) rotate(-3deg); }
+.broto[data-state='sad'] .broto__part--leaf-l { transform: rotate(-20deg); }
+.broto[data-state='sad'] .broto__part--leaf-r { transform: rotate(20deg); }
+.broto[data-state='tired'] .broto__part--leaf-l { transform: rotate(-34deg); }
+.broto[data-state='tired'] .broto__part--leaf-r { transform: rotate(34deg); }
+
+/* ——— Peças de cada pet ——— */
+
+.broto--live .broto__layer--wing-l { animation: pet-wing-l 1.8s ease-in-out infinite; }
+.broto--live .broto__layer--wing-r { animation: pet-wing-r 1.8s ease-in-out infinite; }
+.broto--live .broto__layer--tail { animation: pet-tail 2.4s ease-in-out infinite; }
+.broto--live .broto__layer--wag { animation: pet-wag 2.2s ease-in-out infinite; }
+.broto--live .broto__layer--flutter { animation: pet-flutter 1.4s ease-in-out infinite; }
+.broto--live .broto__layer--flutter-l { animation: pet-flutter 1.6s ease-in-out -0.4s infinite; }
+.broto--live .broto__layer--guard-l { animation: pet-guard 1.8s ease-in-out infinite; }
+.broto--live .broto__layer--guard-r { animation: pet-guard 1.8s ease-in-out -0.9s infinite; }
+.broto--live .broto__layer--orbit { animation: pet-orbit 10s linear infinite; }
+.broto--live .broto__layer--papers { animation: pet-papers 2.6s ease-in-out infinite; }
+.broto--live .broto__layer--steam { animation: pet-steam 2.2s ease-out infinite; }
+.broto--live .broto__layer--extras { animation: pet-extras 1.6s ease-in-out infinite; }
+.broto--live .broto__layer--twinkle { animation: pet-twinkle 2.2s ease-in-out infinite; }
+.broto--live .broto__layer--sprout { animation: pet-sprout 2.8s ease-in-out infinite; }
+.broto--live .broto__layer--bubbles { animation: pet-bubbles 3s ease-in-out infinite; }
+
+@keyframes pet-wing-l { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-14deg); } }
+@keyframes pet-wing-r { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(14deg); } }
+@keyframes pet-tail { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-12deg); } }
+@keyframes pet-wag {
+  0%, 46%, 100% { transform: rotate(0deg); }
+  8%, 24% { transform: rotate(-16deg); }
+  16%, 32% { transform: rotate(12deg); }
+  40% { transform: rotate(-6deg); }
+}
+@keyframes pet-flutter { 0%, 100% { transform: rotate(0deg) skewY(0deg); } 50% { transform: rotate(-9deg) skewY(4deg); } }
+@keyframes pet-guard { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.6%) rotate(-3deg); } }
+@keyframes pet-orbit { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@keyframes pet-papers { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3.8%) rotate(2deg); } }
+@keyframes pet-steam { 0% { transform: translateY(1.5%) scale(0.9); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(-5%) scale(1.1); opacity: 0; } }
+@keyframes pet-extras { 0%, 100% { transform: scale(1) rotate(0deg); opacity: 1; } 50% { transform: scale(1.08) rotate(6deg); opacity: 0.75; } }
+@keyframes pet-twinkle { 0%, 100% { opacity: 0.45; transform: scale(0.92); } 50% { opacity: 1; transform: scale(1.05); } }
+@keyframes pet-sprout { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(8deg); } }
+@keyframes pet-bubbles { 0% { transform: translateY(3%); opacity: 0; } 25% { opacity: 1; } 100% { transform: translateY(-8%); opacity: 0; } }
+
+/* ——— Pagos: Luminho e Espírito ——— */
+
+.broto--live .broto__layer--halo { animation: pet-halo 3.2s ease-in-out infinite; }
+.broto--live .broto__layer--rays { animation: pet-rays 24s linear infinite; }
+.broto--live .broto__layer--flit-l { animation: pet-flit-l 0.55s ease-in-out infinite; }
+.broto--live .broto__layer--flit-r { animation: pet-flit-r 0.55s ease-in-out infinite; }
+.broto--live .broto__layer--fireflies { animation: pet-fireflies 4.6s ease-in-out infinite; }
+.broto--live .broto__layer--ring { animation: pet-ring 3.4s ease-in-out infinite; }
+.broto--live .broto__layer--wave-l { animation: pet-wave-l 2.8s ease-in-out infinite; }
+.broto--live .broto__layer--wave-r { animation: pet-wave-r 2.8s ease-in-out -1.4s infinite; }
+.broto--live .broto__layer--wisps { animation: pet-wisps 3.2s ease-in-out infinite; }
+
+@keyframes pet-halo { 0%, 100% { opacity: 0.6; transform: scale(0.95); } 50% { opacity: 1; transform: scale(1.06); } }
+@keyframes pet-rays { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@keyframes pet-flit-l { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-12deg) scaleX(0.88); } }
+@keyframes pet-flit-r { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(12deg) scaleX(0.88); } }
+@keyframes pet-fireflies {
+  0%, 100% { transform: translate(0, 0); opacity: 0.7; }
+  30% { transform: translate(1.6%, -2.4%); opacity: 1; }
+  60% { transform: translate(-1.4%, -1%); opacity: 0.45; }
+}
+@keyframes pet-ring { 0%, 100% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-1.8%) rotate(2deg); } }
+@keyframes pet-wave-l { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-11deg); } }
+@keyframes pet-wave-r { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(11deg); } }
+@keyframes pet-wisps { 0% { transform: translateY(2%); opacity: 0.2; } 50% { opacity: 1; } 100% { transform: translateY(-5%); opacity: 0.2; } }
+
+/* ——— Violinista: arco, dedos e notas ——— */
+
+.broto--live[data-play] .broto__layer--bow { animation: pet-bow 1.3s ease-in-out infinite; }
+.broto--live[data-play] .broto__layer--violin { animation: pet-violin 1.3s ease-in-out infinite; }
+.broto--live[data-play] .broto__layer--finger-a { animation: pet-finger 0.65s ease-in-out infinite; }
+.broto--live[data-play] .broto__layer--finger-b { animation: pet-finger 0.65s ease-in-out -0.32s infinite; }
+.broto--live[data-play='vivace'] .broto__layer--bow { animation: pet-bow-vivace 0.86s ease-in-out infinite; }
+.broto--live[data-play='vivace'] .broto__layer--violin { animation-duration: 0.86s; }
+.broto--live[data-play='vivace'] .broto__layer--finger-a { animation-duration: 0.29s; }
+.broto--live[data-play='vivace'] .broto__layer--finger-b { animation-duration: 0.43s; animation-delay: -0.14s; }
+.broto--live .broto__layer--notes { animation: pet-notes 2.4s ease-in-out infinite; }
+
+/*
+ * O arco corre ao longo do próprio eixo (quase horizontal, ≈ 3°): puxa até a ponta, empurra
+ * até o talão. No vivace as arcadas são curtas e ele muda de corda (gira um pouco).
+ */
+@keyframes pet-bow {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  25% { transform: translate(-4.2%, -0.2%) rotate(-0.6deg); }
+  75% { transform: translate(5.8%, 0.3%) rotate(0.8deg); }
+}
+@keyframes pet-bow-vivace {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  20% { transform: translate(-3.4%, -0.2%) rotate(-1.4deg); }
+  45% { transform: translate(4.6%, 0.2%) rotate(1deg); }
+  70% { transform: translate(-2.6%, -0.1%) rotate(2.4deg); }
+  85% { transform: translate(3%, 0.15%) rotate(0.4deg); }
+}
+@keyframes pet-violin { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-1.6deg); } }
+/* Dedo levanta perpendicular ao espelho (o violino está a -40°). */
+@keyframes pet-finger {
+  0%, 40%, 100% { transform: translate(0, 0); opacity: 1; }
+  55%, 85% { transform: translate(-0.8%, -0.9%); opacity: 0.4; }
+}
+@keyframes pet-notes { 0%, 100% { transform: translateY(3%); opacity: 0.4; } 50% { transform: translateY(-7.5%); opacity: 1; } }
+
+/* ——— Ações de uma vez ——— */
+
+.broto--live[data-action='tap'] .broto__act { animation: pet-tap-a 0.75s cubic-bezier(0.3, 1.4, 0.6, 1); }
+.broto--live[data-action='tap'][data-beat='1'] .broto__act { animation-name: pet-tap-b; }
+.broto--live[data-action='cheer'] .broto__act { animation: pet-tap-a 0.9s cubic-bezier(0.3, 1.4, 0.6, 1); }
+.broto--live[data-action='hop'] .broto__act { animation: pet-hop 0.9s cubic-bezier(0.34, 1.2, 0.64, 1); }
+.broto--live[data-action='stretch'] .broto__act { animation: pet-stretch 1.4s ease-in-out; }
+.broto--live[data-action='celebrate'] .broto__act { animation: pet-celebrate var(--act-ms, 1.9s) ease-in-out; }
+.broto--live[data-action='phrase'] .broto__act { animation: pet-phrase 2.6s ease-in-out; }
+
+@keyframes pet-tap-a {
+  0%, 100% { transform: none; }
+  18% { transform: scale(1.08, 0.9); }
+  45% { transform: translateY(-5%) scale(0.96, 1.06); }
+  72% { transform: scale(1.03, 0.97); }
+}
+@keyframes pet-tap-b {
+  0%, 100% { transform: none; }
+  18% { transform: scale(1.08, 0.9); }
+  45% { transform: translateY(-5%) scale(0.96, 1.06); }
+  72% { transform: scale(1.03, 0.97); }
+}
+@keyframes pet-hop {
+  0%, 100% { transform: none; }
+  14% { transform: scale(1.09, 0.89); }
+  42% { transform: translateY(-12%) scale(0.95, 1.07); }
+  66% { transform: scale(1.07, 0.92); }
+  82% { transform: scale(0.99, 1.02); }
+}
+@keyframes pet-stretch {
+  0%, 100% { transform: none; }
+  35% { transform: translateY(-1%) scale(0.95, 1.09); }
+  60% { transform: translateY(-1%) scale(0.96, 1.08); }
+  85% { transform: scale(1.03, 0.97); }
+}
+@keyframes pet-celebrate {
+  0%, 100% { transform: none; }
+  8% { transform: scale(1.09, 0.89); }
+  22% { transform: translateY(-13%) scale(0.95, 1.07) rotate(-6deg); }
+  36% { transform: scale(1.07, 0.92); }
+  50% { transform: translateY(-13%) scale(0.95, 1.07) rotate(6deg); }
+  64% { transform: scale(1.07, 0.92); }
+  74% { transform: rotate(-5deg); }
+  84% { transform: rotate(4deg); }
+  92% { transform: rotate(-2deg); }
+}
+@keyframes pet-phrase {
+  0%, 100% { transform: none; }
+  25% { transform: rotate(-2.5deg); }
+  55% { transform: translateY(-1%) rotate(2.5deg); }
+  80% { transform: rotate(-1deg); }
 }
 
-@keyframes broto-hop-shadow {
-  0%, 14%, 66%, 100% { transform: scale(1); opacity: 0.2; }
-  42% { transform: scale(0.72); opacity: 0.1; }
+/* Folhas batem junto quando o pet pula. */
+.broto--live[data-action='hop'] .broto__layer--leaf-l,
+.broto--live[data-action='celebrate'] .broto__layer--leaf-l { animation: pet-flap-l 0.65s ease-in-out infinite; }
+.broto--live[data-action='hop'] .broto__layer--leaf-r,
+.broto--live[data-action='celebrate'] .broto__layer--leaf-r { animation: pet-flap-r 0.65s ease-in-out infinite; }
+
+@keyframes pet-flap-l { 0%, 100% { transform: rotate(0deg); } 30% { transform: rotate(8deg); } 65% { transform: rotate(-16deg); } }
+@keyframes pet-flap-r { 0%, 100% { transform: rotate(0deg); } 30% { transform: rotate(-8deg); } 65% { transform: rotate(14deg); } }
+
+/* ——— Assinatura e idle raro (só os pets pagos) ——— */
+
+/* Violinista: apresentação inteira, balançando com a música e um floreio no fim. */
+.broto--live.broto--pet-violinista[data-action='signature'] .broto__act { animation: pet-sig-violin var(--act-ms, 5.2s) ease-in-out; }
+@keyframes pet-sig-violin {
+  0%, 100% { transform: none; }
+  8% { transform: rotate(-3deg); }
+  20% { transform: translateY(-1%) rotate(3deg); }
+  32% { transform: rotate(-3deg); }
+  44% { transform: translateY(-1.5%) rotate(4deg); }
+  56% { transform: rotate(-4deg); }
+  68% { transform: translateY(-1%) rotate(3deg); }
+  80% { transform: rotate(-2deg); }
+  90% { transform: translateY(-3%) rotate(6deg) scale(1.02); }
+}
+/* Violinista raro: agradece com uma reverência. */
+.broto--live.broto--pet-violinista[data-action='rare'] .broto__act { animation: pet-rare-violin var(--act-ms, 2.8s) ease-in-out; }
+@keyframes pet-rare-violin {
+  0%, 100% { transform: none; }
+  25%, 58% { transform: translateY(3%) scale(1.02, 0.9) rotate(-4deg); }
+  78% { transform: translateY(-1%) scale(0.99, 1.02); }
 }
 
-@keyframes broto-flap-l {
-  0%, 100% { transform: rotate(0deg); }
-  14% { transform: rotate(8deg); }
-  42% { transform: rotate(-16deg); }
-  66% { transform: rotate(6deg); }
+/* Luminho: sobe girando e acende tudo. */
+.broto--live.broto--pet-luminho[data-action='signature'] .broto__act { animation: pet-sig-luminho var(--act-ms, 3.4s) cubic-bezier(0.45, 0, 0.3, 1); }
+.broto--live.broto--pet-luminho[data-action='signature'] .broto__layer--halo { animation: pet-halo-burst var(--act-ms, 3.4s) ease-in-out; }
+.broto--live.broto--pet-luminho[data-action='signature'] .broto__layer--rays { animation-duration: 3s; }
+@keyframes pet-sig-luminho {
+  0%, 100% { transform: none; }
+  15% { transform: translateY(-6%); }
+  35% { transform: translateY(-14%) scaleX(-1); }
+  55% { transform: translateY(-14%) scaleX(1); }
+  75% { transform: translateY(-5%); }
+  88% { transform: scale(1.05, 0.95); }
+}
+@keyframes pet-halo-burst {
+  0%, 100% { transform: scale(1); opacity: 0.8; }
+  40%, 60% { transform: scale(1.55); opacity: 1; }
+}
+/* Luminho raro: a luz baixa devagar e volta num clarão. */
+.broto--live.broto--pet-luminho[data-action='rare'] .broto__act { animation: pet-rare-luminho var(--act-ms, 3.8s) ease-in-out; }
+.broto--live.broto--pet-luminho[data-action='rare'] .broto__layer--halo { animation: pet-halo-flash var(--act-ms, 3.8s) ease-in-out; }
+@keyframes pet-rare-luminho {
+  0%, 100% { transform: none; opacity: 1; }
+  35% { transform: translateY(1%) scale(0.98); opacity: 0.55; }
+  55% { transform: translateY(-4%) scale(1.06); opacity: 1; }
+  75% { transform: translateY(-2%); }
+}
+@keyframes pet-halo-flash {
+  0%, 100% { transform: scale(1); opacity: 0.8; }
+  35% { transform: scale(0.8); opacity: 0.2; }
+  55% { transform: scale(1.45); opacity: 1; }
 }
 
-@keyframes broto-flap-r {
-  0%, 100% { transform: rotate(0deg); }
-  14% { transform: rotate(-8deg); }
-  42% { transform: rotate(14deg); }
-  66% { transform: rotate(-6deg); }
+/* Espírito: dá uma volta completa no ar. */
+.broto--live.broto--pet-espirito[data-action='signature'] .broto__act {
+  transform-origin: 50% 62%;
+  animation: pet-sig-espirito var(--act-ms, 3.6s) cubic-bezier(0.45, 0, 0.3, 1);
+}
+.broto--live.broto--pet-espirito[data-action='signature'] .broto__layer--ring { animation: pet-ring-spin 0.6s linear infinite; }
+/* A auréola gira em torno do próprio eixo (parece 3D sem sair do plano). */
+@keyframes pet-ring-spin { 0%, 100% { transform: scaleX(1); } 50% { transform: scaleX(-1); } }
+@keyframes pet-sig-espirito {
+  0% { transform: none; }
+  20% { transform: translateY(-10%) rotate(-12deg); }
+  45% { transform: translateY(-16%) rotate(180deg) scale(0.9); }
+  70% { transform: translateY(-9%) rotate(360deg); }
+  85% { transform: translateY(1.5%) rotate(360deg) scale(1.06, 0.94); }
+  100% { transform: rotate(360deg); }
+}
+/* Espírito raro: some no ar e volta de repente. */
+.broto--live.broto--pet-espirito[data-action='rare'] .broto__act { animation: pet-rare-espirito var(--act-ms, 2.6s) ease-in-out; }
+@keyframes pet-rare-espirito {
+  0%, 100% { transform: none; opacity: 1; }
+  30%, 55% { transform: translateY(-4%) scale(0.94); opacity: 0.15; }
+  70% { transform: scale(1.08); opacity: 1; }
+  85% { transform: scale(0.98); }
+}
+
+/* ——— Partículas (corações, confete, notas, faíscas) ——— */
+
+.broto__burst {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.broto__particle {
+  position: absolute;
+  left: 42%;
+  top: 30%;
+  width: 16%;
+  aspect-ratio: 1;
+  opacity: 0;
+  animation: pet-particle var(--life, 1.2s) cubic-bezier(0.2, 0.7, 0.3, 1) var(--delay, 0s) both;
+}
+
+.broto__particle svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.broto__burst--notes .broto__particle { left: 58%; top: 50%; width: 13%; }
+.broto__burst--sparks .broto__particle { left: 45%; top: 38%; width: 10%; }
+.broto__burst--wisps .broto__particle { left: 44%; top: 46%; width: 12%; }
+.broto__burst--confetti .broto__particle { width: 9%; left: 46%; top: 36%; animation-name: pet-confetti; }
+
+@keyframes pet-particle {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.3); }
+  18% { opacity: 1; }
+  70% { opacity: 1; }
+  100% { opacity: 0; transform: translate(calc(var(--dx, 0) * 100%), calc(var(--dy, -2) * 100%)) rotate(var(--rot, 0deg)) scale(var(--scale, 1)); }
+}
+
+@keyframes pet-confetti {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.4); }
+  12% { opacity: 1; }
+  55% { opacity: 1; transform: translate(calc(var(--dx, 0) * 100%), calc(var(--dy, -2) * 100%)) rotate(var(--rot, 0deg)) scale(var(--scale, 1)); }
+  100% { opacity: 0; transform: translate(calc(var(--dx, 0) * 110%), calc(var(--dy, -2) * 100% + 260%)) rotate(calc(var(--rot, 0deg) * 3)) scale(var(--scale, 1)); }
+}
+
+/* ——— Pulo contínuo (presentes, vitória) ——— */
+
+.broto--live.broto--hop .broto__act { animation: pet-hop 1.15s cubic-bezier(0.34, 1.2, 0.64, 1) infinite; }
+.broto--live.broto--hop .broto__layer--shadow { animation: pet-hop-shadow 1.15s ease-in-out infinite; }
+.broto--live.broto--hop .broto__layer--leaf-l { animation: pet-flap-l 1.15s ease-in-out infinite; }
+.broto--live.broto--hop .broto__layer--leaf-r { animation: pet-flap-r 1.15s ease-in-out infinite; }
+
+@keyframes pet-hop-shadow {
+  0%, 14%, 66%, 100% { transform: scale(1); opacity: 1; }
+  42% { transform: scale(0.72); opacity: 0.5; }
 }
 
 /*
  * Carregamento: cada pet com a sua animação. O padrão (Clássico e quem não tiver uma própria)
- * é o pulo. Durações curtas e em loop; só transform/opacity.
+ * é o pulo. Durações curtas e em loop.
  */
-.broto--loading.broto--animated .broto__body { animation: broto-hop 1.15s cubic-bezier(0.34, 1.2, 0.64, 1) infinite; }
-.broto--loading.broto--animated .broto__shadow { animation: broto-hop-shadow 1.15s ease-in-out infinite; }
-.broto--loading.broto--animated .broto__leaf--l { animation: broto-flap-l 1.15s ease-in-out infinite; }
-.broto--loading.broto--animated .broto__leaf--r { animation: broto-flap-r 1.15s ease-in-out infinite; }
+.broto--live.broto--loading .broto__act { animation: pet-hop 1.15s cubic-bezier(0.34, 1.2, 0.64, 1) infinite; }
+.broto--live.broto--loading .broto__layer--shadow { animation: pet-hop-shadow 1.15s ease-in-out infinite; }
+.broto--live.broto--loading .broto__layer--leaf-l { animation: pet-flap-l 1.15s ease-in-out infinite; }
+.broto--live.broto--loading .broto__layer--leaf-r { animation: pet-flap-r 1.15s ease-in-out infinite; }
 
-/* Companheiro: balança de um lado para o outro, como quem acena. */
-.broto--loading.broto--pet-companheiro .broto__body { animation: ld-wave 1.2s ease-in-out infinite; }
-/* Tech: sobe e desce em passos curtos, como um robô carregando. */
-.broto--loading.broto--pet-tech .broto__body { animation: ld-robot 1s steps(4, end) infinite; }
-/* Zen: flutua devagar, meditando. */
-.broto--loading.broto--pet-zen .broto__body { animation: ld-levitate 2.4s ease-in-out infinite; }
-.broto--loading.broto--pet-zen .broto__shadow { animation: ld-levitate-shadow 2.4s ease-in-out infinite; }
-/* Bolha: o terrário inteiro balança. */
-.broto--loading.broto--pet-bolha svg { transform-origin: 50% 96%; animation: ld-wobble 1.4s ease-in-out infinite; }
-/* Aventureiro: caminha (inclina e avança). */
-.broto--loading.broto--pet-aventureiro .broto__body { animation: ld-walk 0.9s ease-in-out infinite; }
-/* Vasinho: cresce dentro do vaso. */
-.broto--loading.broto--pet-vasinho .broto__body { animation: ld-grow 1.3s ease-in-out infinite; }
-/* Luminho: pulsa de luz. */
-.broto--loading.broto--pet-luminho .broto__body { animation: ld-glow 1.1s ease-in-out infinite; }
-/* Neko: se espreguiça e dá o bote. */
-.broto--loading.broto--pet-neko .broto__body { animation: ld-pounce 1.3s ease-in-out infinite; }
-/* Pássaro: voa batendo as asas. */
-.broto--loading.broto--pet-passaro .broto__body { animation: ld-fly 0.9s ease-in-out infinite; }
-.broto--loading.broto--pet-passaro .broto__wing--l { animation: broto-wing-l 0.3s ease-in-out infinite; }
-.broto--loading.broto--pet-passaro .broto__wing--r { animation: broto-wing-r 0.3s ease-in-out infinite; }
-.broto--loading.broto--pet-passaro .broto__shadow { animation: ld-levitate-shadow 0.9s ease-in-out infinite; }
-/* Cogumelo: amassa e estica. */
-.broto--loading.broto--pet-cogumelo .broto__body { animation: ld-squish 0.9s ease-in-out infinite; }
-/* Espírito: flutua e some um pouco. */
-.broto--loading.broto--pet-espirito .broto__body { animation: ld-ghost 2s ease-in-out infinite; }
-/* Lutador: socos rápidos. */
-.broto--loading.broto--pet-lutador .broto__body { animation: ld-jab 0.7s ease-in-out infinite; }
-/* Sonolento: cochila e acorda. */
-.broto--loading.broto--pet-sonolento .broto__body { animation: ld-nod 2s ease-in-out infinite; }
-/* Preguiça: tudo bem devagar. */
-.broto--loading.broto--pet-preguica .broto__body { animation: ld-slow 3s ease-in-out infinite; }
-/* Estressado: treme sem parar. */
-.broto--loading.broto--pet-estressado .broto__body { animation: ld-jitter 0.25s linear infinite; }
-.broto--loading.broto--pet-estressado .broto__papers { animation: ld-papers 0.9s ease-in-out infinite; }
-/* Introvertido: se esconde e espia. */
-.broto--loading.broto--pet-introvertido .broto__body { animation: ld-peek 1.8s ease-in-out infinite; }
-/* Anime: dispara de um lado para o outro. */
-.broto--loading.broto--pet-anime .broto__body { animation: ld-dash 1s cubic-bezier(0.7, 0, 0.3, 1) infinite; }
-/* Pixelado: pula em quadros, como num jogo antigo. */
-.broto--loading.broto--pet-pixelado .broto__body { animation: ld-pixel 0.8s steps(2, end) infinite; }
-.broto--loading.broto--pet-pixelado .broto__shadow { animation: none; }
-/* Violinista: balança no ritmo da música. */
-.broto--loading.broto--pet-violinista .broto__body { animation: ld-sway 1.6s ease-in-out infinite; }
+.broto--loading.broto--pet-companheiro .broto__act { animation: ld-wave 1.2s ease-in-out infinite; }
+.broto--loading.broto--pet-tech .broto__act { animation: ld-robot 1s steps(4, end) infinite; }
+.broto--loading.broto--pet-zen .broto__act { animation: ld-levitate 2.4s ease-in-out infinite; }
+.broto--loading.broto--pet-zen .broto__layer--shadow { animation: ld-levitate-shadow 2.4s ease-in-out infinite; }
+.broto--loading.broto--pet-bolha .broto__act { animation: ld-wobble 1.4s ease-in-out infinite; }
+.broto--loading.broto--pet-aventureiro .broto__act { animation: ld-walk 0.9s ease-in-out infinite; }
+.broto--loading.broto--pet-vasinho .broto__act { animation: ld-grow 1.3s ease-in-out infinite; }
+.broto--loading.broto--pet-luminho .broto__act { animation: ld-glow 1.1s ease-in-out infinite; }
+.broto--loading.broto--pet-neko .broto__act { animation: ld-pounce 1.3s ease-in-out infinite; }
+.broto--loading.broto--pet-passaro .broto__act { animation: ld-fly 0.9s ease-in-out infinite; }
+.broto--loading.broto--pet-passaro .broto__layer--wing-l { animation: pet-wing-l 0.3s ease-in-out infinite; }
+.broto--loading.broto--pet-passaro .broto__layer--wing-r { animation: pet-wing-r 0.3s ease-in-out infinite; }
+.broto--loading.broto--pet-passaro .broto__layer--shadow { animation: ld-levitate-shadow 0.9s ease-in-out infinite; }
+.broto--loading.broto--pet-cogumelo .broto__act { animation: ld-squish 0.9s ease-in-out infinite; }
+.broto--loading.broto--pet-espirito .broto__act { animation: ld-ghost 2s ease-in-out infinite; }
+.broto--loading.broto--pet-espirito .broto__layer--shadow { animation: ld-levitate-shadow 2s ease-in-out infinite; }
+.broto--loading.broto--pet-lutador .broto__act { animation: ld-jab 0.7s ease-in-out infinite; }
+.broto--loading.broto--pet-sonolento .broto__act { animation: ld-nod 2s ease-in-out infinite; }
+.broto--loading.broto--pet-preguica .broto__act { animation: ld-slow 3s ease-in-out infinite; }
+.broto--loading.broto--pet-estressado .broto__act { animation: ld-jitter 0.25s linear infinite; }
+.broto--loading.broto--pet-estressado .broto__layer--papers { animation: ld-papers 0.9s ease-in-out infinite; }
+.broto--loading.broto--pet-introvertido .broto__act { animation: ld-peek 1.8s ease-in-out infinite; }
+.broto--loading.broto--pet-anime .broto__act { animation: ld-dash 1s cubic-bezier(0.7, 0, 0.3, 1) infinite; }
+.broto--loading.broto--pet-pixelado .broto__act { animation: ld-pixel 0.8s steps(2, end) infinite; }
+.broto--loading.broto--pet-pixelado .broto__layer--shadow { animation: none; }
+.broto--loading.broto--pet-violinista .broto__act { animation: ld-sway 1.6s ease-in-out infinite; }
 
-.broto--loading.broto--pet-companheiro .broto__shadow,
-.broto--loading.broto--pet-tech .broto__shadow,
-.broto--loading.broto--pet-aventureiro .broto__shadow,
-.broto--loading.broto--pet-vasinho .broto__shadow,
-.broto--loading.broto--pet-luminho .broto__shadow,
-.broto--loading.broto--pet-cogumelo .broto__shadow,
-.broto--loading.broto--pet-lutador .broto__shadow,
-.broto--loading.broto--pet-sonolento .broto__shadow,
-.broto--loading.broto--pet-preguica .broto__shadow,
-.broto--loading.broto--pet-estressado .broto__shadow,
-.broto--loading.broto--pet-introvertido .broto__shadow,
-.broto--loading.broto--pet-violinista .broto__shadow,
-.broto--loading.broto--pet-bolha .broto__shadow { animation: broto-shadow 1.2s ease-in-out infinite; }
+.broto--loading:is(
+  .broto--pet-companheiro, .broto--pet-tech, .broto--pet-aventureiro, .broto--pet-vasinho, .broto--pet-luminho,
+  .broto--pet-cogumelo, .broto--pet-lutador, .broto--pet-sonolento, .broto--pet-preguica, .broto--pet-estressado,
+  .broto--pet-introvertido, .broto--pet-violinista, .broto--pet-bolha
+) .broto__layer--shadow { animation: pet-shadow 1.2s ease-in-out infinite; }
 
 @keyframes ld-wave { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(7deg); } }
-@keyframes ld-robot { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
-@keyframes ld-levitate { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
-@keyframes ld-levitate-shadow { 0%, 100% { transform: scale(1); opacity: 0.2; } 50% { transform: scale(0.75); opacity: 0.1; } }
+@keyframes ld-robot { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6%); } }
+@keyframes ld-levitate { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-9%); } }
+@keyframes ld-levitate-shadow { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(0.75); opacity: 0.5; } }
 @keyframes ld-wobble { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
-@keyframes ld-walk { 0%, 100% { transform: translateX(-4px) rotate(-5deg); } 25% { transform: translate(0, -5px) rotate(0); } 50% { transform: translateX(4px) rotate(5deg); } 75% { transform: translate(0, -5px) rotate(0); } }
+@keyframes ld-walk { 0%, 100% { transform: translateX(-3.3%) rotate(-5deg); } 25% { transform: translate(0, -3.8%); } 50% { transform: translateX(3.3%) rotate(5deg); } 75% { transform: translate(0, -3.8%); } }
 @keyframes ld-grow { 0%, 100% { transform: scale(0.88, 0.82); } 50% { transform: scale(1.02, 1.08); } }
 @keyframes ld-glow { 0%, 100% { opacity: 0.75; transform: scale(0.97); } 50% { opacity: 1; transform: scale(1.04); } }
-@keyframes ld-pounce { 0%, 100% { transform: scale(1.08, 0.88); } 45% { transform: translate(0, -14px) scale(0.94, 1.08) rotate(-6deg); } 70% { transform: scale(1.04, 0.95); } }
-@keyframes ld-fly { 0%, 100% { transform: translateY(-4px); } 50% { transform: translateY(-16px); } }
-@keyframes ld-squish { 0%, 100% { transform: scale(1, 1); } 30% { transform: scale(1.14, 0.84); } 60% { transform: scale(0.92, 1.1) translateY(-6px); } }
-@keyframes ld-ghost { 0%, 100% { transform: translateY(0); opacity: 1; } 50% { transform: translateY(-12px); opacity: 0.65; } }
-@keyframes ld-jab { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-5px) rotate(-3deg); } 40% { transform: translateX(6px) rotate(3deg); } 60% { transform: translateX(-3px); } }
-@keyframes ld-nod { 0%, 40%, 100% { transform: rotate(0); } 55% { transform: rotate(10deg) translateY(3px); } 70% { transform: rotate(-3deg) translateY(-3px); } }
-@keyframes ld-slow { 0%, 100% { transform: rotate(-6deg) translateY(0); } 50% { transform: rotate(6deg) translateY(-3px); } }
-@keyframes ld-jitter { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(-1.5px, 1px); } 50% { transform: translate(1.5px, -1px); } 75% { transform: translate(-1px, -1px); } }
-@keyframes ld-papers { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-8px) rotate(-6deg); } }
-@keyframes ld-peek { 0%, 100% { transform: translateY(14px) scale(0.9); } 40%, 60% { transform: translateY(0) scale(1); } }
-@keyframes ld-dash { 0%, 100% { transform: translateX(-10px) skewX(10deg); } 50% { transform: translateX(10px) skewX(-10deg); } }
-@keyframes ld-pixel { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
-@keyframes ld-sway { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg) translateY(-3px); } }
+@keyframes ld-pounce { 0%, 100% { transform: scale(1.08, 0.88); } 45% { transform: translate(0, -10.6%) scale(0.94, 1.08) rotate(-6deg); } 70% { transform: scale(1.04, 0.95); } }
+@keyframes ld-fly { 0%, 100% { transform: translateY(-3%); } 50% { transform: translateY(-12%); } }
+@keyframes ld-squish { 0%, 100% { transform: scale(1, 1); } 30% { transform: scale(1.14, 0.84); } 60% { transform: scale(0.92, 1.1) translateY(-4.5%); } }
+@keyframes ld-ghost { 0%, 100% { transform: translateY(0); opacity: 1; } 50% { transform: translateY(-9%); opacity: 0.65; } }
+@keyframes ld-jab { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-4.2%) rotate(-3deg); } 40% { transform: translateX(5%) rotate(3deg); } 60% { transform: translateX(-2.5%); } }
+@keyframes ld-nod { 0%, 40%, 100% { transform: rotate(0); } 55% { transform: rotate(10deg) translateY(2.3%); } 70% { transform: rotate(-3deg) translateY(-2.3%); } }
+@keyframes ld-slow { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg) translateY(-2.3%); } }
+@keyframes ld-jitter { 0%, 100% { transform: translate(0, 0); } 25% { transform: translate(-1.2%, 0.8%); } 50% { transform: translate(1.2%, -0.8%); } 75% { transform: translate(-0.8%, -0.8%); } }
+@keyframes ld-papers { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6%) rotate(-6deg); } }
+@keyframes ld-peek { 0%, 100% { transform: translateY(10.6%) scale(0.9); } 40%, 60% { transform: translateY(0) scale(1); } }
+@keyframes ld-dash { 0%, 100% { transform: translateX(-8.3%) skewX(10deg); } 50% { transform: translateX(8.3%) skewX(-10deg); } }
+@keyframes ld-pixel { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-9%); } }
+@keyframes ld-sway { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg) translateY(-2.3%); } }
 
 .broto-loader {
   display: flex;
@@ -258,64 +539,44 @@
   30% { transform: translateY(-0.28rem); opacity: 1; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .broto--animated .broto__body,
-  .broto--animated .broto__leaf,
-  .broto--animated .broto__eyes,
-  .broto--animated .broto__shadow,
-  .broto--animated .broto__extras,
-  .broto--animated .broto__wing--l,
-  .broto--animated .broto__wing--r,
-  .broto--animated .broto__tail,
-  .broto--animated .broto__papers,
-  .broto--animated .broto__rays,
-  .broto--loading svg,
-  .broto-loader__dots i {
-    animation: none !important;
-  }
-}
-
-
 /* ——— Cenas: Rotina, Treino e Alimentação ——— */
-.broto__sweat, .broto__fx { pointer-events: none; }
-.broto--animated .broto__acc { transform-box: fill-box; transform-origin: 50% 80%; }
 
-/* Treino: levanta o peso, respira fundo e pinga suor */
-.broto--animated.broto--scene-training .broto__acc { animation: scene-lift 1.9s ease-in-out infinite; }
-.broto--animated.broto--scene-training .broto__body { animation: scene-strain 1.9s ease-in-out infinite; transform-origin: 60px 116px; }
-.broto--animated .broto__drop { transform-box: fill-box; animation: scene-drop 1.7s ease-in infinite; opacity: 0; }
-.broto--animated .broto__drop--b { animation-delay: 0.85s; }
-@keyframes scene-lift { 0%, 100% { transform: translateY(0); } 45%, 60% { transform: translateY(-14px); } }
-@keyframes scene-strain { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.03, 0.96); } }
-@keyframes scene-drop { 0% { opacity: 0; transform: translateY(-4px); } 25% { opacity: 1; } 100% { opacity: 0; transform: translateY(18px); } }
+/* Treino: levanta o peso, faz força e pinga suor. */
+.broto--live.broto--scene-training .broto__rig { animation: pet-strain 1.9s ease-in-out infinite; }
+.broto--live .broto__layer--lift { animation: pet-lift 1.9s ease-in-out infinite; }
+.broto--live .broto__layer--drop-a { animation: pet-drop 1.7s ease-in infinite both; }
+.broto--live .broto__layer--drop-b { animation: pet-drop 1.7s ease-in 0.85s infinite both; }
+@keyframes pet-strain { 0%, 100% { transform: scale(1, 1); } 50% { transform: scale(1.03, 0.96); } }
+@keyframes pet-lift { 0%, 100% { transform: translateY(0); } 45%, 60% { transform: translateY(-10.6%); } }
+@keyframes pet-drop { 0% { opacity: 0; transform: translateY(-3%); } 25% { opacity: 1; } 100% { opacity: 0; transform: translateY(13.6%); } }
 
-/* Rotina: confere a agenda e marca o visto */
-.broto--animated.broto--scene-routine .broto__acc { animation: scene-agenda 3.4s ease-in-out infinite; }
-.broto--animated.broto--scene-routine .broto__tick { stroke-dasharray: 14; animation: scene-tick 3.4s ease-in-out infinite; }
-@keyframes scene-agenda { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(3deg) translateY(-2px); } }
-@keyframes scene-tick { 0%, 15% { stroke-dashoffset: 14; } 45%, 90% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 14; } }
+/* Rotina: confere a agenda e marca o visto. */
+.broto--live .broto__layer--agenda { animation: pet-agenda 3.4s ease-in-out infinite; }
+.broto--live .broto__layer--tick { animation: pet-tick 3.4s ease-in-out infinite; }
+@keyframes pet-agenda { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(3deg) translateY(-1.5%); } }
+@keyframes pet-tick { 0%, 15% { opacity: 0; transform: scale(0.6); } 40%, 90% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1); } }
 
-/* Alimentação: garfo e faca se alternam, como quem vai comer */
-.broto--animated.broto--scene-nutrition .broto__fork { transform-box: fill-box; transform-origin: 50% 100%; animation: scene-fork 1.6s ease-in-out infinite; }
-.broto--animated.broto--scene-nutrition .broto__knife { transform-box: fill-box; transform-origin: 50% 100%; animation: scene-fork 1.6s ease-in-out 0.8s infinite; }
-@keyframes scene-fork { 0%, 100% { transform: rotate(-6deg) translateY(0); } 50% { transform: rotate(8deg) translateY(-8px); } }
+/* Alimentação: garfo e faca se alternam, como quem vai comer. */
+.broto--live .broto__layer--fork { animation: pet-fork 1.6s ease-in-out infinite; }
+.broto--live .broto__layer--knife { animation: pet-fork 1.6s ease-in-out 0.8s infinite; }
+@keyframes pet-fork { 0%, 100% { transform: rotate(-6deg) translateY(0); } 50% { transform: rotate(8deg) translateY(-6%); } }
 
-/* Efeitos exclusivos (lendários, míticos e secretos) */
-.broto--animated .broto__fx--scan rect { animation: fx-scan 2.2s ease-in-out infinite; }
-@keyframes fx-scan { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(70px); } }
-.broto--animated .broto__fx--speed { animation: fx-speed 0.7s linear infinite; }
-@keyframes fx-speed { 0% { opacity: 0.2; transform: translateX(-4px); } 50% { opacity: 1; } 100% { opacity: 0.2; transform: translateX(4px); } }
-.broto--animated .broto__fx--rings { transform-origin: 60px 86px; animation: fx-rings 2.6s ease-in-out infinite; }
-@keyframes fx-rings { 0%, 100% { transform: scale(0.94); opacity: 0.5; } 50% { transform: scale(1.06); opacity: 1; } }
-.broto--animated .broto__fx--notes { animation: fx-notes 2.4s ease-in-out infinite; }
-@keyframes fx-notes { 0%, 100% { transform: translateY(4px); opacity: 0.4; } 50% { transform: translateY(-10px); opacity: 1; } }
-.broto--animated .broto__fx--pixels { animation: fx-pixels 0.9s steps(3, end) infinite; }
-@keyframes fx-pixels { 0% { transform: translateY(0); } 100% { transform: translateY(-12px); opacity: 0.3; } }
+/* Efeitos exclusivos dos lendários nas cenas. */
+.broto--live .broto__layer--scan { animation: pet-scan 2.2s ease-in-out infinite; }
+.broto--live .broto__layer--speed { animation: pet-speed 0.7s linear infinite; }
+.broto--live .broto__layer--pixels { animation: pet-pixels 0.9s steps(3, end) infinite; }
+@keyframes pet-scan { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(53%); } }
+@keyframes pet-speed { 0% { opacity: 0.2; transform: translateX(-3.3%); } 50% { opacity: 1; } 100% { opacity: 0.2; transform: translateX(3.3%); } }
+@keyframes pet-pixels { 0% { transform: translateY(0); } 100% { transform: translateY(-9%); opacity: 0.3; } }
 
 /* Cena no cabeçalho das páginas */
 .page-pet-head { display: flex; align-items: center; gap: 0.6rem; min-width: 0; }
 
 @media (prefers-reduced-motion: reduce) {
-  .broto__acc, .broto__body, .broto__drop, .broto__fork, .broto__knife, .broto__tick, .broto__fx, .broto__fx rect { animation: none !important; }
-  .broto__drop { opacity: 1; }
+  .broto,
+  .broto *,
+  .broto-loader__dots i {
+    animation: none !important;
+    transition: none !important;
+  }
 }

@@ -34,8 +34,12 @@ export async function getHomeSnapshot(userId: string) {
   const goal = normalizeWeeklyGoal(user.preferencias?.meta_semanal_dias);
   const keys = activeDays.map((day) => day.day_key);
   const streak = computeWeeklyStreak(keys, today, goal, user.gamificacao.semanas_protegidas ?? []);
+  // Último dia com atividade (o pet fica triste/cansado com dias parados). Sem nenhum na
+  // janela, conta desde a criação da conta.
+  const lastActive = keys.at(-1) ?? (user.createdAt ? getTodaySaoPaulo(new Date(user.createdAt)) : null);
   return {
     day_key: today,
+    last_active: lastActive,
     week: {
       start: weekStart,
       days: Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)),

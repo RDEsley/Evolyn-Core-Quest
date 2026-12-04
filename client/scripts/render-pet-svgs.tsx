@@ -14,6 +14,9 @@ import { renderToStaticMarkup } from 'react-dom/server';
 
 const { PetArt } = await import('../src/components/ui/PetArt');
 const { PET_IDS } = await import('../../shared/pets');
+// Os pets pagos ficam num pedaço à parte no app: aqui o desenho completo é carregado antes.
+const { loadPremiumArt } = await import('../src/components/ui/pet/premium-registry');
+await loadPremiumArt();
 
 const out = join(dirname(fileURLToPath(import.meta.url)), '../public/media/pets');
 mkdirSync(out, { recursive: true });

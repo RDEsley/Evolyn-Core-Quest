@@ -1,6 +1,8 @@
 import { fetchJson } from './client';
 import { ApiError } from '@/lib/api-errors';
 import { enqueueOutbox } from '@/offline/outbox';
+import { emitPetEvent } from '@/lib/pet-store';
+import { getTodaySaoPaulo } from '@shared/utils/timezone';
 import type {
   DayNutritionSummary,
   FoodLogRecord,
@@ -151,16 +153,22 @@ export function getFoodComponents(foodId: string): Promise<{
   return fetchJson(`/nutrition/foods/${encodeURIComponent(foodId)}/components`);
 }
 
+/** Refeição registrada hoje: o pet comemora junto. */
+function celebrateMeal<T>(dayKey: string | undefined, result: T): T {
+  if (!dayKey || dayKey === getTodaySaoPaulo()) emitPetEvent('celebrate');
+  return result;
+}
+
 export function repeatMeal(body: {
   from_day: string;
   to_day?: string;
   meal_type: MealType;
   idempotency_key: string;
 }): Promise<FoodLogRecord[]> {
-  return fetchJson('/nutrition/logs/repeat-meal', {
+  return fetchJson<FoodLogRecord[]>('/nutrition/logs/repeat-meal', {
     method: 'POST',
     body: JSON.stringify(body),
-  });
+  }).then((logs) => celebrateMeal(body.to_day, logs));
 }
 
 export function getWeightLogs(days: number | 'all' = 30): Promise<{
@@ -253,10 +261,10 @@ export function logRecipeAsMeal(
     note?: string;
   },
 ): Promise<FoodLogRecord[]> {
-  return fetchJson(`/nutrition/recipes/${id}/log`, {
+  return fetchJson<FoodLogRecord[]>(`/nutrition/recipes/${id}/log`, {
     method: 'POST',
     body: JSON.stringify(body),
-  });
+  }).then((logs) => celebrateMeal(body.day_key, logs));
 }
 
 export function skipNutritionMeal(body: {
@@ -322,7 +330,7 @@ export async function logMealBatch(body: {
       : `nutrition-${Date.now()}-${Math.random().toString(36).slice(2)}`;
   try {
     const result = await createFoodLogsBatch({ ...body, idempotency_key });
-    return { queued: false, logs: result.logs };
+    return celebrateMeal(body.day_key, { queued: false, logs: result.logs });
   } catch (error) {
     if (!(error instanceof ApiError) || (error.code !== 'NETWORK' && error.code !== 'TIMEOUT')) throw error;
     await enqueueOutbox({
@@ -332,7 +340,7 @@ export async function logMealBatch(body: {
       path: '/nutrition/logs/batch',
       body: { ...body, idempotency_key },
     });
-    return { queued: true, logs: [] };
+    return celebrateMeal(body.day_key, { queued: true, logs: [] });
   }
 }
 
