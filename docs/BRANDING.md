@@ -75,6 +75,7 @@ npx --yes -p puppeteer-core@24 node scripts/render-pet-images.mjs
 
 Se o Node não achar o `puppeteer-core` do `npx -p` (módulos ESM ignoram o cache do npx), rode uma cópia do script numa pasta com o pacote instalado, ajustando a raiz do repositório.
 
+- O mesmo script copia o PNG 192 de cada pet para `android/app/src/main/res/drawable-nodpi/pet_<id>.png`: o plugin de avisos do Android só aceita recurso drawable como ícone grande. Depois, `npm run cap:sync`.
 - `media/og/og-default.jpg` (1200×630) é a prévia do site (`client/index.html`).
 - `media/og/pet-<id>.jpg` é a prévia do convite `/u/<id>`, com o pet de quem compartilhou.
 - Ao mudar o desenho de um pet, gere tudo de novo e confira a prévia num colador de links (WhatsApp, Telegram).
