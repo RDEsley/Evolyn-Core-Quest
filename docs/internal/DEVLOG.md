@@ -8,7 +8,7 @@ O Git continua sendo a fonte de verdade do histórico detalhado.
 
 - Motor novo: cada camada do pet é um `<svg>` animado só com transform/opacity (sem repintar), pausa fora da tela, respeita "reduzir movimento" em tempo real. Respiração com ritmo e jeito por pet (`PET_MOTION`), piscar irregular, gestos, toque, comemoração e triste/cansado por dias parados (`last_active` no `/home`).
 - Violinista, Luminho e Espírito redesenhados, num pedaço carregado sob demanda, com apresentação exclusiva e idle raro; Violinista toca com arco e dedos, notas e violino sintetizado opcional (Loja). Sete pets grátis/da loja repolidos. Imagens regeneradas.
-- Pendente: ícone grande do Android nos avisos (precisa recurso drawable; testar em aparelho) e pagamento real dos pets pagos (checkout 503).
+- Ícone grande dos avisos no Android agora usa recurso drawable `pet_<id>` (`res/drawable-nodpi`, gerado junto das imagens); falta conferir num aparelho. Pendente: pagamento real dos pets pagos (checkout 503).
 ## 2026-12-02 — Setup da Alimentação refeito e contraste dos controles
 
 - O setup da Alimentação não salvava para pessoas magras (estimativa devolvia `null` em "manter"/"ganhar" → 400 no servidor). Estimador corrigido e setup refeito: objetivo → dados (só com meta) → nível de atividade → estilo e restrições → refeições (3/4/5 + horários) e pesagem → resumo com Rotina e PDF do nutricionista como interruptores. Nada vem pré-marcado na primeira vez; dados do perfil aparecem avisando de onde vieram.
