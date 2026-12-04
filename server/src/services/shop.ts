@@ -1,4 +1,5 @@
 import { ACHIEVEMENT_BY_ID } from '../data/achievements.js';
+import { PET_IDS, petUnlockKey } from '../../../shared/pets.js';
 import {
   COSMETIC_BY_ID,
   COSMETICS,
@@ -393,7 +394,8 @@ export function unlockEverythingForUser(user: UserMutable): {
   cosmeticCount: number;
   exerciseCount: number;
 } {
-  const todosCosmeticos = COSMETICS.map((item) => item.id);
+  // Pets entram também: o ADM precisa testar todos (só a conta de ADM, nunca a regra de compra).
+  const todosCosmeticos = [...COSMETICS.map((item) => item.id), ...PET_IDS.map(petUnlockKey)];
   // Soma ao que a conta já tem: pets (`pet_*`) comprados ou ganhos não são cosméticos da loja antiga.
   user.cosmeticos.desbloqueados = [...new Set([...(user.cosmeticos.desbloqueados ?? []), ...todosCosmeticos])];
   syncCurrencyProgressBlocks(user);

@@ -1,4 +1,5 @@
 ﻿import express, { Router } from 'express';
+import { PET_IDS, petUnlockKey } from '../../../shared/pets.js';
 import { User, sanitizeUser } from '../domain/User.js';
 import { getSupabase } from '../db.js';
 import type { AuthRequest } from '../middleware/auth.js';
@@ -94,7 +95,7 @@ function adminUnlockNeedsSync(user: {
   // Conquistas ficam de fora: o ADM tem o próprio progresso real.
   // Confere item a item: pets na lista não podem esconder um cosmético faltando.
   const unlocked = new Set(user.cosmeticos?.desbloqueados ?? []);
-  return COSMETICS.some((item) => !unlocked.has(item.id));
+  return COSMETICS.some((item) => !unlocked.has(item.id)) || PET_IDS.some((pet) => !unlocked.has(petUnlockKey(pet)));
 }
 
 usersRouter.get('/me', async (req: AuthRequest, res) => {
