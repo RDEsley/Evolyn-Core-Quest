@@ -19,7 +19,7 @@ import { clearWorkoutDurationSession } from '@/lib/workout-duration';
 import { ApiError } from '@/lib/api-errors';
 import { clearHttpCache, setHttpCacheScope } from '@/offline/http-cache';
 import { clearOutbox } from '@/offline/outbox';
-import { clearCurrentPet } from '@/lib/pet-store';
+import { clearCurrentPet, setPetCondition } from '@/lib/pet-store';
 
 /** Última conta deste aparelho: diz de quem é o cache offline antes de /users/me responder. */
 const LAST_USER_KEY = 'evolyn:last-user-id';
@@ -49,6 +49,7 @@ function forgetAccount() {
 function clearAccountScopedClientState() {
   clearReminderSources();
   clearCurrentPet();
+  setPetCondition('ok');
   webWorkoutSessionStorage.clear();
   clearWorkoutDurationSession();
 }
