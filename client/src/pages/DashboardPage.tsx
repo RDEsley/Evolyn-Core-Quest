@@ -44,6 +44,7 @@ import { petConditionFor } from '@shared/pets';
 import { emitPetEvent, setPetCondition } from '@/lib/pet-store';
 import { openStore } from '@/lib/api/store';
 import { HarvestCard } from '@/features/home/HarvestCard';
+import { useBedtime } from '@/features/home/useBedtime';
 import { NextMealCard } from '@/features/home/NextMealCard';
 import '@/styles/ev-home.css';
 import '@/styles/ev-store.css';
@@ -372,9 +373,10 @@ export function DashboardPage() {
   useQuestCelebration(home?.quests, () => void refreshUser());
   usePetFromHome(home);
 
+  const bedtime = useBedtime();
   const progress = useMemo(() => dayProgress(routine.blocks, routine.logs, today), [routine.blocks, routine.logs, today]);
   const mood: BrotoMood =
-    progress.tasks > 0 && progress.done >= progress.tasks ? 'party' : nowMinutesSaoPaulo() >= 22 * 60 ? 'sleepy' : 'happy';
+    progress.tasks > 0 && progress.done >= progress.tasks ? 'party' : bedtime ? 'sleepy' : 'happy';
   const firstName = user?.nome?.split(' ')[0] ?? '';
   const left = progress.tasks - progress.done;
 
