@@ -269,7 +269,7 @@ export function ProfilePage() {
       {tab === 'resumo' && (
         <div className="profile1__panel" role="tabpanel" aria-label="Resumo">
           <Card tone="lilas" className="pet-card">
-            <Broto size={76} mood="wink" />
+            <Broto size={76} companion />
             <div className="pet-card__text">
               <span className="ev-eyebrow">Seu assistente</span>
               <strong className="ev-title-sm">{PET_BY_ID[resolvePetId(profile.cosmeticos?.pet_equipado)].nome}</strong>
