@@ -42,3 +42,24 @@ describe('pets: pet exibido', () => {
     expect(unchosen.cosmeticos.pet_equipado).toBeUndefined();
   });
 });
+
+describe('estado do pet pelos dias parados', () => {
+  it('conta só os dias inteiros entre o último dia ativo e hoje', async () => {
+    const { missedActiveDays } = await import('../../shared/pets.js');
+    expect(missedActiveDays('2026-12-03', '2026-12-03')).toBe(0);
+    expect(missedActiveDays('2026-12-03', '2026-12-02')).toBe(0);
+    expect(missedActiveDays('2026-12-03', '2026-12-01')).toBe(1);
+    expect(missedActiveDays('2026-03-01', '2026-02-26')).toBe(2);
+    expect(missedActiveDays('2026-12-03', null)).toBe(0);
+    expect(missedActiveDays('2026-12-03', '2026-12-05')).toBe(0);
+  });
+
+  it('fica triste com 2 dias parados e cansado com 5', async () => {
+    const { petConditionFor } = await import('../../shared/pets.js');
+    expect(petConditionFor('2026-12-10', '2026-12-08')).toBe('ok');
+    expect(petConditionFor('2026-12-10', '2026-12-07')).toBe('sad');
+    expect(petConditionFor('2026-12-10', '2026-12-05')).toBe('sad');
+    expect(petConditionFor('2026-12-10', '2026-12-04')).toBe('tired');
+    expect(petConditionFor('2026-12-10', '2025-01-01')).toBe('tired');
+  });
+});

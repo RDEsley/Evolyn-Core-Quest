@@ -40,6 +40,8 @@ import {
   type RoutineBlockLog,
 } from '@shared/routine';
 import { getTodaySaoPaulo } from '@shared/utils/timezone';
+import { petConditionFor } from '@shared/pets';
+import { emitPetEvent, setPetCondition } from '@/lib/pet-store';
 import { openStore } from '@/lib/api/store';
 import { HarvestCard } from '@/features/home/HarvestCard';
 import { NextMealCard } from '@/features/home/NextMealCard';
@@ -96,6 +98,30 @@ function useHome() {
     };
   }, [load]);
   return { home, error, reload: load, setHome };
+}
+
+const WEEK_CELEBRATED_KEY = 'evolyn:pet-week-celebrated';
+
+/**
+ * O pet acompanha a atividade: triste com 2+ dias parados, cansado com 5+.
+ * Semana garantida: o pet comemora uma vez por semana.
+ */
+function usePetFromHome(home: HomeSnapshot | null) {
+  useEffect(() => {
+    if (!home) return;
+    const condition = petConditionFor(home.day_key, home.last_active);
+    if (condition === 'ok' && home.week.secured) {
+      try {
+        if (localStorage.getItem(WEEK_CELEBRATED_KEY) !== home.week.start) {
+          localStorage.setItem(WEEK_CELEBRATED_KEY, home.week.start);
+          emitPetEvent('milestone');
+        }
+      } catch {
+        // Sem armazenamento: só não comemora.
+      }
+    }
+    setPetCondition(condition);
+  }, [home]);
 }
 
 /** Missões que o servidor acabou de liquidar: comemora uma vez. */
@@ -344,6 +370,7 @@ export function DashboardPage() {
   const reduceMotion = useReducedMotion();
   const today = getTodaySaoPaulo();
   useQuestCelebration(home?.quests, () => void refreshUser());
+  usePetFromHome(home);
 
   const progress = useMemo(() => dayProgress(routine.blocks, routine.logs, today), [routine.blocks, routine.logs, today]);
   const mood: BrotoMood =
@@ -361,7 +388,7 @@ export function DashboardPage() {
       variants={{ hidden: {}, show: { transition: { staggerChildren: reduceMotion ? 0 : 0.06 } } }}
     >
       <motion.header variants={rise} className="home-hello">
-        <Broto mood={mood} size={64} />
+        <Broto mood={mood} size={64} companion />
         <div>
           <p className="ev-eyebrow">{formatToday(today)}</p>
           <h1 className="ev-title-lg">
