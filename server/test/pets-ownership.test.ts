@@ -63,3 +63,12 @@ describe('estado do pet pelos dias parados', () => {
     expect(petConditionFor('2026-12-10', '2025-01-01')).toBe('tired');
   });
 });
+
+describe('ícone grande dos avisos no Android', () => {
+  it('todo pet tem o recurso drawable que o plugin de avisos lê', async () => {
+    const { existsSync } = await import('node:fs');
+    const { PET_IDS } = await import('../../shared/pets.js');
+    const dir = new URL('../../android/app/src/main/res/drawable-nodpi/', import.meta.url);
+    for (const pet of PET_IDS) expect(existsSync(new URL(`pet_${pet}.png`, dir)), pet).toBe(true);
+  });
+});
