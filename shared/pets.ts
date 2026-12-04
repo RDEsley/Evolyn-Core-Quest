@@ -133,3 +133,28 @@ export const PET_RARITY_LABEL: Record<PetRarity, string> = {
   mitico: 'Mítico',
   secreto: 'Secreto',
 };
+
+/** Como o pet está por causa da atividade da pessoa: bem, triste ou cansado. */
+export type PetCondition = 'ok' | 'sad' | 'tired';
+
+/** Dias inteiros sem atividade (antes de hoje) para o pet ficar triste e, depois, cansado. */
+export const PET_SAD_AFTER_DAYS = 2;
+export const PET_TIRED_AFTER_DAYS = 5;
+
+function dayNumber(dayKey: string): number {
+  const [y, m, d] = dayKey.slice(0, 10).split('-').map(Number);
+  return Math.floor(Date.UTC(y ?? 1970, (m ?? 1) - 1, d ?? 1) / 86_400_000);
+}
+
+/** Dias inteiros sem atividade entre o último dia ativo e hoje (hoje ainda não conta). */
+export function missedActiveDays(today: string, lastActiveDay: string | null | undefined): number {
+  if (!lastActiveDay) return 0;
+  return Math.max(0, dayNumber(today) - dayNumber(lastActiveDay) - 1);
+}
+
+export function petConditionFor(today: string, lastActiveDay: string | null | undefined): PetCondition {
+  const missed = missedActiveDays(today, lastActiveDay);
+  if (missed >= PET_TIRED_AFTER_DAYS) return 'tired';
+  if (missed >= PET_SAD_AFTER_DAYS) return 'sad';
+  return 'ok';
+}
