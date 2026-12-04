@@ -49,7 +49,7 @@ export function UserAvatar({
     >
       {lojaKey && <CosmeticAvatarBorderFx borderId={borderLoja!} />}
       {avatarUrl ? (
-        <img src={avatarUrl} alt="" className="user-avatar__img" loading="lazy" />
+        <img src={avatarUrl} alt="" className="user-avatar__img" decoding="async" />
       ) : (
         <span className="user-avatar__initial" aria-hidden>
           {initial}
