@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Check, Gift, HeartHandshake, Lock, ShoppingBag, Trophy } from 'lucide-react';
+import { Check, Gift, HeartHandshake, Lock, ShoppingBag, Trophy, Volume2, VolumeX } from 'lucide-react';
 import { AppSurface } from '@/components/ui/AppSurface';
 import { Broto } from '@/components/ui/Broto';
 import { BrotoLoader } from '@/components/ui/BrotoLoader';
@@ -8,11 +8,13 @@ import { Chip } from '@/components/ui/Chip';
 import { GameLeafIcon, GoldenLeafIcon } from '@/components/ui/CurrencyIcon';
 import type { EvTone } from '@/components/ui/tone';
 import { SupportModal } from '@/components/legal/SupportModal';
+import { isPremiumPet } from '@/components/ui/pet-moods';
+import { setPetSound, usePetSound } from '@/lib/pet-store';
 import { PetPager } from './PetPager';
 import { useApp } from '@/hooks/useApp';
 import { getErrorMessage } from '@/lib/api-errors';
 import { showGameToast } from '@/lib/game-toast';
-import { playSuccess, playUnlock } from '@/lib/sounds';
+import { playSuccess, playUnlock, unlockAudioContext } from '@/lib/sounds';
 import {
   buyPet,
   equipPet,
@@ -42,12 +44,14 @@ const TABS: Array<{ id: StoreTab; label: string }> = [
   { id: 'pacotes', label: 'Pacotes' },
 ];
 
-type PreviewMode = 'idle' | 'loading' | 'party';
+type PreviewMode = 'idle' | 'loading' | 'party' | 'signature';
 const PREVIEW_MODES: Array<{ id: PreviewMode; label: string }> = [
   { id: 'idle', label: 'Parado' },
   { id: 'loading', label: 'Carregando' },
   { id: 'party', label: 'Comemorando' },
 ];
+/** Pets pagos mostram também a apresentação exclusiva. */
+const SIGNATURE_MODE: { id: PreviewMode; label: string } = { id: 'signature', label: 'Apresentação' };
 
 type Price = { currency: 'leaves' | 'golden'; value: number } | { currency: 'brl'; value: number };
 
@@ -85,6 +89,7 @@ export function StoreSheet({ open, initialTab, onClose }: { open: boolean; initi
   const [error, setError] = useState(false);
   const [selected, setSelected] = useState<PetId | null>(null);
   const [preview, setPreview] = useState<PreviewMode>('idle');
+  const petSound = usePetSound();
   const [busy, setBusy] = useState<string | null>(null);
   const [checkout, setCheckout] = useState<CheckoutItem | null>(null);
   const [donate, setDonate] = useState(false);
@@ -252,6 +257,8 @@ export function StoreSheet({ open, initialTab, onClose }: { open: boolean; initi
                   size={92}
                   className={preview === 'loading' ? 'broto--loading' : preview === 'party' ? 'broto--hop' : ''}
                   idle={preview === 'idle'}
+                  interactive={preview === 'idle'}
+                  perform={preview === 'signature'}
                 />
               </div>
               <div className="store-pet-hero__text">
@@ -260,11 +267,30 @@ export function StoreSheet({ open, initialTab, onClose }: { open: boolean; initi
                 <p>{current.descricao}</p>
               </div>
               <div className="store-pet-hero__modes" role="group" aria-label="Ver animação">
-                {PREVIEW_MODES.map((mode) => (
+                {(isPremiumPet(current.id) ? [...PREVIEW_MODES, SIGNATURE_MODE] : PREVIEW_MODES).map((mode) => (
                   <button key={mode.id} type="button" aria-pressed={preview === mode.id} onClick={() => setPreview(mode.id)}>
                     {mode.label}
                   </button>
                 ))}
+                {current.id === 'violinista' ? (
+                  <button
+                    type="button"
+                    className="store-pet-hero__sound"
+                    aria-pressed={petSound}
+                    aria-label={petSound ? 'Desligar o som do violino' : 'Ligar o som do violino'}
+                    title="Som do violino (neste aparelho)"
+                    onClick={() => {
+                      const next = !petSound;
+                      setPetSound(next);
+                      if (next) {
+                        void unlockAudioContext();
+                        setPreview('signature');
+                      }
+                    }}
+                  >
+                    {petSound ? <Volume2 size={15} aria-hidden /> : <VolumeX size={15} aria-hidden />}
+                  </button>
+                ) : null}
               </div>
               <div className="store-pet-hero__action">{action}</div>
             </div>

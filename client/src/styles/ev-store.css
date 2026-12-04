@@ -42,9 +42,10 @@
     var(--ev-surface-1);
 }
 .store-pet-hero__stage { grid-area: stage; display: grid; place-items: center; }
-.store-pet-hero__modes { grid-area: modes; justify-self: center; display: flex; gap: 0.2rem; padding: 0.2rem; border-radius: var(--ev-radius-pill); background: color-mix(in srgb, var(--ev-bg-deep) 70%, transparent); }
+.store-pet-hero__modes { grid-area: modes; justify-self: center; display: flex; flex-wrap: wrap; justify-content: center; max-width: 100%; gap: 0.2rem; padding: 0.2rem; border-radius: var(--ev-radius-pill); background: color-mix(in srgb, var(--ev-bg-deep) 70%, transparent); }
 .store-pet-hero__modes button { min-height: 1.85rem; padding: 0 0.6rem; border: 0; border-radius: var(--ev-radius-pill); background: none; color: var(--ev-ink-2); font: 800 0.72rem var(--ev-font-body); cursor: pointer; }
 .store-pet-hero__modes button[aria-pressed='true'] { background: var(--tone); color: var(--tone-ink); }
+.store-pet-hero__modes .store-pet-hero__sound { display: inline-grid; place-items: center; min-width: 1.85rem; padding: 0; }
 .store-pet-hero__text { grid-area: text; display: flex; flex-direction: column; align-items: flex-start; gap: 0.3rem; min-width: 0; }
 .store-pet-hero__text h3 { margin: 0; }
 .store-pet-hero__text p {

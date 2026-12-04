@@ -401,7 +401,7 @@ export function NutritionPage() {
     >
       <header className="nutrition1__head">
         <div className="page-pet-head">
-          <Broto scene="nutrition" size={72} idle={false} />
+          <Broto scene="nutrition" size={72} companion />
           <h1 className="ev-title-xl">Alimentação</h1>
         </div>
       </header>

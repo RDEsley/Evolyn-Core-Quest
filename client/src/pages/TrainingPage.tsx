@@ -1115,7 +1115,7 @@ export function TrainingPage() {
     <div className="ev training1" data-tone="treino">
       <header className="training1__head">
         <div className="page-pet-head">
-          <Broto scene="training" mood="worried" size={72} idle={false} />
+          <Broto scene="training" size={72} companion />
           <h1 className="ev-title-xl">Treino</h1>
         </div>
       </header>

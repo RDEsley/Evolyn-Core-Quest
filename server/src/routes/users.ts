@@ -92,7 +92,9 @@ function adminUnlockNeedsSync(user: {
 }): boolean {
   if (user.role !== 'admin') return false;
   // Conquistas ficam de fora: o ADM tem o próprio progresso real.
-  return (user.cosmeticos?.desbloqueados?.length ?? 0) < COSMETICS.length;
+  // Confere item a item: pets na lista não podem esconder um cosmético faltando.
+  const unlocked = new Set(user.cosmeticos?.desbloqueados ?? []);
+  return COSMETICS.some((item) => !unlocked.has(item.id));
 }
 
 usersRouter.get('/me', async (req: AuthRequest, res) => {
