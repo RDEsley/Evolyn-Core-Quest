@@ -33,6 +33,7 @@ import { openStore } from '@/lib/api/store';
 import { PET_BY_ID, resolvePetId } from '@shared/pets';
 import '@/styles/ev-store.css';
 import { PageLoader } from '@/components/ui/PageLoader';
+import { useImageReady } from '@/hooks/useImageReady';
 import { FriendsPanel } from '@/features/profile/FriendsPanel';
 import { useApp } from '@/hooks/useApp';
 import { useAuth } from '@/hooks/useAuth';
@@ -62,6 +63,8 @@ export function ProfilePage() {
   const reduceMotion = Boolean(useReducedMotion());
   const { install: installPwa, installed: pwaInstalled } = usePwaInstall();
   const profile = user ?? appUser;
+  // A foto entra junto com a página (sem aparecer depois, já com o perfil na tela).
+  const avatarReady = useImageReady(profile?.avatar_url);
   const [tab, setTab] = usePageTab<Tab>(PROFILE_TABS, 'resumo', TAB_ALIASES);
   const [showEdit, setShowEdit] = useState(false);
   const [showSupport, setShowSupport] = useState(false);
@@ -86,7 +89,7 @@ export function ProfilePage() {
     return () => { cancelled = true; };
   }, [user?.role]);
 
-  if (!profile || appLoading) return <PageLoader />;
+  if (!profile || appLoading || !avatarReady) return <PageLoader />;
 
   const progress = xpProgressFromTotal(profile.gamificacao.nivel_xp);
   const weeks = profile.gamificacao.semanas_atual ?? 0;
