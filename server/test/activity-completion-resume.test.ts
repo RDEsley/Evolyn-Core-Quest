@@ -7,7 +7,7 @@ const recordAction = vi.fn();
 const unlockGift = vi.fn();
 const syncGamification = vi.fn();
 
-vi.mock('../src/db.js', () => ({ getSupabase: () => ({ rpc }) }));
+vi.mock('../src/db.js', () => ({ getDb: () => ({ rpc }) }));
 vi.mock('../src/domain/User.js', () => ({
   User: { findById: findUser },
   sanitizeUser: (user: unknown) => user,

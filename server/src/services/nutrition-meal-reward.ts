@@ -1,4 +1,4 @@
-import { getSupabase } from '../db.js';
+import { getDb } from '../db.js';
 import type { sanitizeUser } from '../domain/User.js';
 import {
   FoodLogs,
@@ -33,7 +33,7 @@ export interface NutritionMealRewardStatus {
 }
 
 async function getClaimRow(userId: string, dayKey: string) {
-  const { data, error } = await getSupabase()
+  const { data, error } = await getDb()
     .from('nutrition_daily_meal_claims')
     .select('*')
     .eq('user_id', userId)
@@ -52,7 +52,7 @@ async function getClaimRow(userId: string, dayKey: string) {
 
 /** O presente das refeições é o mesmo da meta "Alimentação" do Início. */
 async function getGoalClaimRow(userId: string, dayKey: string) {
-  const { data, error } = await getSupabase()
+  const { data, error } = await getDb()
     .from('daily_goal_claims')
     .select('reward, claimed_at')
     .eq('user_id', userId)

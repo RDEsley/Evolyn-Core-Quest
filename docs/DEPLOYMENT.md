@@ -17,13 +17,11 @@ O repositório usa a integração Git da Vercel:
 - branches e pull requests geram Preview Deployments;
 - `main` gera o deployment de produção;
 - o build de produção executa `npm run build:vercel` conforme `vercel.json`;
-- a integração do Supabase valida o histórico de migrations e executa a ação de banco associada a
-  pushes na `main`.
+- os lembretes por Web Push rodam em `api/reminders.mjs`, agendados em `schedules` no `vercel.json`.
 
-Toda migration deve ser criada e revisada em `supabase/migrations/`, validada em transação ou banco
-de preview e mesclada somente com o CI aprovado. Depois do merge, confirme que o check do Supabase
-terminou com sucesso e que `supabase migration list --linked` mantém os históricos local e remoto
-alinhados. Não altere manualmente o schema de produção sem registrar a migration correspondente.
+O banco fica no Neon, ligado ao projeto pela integração da Vercel (`NEON_DATABASE_URL`). Toda migration
+deve ser criada em `db/migrations/`, validada em um Postgres local e aplicada com `npm run db:migrate`
+antes do merge. Não altere manualmente o schema de produção sem registrar a migration correspondente.
 
 ## Estratégia de branches
 
@@ -37,5 +35,5 @@ O projeto segue GitHub Flow:
 
 ## Segredos
 
-Credenciais ficam apenas nos ambientes da Vercel, Supabase ou GitHub Actions. Nunca versionar
-`.env`, `.vercel/`, service role keys, JWT secrets ou tokens de deploy.
+Credenciais ficam apenas nos ambientes da Vercel, Neon ou GitHub Actions. Nunca versionar
+`.env`, `.vercel/`, connection strings do banco, JWT secrets ou tokens de deploy.

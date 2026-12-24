@@ -5,7 +5,7 @@ const dbMocks = vi.hoisted(() => ({
 }));
 
 vi.mock('../src/db.js', () => ({
-  getSupabase: () => ({ from: dbMocks.from }),
+  getDb: () => ({ from: dbMocks.from }),
 }));
 
 import { Notifications } from '../src/repositories/notification-repository.js';

@@ -1,5 +1,5 @@
 import { randomInt } from 'node:crypto';
-import { getSupabase } from '../db.js';
+import { getDb } from '../db.js';
 import { User, sanitizeUser } from '../domain/User.js';
 import { hasTrainedToday } from './gamification.js';
 import { rollDailyGiftReward } from './daily-gift.js';
@@ -23,7 +23,7 @@ const secureRandom = () => randomInt(0, 1_000_000) / 1_000_000;
 /** Uma colheita por dia, sem acumular: se não colher até 00:00, ela se perde. */
 export async function getHarvestStatus(userId: string) {
   const today = getTodaySaoPaulo();
-  const { data, error } = await getSupabase()
+  const { data, error } = await getDb()
     .from('daily_harvest_claims')
     .select('day_key')
     .eq('user_id', userId)
@@ -37,7 +37,7 @@ export async function getHarvestStatus(userId: string) {
 /** Colhe a recompensa de hoje: Folhas ou Folhas douradas (nunca as duas). */
 export async function claimHarvest(userId: string) {
   const roll: HarvestRoll = rollHarvest(secureRandom);
-  const { data, error } = await getSupabase().rpc('claim_daily_harvest_v2', {
+  const { data, error } = await getDb().rpc('claim_daily_harvest_v2', {
     p_user_id: userId,
     p_leaves: roll.leaves,
     p_golden: roll.golden,
@@ -78,7 +78,7 @@ export async function getDailyGoals(userId: string): Promise<{ day_key: string; 
     listRoutineLogs(userId, today, today),
     hasTrainedToday(userId),
     NutritionProfiles.getOrNull(userId).catch(() => null),
-    getSupabase().from('daily_goal_claims').select('goal').eq('user_id', userId).eq('day_key', today),
+    getDb().from('daily_goal_claims').select('goal').eq('user_id', userId).eq('day_key', today),
   ]);
   if (claims.error) throw claims.error;
   const claimed = new Set((claims.data ?? []).map((row) => String(row.goal)));
@@ -119,7 +119,7 @@ export async function claimDailyGoal(userId: string, goalId: string) {
   if (!goal) throw httpError(404, 'Meta não encontrada.');
   if (!goal.complete) throw httpError(409, 'Meta ainda não concluída.');
   if (goal.claimed) {
-    const { data: row } = await getSupabase()
+    const { data: row } = await getDb()
       .from('daily_goal_claims')
       .select('goal')
       .eq('user_id', userId)
@@ -131,7 +131,7 @@ export async function claimDailyGoal(userId: string, goalId: string) {
   const before = await User.findById(userId, { lean: true });
   if (!before) throw httpError(404, 'Usuário não encontrado.');
   const reward = rollDailyGiftReward(before);
-  const { data, error } = await getSupabase().rpc('claim_daily_goal_atomic', {
+  const { data, error } = await getDb().rpc('claim_daily_goal_atomic', {
     p_user_id: userId,
     p_day_key: day_key,
     p_goal: goal.id,
@@ -159,7 +159,7 @@ export async function claimDailyGoal(userId: string, goalId: string) {
 // ——— Códigos ———
 
 export async function purchaseFolga(userId: string) {
-  const { data, error } = await getSupabase().rpc('purchase_folga_atomic', {
+  const { data, error } = await getDb().rpc('purchase_folga_atomic', {
     p_user_id: userId,
     p_price: FOLGA_PRICE_LEAVES,
     p_max: FOLGA_MAX_STOCK,
@@ -181,7 +181,7 @@ export async function purchaseFolga(userId: string) {
 export async function redeemRewardCode(userId: string, rawCode: string) {
   const code = String(rawCode ?? '').trim().toLowerCase();
   if (!/^[a-z0-9]{3,32}$/.test(code)) throw httpError(400, 'Código inválido.');
-  const { data, error } = await getSupabase().rpc('redeem_reward_code_atomic', { p_user_id: userId, p_code: code });
+  const { data, error } = await getDb().rpc('redeem_reward_code_atomic', { p_user_id: userId, p_code: code });
   if (error) throw error;
   const result = data as { status: string; reward?: Record<string, unknown> };
   if (result.status === 'invalid') throw httpError(404, 'Código inválido ou expirado.');

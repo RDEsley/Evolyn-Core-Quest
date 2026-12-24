@@ -90,7 +90,7 @@ O projeto combina uma interface colorida, inspirada em jogos, com ferramentas pr
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)
 ![Node.js](https://img.shields.io/badge/Node.js-339933?style=for-the-badge&logo=node.js&logoColor=white)
 ![Express](https://img.shields.io/badge/Express-000000?style=for-the-badge&logo=express&logoColor=white)
-![Supabase](https://img.shields.io/badge/Supabase_Postgres-3FCF8E?style=for-the-badge&logo=supabase&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/Neon_Postgres-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)
 ![Capacitor](https://img.shields.io/badge/Capacitor-119EFF?style=for-the-badge&logo=capacitor&logoColor=white)
 ![Vercel](https://img.shields.io/badge/Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white)
 
@@ -101,7 +101,7 @@ O projeto combina uma interface colorida, inspirada em jogos, com ferramentas pr
 - **React + TypeScript + Vite** no frontend
 - **Tailwind CSS** e **Framer Motion** na interface
 - **Node.js + Express** no backend
-- **Supabase/PostgreSQL** para persistência
+- **PostgreSQL (Neon)** para persistência
 - **JWT** na autenticação da API
 - **Capacitor** para Android e iOS
 - **Vercel** para aplicação web e funções serverless
@@ -117,7 +117,8 @@ Evolyn-Core-Quest/
 ├── server/                 # API e regras de negócio
 ├── shared/                 # Tipos e utilitários compartilhados
 ├── api/                    # Entrada serverless da Vercel
-├── supabase/migrations/    # Histórico de migrations
+├── db/migrations/          # Migrations do banco
+├── supabase/migrations/    # Histórico anterior ao Neon (somente leitura)
 ├── android/                # Projeto Android via Capacitor
 ├── ios/                    # Projeto iOS via Capacitor
 ├── scripts/                # Automação e manutenção
@@ -137,7 +138,7 @@ Evolyn-Core-Quest/
 
 - Node.js 22.x
 - Git
-- Projeto no Supabase
+- Um banco PostgreSQL 17+ (Neon ou local)
 
 ### Clone
 
@@ -159,8 +160,7 @@ Use os arquivos `.env.example` como referência e mantenha valores reais apenas 
 Variáveis principais do backend:
 
 ```env
-SUPABASE_URL=
-SUPABASE_SERVICE_ROLE_KEY=
+DATABASE_URL=
 JWT_SECRET=
 JWT_EXPIRES_IN=7d
 CORS_ORIGINS=
@@ -174,20 +174,14 @@ VITE_API_BASE_URL=https://evolyn-core-quest.vercel.app
 
 Na Web hospedada junto da API, a variável pode ficar vazia e o cliente usa `/api`.
 
-> 🔐 Nunca exponha `SUPABASE_SERVICE_ROLE_KEY`, JWT secrets ou outras credenciais no frontend ou no repositório.
+> 🔐 Nunca exponha `DATABASE_URL`, JWT secrets ou outras credenciais no frontend ou no repositório.
 
 ### Banco de dados
 
-Aplique as migrations em:
-
-```text
-supabase/migrations/
-```
-
-Com Supabase CLI, quando aplicável:
+Com `DATABASE_URL` definida, aplique as migrations de `db/migrations/`:
 
 ```bash
-supabase db push
+npm run db:migrate
 ```
 
 ### Dados iniciais
@@ -208,13 +202,13 @@ npm run dev
 | API | `http://localhost:3001` |
 | Health check | `http://localhost:3001/api/health` |
 
-> ⚠️ `npm run dev` usa o banco configurado em `server/.env`. Para testar sem tocar dados reais, use o ambiente local isolado (Docker Desktop + Supabase CLI):
+> ⚠️ `npm run dev` usa o banco configurado em `server/.env`. Para testar sem tocar dados reais, use o ambiente local isolado (Docker Desktop):
 >
 > ```powershell
 > powershell -ExecutionPolicy Bypass -File scripts/start-local-qa.ps1 -ApiPort 3011
 > ```
 >
-> O script sobe um Supabase local com todas as migrations, a API e o app, e recusa porta de API já ocupada. Pare com `-Stop`.
+> O script sobe um Postgres local com todas as migrations, a API e o app, e recusa porta de API já ocupada. Pare com `-Stop`.
 
 ---
 

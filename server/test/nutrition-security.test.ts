@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const db = vi.hoisted(() => ({ from: vi.fn(), rpc: vi.fn() }));
-vi.mock('../src/db.js', () => ({ getSupabase: () => db }));
+vi.mock('../src/db.js', () => ({ getDb: () => db }));
 
 import { Foods } from '../src/repositories/nutrition-repository.js';
 import type { FoodRecord } from '../../shared/nutrition/index.js';

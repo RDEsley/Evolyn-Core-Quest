@@ -1,4 +1,4 @@
-import { getSupabase } from '../db.js';
+import { getDb } from '../db.js';
 import {
   decideDeliveryClaim,
   type DeliveryClaimState,
@@ -39,7 +39,7 @@ export const PushSubscriptions = {
    * Troca de ownership limpa delivery_log via CASCADE na mesma transação.
    */
   async upsert(userId: string, input: PushSubscriptionInput): Promise<void> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { error } = await sb.rpc('upsert_push_subscription_atomic', {
       p_user_id: userId,
       p_endpoint: input.endpoint,
@@ -51,7 +51,7 @@ export const PushSubscriptions = {
   },
 
   async deleteByEndpoint(userId: string, endpoint: string): Promise<void> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { error } = await sb
       .from('push_subscriptions')
       .delete()
@@ -61,13 +61,13 @@ export const PushSubscriptions = {
   },
 
   async deleteAllForUser(userId: string): Promise<void> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { error } = await sb.from('push_subscriptions').delete().eq('user_id', userId);
     if (error) throw error;
   },
 
   async listAll(): Promise<PushSubscriptionRow[]> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { data, error } = await sb.from('push_subscriptions').select('*').order('id');
     if (error) throw error;
     return (data ?? []) as PushSubscriptionRow[];
@@ -84,7 +84,7 @@ function toClaimState(row: DeliveryRow): DeliveryClaimState {
 
 export const PushDeliveryLog = {
   async getStatus(subscriptionId: string, occurrenceKey: string): Promise<DeliveryStatus | null> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { data, error } = await sb.from('push_delivery_log')
       .select('status')
       .eq('subscription_id', subscriptionId)
@@ -99,7 +99,7 @@ export const PushDeliveryLog = {
     occurrenceKey: string,
     now = new Date(),
   ): Promise<'send' | 'skip'> {
-    const sb = getSupabase();
+    const sb = getDb();
     const nowIso = now.toISOString();
     const nowMs = now.getTime();
 
@@ -149,7 +149,7 @@ export const PushDeliveryLog = {
   },
 
   async markSent(subscriptionId: string, occurrenceKey: string, now = new Date()): Promise<void> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { error } = await sb
       .from('push_delivery_log')
       .update({
@@ -169,7 +169,7 @@ export const PushDeliveryLog = {
     lastError: string,
     now = new Date(),
   ): Promise<void> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { error } = await sb
       .from('push_delivery_log')
       .update({
@@ -184,7 +184,7 @@ export const PushDeliveryLog = {
   },
 
   async pruneOlderThan(days: number): Promise<void> {
-    const sb = getSupabase();
+    const sb = getDb();
     const cutoff = new Date(Date.now() - days * 86_400_000).toISOString();
     const { error } = await sb.from('push_delivery_log').delete().lt('atualizada_em', cutoff);
     if (error) throw error;

@@ -45,7 +45,7 @@ import {
   diffNewPersonalRecords,
 } from '../../../shared/personal-records.js';
 import { recordValidDailyAction } from '../services/active-day.js';
-import { getSupabase } from '../db.js';
+import { getDb } from '../db.js';
 
 export const workoutsRouter = Router();
 
@@ -87,7 +87,7 @@ workoutsRouter.post('/feedback', async (req: AuthRequest, res) => {
     return;
   }
   try {
-    const { data, error } = await getSupabase().rpc('save_workout_completion_feedback', {
+    const { data, error } = await getDb().rpc('save_workout_completion_feedback', {
       p_user_id: req.userId!,
       p_workout_history_id: historyId,
       p_effort: effort ?? null,

@@ -1,5 +1,5 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from 'node:crypto';
-import { getSupabase } from '../db.js';
+import { getDb } from '../db.js';
 import { User } from '../domain/User.js';
 import { Activities, Routines } from '../repositories/activities-repository.js';
 import { normalizePersonalizedReminders } from '../../../shared/reminders.js';
@@ -320,7 +320,7 @@ async function exchangeToken(params: URLSearchParams): Promise<GoogleTokenRespon
 }
 
 async function loadConnection(userId: string): Promise<GoogleConnectionRow | null> {
-  const { data, error } = await getSupabase()
+  const { data, error } = await getDb()
     .from('google_calendar_connections')
     .select('*')
     .eq('user_id', userId)
@@ -353,7 +353,7 @@ async function accessTokenFor(connection: GoogleConnectionRow): Promise<string> 
 }
 
 async function markReconnectRequired(userId: string): Promise<void> {
-  await getSupabase()
+  await getDb()
     .from('google_calendar_connections')
     .update({
       reauthorization_required: true,
@@ -378,7 +378,7 @@ export async function createGoogleAuthorization(userId: string): Promise<string>
   if (!isGoogleCalendarConfigured()) throw new Error('Integração Google Agenda indisponível.');
   const state = randomBytes(32).toString('base64url');
   const stateHash = hashState(state);
-  const sb = getSupabase();
+  const sb = getDb();
   const { error: cleanupError } = await sb.from('google_calendar_oauth_states').delete().eq('user_id', userId);
   if (cleanupError) throw cleanupError;
   const { error } = await sb.from('google_calendar_oauth_states').insert({
@@ -403,7 +403,7 @@ export async function createGoogleAuthorization(userId: string): Promise<string>
 export async function finishGoogleAuthorization(code: string, state: string): Promise<string> {
   if (!code || !state || state.length > 256) throw new Error('Retorno OAuth inválido.');
   const stateHash = hashState(state);
-  const sb = getSupabase();
+  const sb = getDb();
   const { data: consumed, error: stateError } = await sb
     .from('google_calendar_oauth_states')
     .delete()
@@ -487,7 +487,7 @@ export async function updateGoogleCalendarPreferences(userId: string, preference
   if (!connection) throw new Error('Google Agenda não conectado.');
   if (connection.reauthorization_required) throw new GoogleReconnectRequiredError();
   const now = new Date().toISOString();
-  const { error } = await getSupabase()
+  const { error } = await getDb()
     .from('google_calendar_connections')
     .update({
       sync_enabled: preferences.auto_sync,
@@ -529,7 +529,7 @@ export async function selectGoogleCalendar(userId: string, calendarId: string) {
   const calendars = await listGoogleCalendars(userId);
   const selected = calendars.find((calendar) => calendar.id === calendarId);
   if (!selected) throw new Error('Agenda sem permissão de escrita ou inexistente.');
-  const sb = getSupabase();
+  const sb = getDb();
   if (connection.selected_calendar_id && connection.selected_calendar_id !== selected.id) {
     const accessToken = await accessTokenFor(connection);
     const { data: oldLinks, error: linksError } = await sb
@@ -727,7 +727,7 @@ export async function syncEvolynToGoogle(userId: string) {
   if (!connection?.selected_calendar_id) throw new Error('Escolha uma agenda primeiro.');
   const token = await accessTokenFor(connection);
   const calendarId = connection.selected_calendar_id;
-  const sb = getSupabase();
+  const sb = getDb();
   const sources = await evolynSources(userId, connection);
   const { data: currentLinks, error: linksError } = await sb
     .from('google_calendar_event_links')
@@ -883,7 +883,7 @@ async function importGoogleEvents(userId: string, allowReset = true) {
   if (!connection?.selected_calendar_id) throw new Error('Escolha uma agenda primeiro.');
   const accessToken = await accessTokenFor(connection);
   const calendarId = connection.selected_calendar_id;
-  const sb = getSupabase();
+  const sb = getDb();
   const { data: existingImports, error: existingError } = await sb
     .from('google_calendar_imports')
     .select('google_event_id,status')
@@ -947,13 +947,13 @@ async function importGoogleEvents(userId: string, allowReset = true) {
     } while (pageToken);
   } catch (error) {
     if (allowReset && connection.next_sync_token && (error as { status?: number }).status === 410) {
-      await getSupabase().from('google_calendar_connections').update({ next_sync_token: null }).eq('user_id', userId);
+      await getDb().from('google_calendar_connections').update({ next_sync_token: null }).eq('user_id', userId);
       return importGoogleEvents(userId, false);
     }
     throw error;
   }
   const syncedAt = new Date().toISOString();
-  const { error } = await getSupabase()
+  const { error } = await getDb()
     .from('google_calendar_connections')
     .update({
       next_sync_token: nextSyncToken ?? connection.next_sync_token,
@@ -992,7 +992,7 @@ export async function syncGoogleCalendarIfStale(userId: string) {
 }
 
 export async function listGoogleSuggestions(userId: string) {
-  const { data, error } = await getSupabase()
+  const { data, error } = await getDb()
     .from('google_calendar_imports')
     .select('id,title,description,starts_at,ends_at,all_day_date,recurrence,status')
     .eq('user_id', userId)
@@ -1047,7 +1047,7 @@ export function activityScheduleFromGoogleEvent(
 }
 
 export async function dismissGoogleSuggestion(userId: string, id: string) {
-  const { data, error } = await getSupabase()
+  const { data, error } = await getDb()
     .from('google_calendar_imports')
     .update({ status: 'dismissed', updated_at: new Date().toISOString() })
     .eq('id', id)
@@ -1060,7 +1060,7 @@ export async function dismissGoogleSuggestion(userId: string, id: string) {
 }
 
 export async function convertGoogleSuggestion(userId: string, id: string, target: 'activity' | 'routine' | 'reminder') {
-  const sb = getSupabase();
+  const sb = getDb();
   const { data: item, error } = await sb
     .from('google_calendar_imports')
     .select('starts_at,all_day_date,recurrence,status,converted_type,converted_id')
@@ -1102,7 +1102,7 @@ export async function disconnectGoogleCalendar(userId: string) {
       // A remoção local é obrigatória mesmo se o Google estiver indisponível.
     }
   }
-  const { error } = await getSupabase().rpc('disconnect_google_calendar', {
+  const { error } = await getDb().rpc('disconnect_google_calendar', {
     p_user_id: userId,
   });
   if (error) throw error;

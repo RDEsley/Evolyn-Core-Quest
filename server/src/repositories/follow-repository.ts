@@ -1,8 +1,8 @@
-import { getSupabase } from '../db.js';
+import { getDb } from '../db.js';
 
 export const Follows = {
   async follow(followerId: string, followedId: string): Promise<void> {
-    const sb = getSupabase();
+    const sb = getDb();
     await sb
       .from('follows')
       .upsert(
@@ -12,24 +12,24 @@ export const Follows = {
   },
 
   async unfollow(followerId: string, followedId: string): Promise<void> {
-    const sb = getSupabase();
+    const sb = getDb();
     await sb.from('follows').delete().eq('follower_id', followerId).eq('followed_id', followedId);
   },
 
   async followingIds(followerId: string): Promise<string[]> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { data } = await sb.from('follows').select('followed_id').eq('follower_id', followerId);
     return (data ?? []).map((row) => row.followed_id as string);
   },
 
   async followerIds(userId: string): Promise<string[]> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { data } = await sb.from('follows').select('follower_id').eq('followed_id', userId);
     return (data ?? []).map((row) => row.follower_id as string);
   },
 
   async counts(userId: string): Promise<{ followers: number; following: number }> {
-    const sb = getSupabase();
+    const sb = getDb();
     const [{ count: followers }, { count: following }] = await Promise.all([
       sb
         .from('follows')

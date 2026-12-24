@@ -6,7 +6,7 @@ const today = getTodaySaoPaulo();
 const from = vi.fn();
 const rpc = vi.fn();
 vi.mock('../src/db.js', () => ({
-  getSupabase: () => ({ from, rpc }),
+  getDb: () => ({ from, rpc }),
 }));
 
 const saveColumns = vi.fn(async () => undefined);

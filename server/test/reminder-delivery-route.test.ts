@@ -7,7 +7,7 @@ import { signToken } from '../src/middleware/auth.js';
 
 const mocks = vi.hoisted(() => ({ rpc: vi.fn(), find: vi.fn() }));
 vi.mock('../src/services/auth-token-revocations.js', () => ({ isAuthTokenRevoked: vi.fn().mockResolvedValue(false) }));
-vi.mock('../src/db.js', () => ({ getSupabase: () => ({ rpc: mocks.rpc }) }));
+vi.mock('../src/db.js', () => ({ getDb: () => ({ rpc: mocks.rpc }) }));
 vi.mock('../src/domain/User.js', async () => {
   const actual = await vi.importActual<typeof import('../src/domain/User.js')>('../src/domain/User.js');
   return { ...actual, User: { ...actual.User, findById: mocks.find } };

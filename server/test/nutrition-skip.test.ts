@@ -18,7 +18,7 @@ const listDayMock = vi.fn(async () => [] as { meal_type: string }[]);
 const createLogMock = vi.fn();
 
 vi.mock('../src/db.js', () => ({
-  getSupabase: () => ({
+  getDb: () => ({
     from: (...args: unknown[]) => fromMock(...args),
     rpc: (...args: unknown[]) => rpcMock(...args),
   }),

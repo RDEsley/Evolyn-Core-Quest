@@ -1,4 +1,4 @@
-import { getSupabase } from '../db.js';
+import { getDb } from '../db.js';
 
 export interface WorkoutHistoryDocument {
   id: string;
@@ -63,7 +63,7 @@ export const WorkoutHistory = {
     },
     options?: { sort?: Record<string, 1 | -1>; limit?: number; select?: string },
   ): Promise<WorkoutHistoryDocument[]> {
-    const sb = getSupabase();
+    const sb = getDb();
     let query = sb.from('workout_history').select('*');
 
     if (filter.usuario_id) query = query.eq('usuario_id', filter.usuario_id);
@@ -113,7 +113,7 @@ export const WorkoutHistory = {
     filter: { usuario_id: string },
     options?: { sort?: { concluido_em: -1 }; select?: string },
   ): Promise<WorkoutHistoryDocument | null> {
-    const sb = getSupabase();
+    const sb = getDb();
     let query = sb.from('workout_history').select('*').eq('usuario_id', filter.usuario_id);
     if (options?.sort?.concluido_em) {
       query = query.order('concluido_em', { ascending: false });
@@ -125,7 +125,7 @@ export const WorkoutHistory = {
   },
 
   async create(data: Omit<WorkoutHistoryDocument, 'id'>): Promise<WorkoutHistoryDocument> {
-    const sb = getSupabase();
+    const sb = getDb();
     const row = {
       usuario_id: data.usuario_id,
       treino_nome: data.treino_nome,
@@ -168,7 +168,7 @@ export const WorkoutHistory = {
     usuarioId: string,
     completionId: string,
   ): Promise<WorkoutHistoryDocument | null> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { data, error } = await sb
       .from('workout_history')
       .select('*')
@@ -200,7 +200,7 @@ export const WorkoutHistory = {
         concluir só Atividades também batia como "treinou hoje". */
     somenteTreino?: boolean;
   }): Promise<boolean> {
-    const sb = getSupabase();
+    const sb = getDb();
     let query = sb
       .from('workout_history')
       .select('id', { count: 'exact', head: true })
@@ -227,7 +227,7 @@ export const WorkoutHistory = {
   },
 
   async aggregate(pipeline: unknown[]): Promise<unknown[]> {
-    const sb = getSupabase();
+    const sb = getDb();
     const first = pipeline[0] as { $match?: Record<string, unknown> };
     const match = first?.$match ?? {};
     const userId = String(match.usuario_id ?? '');
@@ -309,7 +309,7 @@ export const WorkoutHistory = {
   },
 
   async updateById(id: string, patch: Partial<WorkoutHistoryDocument>): Promise<void> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { error } = await sb.from('workout_history').update(patch).eq('id', id);
     if (error) throw error;
   },

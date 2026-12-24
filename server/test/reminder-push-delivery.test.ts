@@ -11,7 +11,7 @@ vi.mock('../src/services/reminder-push-config.js', () => ({
   ReminderPushMisconfiguredError: class extends Error {},
 }));
 vi.mock('../src/domain/User.js', () => ({ User: { findById: mocks.findUser } }));
-vi.mock('../src/db.js', () => ({ getSupabase: () => ({ rpc: mocks.rpc }) }));
+vi.mock('../src/db.js', () => ({ getDb: () => ({ rpc: mocks.rpc }) }));
 vi.mock('../src/repositories/push-subscription-repository.js', () => ({
   PushSubscriptions: { listAll: mocks.list, deleteByEndpoint: mocks.remove },
   PushDeliveryLog: { claim: mocks.claim, getStatus: mocks.status, markSent: mocks.sent, markFailed: mocks.failed, pruneOlderThan: vi.fn().mockResolvedValue(undefined) },

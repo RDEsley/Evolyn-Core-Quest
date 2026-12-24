@@ -12,7 +12,7 @@ import {
 } from '../types/index.js';
 import { getTodaySaoPaulo } from '../utils/timezone.js';
 import { verifyEmailIsReal } from '../services/email-verification.js';
-import { confirmEmailCode, emailVerificationEnabled, getEmailStatus, markEmailVerificationRequired, sendEmailCode } from '../services/email-confirmation.js';
+import { getEmailStatus } from '../services/email-confirmation.js';
 import { consumeAuthRateLimit, type AuthRateLimitRule } from '../services/auth-rate-limit.js';
 
 export const authRouter = Router();
@@ -20,8 +20,6 @@ export const authRouter = Router();
 const AUTH_RATE_LIMITS = {
   register: { bucket: 'register', limit: 5, windowSeconds: 3600, blockSeconds: 3600 },
   login: { bucket: 'login', limit: 8, windowSeconds: 900, blockSeconds: 900 },
-  emailSend: { bucket: 'email_code_send', limit: 5, windowSeconds: 3600, blockSeconds: 1800 },
-  emailVerify: { bucket: 'email_code_verify', limit: 10, windowSeconds: 900, blockSeconds: 900 },
   forgotPassword: {
     bucket: 'forgot_password',
     limit: 5,
@@ -107,7 +105,6 @@ authRouter.post('/register', async (req, res) => {
       onboarding_completed: false,
     });
 
-    await markEmailVerificationRequired(user.id.toString());
     const token = signToken(user.id.toString());
     res.status(201).json({ token, user: sanitizeUser(user) });
   } catch (error) {
@@ -180,62 +177,8 @@ authRouter.get('/email/status', requireAuth, async (req: AuthRequest, res) => {
   }
 });
 
-authRouter.post('/email/send-code', requireAuth, async (req: AuthRequest, res) => {
-  try {
-    if (!emailVerificationEnabled()) {
-      res.status(503).json({ error: 'A confirmação de email ainda não está disponível. Avisaremos quando liberar.' });
-      return;
-    }
-    if (!(await allowAuthAttempt(req, res, AUTH_RATE_LIMITS.emailSend, req.userId))) return;
-    const user = await User.findById(req.userId!, { lean: true });
-    if (!user) {
-      res.status(404).json({ error: 'Usuário não encontrado.' });
-      return;
-    }
-    if ((await getEmailStatus(user.id)).verified) {
-      res.json({ ok: true, already_verified: true });
-      return;
-    }
-    await sendEmailCode(user.email);
-    res.json({ ok: true });
-  } catch (error) {
-    console.error('POST /auth/email/send-code error:', error);
-    const status = (error as { status?: number }).status;
-    res.status(status === 429 ? 429 : 502).json({
-      error:
-        status === 429
-          ? 'Muitos pedidos de código. Aguarde um pouco e tente de novo.'
-          : 'Não foi possível enviar o código agora. Tente de novo em instantes.',
-    });
-  }
-});
-
-authRouter.post('/email/verify', requireAuth, async (req: AuthRequest, res) => {
-  try {
-    if (!emailVerificationEnabled()) {
-      res.status(503).json({ error: 'A confirmação de email ainda não está disponível. Avisaremos quando liberar.' });
-      return;
-    }
-    if (!(await allowAuthAttempt(req, res, AUTH_RATE_LIMITS.emailVerify, req.userId))) return;
-    const code = String((req.body as { code?: unknown }).code ?? '').replace(/\s/g, '');
-    if (!/^\d{6,8}$/.test(code)) {
-      res.status(400).json({ error: 'Digite o código de 6 dígitos que chegou no seu email.' });
-      return;
-    }
-    const user = await User.findById(req.userId!, { lean: true });
-    if (!user) {
-      res.status(404).json({ error: 'Usuário não encontrado.' });
-      return;
-    }
-    if (!(await confirmEmailCode(user.id, user.email, code))) {
-      res.status(400).json({ error: 'Código inválido ou expirado. Peça um novo.' });
-      return;
-    }
-    res.json({ verified: true, required: true });
-  } catch (error) {
-    console.error('POST /auth/email/verify error:', error);
-    res.status(500).json({ error: 'Erro ao verificar o código.' });
-  }
+authRouter.post(['/email/send-code', '/email/verify'], requireAuth, (_req: AuthRequest, res) => {
+  res.status(503).json({ error: 'A confirmação de email ainda não está disponível. Avisaremos quando liberar.' });
 });
 
 authRouter.post('/forgot-password', async (req, res) => {

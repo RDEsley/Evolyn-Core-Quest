@@ -12,6 +12,7 @@ import { leaderboardRouter } from './routes/leaderboard.js';
 import { notificationsRouter } from './routes/notifications.js';
 import { pushRouter } from './routes/push.js';
 import { cronRouter } from './routes/cron.js';
+import { avatarsRouter } from './routes/avatars.js';
 import { routineRouter } from './routes/routine.js';
 import { homeRouter, rewardsRouter } from './routes/rewards.js';
 import { socialRouter } from './routes/social.js';
@@ -95,12 +96,13 @@ export function createApp() {
       await connectDB();
       next();
     } catch (error) {
-      console.error('Supabase connection error:', error);
+      console.error('Database connection error:', error);
       res.status(503).json({ error: 'Banco de dados indisponível.' });
     }
   });
 
   app.use(shareRouter);
+  app.use('/api/avatars', avatarsRouter);
   app.use('/api/auth', authRouter);
   app.use('/api/cosmetics', cosmeticsRouter);
   app.use('/api/shop', shopRouter);
