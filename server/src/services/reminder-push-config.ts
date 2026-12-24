@@ -9,10 +9,16 @@ export class ReminderPushMisconfiguredError extends Error {
 
 let vapidConfigured = false;
 
+/**
+ * O despacho roda a cada 15 min com até 15 min de variação (plano Hobby da Vercel): a janela
+ * precisa cobrir os dois. O log de entrega impede envio repetido.
+ */
+const MIN_LOOKBACK_MINUTES = 35;
+
 export function getReminderPushLookbackMinutes(): number {
-  const raw = Number(process.env.REMINDER_PUSH_LOOKBACK_MINUTES ?? 15);
-  if (!Number.isFinite(raw) || raw < 0) return 15;
-  return Math.min(60, Math.floor(raw));
+  const raw = Number(process.env.REMINDER_PUSH_LOOKBACK_MINUTES);
+  if (!Number.isFinite(raw)) return MIN_LOOKBACK_MINUTES;
+  return Math.min(60, Math.max(MIN_LOOKBACK_MINUTES, Math.floor(raw)));
 }
 
 export function assertReminderPushConfigured(): {

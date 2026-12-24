@@ -20,7 +20,7 @@ const rpcMock = vi.fn();
 const fromMock = vi.fn();
 
 vi.mock('../src/db.js', () => ({
-  getSupabase: () => ({
+  getDb: () => ({
     from: (...args: unknown[]) => fromMock(...args),
     rpc: (...args: unknown[]) => rpcMock(...args),
   }),

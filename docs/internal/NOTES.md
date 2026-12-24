@@ -20,9 +20,12 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
 
 ## Banco de dados
 
-- Tabelas de aplicação são service-only: sem grants para anon/authenticated e com RLS sem policies permissivas. Exceção deliberada: SELECT anon em `health_ping` para keep-alive. Conferir consumidores diretos antes de alterar grants.
+- Banco: Neon (Postgres 18, `us-east-1`, mesma região da API), criado pela integração da Vercel (`NEON_DATABASE_URL`). Só a API acessa o banco, com o papel dono; não há acesso direto do cliente.
+- `server/src/db/query-client.ts` mantém a API encadeada do antigo cliente Supabase sobre `pg`, incluindo códigos de erro (`PGRST116`, `PGRST202`). Relações embutidas em `select` precisam estar em `EMBED_FOREIGN_KEYS`.
+- Plano grátis do Neon: 100 CU-h/mês, e o banco só dorme após 5 min sem consultas. Nada pode consultar o banco em intervalo menor que 15 min (um cron por minuto esgota a cota e **suspende o banco até o mês seguinte**).
+- Fotos de perfil ficam em `profile_avatars` e saem por `GET /api/avatars/:userId`.
 - Migrations aplicadas são imutáveis; mudanças de schema devem criar novas migrations.
-- As migrations anteriores à 1.0 continuam no repositório de propósito: elas recriam o banco do zero (QA local, Supabase preview, testes PGlite) e criam as tabelas que a 1.0 ainda usa. Apagar exigiria uma migration de base única e reescrever o histórico de produção; não vale o risco.
+- `db/migrations/0001_baseline.sql` e `0002_catalog.sql` são a base única gerada das migrations de `supabase/migrations/` (congeladas; os testes PGlite ainda as leem). Mudanças novas entram só em `db/migrations/`, aplicadas com `npm run db:migrate` antes do merge.
 - Evitar snapshots completos de perfil quando apenas campos específicos mudaram.
 - Preferir escritas parciais quando aplicável para reduzir risco de sobrescrever alterações concorrentes.
 - Ter cuidado especial com alterações concorrentes em `preferencias`.
@@ -113,8 +116,8 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
 
 ## Autenticação / e-mail
 
-- Auth atual: bcrypt + JWT próprio (não Supabase Auth). Verificação de **posse** de e-mail (ownership) está **adiada** nesta entrega.
-- AbstractAPI (ou similar) de deliverability ≠ prova de ownership. Sem migração para Supabase Auth neste PR.
+- Auth atual: bcrypt + JWT próprio. Verificação de **posse** de e-mail (ownership) está **adiada**.
+- AbstractAPI (ou similar) de deliverability ≠ prova de ownership.
 
 ## Atualização / chunks
 
@@ -194,7 +197,7 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
 
 ## QA local
 
-- `scripts/start-local-qa.ps1` sobe Supabase local + API + app. Migrations novas do repositório são copiadas e aplicadas no banco de QA a cada execução. A API de QA precisa de porta livre (o script recusa porta ocupada; use `-ApiPort`). Um `npm run dev` comum lê `server/.env`, que aponta para **produção**: nunca rode capturas ou contas de teste contra ele.
+- `scripts/start-local-qa.ps1` sobe um Postgres em Docker + API + app e aplica `db/migrations`. A API de QA precisa de porta livre (o script recusa porta ocupada; use `-ApiPort`). Um `npm run dev` comum lê `server/.env`, que aponta para **produção**: nunca rode capturas ou contas de teste contra ele.
 
 ## Economia anterior (até a 0.8)
 
@@ -222,7 +225,7 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
 - **Avisos locais** (`client/src/lib/local-notifications.ts`): calculados no client a partir do dashboard; não são push.
 - **Lembretes personalizados** (`preferencias.lembretes_personalizados`):
   - **Android/iOS**: Capacitor Local Notifications (`notification-scheduler.ts`).
-  - **Web/PWA**: Web Push + Service Worker (`client/public/sw.js`) com dispatcher server (`/api/cron/reminder-push`) acionado por **Supabase `pg_cron` + `pg_net`** (segredos no Vault: `evolyn_cron_secret`, `evolyn_reminder_cron_url`).
+  - **Web/PWA**: Web Push + Service Worker (`client/public/sw.js`), despachado por `api/reminders.mjs` via **Vercel Schedules** (`*/15`, função privada). No plano Hobby há até 15 min de variação: o aviso web pode chegar até ~30 min depois do horário, por isso a janela mínima é de 35 min. `/api/cron/reminder-push` segue só para disparo manual com `CRON_SECRET`.
 - Lembrete único só é desativado após confirmação de entrega; passar do horário não significa entrega. Confirmação local confere a ocorrência original para não desativar um lembrete rearmado. No nativo, alarme pendente e inalterado permanece mesmo depois do horário previsto.
 - Falhas/carregamento das fontes derivadas não bloqueiam lembretes personalizados; sincronização parcial preserva os alarmes derivados cuja fonte ainda não foi carregada. Sem assinatura Web Push, o fallback local verifica vencimentos a cada 15 s enquanto a página está visível.
 - Dispatcher Web usa snapshot por conta e confirma todas as assinaturas elegíveis antes de desativar um lembrete único. Recibos permitem retry sem duplicar entrega já aceita.
@@ -231,11 +234,11 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
 - Confirmação do dispatcher usa `acknowledge_personal_reminder_delivery`, RPC exclusiva do serviço com lock do perfil e guarda da ocorrência original. Altera só o lembrete entregue dentro das preferências atuais; não reescrever `preferencias` a partir de snapshot do worker. Migration `20261001222528_acknowledge_personal_reminder_delivery.sql` aplicada ao projeto Evolyn.
 - Confirmação nativa/fallback passa por `POST /users/me/lembretes/confirmar-entrega`, autenticado e ligado à mesma RPC. A fila de preferências preserva a ordem e ajusta arrays capturados antes da confirmação sem reativar a ocorrência entregue. Rearm explícito preserva seu novo `updatedAt`/horário.
 - Se a confirmação falhar/offline, guardar somente ID e horário por conta, com retry ao voltar ao foreground/foco ou recuperar a conexão. Remoção/rearm descarta a confirmação antiga; não repetir a notificação para tentar confirmar.
-- `pg_net` usa timeout explícito de 30 s, compatível com o dispatcher Vercel (`maxDuration: 30`); migration `20261001221745_reminder_push_http_timeout.sql` aplicada ao projeto Evolyn. Jobs de SQL bem-sucedidos não comprovam entrega: conferir também status/timeout HTTP.
+- As limpezas diárias (log de entregas e tokens revogados vencidos) rodam no despacho das 04h UTC.
 - `notificacoes_opt_out` desliga entrega OS-level; lembretes continuam salvos.
 - Som de notificação nativo voltou: campo `sound` em lembretes (default `app_default`). Canais Android versionados por som (`evolyn_reminder_*_v1`); WAVs gerados do catálogo SFX. Cor/ícone do lembrete são só organização in-app; large icon do SO é o Broto Assistente.
 - `quest_claims.user_id` aponta para `profiles(id)` (não `auth.users`). Claim usa RPC `claim_quest_slot` + `rewarded_at` para ser recuperável.
-- Web Push exige `VAPID_*`, `VITE_VAPID_PUBLIC_KEY`, `CRON_SECRET` (Vercel) e migration `20260902183000_push_hardening_and_supabase_cron.sql`.
+- Web Push exige `VAPID_*` e `VITE_VAPID_PUBLIC_KEY` (Vercel).
 - Frozen Streak consumido no backend gera `streak_freeze_notice` / `streak_frozen_event` em `/stats` e celebração na Home — **não** cria mais item `streak_frozen` na Caixa de Entrada. A celebração usa `preserved_streak` (sequência protegida). Frozen nunca incrementa sozinho; ação válida posterior é que faz 10 → 11.
 - Operações de diagnóstico não passam pelo resgate público de códigos. O endpoint aceita somente o catálogo versionado de presentes; desbloqueio completo permanece restrito a fluxos com verificação explícita de `role === 'admin'` no servidor.
 
@@ -361,7 +364,7 @@ Este arquivo contém apenas decisões e riscos que continuam relevantes para man
 - Blocos criados pelos planos de Treino/Alimentação carregam `routine_blocks.plan_ref` (`training`, `nutrition:<refeição>`). `features/routine/plan-sync.ts` atualiza o bloco já ligado, adota um bloco manual de mesmo nome (Almoço, Treino…) ou cria; nunca duplica. Com bloco do plano avisando, `routineCoversPlanReminders` desliga o lembrete próprio do plano (cliente e `reminder-push`).
 - `blockOccursOn` ignora a ocorrência cujo horário já tinha terminado quando o bloco foi criado (`created_at`): plano montado à noite não cobra o café da manhã do mesmo dia nem dias anteriores. Vale para agenda, Início e `dayProgress` do servidor.
 - A Rotina só aceita marcar/desmarcar o dia corrente: o servidor recusa `day_key` anterior ao dia de `completed_at` (offline segue valendo). Respostas atrasadas do servidor não revertem o último toque (`latestLogOp` em `routine-store.ts`).
-- Email: login continua próprio. `/api/auth/email/*` usa o Supabase Auth só para enviar/conferir o código OTP (usuário temporário apagado após conferir). Tabela `email_verification_status`: tudo fica desligado até `EMAIL_VERIFICATION_ENABLED=true` (env do servidor, após configurar template e SMTP); ligado, `required=true` vale só para contas criadas depois (bloqueio por tela); contas antigas veem aviso no perfil. **Exige** o template "Magic Link" do Supabase com `{{ .Token }}` e SMTP próprio (o padrão limita a poucos emails/hora).
+- Email: login continua próprio. A confirmação por código dependia do Supabase Auth, nunca foi ligada e está desativada (`available: false`); a tabela `email_verification_status` ficou. Religar exige um provedor de envio de email.
 - `Broto` aceita `scene` (`routine|training|nutrition`): define acessório, movimento e efeitos exclusivos dos pets lendários (`sceneFx` em `pet/designs.tsx`).
 
 ## Pets animados (camadas)

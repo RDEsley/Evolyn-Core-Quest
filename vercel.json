@@ -9,6 +9,17 @@
     "api/index.mjs": {
       "maxDuration": 30,
       "includeFiles": "lib/server-dist/**"
+    },
+    "api/reminders.mjs": {
+      "maxDuration": 60,
+      "includeFiles": "lib/server-dist/**",
+      "experimentalTriggers": [{ "type": "schedule/v1beta" }]
+    }
+  },
+  "schedules": {
+    "reminder-push": {
+      "schedule": "*/15 * * * *",
+      "function": "api/reminders"
     }
   },
   "headers": [

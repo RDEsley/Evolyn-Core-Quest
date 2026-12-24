@@ -1,4 +1,4 @@
-import { getSupabase } from '../db.js';
+import { getDb } from '../db.js';
 import { getExerciseEducationDefinition } from '../../../shared/exercise-education.js';
 import { resolveExerciseLaterality } from '../../../shared/exercises.js';
 import type { ExerciseEducation, ExerciseLaterality } from '../../../shared/types/index.js';
@@ -111,7 +111,7 @@ export const Exercise = {
     filter: Record<string, unknown> = {},
     options?: { sort?: Record<string, 1 | -1> },
   ): Promise<ExerciseDocument[]> {
-    const sb = getSupabase();
+    const sb = getDb();
     let query = sb.from('exercises').select('*');
 
     if (filter.ativo === true) query = query.eq('ativo', true);
@@ -151,7 +151,7 @@ export const Exercise = {
   },
 
   async findOne(filter: { slug?: string; ativo?: boolean }): Promise<ExerciseDocument | null> {
-    const sb = getSupabase();
+    const sb = getDb();
     let query = sb.from('exercises').select('*');
     if (filter.slug) query = query.eq('slug', filter.slug);
     if (filter.ativo === true) query = query.eq('ativo', true);
@@ -165,7 +165,7 @@ export const Exercise = {
     update: { $set: Partial<ExerciseDocument> },
     options?: { upsert?: boolean; new?: boolean },
   ): Promise<ExerciseDocument | null> {
-    const sb = getSupabase();
+    const sb = getDb();
     const existing = await Exercise.findOne({ slug: filter.slug });
     const row = exerciseToRow({ ...existing, ...update.$set, slug: filter.slug });
 
@@ -193,7 +193,7 @@ export const Exercise = {
     filter: { slug?: { $in?: string[] } },
     update: { $set: { ativo?: boolean } },
   ): Promise<{ modifiedCount: number }> {
-    const sb = getSupabase();
+    const sb = getDb();
     let query = sb.from('exercises').update(update.$set);
     if (filter.slug?.$in?.length) query = query.in('slug', filter.slug.$in);
     const { data, error } = await query.select('id');

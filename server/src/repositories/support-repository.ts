@@ -1,4 +1,4 @@
-import { getSupabase } from '../db.js';
+import { getDb } from '../db.js';
 
 export type SupportKind = 'bug' | 'suggestion' | 'feedback';
 export type SupportStatus = 'pending' | 'in_progress' | 'resolved' | 'archived';
@@ -32,7 +32,7 @@ export const SupportMessages = {
     userId: string,
     input: { kind: SupportKind; texto: string; metadata?: Record<string, unknown> },
   ): Promise<SupportMessageRow> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { data, error } = await sb
       .from('support_messages')
       .insert({
@@ -62,7 +62,7 @@ export const SupportMessages = {
     offset: number;
     limit: number;
   }): Promise<{ items: SupportMessageRow[]; hasMore: boolean }> {
-    const sb = getSupabase();
+    const sb = getDb();
     let query = sb
       .from('support_messages')
       .select('id, user_id, kind, status, texto, metadata, created_at, updated_at, resolved_at, profiles(nome)')
@@ -88,7 +88,7 @@ export const SupportMessages = {
   },
 
   async countPending(): Promise<number> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { count, error } = await sb
       .from('support_messages')
       .select('id', { count: 'exact', head: true })
@@ -98,7 +98,7 @@ export const SupportMessages = {
   },
 
   async updateStatus(id: string, status: SupportStatus): Promise<SupportMessageRow | null> {
-    const sb = getSupabase();
+    const sb = getDb();
     const payload: Record<string, unknown> = { status };
     if (status === 'resolved' || status === 'archived') {
       payload.resolved_at = new Date().toISOString();

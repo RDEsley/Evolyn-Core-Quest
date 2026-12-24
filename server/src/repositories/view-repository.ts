@@ -1,10 +1,10 @@
-import { getSupabase } from '../db.js';
+import { getDb } from '../db.js';
 
 /** Visualizações de perfil (contador de "quem viu meu perfil") — dedupe por par, visitante único. */
 export const ProfileViews = {
   async record(viewerId: string, viewedId: string): Promise<void> {
     if (viewerId === viewedId) return;
-    const sb = getSupabase();
+    const sb = getDb();
     await sb
       .from('profile_views')
       .upsert(
@@ -15,7 +15,7 @@ export const ProfileViews = {
 
   /** Quantos visitantes únicos o perfil recebeu. Degrada pra 0 se a tabela ainda não existe. */
   async countFor(userId: string): Promise<number> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { count, error } = await sb
       .from('profile_views')
       .select('viewer_id', { count: 'exact', head: true })

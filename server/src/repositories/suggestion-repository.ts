@@ -1,4 +1,4 @@
-import { getSupabase } from '../db.js';
+import { getDb } from '../db.js';
 
 export interface AppSuggestionEntry {
   id: string;
@@ -10,13 +10,13 @@ export interface AppSuggestionEntry {
 
 export const Suggestions = {
   async create(userId: string, texto: string): Promise<void> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { error } = await sb.from('app_suggestions').insert({ user_id: userId, texto });
     if (error) throw error;
   },
 
   async listAll(limit = 200): Promise<AppSuggestionEntry[]> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { data, error } = await sb
       .from('app_suggestions')
       .select('id, user_id, texto, criada_em, profiles(nome)')

@@ -12,6 +12,7 @@
     "dev": "concurrently -n client,server -c cyan,magenta \"npm run dev --prefix client\" \"npm run dev --prefix server\"",
     "build": "npm run build --prefix client && npm run build --prefix server",
     "build:vercel": "npm run build --prefix server && node scripts/copy-api-server.mjs && npm run build --prefix client",
+    "db:migrate": "node scripts/migrate-db.mjs",
     "seed": "npm run seed --prefix server",
     "setup": "node scripts/setup.mjs",
     "postinstall": "npm install --prefix client && npm install --prefix server && node scripts/ensure-app-release.mjs && node scripts/patch-local-notifications.mjs",
@@ -36,12 +37,14 @@
     "@capacitor/share": "8.0.1",
     "@capacitor/splash-screen": "8.0.2",
     "@capacitor/status-bar": "8.0.3",
-    "@supabase/supabase-js": "^2.112.3",
+    "@vercel/functions": "^4.0.8",
+    "@vercel/schedules": "^0.1.0",
     "bcryptjs": "^3.0.3",
     "cors": "^2.8.5",
     "dotenv": "^17.4.2",
     "express": "^5.1.0",
     "jsonwebtoken": "^9.0.3",
+    "pg": "^8.23.1",
     "web-push": "^3.6.7"
   },
   "devDependencies": {

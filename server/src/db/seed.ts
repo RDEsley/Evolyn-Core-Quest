@@ -1,6 +1,6 @@
 import 'dotenv/config';
 import bcrypt from 'bcryptjs';
-import { connectDB } from '../db.js';
+import { connectDB, readDatabaseUrl } from '../db.js';
 import { Exercise } from '../domain/Exercise.js';
 import { User } from '../domain/User.js';
 import { WorkoutPreset } from '../domain/WorkoutPreset.js';
@@ -23,14 +23,14 @@ const RETIRED_EXERCISE_SLUGS = [
   ...PRODUCT_RETIRED_EXERCISE_SLUGS,
 ];
 
-if (!process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
-  console.error('Defina SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY em server/.env');
+if (!readDatabaseUrl()) {
+  console.error('Defina DATABASE_URL em server/.env');
   process.exit(1);
 }
 
 async function seed() {
   await connectDB();
-  console.log('Conectado ao Supabase.');
+  console.log('Conectado ao banco.');
 
   for (const exercise of allExercises) {
     const result = await Exercise.findOneAndUpdate(
