@@ -1,5 +1,5 @@
 /* Ponte entre peças antigas e o tema 1.0.
-   As cores dos estilos antigos já foram convertidas para tokens (scripts/theme-codemod.py).
+   As cores dos estilos antigos já foram convertidas para tokens.
    Aqui ficam só os ajustes de forma (botões, abas, janelas) e a tradução dos utilitários
    Tailwind de cor que ainda aparecem em componentes antigos. */
 

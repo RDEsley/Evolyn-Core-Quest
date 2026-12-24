@@ -75,7 +75,7 @@ Os nomes sugerem possíveis autores, mas isso não comprova origem nem licença.
 
 | Path | Nome | Origem | Autor/site | Licença/autorização | Evidência | Status |
 |---|---|---|---|---|---|---|
-| `client/public/media/sounds/events/frozen-streak-sound.mp3` | Frozen Streak | Produção original Evolyn | Evolyn/mantenedor | Uso autorizado no Evolyn | `docs/internal/NOTES.md` registra a substituição do sample externo por áudio original | OK PARA BETA |
+| `client/public/media/sounds/events/frozen-streak-sound.mp3` | Frozen Streak | Produção original Evolyn | Evolyn/mantenedor | Uso autorizado no Evolyn | Substituição do sample externo por áudio original | OK PARA BETA |
 | `client/public/media/sounds/events/levelup.mp3` | Level Up | Não comprovada | Não documentado | Não comprovada | Nenhuma por faixa; fallback Web Audio existe | BLOQUEADA |
 | `client/public/media/sounds/events/streakup.mp3` | Streak Up | Não comprovada | Não documentado | Não comprovada | Nenhuma por faixa; fallback Web Audio existe | BLOQUEADA |
 | `client/public/media/sounds/events/opening-gift.mp3` | Opening Gift | Não comprovada | Não documentado | Não comprovada | Nenhuma por faixa; fallback Web Audio existe | BLOQUEADA |

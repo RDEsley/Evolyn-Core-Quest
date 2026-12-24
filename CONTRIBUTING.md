@@ -59,7 +59,7 @@ Abra um Pull Request para `main` explicando:
 - como testar;
 - impactos de compatibilidade ou migrations, quando existirem.
 
-## Fluxo do mantenedor e agentes autorizados
+## Fluxo do mantenedor
 
 A branch canônica é `main`. O repositório pode exigir Pull Request e checks de CI antes do merge — nesse caso, use **no máximo uma branch temporária por entrega** (não abra branch por arquivo ou micro-fix).
 
