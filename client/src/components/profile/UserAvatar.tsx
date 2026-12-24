@@ -19,7 +19,7 @@ interface Props {
 /**
  * Avatar de identidade (estilo Strava): círculo com a foto do usuário ou a
  * inicial do nome, com a borda de perfil equipada — de pódio (moldura) ou de
- * conquista (borderLoja). Avatares cosméticos completos usam `CosmeticAvatar`.
+ * conquista (borderLoja).
  */
 export function UserAvatar({
   nome,

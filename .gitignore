@@ -88,14 +88,17 @@ $RECYCLE.BIN/
 *.njsproj
 *.sln
 
-# Cursor / AI (config local — não versionar)
+# Configuração local de ferramentas
 .cursor/
-.cursor/plans/
-
-# Claude Code (config local — não versionar)
+.cursorignore
 .claudecode
 .claude/
 CLAUDE.md
+AGENTS.md
+
+# Material interno (somente local)
+/docs/internal/
+/trash/
 
 # Vercel (link local do CLI)
 .vercel/
@@ -125,7 +128,7 @@ supabase/.temp/
 /entregas.md
 /.private/
 
-# Drops locais de marca (fonte versionada: docs/internal/logos-icons/)
+# Drops locais de marca
 /logos-icons/
 /favicons-atualizar/
 /resources/
