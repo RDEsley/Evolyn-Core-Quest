@@ -1,5 +1,5 @@
 import { ACHIEVEMENTS } from '../data/achievements.js';
-import { getSupabase } from '../db.js';
+import { getDb } from '../db.js';
 import type { MusculoPrincipal } from '../types/index.js';
 import { xpLevelFromTotal } from '../types/index.js';
 import { workoutDayKey } from '../../../shared/streak/protection.js';
@@ -156,7 +156,7 @@ export function resetXpDiarioIfNeeded(user: UserRecord): boolean {
 
 /** Quantos blocos-tarefa da rotina a pessoa já concluiu (conquistas "blocos da rotina"). */
 async function countDoneRoutineLogs(userId: string): Promise<number> {
-  const { count, error } = await getSupabase()
+  const { count, error } = await getDb()
     .from('routine_block_logs')
     .select('block_id', { count: 'exact', head: true })
     .eq('user_id', userId)
@@ -350,7 +350,7 @@ export async function syncUserGamification(userId: string): Promise<UserMutable 
     : [];
   let weekly = computeWeeklyStreak(dayKeys, getTodaySaoPaulo(), weeklyGoal, protectedWeeks, folgas);
   if (weekly.bridgeWeeks.length > 0) {
-    const { data: protection, error: protectionError } = await getSupabase().rpc(
+    const { data: protection, error: protectionError } = await getDb().rpc(
       'apply_weekly_streak_protection_atomic',
       { p_user_id: userId, p_week_keys: weekly.bridgeWeeks },
     );
@@ -417,7 +417,7 @@ export async function syncUserGamification(userId: string): Promise<UserMutable 
     conquistas: user.gamificacao.conquistas,
     conquistas_ordem: user.gamificacao.conquistas_ordem,
   };
-  const { data: merged, error: mergeError } = await getSupabase().rpc(
+  const { data: merged, error: mergeError } = await getDb().rpc(
     'merge_gamification_derived_state',
     {
       p_user_id: userId,

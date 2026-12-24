@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { getSupabase } from '../db.js';
+import { getDb } from '../db.js';
 import { Activities, Routines } from '../repositories/activities-repository.js';
 import { recordValidDailyAction } from './active-day.js';
 import { syncUserGamification } from './gamification.js';
@@ -45,7 +45,7 @@ export async function listRoutineBlocks(userId: string): Promise<RoutineBlock[]>
   } catch (error) {
     console.error('importLegacyRoutineOnce error:', error);
   }
-  const { data, error } = await getSupabase()
+  const { data, error } = await getDb()
     .from('routine_blocks')
     .select(BLOCK_COLUMNS)
     .eq('user_id', userId)
@@ -59,7 +59,7 @@ export async function listRoutineBlocks(userId: string): Promise<RoutineBlock[]>
 export async function upsertRoutineBlock(userId: string, raw: unknown): Promise<RoutineBlock> {
   const parsed = normalizeRoutineBlock(raw);
   if (!parsed.ok) throw httpError(400, parsed.error);
-  const sb = getSupabase();
+  const sb = getDb();
   const { data: existing, error: findError } = await sb
     .from('routine_blocks')
     .select('id,user_id')
@@ -86,7 +86,7 @@ export async function upsertRoutineBlock(userId: string, raw: unknown): Promise<
 }
 
 export async function archiveRoutineBlock(userId: string, blockId: string): Promise<void> {
-  const { error } = await getSupabase()
+  const { error } = await getDb()
     .from('routine_blocks')
     .update({ archived_at: new Date().toISOString() })
     .eq('id', blockId)
@@ -97,7 +97,7 @@ export async function archiveRoutineBlock(userId: string, blockId: string): Prom
 
 export async function listRoutineLogs(userId: string, from: string, to: string): Promise<RoutineBlockLog[]> {
   if (!isDayKey(from) || !isDayKey(to)) throw httpError(400, 'Período inválido.');
-  const { data, error } = await getSupabase()
+  const { data, error } = await getDb()
     .from('routine_block_logs')
     .select(LOG_COLUMNS)
     .eq('user_id', userId)
@@ -110,7 +110,7 @@ export async function listRoutineLogs(userId: string, from: string, to: string):
 /** Dias do período em que o XP da rotina já foi pago (o app não comemora de novo). */
 export async function listRoutineAwardedDays(userId: string, from: string, to: string): Promise<string[]> {
   if (!isDayKey(from) || !isDayKey(to)) throw httpError(400, 'Período inválido.');
-  const { data, error } = await getSupabase()
+  const { data, error } = await getDb()
     .from('routine_day_bonuses')
     .select('day_key')
     .eq('user_id', userId)
@@ -146,7 +146,7 @@ export async function logRoutineBlock(userId: string, blockId: string, input: Ro
   // Sequência 1.0 é semanal: a comemoração acontece quando a semana é garantida.
   const streakBefore = Number(before.gamificacao.semanas_atual ?? 0);
 
-  const { data, error } = await getSupabase().rpc('complete_routine_block_atomic', {
+  const { data, error } = await getDb().rpc('complete_routine_block_atomic', {
     p_user_id: userId,
     p_block_id: blockId,
     p_op_id: input.op_id,
@@ -192,7 +192,7 @@ export async function logRoutineBlock(userId: string, blockId: string, input: Ro
  * As tabelas antigas ficam intactas como histórico.
  */
 export async function importLegacyRoutineOnce(userId: string): Promise<number> {
-  const sb = getSupabase();
+  const sb = getDb();
   const { data: done, error: doneError } = await sb
     .from('routine_imports')
     .select('user_id')
@@ -260,7 +260,7 @@ export async function importLegacyRoutineOnce(userId: string): Promise<number> {
 
 /** Blocos e conclusões de hoje para o dispatcher de avisos (sem disparar a importação). */
 export async function loadRoutineReminderState(userId: string, todayKey: string) {
-  const sb = getSupabase();
+  const sb = getDb();
   const [blocks, logs] = await Promise.all([
     sb.from('routine_blocks').select(BLOCK_COLUMNS).eq('user_id', userId).is('archived_at', null),
     sb.from('routine_block_logs').select('block_id,status').eq('user_id', userId).eq('day_key', todayKey),

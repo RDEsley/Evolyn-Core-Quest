@@ -1,28 +1,24 @@
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { attachDatabasePool } from '@vercel/functions';
+import { Pool } from 'pg';
+import { createDbClient, toDbError, type DbClient } from './db/query-client.js';
 
-type Cached = { client: SupabaseClient | null; url: string; key: string };
+let cached: { url: string; client: DbClient } | null = null;
 
-const cached: Cached = { client: null, url: '', key: '' };
-
-function readSupabaseEnv() {
-  return {
-    url: process.env.SUPABASE_URL?.trim() ?? '',
-    key: process.env.SUPABASE_SERVICE_ROLE_KEY?.trim() ?? '',
-  };
+/** `NEON_DATABASE_URL` é a variável criada pela integração Neon ↔ Vercel; `DATABASE_URL` é a do ambiente local. */
+export function readDatabaseUrl(): string {
+  return process.env.DATABASE_URL?.trim() || process.env.NEON_DATABASE_URL?.trim() || '';
 }
 
-export function getSupabase(): SupabaseClient {
-  const { url, key } = readSupabaseEnv();
-  if (!url || !key) {
-    throw new Error('Defina SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY nas variáveis de ambiente.');
-  }
-  if (!cached.client || cached.url !== url || cached.key !== key) {
-    cached.url = url;
-    cached.key = key;
-    cached.client = createClient(url, key, {
-      auth: { persistSession: false, autoRefreshToken: false },
-    });
-  }
+export function getDb(): DbClient {
+  const url = readDatabaseUrl();
+  if (!url) throw new Error('Defina DATABASE_URL nas variáveis de ambiente.');
+  if (cached?.url === url) return cached.client;
+
+  // A conexão com o Neon passa pelo pooler dele; poucas conexões por instância bastam.
+  const pool = new Pool({ connectionString: url, max: 5, idleTimeoutMillis: 5_000, connectionTimeoutMillis: 10_000 });
+  pool.on('error', (error) => console.error('Conexão ociosa com o banco caiu:', error.message));
+  attachDatabasePool(pool);
+  cached = { url, client: createDbClient(pool) };
   return cached.client;
 }
 
@@ -31,16 +27,14 @@ export async function probeDatabase(): Promise<{
   error?: string;
 }> {
   try {
-    const sb = getSupabase();
-    const { error } = await sb.from('profiles').select('id').limit(1);
+    const { error } = await getDb().from('profiles').select('id').limit(1);
     if (error) return { status: 'disconnected', error: error.message };
     return { status: 'connected' };
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    return { status: 'disconnected', error: message };
+    return { status: 'disconnected', error: toDbError(error).message };
   }
 }
 
-export async function connectDB(): Promise<SupabaseClient> {
-  return getSupabase();
+export async function connectDB(): Promise<DbClient> {
+  return getDb();
 }

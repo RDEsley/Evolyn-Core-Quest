@@ -14,7 +14,7 @@ import {
 } from '../repositories/support-repository.js';
 import { UserReports, type UserReportRow } from '../repositories/report-repository.js';
 import { removeAvatar } from '../services/avatar-storage.js';
-import { getSupabase } from '../db.js';
+import { getDb } from '../db.js';
 import { parseRewardCodeInput } from '../utils/reward-code-input.js';
 import { syncAdminMoldura, unlockEverythingForUser } from '../services/shop.js';
 import {
@@ -518,7 +518,7 @@ const REWARD_CODE_COLUMNS = 'code,leaves,golden,xp,frozen,max_uses,uses,expires_
 adminRouter.get('/reward-codes', async (_req: AuthRequest, res) => {
   try {
     if (!requireAdmin(res)) return;
-    const { data, error } = await getSupabase()
+    const { data, error } = await getDb()
       .from('reward_codes')
       .select(REWARD_CODE_COLUMNS)
       .order('created_at', { ascending: false })
@@ -539,7 +539,7 @@ adminRouter.post('/reward-codes', async (req: AuthRequest, res) => {
       res.status(400).json({ error: parsed.error });
       return;
     }
-    const { data, error } = await getSupabase()
+    const { data, error } = await getDb()
       .from('reward_codes')
       .insert(parsed.value)
       .select(REWARD_CODE_COLUMNS)
@@ -566,7 +566,7 @@ adminRouter.patch('/reward-codes/:code', async (req: AuthRequest, res) => {
       res.status(400).json({ error: 'Pedido inválido.' });
       return;
     }
-    const { data, error } = await getSupabase()
+    const { data, error } = await getDb()
       .from('reward_codes')
       .update({ active: req.body.active })
       .eq('code', code)
@@ -622,7 +622,7 @@ adminRouter.post('/test/grant', async (req: AuthRequest, res) => {
   const golden = clamp(req.body?.golden, 5_000);
   const xp = clamp(req.body?.xp, 200_000);
   try {
-    const { error } = await getSupabase().rpc('evolyn_wallet_grant', {
+    const { error } = await getDb().rpc('evolyn_wallet_grant', {
       p_user_id: req.userId!,
       p_xp: xp,
       p_leaves: leaves,

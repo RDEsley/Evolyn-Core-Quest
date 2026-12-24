@@ -164,10 +164,12 @@ describe('push failure classification', () => {
 });
 
 describe('reminder push config', () => {
-  it('usa lookback padrão de 15 minutos', () => {
+  it('cobre o intervalo e a variação do agendador, mesmo com valor menor configurado', () => {
     const previous = process.env.REMINDER_PUSH_LOOKBACK_MINUTES;
     delete process.env.REMINDER_PUSH_LOOKBACK_MINUTES;
-    expect(getReminderPushLookbackMinutes()).toBe(15);
+    expect(getReminderPushLookbackMinutes()).toBe(35);
+    process.env.REMINDER_PUSH_LOOKBACK_MINUTES = '15';
+    expect(getReminderPushLookbackMinutes()).toBe(35);
     process.env.REMINDER_PUSH_LOOKBACK_MINUTES = previous;
   });
 

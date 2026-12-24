@@ -1,5 +1,5 @@
 import crypto from 'crypto';
-import { getSupabase } from '../db.js';
+import { getDb } from '../db.js';
 import { User, sanitizeUser, type UserRecord } from '../domain/User.js';
 import type { UserMutable } from '../repositories/user-repository.js';
 import { COSMETICS, COSMETIC_BY_ID } from '../../../shared/cosmetics.js';
@@ -178,7 +178,7 @@ export async function maybeUnlockDailyGift(
   if (!user || dayKey !== getTodaySaoPaulo() || readActivityMetaPointsToday(user) < ACTIVITY_META_POINTS_TARGET) {
     return null;
   }
-  const db = getSupabase();
+  const db = getDb();
   const now = new Date().toISOString();
   const { data, error } = await db
     .from('daily_reward_claims')
@@ -205,7 +205,7 @@ export async function getDailyGiftClaim(
   userId: string,
   dayKey: string = getTodaySaoPaulo(),
 ): Promise<DailyRewardClaimRow | null> {
-  const db = getSupabase();
+  const db = getDb();
   const { data, error } = await db
     .from('daily_reward_claims')
     .select('*')
@@ -278,7 +278,7 @@ export async function claimDailyGift(userId: string): Promise<{
   }
 
   const rewardPair = rollDailyGiftRewardPair(user);
-  const { data, error } = await getSupabase().rpc('claim_daily_gift_atomic', {
+  const { data, error } = await getDb().rpc('claim_daily_gift_atomic', {
     p_user_id: userId,
     p_day_key: dayKey,
     p_reward: rewardPair.candidate,

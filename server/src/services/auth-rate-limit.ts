@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { Request } from 'express';
-import { getSupabase } from '../db.js';
+import { getDb } from '../db.js';
 
 interface RateLimitResult {
   allowed: boolean;
@@ -29,7 +29,7 @@ export async function consumeAuthRateLimit(
 ): Promise<RateLimitResult> {
   const normalizedIdentity = identity?.trim().toLowerCase() || '-';
   const keyHash = hashKey(`${requestAddress(req)}:${normalizedIdentity}`);
-  const { data, error } = await getSupabase().rpc('consume_auth_rate_limit', {
+  const { data, error } = await getDb().rpc('consume_auth_rate_limit', {
     p_bucket: rule.bucket,
     p_key_hash: keyHash,
     p_limit: rule.limit,

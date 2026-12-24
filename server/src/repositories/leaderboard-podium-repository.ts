@@ -1,4 +1,4 @@
-import { getSupabase } from '../db.js';
+import { getDb } from '../db.js';
 
 export interface PodiumHistoryEntry {
   user_id: string;
@@ -17,14 +17,14 @@ export interface PodiumCounts {
 export const LeaderboardPodiumHistory = {
   async createMany(entries: PodiumHistoryEntry[]): Promise<void> {
     if (entries.length === 0) return;
-    const sb = getSupabase();
+    const sb = getDb();
     await sb.from('leaderboard_podium_history').insert(entries);
   },
 
   async countsForUsers(userIds: string[]): Promise<Map<string, PodiumCounts>> {
     const result = new Map<string, PodiumCounts>();
     if (userIds.length === 0) return result;
-    const sb = getSupabase();
+    const sb = getDb();
     const { data } = await sb
       .from('leaderboard_podium_history')
       .select('user_id, position')
@@ -40,7 +40,7 @@ export const LeaderboardPodiumHistory = {
   },
 
   async countsForUser(userId: string): Promise<PodiumCounts> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { data } = await sb
       .from('leaderboard_podium_history')
       .select('position')

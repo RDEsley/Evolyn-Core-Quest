@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const rpc = vi.hoisted(() => vi.fn());
-vi.mock('../src/db.js', () => ({ getSupabase: () => ({ rpc }) }));
+vi.mock('../src/db.js', () => ({ getDb: () => ({ rpc }) }));
 
 const { applyWorkoutCompletionProgression } = await import('../src/services/workout-completion-progression.js');
 

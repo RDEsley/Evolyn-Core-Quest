@@ -1,4 +1,4 @@
-import { getSupabase } from '../db.js';
+import { getDb } from '../db.js';
 
 export interface WorkoutPresetDocument {
   id: string;
@@ -33,7 +33,7 @@ function rowToPreset(row: Record<string, unknown>): WorkoutPresetDocument {
 
 export const WorkoutPreset = {
   async find(options?: { sort?: Record<string, 1 | -1> }): Promise<WorkoutPresetDocument[]> {
-    const sb = getSupabase();
+    const sb = getDb();
     let query = sb.from('workout_presets').select('*');
     if (options?.sort) {
       const entries = Object.entries(options.sort);
@@ -47,7 +47,7 @@ export const WorkoutPreset = {
   },
 
   async findOne(filter: Record<string, unknown>): Promise<WorkoutPresetDocument | null> {
-    const sb = getSupabase();
+    const sb = getDb();
     let query = sb.from('workout_presets').select('*');
     for (const [key, val] of Object.entries(filter)) {
       query = query.eq(key, val as string | boolean);
@@ -58,7 +58,7 @@ export const WorkoutPreset = {
   },
 
   async findById(id: string): Promise<WorkoutPresetDocument | null> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { data, error } = await sb.from('workout_presets').select('*').eq('id', id).maybeSingle();
     if (error || !data) return null;
     return rowToPreset(data as Record<string, unknown>);
@@ -69,7 +69,7 @@ export const WorkoutPreset = {
     update: { $set: Partial<WorkoutPresetDocument> },
     options?: { upsert?: boolean },
   ): Promise<WorkoutPresetDocument | null> {
-    const sb = getSupabase();
+    const sb = getDb();
     const existing = await WorkoutPreset.findOne(filter);
 
     if (existing) {

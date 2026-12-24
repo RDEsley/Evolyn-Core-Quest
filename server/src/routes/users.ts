@@ -1,7 +1,7 @@
 ﻿import express, { Router } from 'express';
 import { PET_IDS, petUnlockKey } from '../../../shared/pets.js';
 import { User, sanitizeUser } from '../domain/User.js';
-import { getSupabase } from '../db.js';
+import { getDb } from '../db.js';
 import type { AuthRequest } from '../middleware/auth.js';
 import { requireAuth } from '../middleware/auth.js';
 import {
@@ -82,7 +82,7 @@ function adminMolduraNeedsSync(user: {
 
 /**
  * true quando a conta é ADM mas ainda não tem tudo desbloqueado — cobre o
- * caso do primeiro ADM (promovido direto no Supabase via migração SQL, sem
+ * caso do primeiro ADM (promovido direto no banco via SQL, sem
  * passar pelo painel), que nunca chamaria `unlockEverythingForUser` sozinho.
  * ADM tem que estar sempre com tudo liberado, não só a partir da promoção
  * pelo painel.
@@ -111,7 +111,7 @@ usersRouter.get('/me', async (req: AuthRequest, res) => {
     }
     await ensureUserTag(user);
 
-    // Promoção/rebaixamento feito direto no Supabase precisa refletir a moldura
+    // Promoção/rebaixamento feito direto no banco precisa refletir a moldura
     // de admin já na primeira carga do perfil — reconcilia se estiver defasada.
     // Mesma lógica pro desbloqueio completo: ADM tem que estar sempre com tudo
     // liberado, mesmo quem virou admin direto no banco (sem passar pelo painel).
@@ -146,7 +146,7 @@ usersRouter.post('/me/lembretes/confirmar-entrega', async (req: AuthRequest, res
     return;
   }
   try {
-    const { error } = await getSupabase().rpc('acknowledge_personal_reminder_delivery', {
+    const { error } = await getDb().rpc('acknowledge_personal_reminder_delivery', {
       p_user_id: req.userId!,
       p_reminder_id: reminderId,
       p_scheduled_at: scheduledAt,
@@ -647,7 +647,7 @@ usersRouter.post('/me/workout-slots/purchase', async (req: AuthRequest, res) => 
       return;
     }
 
-    const { data, error } = await getSupabase().rpc('purchase_saved_workout_slot_atomic', {
+    const { data, error } = await getDb().rpc('purchase_saved_workout_slot_atomic', {
       p_user_id: req.userId!,
       p_idempotency_key: idempotencyKey,
     });
@@ -711,7 +711,7 @@ usersRouter.post('/me/lembrete-xp', async (req: AuthRequest, res) => {
       return;
     }
 
-    const { data, error } = await getSupabase().rpc('award_quick_note_atomic', {
+    const { data, error } = await getDb().rpc('award_quick_note_atomic', {
       p_user_id: user.id,
       p_item_id: itemId,
       p_day_key: today,

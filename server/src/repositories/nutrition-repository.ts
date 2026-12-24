@@ -1,4 +1,4 @@
-import { getSupabase } from '../db.js';
+import { getDb } from '../db.js';
 import {
   foldFoodName,
   MEAL_TYPE_ORDER,
@@ -184,7 +184,7 @@ function rowToProfile(row: Record<string, unknown>): NutritionProfile {
 
 export const NutritionProfiles = {
   async getOrNull(userId: string): Promise<NutritionProfile | null> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { data, error } = await sb
       .from('nutrition_profiles')
       .select('*')
@@ -201,7 +201,7 @@ export const NutritionProfiles = {
       preferences?: Partial<NutritionPreferences>;
     },
   ): Promise<NutritionProfile> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { data, error } = await sb.rpc('upsert_nutrition_profile_patch', {
       p_user_id: userId,
       p_patch: patch,
@@ -216,7 +216,7 @@ export const NutritionProfiles = {
 
 export const Foods = {
   async get(id: string): Promise<FoodRecord | null> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { data, error } = await sb.from('foods').select('*').eq('id', id).maybeSingle();
     throwIfMissingRelation(error, 'foods');
     if (error) throw error;
@@ -235,7 +235,7 @@ export const Foods = {
     query: string,
     limit = 40,
   ): Promise<FoodRecord[]> {
-    const sb = getSupabase();
+    const sb = getDb();
     const fold = foldFoodName(query);
     const { data: favRows } = await sb
       .from('food_favorites')
@@ -272,7 +272,7 @@ export const Foods = {
         .replace(/[^a-z0-9\s-]/g, ' ').replace(/\s+/g, ' ').trim(),
     ]).filter(Boolean))].slice(0, 200);
     if (folds.length === 0) return [];
-    const { data, error } = await getSupabase()
+    const { data, error } = await getDb()
       .from('foods')
       .select('*')
       .is('archived_at', null)
@@ -285,7 +285,7 @@ export const Foods = {
   },
 
   async recent(userId: string, limit = 12): Promise<FoodRecord[]> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { data: logs, error } = await sb
       .from('food_logs')
       .select('food_id')
@@ -322,7 +322,7 @@ export const Foods = {
    * ranqueados por contagem e depois por recência.
    */
   async frequentForMeal(userId: string, mealType: MealType, limit = 8): Promise<FoodRecord[]> {
-    const sb = getSupabase();
+    const sb = getDb();
     const fromDay = addDaysSaoPaulo(getTodaySaoPaulo(), -89);
     const { data: logs, error } = await sb
       .from('food_logs')
@@ -374,7 +374,7 @@ export const Foods = {
   },
 
   async favorites(userId: string): Promise<FoodRecord[]> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { data, error } = await sb
       .from('food_favorites')
       .select('food_id, foods(*)')
@@ -454,7 +454,7 @@ export const Foods = {
     userId: string,
     input: Omit<FoodRecord, 'id' | 'owner_user_id' | 'source' | 'name_fold' | 'verified' | 'archived_at' | 'created_at' | 'updated_at' | 'favorited'>,
   ): Promise<FoodRecord> {
-    const sb = getSupabase();
+    const sb = getDb();
     const name = input.name.trim();
     const name_fold = foldFoodName(name);
     const emoji =
@@ -491,7 +491,7 @@ export const Foods = {
     id: string,
     patch: Partial<FoodRecord>,
   ): Promise<FoodRecord> {
-    const sb = getSupabase();
+    const sb = getDb();
     const payload: Record<string, unknown> = {};
     if (patch.name != null) {
       payload.name = patch.name.trim();
@@ -519,7 +519,7 @@ export const Foods = {
   },
 
   async archiveUserFood(userId: string, id: string): Promise<void> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { data, error } = await sb
       .from('foods')
       .update({ archived_at: new Date().toISOString() })
@@ -533,7 +533,7 @@ export const Foods = {
   },
 
   async setFavorite(userId: string, foodId: string, favorite: boolean): Promise<void> {
-    const sb = getSupabase();
+    const sb = getDb();
     if (favorite) {
       if (!(await this.getVisibleToUser(userId, foodId))) {
         throw Object.assign(new Error('Alimento não encontrado.'), { status: 404 });
@@ -555,7 +555,7 @@ export const Foods = {
 
 export const NutritionBatchIdempotency = {
   async reserve(userId: string, key: string, requestHash: string): Promise<{ owner: boolean; record: NutritionBatchIdempotencyRecord }> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { data: existing, error: readError } = await sb
       .from('nutrition_log_batch_idempotency')
       .select('*')
@@ -639,7 +639,7 @@ export const NutritionBatchIdempotency = {
   },
 
   async fail(userId: string, key: string): Promise<void> {
-    await getSupabase()
+    await getDb()
       .from('nutrition_log_batch_idempotency')
       .update({ status: 'failed', updated_at: new Date().toISOString() })
       .eq('user_id', userId)
@@ -649,7 +649,7 @@ export const NutritionBatchIdempotency = {
 
 export const FoodLogs = {
   async listDay(userId: string, dayKey: string): Promise<FoodLogRecord[]> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { data, error } = await sb
       .from('food_logs')
       .select('*')
@@ -663,7 +663,7 @@ export const FoodLogs = {
 
   /** Logs inclusivos por day_key (America/Sao_Paulo civil). */
   async listBetween(userId: string, fromDay: string, toDay: string): Promise<FoodLogRecord[]> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { data, error } = await sb
       .from('food_logs')
       .select('*')
@@ -678,7 +678,7 @@ export const FoodLogs = {
   },
 
   async countAll(userId: string): Promise<number> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { count, error } = await sb
       .from('food_logs')
       .select('id', { count: 'exact', head: true })
@@ -695,7 +695,7 @@ export const FoodLogs = {
     recipeMealEvents: number;
     distinctRecipeIds: number;
   }> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { data, error } = await sb
       .from('food_logs')
       .select('day_key, meal_type, note')
@@ -727,7 +727,7 @@ export const FoodLogs = {
   async create(userId: string, input: FoodLogCreateInput): Promise<FoodLogRecord> {
     const food = await Foods.getVisibleToUser(userId, input.food.id);
     if (!food) throw Object.assign(new Error('Alimento não encontrado.'), { status: 404 });
-    const sb = getSupabase();
+    const sb = getDb();
     const { data, error } = await sb
       .from('food_logs')
       .insert(buildFoodLogInsertRow(userId, food, input))
@@ -755,7 +755,7 @@ export const FoodLogs = {
       rows.push(buildFoodLogInsertRow(userId, food, input));
     }
 
-    const sb = getSupabase();
+    const sb = getDb();
     const { data, error } = await sb.from('food_logs').insert(rows).select('*');
     throwIfMissingRelation(error, 'food_logs');
     if (error) throw error;
@@ -778,7 +778,7 @@ export const FoodLogs = {
     // The route resolves and ownership-checks every food before reserving the key.
     const rows = items.map((input) => buildFoodLogInsertRow(userId, input.food, input));
 
-    const { data, error } = await getSupabase().rpc('create_nutrition_log_batch_atomic', {
+    const { data, error } = await getDb().rpc('create_nutrition_log_batch_atomic', {
       p_user_id: userId,
       p_idempotency_key: key,
       p_request_hash: requestHash,
@@ -803,7 +803,7 @@ export const FoodLogs = {
       food: FoodRecord;
     }>,
   ): Promise<FoodLogRecord> {
-    const sb = getSupabase();
+    const sb = getDb();
     const requestedFood = patch.food
       ? await Foods.getVisibleToUser(userId, patch.food.id)
       : undefined;
@@ -885,14 +885,14 @@ export const FoodLogs = {
   },
 
   async remove(userId: string, id: string): Promise<void> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { error } = await sb.from('food_logs').delete().eq('id', id).eq('user_id', userId);
     if (error) throw error;
   },
 
   /** Remove todos os logs de uma refeição no dia (cancelar registro). */
   async removeMeal(userId: string, dayKey: string, mealType: MealType): Promise<number> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { data, error } = await sb
       .from('food_logs')
       .delete()
@@ -933,7 +933,7 @@ export const FoodLogs = {
 
   /** Dias distintos com pelo menos um log no intervalo [from, to] (chaves SP). */
   async countLoggedDays(userId: string, from: string, to: string): Promise<number> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { data, error } = await sb
       .from('food_logs')
       .select('day_key')
@@ -962,7 +962,7 @@ export const FoodLogs = {
     meals_planned: null;
     consistency_pct: null;
   }> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { data, error } = await sb
       .from('food_logs')
       .select('day_key, meal_type, calories, protein_g')
@@ -1016,7 +1016,7 @@ export const FoodLogs = {
 
 export const NutritionDailyMealStates = {
   async listSkippedMealTypes(userId: string, dayKey: string): Promise<MealType[]> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { data, error } = await sb
       .from('nutrition_daily_meal_states')
       .select('meal_type')
@@ -1034,7 +1034,7 @@ export const NutritionDailyMealStates = {
   },
 
   async upsertSkip(userId: string, dayKey: string, mealType: MealType): Promise<void> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { error } = await sb.from('nutrition_daily_meal_states').upsert(
       {
         user_id: userId,
@@ -1050,7 +1050,7 @@ export const NutritionDailyMealStates = {
   },
 
   async clearSkip(userId: string, dayKey: string, mealType: MealType): Promise<void> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { error } = await sb
       .from('nutrition_daily_meal_states')
       .delete()
@@ -1065,7 +1065,7 @@ export const NutritionDailyMealStates = {
 
 export const WeightLogs = {
   async list(userId: string, from: string, to: string): Promise<WeightLogRecord[]> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { data, error } = await sb
       .from('weight_logs')
       .select('*')
@@ -1082,7 +1082,7 @@ export const WeightLogs = {
     userId: string,
     input: { weight_kg: number; day_key: string; note?: string | null },
   ): Promise<WeightLogRecord> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { data, error } = await sb
       .from('weight_logs')
       .upsert(
@@ -1103,7 +1103,7 @@ export const WeightLogs = {
   },
 
   async latest(userId: string): Promise<WeightLogRecord | null> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { data, error } = await sb
       .from('weight_logs')
       .select('*')
@@ -1220,7 +1220,7 @@ export type RecipeListFilters = {
 };
 
 async function loadRecipeItems(userId: string, recipeId: string): Promise<RecipeItemRecord[]> {
-  const sb = getSupabase();
+  const sb = getDb();
   const { data, error } = await sb
     .from('nutrition_recipe_items')
     .select('*')
@@ -1270,7 +1270,7 @@ async function writeUserRecipeAtomic(
   recipeId: string | null,
   input: Partial<RecipeWriteInput>,
 ): Promise<string> {
-  const { data, error } = await getSupabase().rpc('write_user_nutrition_recipe', {
+  const { data, error } = await getDb().rpc('write_user_nutrition_recipe', {
     p_user_id: userId,
     p_recipe_id: recipeId,
     p_patch: recipePatchPayload(input),
@@ -1290,7 +1290,7 @@ async function writeUserRecipeAtomic(
 
 export const Recipes = {
   async list(userId: string, filters: RecipeListFilters = {}): Promise<RecipeRecord[]> {
-    const sb = getSupabase();
+    const sb = getDb();
     const limit = Math.min(100, Math.max(1, filters.limit ?? 40));
     const { data: favRows, error: favError } = await sb
       .from('nutrition_recipe_favorites')
@@ -1352,7 +1352,7 @@ export const Recipes = {
   },
 
   async getById(userId: string, id: string): Promise<RecipeRecord | null> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { data, error } = await sb
       .from('nutrition_recipes')
       .select('*')
@@ -1392,7 +1392,7 @@ export const Recipes = {
   },
 
   async archiveUserRecipe(userId: string, id: string): Promise<void> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { data, error } = await sb
       .from('nutrition_recipes')
       .update({ archived_at: new Date().toISOString() })
@@ -1406,7 +1406,7 @@ export const Recipes = {
   },
 
   async setFavorite(userId: string, recipeId: string, favorite: boolean): Promise<void> {
-    const sb = getSupabase();
+    const sb = getDb();
     if (favorite) {
       const recipe = await this.getById(userId, recipeId);
       if (!recipe || recipe.archived_at) {
@@ -1457,7 +1457,7 @@ export const Recipes = {
       throw err;
     }
 
-    const sb = getSupabase();
+    const sb = getDb();
     const marker = `${RECIPE_LOG_NOTE_PREFIX}${recipeId}`;
     const since = new Date(Date.now() - RECIPE_DOUBLE_TAP_MS).toISOString();
     const { data: recent } = await sb

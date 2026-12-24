@@ -1,10 +1,10 @@
-import { getSupabase } from '../db.js';
+import { getDb } from '../db.js';
 import type { AppRatingEntry } from '../types/index.js';
 
 export const Ratings = {
   /** Uma avaliação por usuário — reenviar substitui a anterior. */
   async upsert(userId: string, estrelas: number, comentario: string | null): Promise<void> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { error } = await sb.from('app_ratings').upsert(
       {
         user_id: userId,
@@ -18,7 +18,7 @@ export const Ratings = {
   },
 
   async summary(): Promise<{ total: number; average: number | null; distribution: Record<number, number> }> {
-    const sb = getSupabase();
+    const sb = getDb();
     const distribution = Object.fromEntries([1, 2, 3, 4, 5].map((stars) => [stars, 0]));
     const counts = await Promise.all(
       [1, 2, 3, 4, 5].map(async (stars) => {
@@ -41,7 +41,7 @@ export const Ratings = {
   },
 
   async listPage(offset: number, limit: number): Promise<{ items: AppRatingEntry[]; hasMore: boolean }> {
-    const { data, error } = await getSupabase()
+    const { data, error } = await getDb()
       .from('app_ratings')
       .select('id, user_id, estrelas, comentario, criada_em, profiles(nome)')
       .order('criada_em', { ascending: false })

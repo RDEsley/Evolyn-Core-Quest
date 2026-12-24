@@ -14,7 +14,7 @@ Stack principal:
 
 - React + TypeScript + Vite
 - Node.js + Express
-- Supabase/PostgreSQL
+- Neon/PostgreSQL (driver `pg`)
 - Capacitor
 - Vercel
 
@@ -89,6 +89,7 @@ Ao alterar a marca, verifique favicon, manifest/PWA, Open Graph/metadata, splash
 
 ## Banco de dados
 
+- Migrations ficam em `db/migrations/` (`npm run db:migrate`). `supabase/migrations/` é histórico congelado, usado só por testes.
 - Migrations aplicadas são histórico imutável.
 - Mudanças de schema devem gerar novas migrations.
 - Prefira escritas parciais quando apenas parte do perfil mudou.
@@ -115,7 +116,7 @@ Não deixe logs de debug, código comentado ou TODOs já resolvidos.
 - Commits/deploys rotineiros **não** criam tag nem GitHub Release.
 - Uma entrega grande pode **recomendar** bump de versão; não publicar release silenciosamente.
 - Quando o usuário pedir explicitamente para publicar/enviar uma nova versão aos usuários, ou quando a tarefa já incluir bump intencional de `package.json`, concluir também o ciclo formal de release.
-- Release só após merge em `main` e checks verdes (Quality gates / Vercel / Supabase quando aplicável).
+- Release só após merge em `main` e checks verdes (Quality gates / Vercel quando aplicável).
 - Nunca criar tag apontando para branch temporária; nunca mover/reutilizar tag publicada.
 - `package.json` (root) permanece a fonte da versão pública do app (`0.x.y`).
 - Tags oficiais Evolyn usam o namespace **`evolyn-v<version>`** (ex.: `evolyn-v0.2.1`). Tags históricas `v*` (Abdoria/legado) são imutáveis — não apagar, mover ou reutilizar.
@@ -134,7 +135,7 @@ Não deixe logs de debug, código comentado ou TODOs já resolvidos.
 1. Decidir/bump SemVer em `package.json`.
 2. Implementar e validar (`lint` / `test` / `build`; `cap:sync` se nativo).
 3. Merge em `main`.
-4. Confirmar Quality gates / Vercel / Supabase quando aplicável.
+4. Confirmar Quality gates / Vercel quando aplicável.
 5. Annotated tag `evolyn-v<package-version>` no commit final da `main`.
 6. Push da tag.
 7. GitHub Release na mesma tag; título `Evolyn <version>`; notes curtas desde o último release Evolyn.

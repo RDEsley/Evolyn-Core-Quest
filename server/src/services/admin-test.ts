@@ -1,4 +1,4 @@
-import { getSupabase } from '../db.js';
+import { getDb } from '../db.js';
 import { User, sanitizeUser } from '../domain/User.js';
 import {
   DEFAULT_COSMETICOS,
@@ -44,7 +44,7 @@ const ACCOUNT_TABLES_BY_USER_ID = [
 const ACCOUNT_TABLES_BY_USUARIO_ID = ['workout_history', 'workout_completion_feedback'] as const;
 
 async function wipe(table: string, column: string, userId: string, extra?: { column: string; value: string }) {
-  let query = getSupabase().from(table).delete().eq(column, userId);
+  let query = getDb().from(table).delete().eq(column, userId);
   if (extra) query = query.eq(extra.column, extra.value);
   const { error } = await query;
   // Tabela ausente em algum ambiente não impede o resto do reset.

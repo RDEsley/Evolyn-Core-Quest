@@ -10,7 +10,7 @@ import { ProfileViews } from '../repositories/view-repository.js';
 import { Notifications } from '../repositories/notification-repository.js';
 import { UserReports } from '../repositories/report-repository.js';
 import { getWeekStartSaoPaulo, startOfDaySaoPaulo } from '../../../shared/utils/timezone.js';
-import { getSupabase } from '../db.js';
+import { getDb } from '../db.js';
 import {
   LeaderboardPodiumHistory,
   type PodiumCounts,
@@ -78,7 +78,7 @@ async function loadUsersByIds(ids: Set<string>): Promise<UserLean[]> {
 async function activeDaysThisWeek(userIds: string[]): Promise<Map<string, number>> {
   const counts = new Map<string, number>();
   if (userIds.length === 0) return counts;
-  const { data, error } = await getSupabase()
+  const { data, error } = await getDb()
     .from('active_days')
     .select('user_id')
     .in('user_id', userIds)

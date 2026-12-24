@@ -8,7 +8,7 @@ import {
 } from '../data/cosmetics.js';
 import { allExercises } from '../db/seeds/all-exercises.js';
 import { User } from '../domain/User.js';
-import { getSupabase } from '../db.js';
+import { getDb } from '../db.js';
 import type { UserMutable } from '../repositories/user-repository.js';
 import type {
   CosmeticDefinition,
@@ -314,7 +314,7 @@ export async function purchaseShopItem(userId: string, itemId: string) {
     };
   }
 
-  const { data, error } = await getSupabase().rpc('purchase_shop_item_atomic', {
+  const { data, error } = await getDb().rpc('purchase_shop_item_atomic', {
     p_user_id: userId,
     p_item_id: item.id,
   });

@@ -10,7 +10,7 @@ if (!existsSync(envPath)) {
   if (existsSync(envExample)) {
     copyFileSync(envExample, envPath);
     console.log('Criado server/.env a partir de server/.env.example');
-    console.log('Edite server/.env com SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY e JWT_SECRET.');
+    console.log('Edite server/.env com DATABASE_URL e JWT_SECRET.');
   } else {
     console.error('Arquivo server/.env.example não encontrado.');
     process.exit(1);
@@ -20,7 +20,7 @@ if (!existsSync(envPath)) {
 }
 
 console.log('\nPróximos passos:');
-console.log('  1. Configure server/.env (Supabase + JWT_SECRET)');
-console.log('  2. Aplique as migrations com supabase db push');
+console.log('  1. Configure server/.env (DATABASE_URL + JWT_SECRET)');
+console.log('  2. npm run db:migrate — criar as tabelas');
 console.log('  3. npm run seed   — popular exercícios e usuário demo');
 console.log('  4. npm run dev    — iniciar client (5173) e API (3001)');

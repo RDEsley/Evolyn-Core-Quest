@@ -1,4 +1,4 @@
-import { getSupabase } from '../db.js';
+import { getDb } from '../db.js';
 
 export interface NotificationRow {
   id: string;
@@ -24,7 +24,7 @@ const LIST_LIMIT = 50;
 export const Notifications = {
   async createMany(items: NewNotification[]): Promise<void> {
     if (items.length === 0) return;
-    const sb = getSupabase();
+    const sb = getDb();
     const { error } = await sb.from('notifications').insert(
       items.map((item) => ({
         user_id: item.user_id,
@@ -39,7 +39,7 @@ export const Notifications = {
 
   /** Já existe um incentivo de `fromId` para `userId` desde `sinceIso`? (1 por amigo por dia) */
   async hasCheerSince(userId: string, fromId: string, sinceIso: string): Promise<boolean> {
-    const { count, error } = await getSupabase()
+    const { count, error } = await getDb()
       .from('notifications')
       .select('id', { count: 'exact', head: true })
       .eq('user_id', userId)
@@ -51,7 +51,7 @@ export const Notifications = {
   },
 
   async listForUser(userId: string): Promise<NotificationRow[]> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { data, error } = await sb
       .from('notifications')
       .select('*')
@@ -63,7 +63,7 @@ export const Notifications = {
   },
 
   async unreadCount(userId: string): Promise<number> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { count, error } = await sb
       .from('notifications')
       .select('id', { count: 'exact', head: true })
@@ -74,7 +74,7 @@ export const Notifications = {
   },
 
   async markAllRead(userId: string): Promise<number> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { error } = await sb
       .from('notifications')
       .update({ lida_em: new Date().toISOString() })
@@ -85,13 +85,13 @@ export const Notifications = {
   },
 
   async deleteOne(userId: string, id: string): Promise<void> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { error } = await sb.from('notifications').delete().eq('user_id', userId).eq('id', id);
     if (error) throw error;
   },
 
   async deleteAllForUser(userId: string): Promise<void> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { error } = await sb.from('notifications').delete().eq('user_id', userId);
     if (error) throw error;
   },

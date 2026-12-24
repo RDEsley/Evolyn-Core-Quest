@@ -1,9 +1,9 @@
-import { getSupabase } from '../db.js';
+import { getDb } from '../db.js';
 
 /** Curtidas de perfil (coração no perfil público) — unilateral, dedupe por par. */
 export const ProfileLikes = {
   async like(likerId: string, likedId: string): Promise<void> {
-    const sb = getSupabase();
+    const sb = getDb();
     await sb
       .from('profile_likes')
       .upsert(
@@ -13,13 +13,13 @@ export const ProfileLikes = {
   },
 
   async unlike(likerId: string, likedId: string): Promise<void> {
-    const sb = getSupabase();
+    const sb = getDb();
     await sb.from('profile_likes').delete().eq('liker_id', likerId).eq('liked_id', likedId);
   },
 
   /** Quantas curtidas o perfil recebeu. Degrada pra 0 se a tabela ainda não existe. */
   async countFor(userId: string): Promise<number> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { count, error } = await sb
       .from('profile_likes')
       .select('liker_id', { count: 'exact', head: true })
@@ -30,7 +30,7 @@ export const ProfileLikes = {
 
   /** true se `likerId` já curtiu o perfil de `likedId`. Degrada pra false. */
   async hasLiked(likerId: string, likedId: string): Promise<boolean> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { count, error } = await sb
       .from('profile_likes')
       .select('liker_id', { count: 'exact', head: true })
