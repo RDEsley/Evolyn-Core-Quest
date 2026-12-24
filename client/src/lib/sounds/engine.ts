@@ -59,7 +59,7 @@ export function getNotificationVolume() {
   return notificationVolume;
 }
 
-/** 1.0: o app tem um pacote de sons único; a escolha de pacote saiu (ver trash/sound-packs). */
+/** 1.0: o app tem um pacote de sons único; a escolha de pacote saiu. */
 export const STANDARD_SFX_PACK = 'som_classico';
 
 // eslint-disable-next-line @typescript-eslint/no-unused-vars -- assinatura mantida para chamadas antigas.

@@ -4,13 +4,7 @@ A identidade oficial do Evolyn usa o símbolo de broto em verde e a assinatura *
 
 ## Fonte de verdade
 
-Os arquivos originais e atuais da marca ficam versionados em:
-
-```text
-docs/internal/logos-icons/
-```
-
-Esse diretório funciona como **fonte de origem**, não como dependência do runtime.
+Os arquivos originais da marca ficam com o mantenedor, fora do repositório. Eles são a **fonte de origem**, não uma dependência do runtime.
 
 O conjunto oficial é composto por `logo-oficial/`, `logo-completa-transparente/` e
 `app-icon.png`. Não mantenha variantes antigas em diretórios paralelos.
@@ -26,11 +20,11 @@ Use o símbolo isolado em favicons, ícones de aplicativo e superfícies pequena
 
 ## Atualizar os assets
 
-No Windows, use os arquivos de `docs/internal/logos-icons/` como origem:
+No Windows, informe a pasta com os arquivos originais:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts/update-brand-assets.ps1 `
-  -SourceDirectory ./docs/internal/logos-icons
+  -SourceDirectory <pasta-dos-originais>
 ```
 
 O script atualiza as variantes usadas pela Web, Android e iOS.

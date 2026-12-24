@@ -122,13 +122,9 @@ Evolyn-Core-Quest/
 ├── android/                # Projeto Android via Capacitor
 ├── ios/                    # Projeto iOS via Capacitor
 ├── scripts/                # Automação e manutenção
-├── docs/                   # Documentação pública
-│   └── internal/           # Memória técnica e referências internas versionadas
-├── trash/                  # Recursos retirados na 1.0 (fora de build, lint, testes e deploy)
+├── docs/                   # Documentação
 └── .github/                # CI, templates e governança do repositório
 ```
-
-> `docs/internal/` é interno no sentido de manutenção do projeto, mas continua versionado. Não deve conter credenciais, dados pessoais ou qualquer informação que precise ser secreta.
 
 ---
 
