@@ -1,4 +1,4 @@
-import { getSupabase } from '../db.js';
+import { getDb } from '../db.js';
 import type {
   ActiveDayRecord,
   ActiveDaySource,
@@ -22,7 +22,7 @@ export const ActiveDays = {
     source: ActiveDaySource | string,
     at: Date,
   ): Promise<ActiveDayWriteResult> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { data, error } = await sb.rpc('record_valid_daily_action_with_status', {
       p_user_id: userId,
       p_source: source,
@@ -45,7 +45,7 @@ export const ActiveDays = {
   },
 
   async has(userId: string, dayKey: string): Promise<boolean> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { count, error } = await sb
       .from('active_days')
       .select('user_id', { count: 'exact', head: true })
@@ -56,7 +56,7 @@ export const ActiveDays = {
   },
 
   async listDayKeys(userId: string): Promise<string[]> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { data, error } = await sb
       .from('active_days')
       .select('day_key')
@@ -67,7 +67,7 @@ export const ActiveDays = {
   },
 
   async countSince(userId: string, fromDayKey: string): Promise<number> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { count, error } = await sb
       .from('active_days')
       .select('user_id', { count: 'exact', head: true })
@@ -78,7 +78,7 @@ export const ActiveDays = {
   },
 
   async listSince(userId: string, fromDayKey: string): Promise<ActiveDayRecord[]> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { data, error } = await sb
       .from('active_days')
       .select('*')

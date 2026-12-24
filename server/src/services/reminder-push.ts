@@ -20,7 +20,8 @@ import { signRoutineActionToken } from '../middleware/auth.js';
 import { petNotificationIcon, equippedPetId } from '../../../shared/pets.js';
 import { getTodaySaoPaulo } from '../../../shared/utils/timezone.js';
 import { loadRoutineReminderState } from './routine.js';
-import { getSupabase } from '../db.js';
+import { getDb } from '../db.js';
+import { pruneExpiredAuthRevocations } from './auth-token-revocations.js';
 import { ActivityLogs } from '../repositories/activities-repository.js';
 import {
   NutritionDailyMealStates,
@@ -47,7 +48,7 @@ async function disableSpentPersonalOnceReminder(
   scheduledAt: string,
   now: Date,
 ): Promise<void> {
-  const { error } = await getSupabase().rpc('acknowledge_personal_reminder_delivery', {
+  const { error } = await getDb().rpc('acknowledge_personal_reminder_delivery', {
     p_user_id: userId,
     p_reminder_id: reminderId,
     p_scheduled_at: scheduledAt,
@@ -276,10 +277,13 @@ export async function dispatchDuePersonalReminders(now = new Date()): Promise<{
       .catch((error) => console.error('Falha ao auto-desativar lembrete único:', error));
   }
 
-  // Retenção de 14 dias não precisa de um DELETE por minuto.
-  if (now.getUTCMinutes() === 0) {
+  // Limpezas diárias pegam carona nas execuções das 04h UTC; o banco não tem agendador próprio.
+  if (now.getUTCHours() === 4) {
     await PushDeliveryLog.pruneOlderThan(14).catch((error) => {
       console.error('push_delivery_log prune failed:', error);
+    });
+    await pruneExpiredAuthRevocations(now).catch((error) => {
+      console.error('auth_token_revocations prune failed:', error);
     });
   }
 

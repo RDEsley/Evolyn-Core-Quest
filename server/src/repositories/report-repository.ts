@@ -1,4 +1,4 @@
-import { getSupabase } from '../db.js';
+import { getDb } from '../db.js';
 import type { ReportMotivo, ReportStatus } from '../types/index.js';
 
 export interface UserReportRow {
@@ -20,7 +20,7 @@ export const UserReports = {
     motivo: ReportMotivo;
     descricao?: string | null;
   }): Promise<UserReportRow> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { data: row, error } = await sb
       .from('user_reports')
       .insert({
@@ -37,7 +37,7 @@ export const UserReports = {
 
   /** true se já existe uma denúncia pendente do mesmo par reporter/reported — evita spam. */
   async hasPending(reporterId: string, reportedId: string): Promise<boolean> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { count, error } = await sb
       .from('user_reports')
       .select('id', { count: 'exact', head: true })
@@ -58,7 +58,7 @@ export const UserReports = {
     offset: number,
     limit: number,
   ): Promise<{ items: UserReportRow[]; hasMore: boolean }> {
-    const sb = getSupabase();
+    const sb = getDb();
     let query = sb
       .from('user_reports')
       .select('*')
@@ -73,7 +73,7 @@ export const UserReports = {
   },
 
   async countPending(): Promise<number> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { count, error } = await sb
       .from('user_reports')
       .select('id', { count: 'exact', head: true })
@@ -83,7 +83,7 @@ export const UserReports = {
   },
 
   async resolve(id: string, status: ReportStatus, resolverId: string): Promise<UserReportRow | null> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { data, error } = await sb
       .from('user_reports')
       .update({ status, revisado_por: resolverId, revisado_em: new Date().toISOString() })

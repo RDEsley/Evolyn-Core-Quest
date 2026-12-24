@@ -7,7 +7,7 @@ const PORT = Number(process.env.PORT) || 3001;
 async function start() {
   try {
     await connectDB();
-    console.log('Supabase conectado.');
+    console.log('Banco conectado.');
 
     const app = createApp();
     app.listen(PORT, () => {
@@ -15,10 +15,10 @@ async function start() {
     });
   } catch (error) {
     const msg = error instanceof Error ? error.message : String(error);
-    if (msg.includes('SUPABASE_URL') || msg.includes('SUPABASE_SERVICE_ROLE_KEY')) {
-      console.error('Configure SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY em server/.env');
+    if (msg.includes('DATABASE_URL')) {
+      console.error('Configure DATABASE_URL em server/.env');
     } else {
-      console.error('Falha ao conectar no Supabase:', msg);
+      console.error('Falha ao conectar no banco:', msg);
     }
     process.exit(1);
   }

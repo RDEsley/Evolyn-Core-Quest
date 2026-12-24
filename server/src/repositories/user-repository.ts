@@ -1,4 +1,4 @@
-import { getSupabase } from '../db.js';
+import { getDb } from '../db.js';
 import {
   DEFAULT_COSMETICOS,
   DEFAULT_USER_DADOS_SALVOS,
@@ -274,7 +274,7 @@ export class UserMutable implements UserRecord {
    * escritas concorrentes em colunas diferentes deixam de se atropelar.
    */
   async save(options?: { profileColumns?: readonly (keyof ProfileRow)[] }): Promise<UserMutable> {
-    const sb = getSupabase();
+    const sb = getDb();
     const full = userToProfileRow(this);
     delete full.email;
 
@@ -312,7 +312,7 @@ export const User = {
     id: string,
     options?: { select?: string; lean?: boolean },
   ): Promise<UserMutable | null> {
-    const sb = getSupabase();
+    const sb = getDb();
     const selectPassword =
       options?.select?.includes('passwordHash') || options?.select?.includes('+passwordHash');
 
@@ -333,7 +333,7 @@ export const User = {
     filter: { email?: string },
     options?: { select?: string },
   ): Promise<UserMutable | null> {
-    const sb = getSupabase();
+    const sb = getDb();
     const selectPassword =
       options?.select?.includes('passwordHash') || options?.select?.includes('+passwordHash');
     let query = sb.from('profiles').select('*');
@@ -352,7 +352,7 @@ export const User = {
       select?: string;
     },
   ): Promise<UserLean[]> {
-    const sb = getSupabase();
+    const sb = getDb();
     let query = sb.from('profiles').select('*');
 
     if (filter.is_guest === false) query = query.eq('is_guest', false);
@@ -388,7 +388,7 @@ export const User = {
       `findByIdAndUpdate`) — pra chamadas em lote onde o valor de retorno
       não importa e o custo de uma leitura extra por item é desperdício. */
   async updateFieldsById(id: string, patch: Record<string, unknown>): Promise<void> {
-    const sb = getSupabase();
+    const sb = getDb();
     await sb.from('profiles').update(mapPatchToRow(patch)).eq('id', id);
   },
 
@@ -401,7 +401,7 @@ export const User = {
     const sanitized = trimmed.replace(/[%_\\]/g, '').trim();
     if (byTag ? !tag : !sanitized) return [];
 
-    const sb = getSupabase();
+    const sb = getDb();
     const base = sb.from('profiles').select('*');
     const { data, error } = await (byTag ? base.eq('tag', tag) : base.ilike('nome', `%${sanitized}%`))
       .eq('onboarding_completed', true)
@@ -425,7 +425,7 @@ export const User = {
     metric: 'xp' | 'streak' | 'moedas',
     _period: 'global' | 'semanal' = 'global',
   ): Promise<number> {
-    const sb = getSupabase();
+    const sb = getDb();
     const base = () =>
       sb
         .from('profiles')
@@ -459,7 +459,7 @@ export const User = {
   },
 
   async countDocuments(filter: Record<string, unknown>): Promise<number> {
-    const sb = getSupabase();
+    const sb = getDb();
     let query = sb.from('profiles').select('id', { count: 'exact', head: true });
     if (filter.is_guest === false) query = query.eq('is_guest', false);
     if (filter.is_demo_npc === false) query = query.eq('is_demo_npc', false);
@@ -475,7 +475,7 @@ export const User = {
    * suficiente pra isso ser barato.
    */
   async achievementUnlockCounts(): Promise<{ total: number; counts: Record<string, number> }> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { data, error } = await sb
       .from('profiles')
       .select('gamificacao')
@@ -495,7 +495,7 @@ export const User = {
   },
 
   async create(data: Partial<UserRecord> & { email: string; nome: string }): Promise<UserMutable> {
-    const sb = getSupabase();
+    const sb = getDb();
     const row = {
       email: data.email,
       password_hash: data.passwordHash,
@@ -532,7 +532,7 @@ export const User = {
     update: { $set?: Record<string, unknown> },
     _options?: { new?: boolean },
   ): Promise<UserLean | null> {
-    const sb = getSupabase();
+    const sb = getDb();
     const patch = mapPatchToRow(update.$set ?? {});
     const { error } = await sb.from('profiles').update(patch).eq('id', id);
     if (error && isMissingAbProfileColumn(error)) {
@@ -554,7 +554,7 @@ export const User = {
 
     if (existing) {
       const patch = mapPatchToRow(update.$set ?? {});
-      const sb = getSupabase();
+      const sb = getDb();
       await sb.from('profiles').update(patch).eq('id', existing.id);
       return User.findById(existing.id, { lean: true }) as Promise<UserLean | null>;
     }
@@ -583,7 +583,7 @@ export const User = {
       limpa tudo. Não remove a foto do Storage (não é coberto por cascade
       de banco); ver `removeAvatar` na rota antes de chamar isto. */
   async deleteById(id: string): Promise<void> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { error } = await sb.from('profiles').delete().eq('id', id);
     if (error) throw error;
   },

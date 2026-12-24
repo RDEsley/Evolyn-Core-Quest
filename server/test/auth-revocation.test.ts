@@ -9,7 +9,7 @@ import { hashAuthToken } from '../src/services/auth-token-revocations.js';
 
 const mocks = vi.hoisted(() => ({ revoked: new Map<string, unknown>(), fail: false, failWrite: false,
   throttle: vi.fn().mockResolvedValue({ allowed: true, retry_after_seconds: 0 }) }));
-vi.mock('../src/db.js', () => ({ getSupabase: () => ({ from: () => {
+vi.mock('../src/db.js', () => ({ getDb: () => ({ from: () => {
   let hash = '';
   const query = { select: () => query, eq: (_key: string, value: string) => { hash = value; return query; },
     maybeSingle: async () => ({ data: mocks.revoked.has(hash) ? { token_hash: hash } : null, error: mocks.fail ? new Error('private database error') : null }),

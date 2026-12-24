@@ -8,7 +8,7 @@ import {
   type QuestDefinition,
   type QuestScope,
 } from '../../../shared/quests/catalog.js';
-import { getSupabase } from '../db.js';
+import { getDb } from '../db.js';
 import { User, sanitizeUser } from '../domain/User.js';
 import { rollDailyGiftReward, type DailyGiftRewardPayload } from './daily-gift.js';
 import { MISSION_GIFT_REWARDS, missionGiftTier, type MissionGiftTier } from '../../../shared/economy/mission-gift.js';
@@ -44,11 +44,11 @@ const DYNAMIC_GOALS = new Set(['weekly_plan_workouts', 'monthly_workouts_plan'])
 async function saveAssignment(userId: string, periodKey: string, scope: QuestScope, quests: QuestDefinition[], replace: boolean) {
   const goal_overrides = Object.fromEntries(quests.filter((q) => DYNAMIC_GOALS.has(q.id)).map((q) => [q.id, q.goal]));
   const row = { user_id: userId, period_key: periodKey, scope, quest_ids: quests.map((q) => q.id), goal_overrides };
-  const { error } = await getSupabase()
+  const { error } = await getDb()
     .from('quest_assignments')
     .upsert(row, { onConflict: 'user_id,period_key', ignoreDuplicates: !replace });
   if (error) throw error;
-  const { data, error: readError } = await getSupabase()
+  const { data, error: readError } = await getDb()
     .from('quest_assignments')
     .select('period_key, scope, quest_ids, goal_overrides')
     .eq('user_id', userId)
@@ -62,7 +62,7 @@ async function saveAssignment(userId: string, periodKey: string, scope: QuestSco
 export async function ensureQuestAssignments(userId: string, context: QuestContext, now = new Date()): Promise<QuestDefinition[]> {
   const scopes: QuestScope[] = ['daily', 'weekly', 'monthly'];
   const keys = scopes.map((scope) => getQuestPeriodKey(scope, now));
-  const { data, error } = await getSupabase()
+  const { data, error } = await getDb()
     .from('quest_assignments')
     .select('period_key, scope, quest_ids, goal_overrides')
     .eq('user_id', userId)
@@ -84,7 +84,7 @@ export async function ensureQuestAssignments(userId: string, context: QuestConte
 }
 
 async function rewardQuest(userId: string, quest: QuestDefinition, periodKey: string): Promise<boolean> {
-  const { data, error } = await getSupabase().rpc('claim_quest_reward_v2', {
+  const { data, error } = await getDb().rpc('claim_quest_reward_v2', {
     p_user_id: userId,
     p_quest_id: quest.id,
     p_period_key: periodKey,
@@ -101,7 +101,7 @@ export async function listQuestsForUser(userId: string, context: QuestContext): 
   const now = new Date();
   const quests = await ensureQuestAssignments(userId, context, now);
   const keys = [...new Set(quests.map((q) => getQuestPeriodKey(q.scope, now)))];
-  const { data: claims, error } = await getSupabase()
+  const { data: claims, error } = await getDb()
     .from('quest_claims')
     .select('quest_id, period_key, rewarded_at')
     .eq('user_id', userId)
@@ -156,7 +156,7 @@ export async function claimQuest(userId: string, questId: string, context: Quest
 // ——— Presentes das missões diárias ———
 
 async function listOpenedMissionGifts(userId: string): Promise<Set<string>> {
-  const { data, error } = await getSupabase()
+  const { data, error } = await getDb()
     .from('mission_gift_claims')
     .select('quest_id')
     .eq('user_id', userId)
@@ -195,7 +195,7 @@ export async function claimMissionGift(userId: string, questId: string, context:
   const rewards = rollMissionGift(user, tier);
   const leaves = rewards.reduce((sum, reward) => sum + Math.max(0, reward.leaves ?? 0), 0);
   const cosmeticIds = rewards.map((reward) => reward.cosmetic_id).filter((id): id is string => Boolean(id));
-  const { data, error } = await getSupabase().rpc('claim_mission_gift_atomic', {
+  const { data, error } = await getDb().rpc('claim_mission_gift_atomic', {
     p_user_id: userId,
     p_quest_id: quest.id,
     p_tier: tier,

@@ -14,8 +14,6 @@ for (const line of raw.split('\n')) {
 }
 
 const syncKeys = [
-  'SUPABASE_URL',
-  'SUPABASE_SERVICE_ROLE_KEY',
   'JWT_SECRET',
   'JWT_EXPIRES_IN',
   'CORS_ORIGINS',

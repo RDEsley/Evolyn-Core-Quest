@@ -3,7 +3,7 @@ import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 const mocks = vi.hoisted(() => ({ probe: vi.fn() }));
-vi.mock('../src/db.js', () => ({ probeDatabase: mocks.probe, connectDB: vi.fn(), getSupabase: vi.fn() }));
+vi.mock('../src/db.js', () => ({ probeDatabase: mocks.probe, connectDB: vi.fn(), getDb: vi.fn() }));
 const { createApp } = await import('../src/app.js');
 describe('health reflects database availability', () => {
   let server: Server;

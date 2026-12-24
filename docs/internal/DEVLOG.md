@@ -4,6 +4,12 @@ Memória curta de desenvolvimento para continuidade entre agentes e sessões.
 
 O Git continua sendo a fonte de verdade do histórico detalhado.
 
+## 2026-12-24 — Banco migrado do Supabase para o Neon
+
+- Motivo: projeto em modo portfólio; o plano grátis do Supabase pausa sem uso e o Neon acorda sozinho. Todas as tabelas copiadas com checksum por linha; fotos de perfil foram para o Postgres.
+- `@supabase/supabase-js` saiu; entrou `pg` com `query-client.ts` (mesma API). Lembretes web passaram do `pg_cron` por minuto para Vercel Schedules a cada 15 min. O workflow de keep-alive foi removido.
+- A função `convert_google_calendar_import` em produção estava desatualizada (sem o destino "lembrete"); a base nova usa a versão do repositório.
+
 ## 2026-12-03 — Pets vivos (camadas, estados e pagos redesenhados)
 
 - Motor novo: cada camada do pet é um `<svg>` animado só com transform/opacity (sem repintar), pausa fora da tela, respeita "reduzir movimento" em tempo real. Respiração com ritmo e jeito por pet (`PET_MOTION`), piscar irregular, gestos, toque, comemoração e triste/cansado por dias parados (`last_active` no `/home`).

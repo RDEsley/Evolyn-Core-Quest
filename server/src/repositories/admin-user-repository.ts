@@ -1,4 +1,4 @@
-import { getSupabase } from '../db.js';
+import { getDb } from '../db.js';
 import type { Banimento, UserRole } from '../types/index.js';
 import { normalizeAdminSearch } from '../utils/admin-validation.js';
 
@@ -54,7 +54,7 @@ function mapAdminUser(row: AdminProfileRow): AdminUserSummary {
 
 export const AdminUsers = {
   async count(): Promise<number> {
-    const { count, error } = await getSupabase()
+    const { count, error } = await getDb()
       .from('profiles')
       .select('id', { count: 'exact', head: true })
       .eq('is_demo_npc', false);
@@ -66,7 +66,7 @@ export const AdminUsers = {
     const q = normalizeAdminSearch(query);
     if (query.trim() && !q) return [];
 
-    let request = getSupabase()
+    let request = getDb()
       .from('profiles')
       .select(ADMIN_USER_SELECT)
       .eq('is_demo_npc', false)
@@ -84,7 +84,7 @@ export const AdminUsers = {
   async findByIds(ids: string[]): Promise<AdminUserSummary[]> {
     const uniqueIds = [...new Set(ids)];
     if (uniqueIds.length === 0) return [];
-    const { data, error } = await getSupabase()
+    const { data, error } = await getDb()
       .from('profiles')
       .select(ADMIN_USER_SELECT)
       .in('id', uniqueIds);

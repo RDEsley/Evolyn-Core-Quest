@@ -1,4 +1,4 @@
-import { getSupabase } from '../db.js';
+import { getDb } from '../db.js';
 
 export interface WorkoutCompletionProgressionResult {
   applied: boolean;
@@ -15,7 +15,7 @@ export async function applyWorkoutCompletionProgression(
   userId: string,
   workoutHistoryId: string,
 ): Promise<WorkoutCompletionProgressionResult> {
-  const { data, error } = await getSupabase().rpc('apply_workout_completion_progression', {
+  const { data, error } = await getDb().rpc('apply_workout_completion_progression', {
     p_user_id: userId,
     p_workout_history_id: workoutHistoryId,
   });

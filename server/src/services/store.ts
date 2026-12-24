@@ -1,4 +1,4 @@
-import { getSupabase } from '../db.js';
+import { getDb } from '../db.js';
 import { User } from '../domain/User.js';
 import { sanitizeUser } from '../utils/sanitize-user.js';
 import { ACHIEVEMENT_BY_ID } from '../data/achievements.js';
@@ -80,7 +80,7 @@ export async function buyPet(userId: string, petId: unknown) {
   if (pet.unlock.tipo !== 'folhas' && pet.unlock.tipo !== 'douradas') {
     throw httpError(400, 'Este pet não está à venda.');
   }
-  const { data, error } = await getSupabase().rpc('purchase_pet_atomic', {
+  const { data, error } = await getDb().rpc('purchase_pet_atomic', {
     p_user_id: userId,
     p_unlock_key: petUnlockKey(pet.id),
     p_currency: pet.unlock.tipo === 'folhas' ? 'leaves' : 'golden',
@@ -99,7 +99,7 @@ export async function buyPet(userId: string, petId: unknown) {
 export async function exchangeGolden(userId: string, offerId: unknown) {
   const offer = GOLDEN_EXCHANGE_OFFERS.find((item) => item.id === offerId);
   if (!offer) throw httpError(400, 'Oferta inválida.');
-  const { data, error } = await getSupabase().rpc('exchange_golden_leaves_atomic', {
+  const { data, error } = await getDb().rpc('exchange_golden_leaves_atomic', {
     p_user_id: userId,
     p_golden: offer.golden,
     p_leaves: offer.leaves,

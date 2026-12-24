@@ -1,5 +1,5 @@
 import crypto from 'crypto';
-import { getSupabase } from '../db.js';
+import { getDb } from '../db.js';
 import type { UserRecord } from '../domain/User.js';
 import {
   isValidDailyWorkoutXp,
@@ -29,7 +29,7 @@ export async function getDailyWorkoutReward(
   userId: string,
   dayKey: string = getTodaySaoPaulo(),
 ): Promise<DailyWorkoutRewardRow | null> {
-  const { data, error } = await getSupabase()
+  const { data, error } = await getDb()
     .from('daily_workout_rewards')
     .select('*')
     .eq('user_id', userId)
@@ -54,7 +54,7 @@ export async function tryInsertDailyWorkoutReward(
     throw new Error(`XP de treino inválido: ${xpAwarded}`);
   }
 
-  const db = getSupabase();
+  const db = getDb();
   const { data, error } = await db
     .from('daily_workout_rewards')
     .insert({
@@ -95,7 +95,7 @@ export async function awardFirstWorkoutXpOfDay(
   const dayKey = options?.dayKey ?? getTodaySaoPaulo();
   if (!options?.historyId) throw new Error('Histórico obrigatório para finalizar XP do treino.');
   const candidate = rollDailyWorkoutXp(options?.rng ?? cryptoWorkoutRng);
-  const { data, error } = await getSupabase().rpc('finalize_daily_workout_reward', {
+  const { data, error } = await getDb().rpc('finalize_daily_workout_reward', {
     p_user_id: String(user.id),
     p_history_id: options.historyId,
     p_day_key: dayKey,

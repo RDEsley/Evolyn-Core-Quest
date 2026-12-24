@@ -1,5 +1,5 @@
 import { ACHIEVEMENT_BY_ID } from '../../data/achievements.js';
-import { getSupabase } from '../../db.js';
+import { getDb } from '../../db.js';
 import { User, sanitizeUser } from '../../domain/User.js';
 import { Activities, ActivityLogs } from '../../repositories/activities-repository.js';
 import { getTodaySaoPaulo } from '../../utils/timezone.js';
@@ -87,7 +87,7 @@ export async function completeActivity(userId: string, input: CompleteActivityIn
     throw Object.assign(new Error('Valor inválido.'), { status: 400 });
   }
 
-  const { data, error } = await getSupabase().rpc('complete_activity_atomic', {
+  const { data, error } = await getDb().rpc('complete_activity_atomic', {
     p_user_id: userId,
     p_activity_id: activity.id,
     p_client_completion_id: input.clientCompletionId,

@@ -1,4 +1,4 @@
-import { getSupabase } from '../db.js';
+import { getDb } from '../db.js';
 import {
   normalizeActivityReminder,
   normalizeActivitySchedule,
@@ -82,7 +82,7 @@ function rowToLog(row: Record<string, unknown>): ActivityLogRecord {
 
 export const Activities = {
   async list(userId: string, includeArchived = false): Promise<ActivityRecord[]> {
-    const sb = getSupabase();
+    const sb = getDb();
     let query = sb.from('activities').select('*').eq('user_id', userId).order('sort_order');
     if (!includeArchived) query = query.is('archived_at', null);
     const { data, error } = await query;
@@ -91,7 +91,7 @@ export const Activities = {
   },
 
   async findById(userId: string, id: string): Promise<ActivityRecord | null> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { data, error } = await sb
       .from('activities')
       .select('*')
@@ -103,7 +103,7 @@ export const Activities = {
   },
 
   async findByLegacyId(userId: string, legacyId: string): Promise<ActivityRecord | null> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { data, error } = await sb
       .from('activities')
       .select('*')
@@ -117,7 +117,7 @@ export const Activities = {
   async create(
     input: Partial<ActivityRecord> & { user_id: string; name: string },
   ): Promise<ActivityRecord> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { data, error } = await sb
       .from('activities')
       .insert({
@@ -147,7 +147,7 @@ export const Activities = {
     id: string,
     patch: Record<string, unknown>,
   ): Promise<ActivityRecord> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { data, error } = await sb
       .from('activities')
       .update(patch)
@@ -170,7 +170,7 @@ export const Activities = {
 
 export const Routines = {
   async list(userId: string, includeArchived = false): Promise<RoutineRecord[]> {
-    const sb = getSupabase();
+    const sb = getDb();
     let query = sb.from('routines').select('*').eq('user_id', userId);
     if (includeArchived) {
       query = query.not('archived_at', 'is', null).order('archived_at', { ascending: false });
@@ -206,7 +206,7 @@ export const Routines = {
   },
 
   async findById(userId: string, id: string): Promise<RoutineRecord | null> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { data, error } = await sb
       .from('routines')
       .select('*')
@@ -243,7 +243,7 @@ export const Routines = {
     /** Aceita `string[]` legado (activity ids) ou itens ricos já normalizados. */
     items?: Array<string | RoutineItemInput>;
   }): Promise<RoutineRecord> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { data, error } = await sb
       .from('routines')
       .insert({
@@ -276,7 +276,7 @@ export const Routines = {
     patch: Record<string, unknown>,
     items?: Array<string | RoutineItemInput>,
   ): Promise<RoutineRecord> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { data, error } = await sb
       .from('routines')
       .update(patch)
@@ -311,7 +311,7 @@ export const Routines = {
 
 export const ActivityLogs = {
   async list(userId: string, range?: { from?: string; to?: string }): Promise<ActivityLogRecord[]> {
-    const sb = getSupabase();
+    const sb = getDb();
     let query = sb
       .from('activity_logs')
       .select('*')
@@ -328,7 +328,7 @@ export const ActivityLogs = {
     userId: string,
     clientCompletionId: string,
   ): Promise<ActivityLogRecord | null> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { data, error } = await sb
       .from('activity_logs')
       .select('*')
@@ -340,7 +340,7 @@ export const ActivityLogs = {
   },
 
   async hasActivityOnDay(userId: string, activityId: string, dayKey: string): Promise<boolean> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { count, error } = await sb
       .from('activity_logs')
       .select('id', { count: 'exact', head: true })
@@ -353,7 +353,7 @@ export const ActivityLogs = {
 
   /** Algum passo registrado nesta rotina no dia — usado pra silenciar follow-up. */
   async hasRoutineLogOnDay(userId: string, routineId: string, dayKey: string): Promise<boolean> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { count, error } = await sb
       .from('activity_logs')
       .select('id', { count: 'exact', head: true })
@@ -365,7 +365,7 @@ export const ActivityLogs = {
   },
 
   async distinctXpActivitiesOnDay(userId: string, dayKey: string): Promise<number> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { data, error } = await sb
       .from('activity_logs')
       .select('activity_id')
@@ -377,7 +377,7 @@ export const ActivityLogs = {
   },
 
   async totalXpOnDay(userId: string, dayKey: string): Promise<number> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { data, error } = await sb
       .from('activity_logs')
       .select('xp_awarded')
@@ -388,7 +388,7 @@ export const ActivityLogs = {
   },
 
   async hasRoutineBonusOnDay(userId: string, routineId: string, dayKey: string): Promise<boolean> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { data, error } = await sb
       .from('activity_logs')
       .select('metrics')
@@ -403,7 +403,7 @@ export const ActivityLogs = {
   },
 
   async activityIdsDoneOnDay(userId: string, dayKey: string): Promise<Set<string>> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { data, error } = await sb
       .from('activity_logs')
       .select('activity_id')
@@ -419,7 +419,7 @@ export const ActivityLogs = {
     routineId: string,
     dayKey: string,
   ): Promise<Set<string>> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { data, error } = await sb
       .from('activity_logs')
       .select('activity_id')
@@ -432,7 +432,7 @@ export const ActivityLogs = {
   },
 
   async count(userId: string): Promise<number> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { count, error } = await sb
       .from('activity_logs')
       .select('id', { count: 'exact', head: true })
@@ -460,7 +460,7 @@ export const ActivityLogs = {
     source: ActivityLogSource;
     legacy_history_id?: string | null;
   }): Promise<ActivityLogRecord> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { data, error } = await sb
       .from('activity_logs')
       .insert({
@@ -502,7 +502,7 @@ export const ActivityLogs = {
     id: string,
     patch: Record<string, unknown>,
   ): Promise<ActivityLogRecord> {
-    const sb = getSupabase();
+    const sb = getDb();
     const { data, error } = await sb
       .from('activity_logs')
       .update(patch)

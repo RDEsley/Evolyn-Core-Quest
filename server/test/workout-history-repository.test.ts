@@ -5,7 +5,7 @@ const dbMocks = vi.hoisted(() => ({
 }));
 
 vi.mock('../src/db.js', () => ({
-  getSupabase: () => ({ from: dbMocks.from }),
+  getDb: () => ({ from: dbMocks.from }),
 }));
 
 import { WorkoutHistory } from '../src/repositories/workout-history-repository.js';
